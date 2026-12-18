@@ -9,6 +9,8 @@ pub mod login;
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
 use sqlx::PgPool;
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
 
 /// Shared state of every request handler.
 #[derive(Clone)]
@@ -17,13 +19,34 @@ pub struct AppState {
     pub pool: PgPool,
 }
 
+/// Root of the OpenAPI document; the operations come from the routes.
+#[derive(OpenApi)]
+#[openapi(info(title = "English School API"))]
+struct ApiDoc;
+
+/// The `/api` routes and the OpenAPI document built from the same handlers,
+/// so the document cannot list a route the server does not serve.
+fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(login::routes())
+        .split_for_parts()
+}
+
+/// The OpenAPI document of the `/api` routes; `server openapi` writes it for
+/// the frontend code generator.
+#[must_use]
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    api().1
+}
+
 /// Builds the application router with every route of the server, behind the
 /// session and login middleware.
 pub fn router(state: AppState) -> Router {
     let login_layer = login::layer(state.pool.clone());
+    let (api_routes, _) = api();
     Router::new()
         .route("/health", get(health))
-        .merge(login::routes())
+        .merge(api_routes)
         .with_state(state)
         .layer(login_layer)
 }
@@ -68,5 +91,12 @@ mod tests {
 
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         Ok(())
+    }
+
+    #[test]
+    fn openapi_lists_the_login_routes() {
+        let document = super::openapi();
+        let paths: Vec<&str> = document.paths.paths.keys().map(String::as_str).collect();
+        assert_eq!(paths, ["/api/login", "/api/logout", "/api/me"]);
     }
 }

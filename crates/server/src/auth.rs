@@ -8,6 +8,7 @@ use std::{fmt, sync::LazyLock};
 use axum_login::{AuthUser, AuthnBackend, UserId};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use utoipa::ToSchema;
 
 /// Shortest password [`create_user`] accepts (NIST SP 800-63B minimum).
 pub const MIN_PASSWORD_LEN: usize = 8;
@@ -18,7 +19,7 @@ static DUMMY_HASH: LazyLock<String> =
     LazyLock::new(|| password_auth::generate_hash("no account has this password"));
 
 /// What a user may do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     /// Creates content, runs lessons and exams.
@@ -86,7 +87,7 @@ impl AuthUser for User {
 }
 
 /// Username and password from the login form.
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, ToSchema)]
 pub struct Credentials {
     /// Login name, compared without regard to case.
     pub username: String,
