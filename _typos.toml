@@ -1,0 +1,8 @@
+# typos spell-check config. Add a word only when it is correct (a name, a
+# domain term); the reason goes in a comment next to it.
+
+[files]
+extend-exclude = [
+  "Cargo.lock",
+  "web/pnpm-lock.yaml",
+]

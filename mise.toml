@@ -1,0 +1,135 @@
+# Pinned toolchain and the quality-gate tasks.
+#
+#   mise install         fetch the pinned tools
+#   mise run setup       install the frontend dependencies (web/)
+#   hk install --mise    install the git hooks (hk.pkl)
+#   mise run check       the gate: must pass before every commit and PR
+#   mise run fix         apply the safe autofixes (formatters, lint fixes)
+
+[tools]
+# Backend
+rust = { version = "1.100.1", components = "clippy,rustfmt" }
+cargo-deny = "0.22.3"
+"github:bnjbvr/cargo-machete" = "0.10.1"
+# Frontend
+node = "26.15.1"
+pnpm = "12.29.0"
+# Git hooks; hk evaluates hk.pkl with the pkl CLI.
+hk = "2.17.0"
+pkl = "0.33.1"
+# Cross-cutting checks
+# Held on 1.x: the hk 2.17 builtin step passes `--verbose`, which betterleaks 2
+# removed (tried 2.0.3 on 2026-12-18). Lift when hk's builtin supports 2.x.
+betterleaks = "1.10.1"
+osv-scanner = "2.7.1"
+typos = "1.53.0"
+rumdl = "0.4.2"
+"github:jdx/jactionlint" = "2.7.2"
+# jactionlint runs it on the `run:` scripts of the workflows.
+shellcheck = "0.12.0"
+"github:agent-sh/agnix" = "0.66.1"
+
+[tasks.setup]
+description = "Install the frontend dependencies from the lockfile"
+dir = "web"
+run = "pnpm install --frozen-lockfile"
+
+# ---- Backend (Rust) -------------------------------------------------------
+
+[tasks.rust-fmt]
+description = "Check Rust formatting (rustfmt)"
+run = "cargo fmt --all --check"
+
+[tasks.rust-lint]
+description = "Lint Rust with clippy; every warning is an error (lints in Cargo.toml)"
+run = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+
+[tasks.rust-test]
+description = "Run the Rust tests"
+run = "cargo test --workspace --locked"
+
+[tasks.rust-deny]
+description = "Advisories, licences, banned and duplicate crates, sources (deny.toml)"
+run = "cargo deny --locked check"
+
+[tasks.rust-unused-deps]
+description = "Unused dependencies in Cargo.toml"
+run = "cargo machete"
+
+# ---- Frontend (web/) -------------------------------------------------------
+# The commands live once, as scripts in web/package.json; the tasks call them.
+
+[tasks.web-lint]
+description = "Lint the frontend with oxlint; warnings fail"
+dir = "web"
+run = "pnpm run lint"
+
+[tasks.web-fmt]
+description = "Check frontend formatting (oxfmt)"
+dir = "web"
+run = "pnpm run fmt:check"
+
+[tasks.web-types]
+description = "Type-check the frontend (tsc, strict)"
+dir = "web"
+run = "pnpm run typecheck"
+
+[tasks.web-unused]
+description = "Unused files, exports and dependencies in the frontend (knip)"
+dir = "web"
+run = "pnpm run knip"
+
+[tasks.web-build]
+description = "Production build of the frontend"
+dir = "web"
+run = "pnpm exec vite build"
+
+# ---- Cross-cutting ---------------------------------------------------------
+
+[tasks.secrets]
+description = "Scan the working tree for secrets (tracked and untracked, not ignored files)"
+run = "hk check --all --step betterleaks"
+
+[tasks.secrets-history]
+description = "Scan the full git history for secrets"
+run = "betterleaks git . --config .betterleaks.toml --redact --no-banner --verbose"
+
+[tasks.osv]
+description = "Known vulnerabilities in Cargo.lock and web/pnpm-lock.yaml"
+run = "osv-scanner scan source --lockfile Cargo.lock --lockfile web/pnpm-lock.yaml"
+
+[tasks.typos]
+description = "Spell-check code and docs"
+run = "typos"
+
+[tasks.markdown]
+description = "Lint Markdown (rumdl)"
+run = "rumdl check ."
+
+[tasks.ci-lint]
+description = "Lint the GitHub Actions workflows and renovate config"
+run = "jactionlint"
+
+[tasks.agent-config]
+description = "Lint CLAUDE.md, skills and hooks (agnix); warnings fail"
+run = "agnix --strict ."
+
+# ---- Aggregates ------------------------------------------------------------
+
+[tasks.check]
+description = "The quality gate: everything CI runs"
+depends = [
+  "rust-fmt", "rust-lint", "rust-test", "rust-deny", "rust-unused-deps",
+  "web-lint", "web-fmt", "web-types", "web-unused", "web-build",
+  "secrets", "osv", "typos", "markdown", "ci-lint", "agent-config",
+]
+
+[tasks.fix]
+description = "Apply the safe autofixes: rustfmt, clippy --fix, oxfmt, oxlint --fix, typos, rumdl"
+run = [
+  "cargo fmt --all",
+  "cargo clippy --workspace --all-targets --fix --allow-dirty --allow-staged",
+  "cd web && pnpm run fmt && pnpm run lint:fix",
+  "typos --write-changes",
+  "rumdl check --fix .",
+]

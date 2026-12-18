@@ -1,0 +1,6 @@
+# LF everywhere, also on Windows checkouts: formatters and hooks expect it.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.ico binary

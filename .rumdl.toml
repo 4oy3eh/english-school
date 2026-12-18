@@ -1,0 +1,6 @@
+# rumdl (Markdown lint) config, markdownlint-compatible rule names.
+
+[global]
+# Long lines are fine in prose and tables.
+disable = ["MD013"]
+exclude = ["target", "web/node_modules", "web/dist"]

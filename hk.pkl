@@ -1,0 +1,62 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Git hooks. Install once per clone with `hk install --mise`, so the hooks
+// run the tools pinned in mise.toml. CI runs `mise run check`, which covers
+// everything below and more; a hook is a convenience, CI is the gate.
+
+// Fast checks on the files of a commit.
+local commitSteps = new Mapping<String, Step> {
+    ["cargo-fmt"] = Builtins.cargo_fmt
+    ["typos"] = Builtins.typos
+    ["rumdl"] = Builtins.rumdl
+    ["jactionlint"] = Builtins.jactionlint
+    ["trailing-whitespace"] = Builtins.trailing_whitespace
+    ["newlines"] = Builtins.newlines
+    ["mixed-line-ending"] = Builtins.mixed_line_ending
+    ["large-files"] = Builtins.check_added_large_files
+    // Default rules plus the documented allowlists in .betterleaks.toml.
+    ["betterleaks"] = (Builtins.betterleaks) {
+        env {
+            ["BETTERLEAKS_CONFIG"] = ".betterleaks.toml"
+        }
+        // Split long file lists across jobs: Windows caps a command line at 32k chars.
+        batch = true
+    }
+    // The frontend tools live in web/node_modules, so these run the mise tasks.
+    ["web-fmt"] {
+        glob = List("web/**/*.ts", "web/**/*.tsx", "web/**/*.css", "web/**/*.json", "web/**/*.html")
+        check = "mise run web-fmt"
+    }
+    ["web-lint"] {
+        glob = List("web/**/*.ts", "web/**/*.tsx")
+        check = "mise run web-lint"
+    }
+    // CLAUDE.md, skills and hooks: broken agent config must not fail silently.
+    ["agnix"] {
+        glob = List("CLAUDE.md", "**/CLAUDE.md", ".claude/**")
+        check = "mise run agent-config"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = commitSteps
+    }
+    // `hk check --all` scans every tracked and untracked-but-not-ignored file;
+    // `mise run secrets` uses it for the betterleaks step.
+    ["check"] {
+        steps = commitSteps
+    }
+    // Whole-project checks before a push: compiler-backed lints, tests, types.
+    ["pre-push"] {
+        steps {
+            ["rust-lint"] { check = "mise run rust-lint" }
+            ["rust-test"] { check = "mise run rust-test" }
+            ["web-types"] { check = "mise run web-types" }
+            ["web-unused"] { check = "mise run web-unused" }
+        }
+    }
+}

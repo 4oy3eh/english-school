@@ -1,0 +1,7 @@
+# Betterleaks secret-scan config: the default rules plus allowlists for known
+# fakes. Every allowlist names the rule it silences and why the match is not a
+# secret. Paths are matched with [/\\] so the same config works on Windows.
+# A real secret is never allowlisted here: rotate it and rewrite the history.
+
+[extend]
+useDefault = true

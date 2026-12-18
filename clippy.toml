@@ -1,0 +1,7 @@
+# Clippy settings. The lint levels live in Cargo.toml ([workspace.lints]).
+
+# Project rule: functions are at most 50 lines (clippy::too_many_lines, pedantic).
+too-many-lines-threshold = 50
+# Tests may unwrap: a panic is how a test fails.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

@@ -1,0 +1,20 @@
+# Rust build output
+/target/
+
+# Frontend
+node_modules/
+/web/dist/
+*.tsbuildinfo
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
