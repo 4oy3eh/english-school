@@ -49,7 +49,9 @@ Defender scans less) is an experiment for step 7.
 
 ## Results
 
-The baseline (step 0) is measured on 2026-12-19.
+Measured on 2026-12-18 on AC power. Runs of one measurement differ by less
+than 2 s.
 
 | Step | Clean debug | Clean release | Edit + build | Edit + check | Edit + test build | Gate |
 |---|---|---|---|---|---|---|
+| 0 skeleton | 12.8 | 18.7 | 1.3 | 0.3 | 0.8 | 4.2 |
