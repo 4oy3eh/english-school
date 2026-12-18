@@ -1,0 +1,112 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "English School API",
+    "description": "HTTP server of the English School platform.",
+    "license": {
+      "name": "LicenseRef-Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/login": {
+      "post": {
+        "tags": ["login"],
+        "summary": "Checks the credentials and starts a session: `204`, or `401` for an\nunknown username or a wrong password (the same answer for both).",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Logged in; the response sets the session cookie"
+          },
+          "401": {
+            "description": "Unknown username or wrong password"
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "tags": ["login"],
+        "summary": "Ends the session: `204`, also when nobody was logged in.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": ["login"],
+        "summary": "The logged-in user, or `401` without a session.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "The logged-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Credentials": {
+        "type": "object",
+        "description": "Username and password from the login form.",
+        "required": ["username", "password"],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Password in plain text, checked against the stored hash."
+          },
+          "username": {
+            "type": "string",
+            "description": "Login name, compared without regard to case."
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "description": "The logged-in user as `/api/me` returns it.",
+        "required": ["username", "role"],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "What the user may do."
+          },
+          "username": {
+            "type": "string",
+            "description": "Login name as it was created."
+          }
+        }
+      },
+      "Role": {
+        "type": "string",
+        "description": "What a user may do.",
+        "enum": ["teacher", "student"]
+      }
+    }
+  }
+}

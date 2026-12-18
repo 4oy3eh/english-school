@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // orval generates the whole API; the app uses only part of it. Unused
+  // files and dependencies are still reported there, and everything else
+  // keeps every check.
+  "ignoreIssues": {
+    "src/api/generated/**": ["exports", "types"],
+  },
+}
