@@ -10,6 +10,15 @@ green, a README in new code folders, a CHANGELOG entry. A new gate check is
 proven to fail once. A library not yet in `DECISIONS.md` gets a quality check
 (the `research` skill) before it is added, and the verdict goes there.
 
+## Status
+
+Update this table in the PR that finishes a step.
+
+| Step | State |
+|---|---|
+| 0 | In progress. Branch `perf/compile-times-baseline` (draft PR) has the benchmark (`mise run compile-times`) and `docs/compile-times.md`. Measure on 2026-12-19 on AC power with the OLED idle screen saver off, fill the table, add the CHANGELOG entry, mark the PR ready. Measure on that branch before updating it from `main`, so the baseline is the skeleton. |
+| 1–7 | Not started. Step 1 may start before step 0 is merged. |
+
 ## Step 0. Baseline compile times
 
 - Measure on the current skeleton: clean debug build, clean release build,
