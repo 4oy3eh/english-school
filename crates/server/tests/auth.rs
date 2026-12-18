@@ -31,7 +31,11 @@ async fn app_with_teacher() -> Result<(db::Database, Router), db::Error> {
         Role::Teacher,
     )
     .await?;
-    let app = router(AppState::new(database.pool().clone(), Config::default())?);
+    let app = router(AppState::new(
+        database.pool().clone(),
+        Config::default(),
+        std::path::PathBuf::new(),
+    )?);
     Ok((database, app))
 }
 

@@ -2,109 +2,27 @@
 //! student reviews it, and the roles are kept apart. Each test starts a
 //! throwaway embedded Postgres and talks to the router as a browser would.
 
-use axum::{
-    Router,
-    body::{Body, to_bytes},
-    http::{Request, StatusCode, header},
-};
+mod common;
+
+use axum::http::StatusCode;
+use common::App;
 use serde_json::{Value, json};
-use server::{
-    AppState,
-    auth::{self, Role},
-    db,
-    flashcards::Config,
-    router,
-};
-use tower::ServiceExt;
+use server::db;
 
-const PASSWORD: &str = "correct horse battery";
-
-/// A migrated throwaway database with a teacher and two students.
-struct App {
-    database: db::Database,
-    router: Router,
-    teacher_id: i64,
-    student_id: i64,
-}
-
-impl App {
-    async fn start() -> Result<Self, db::Error> {
-        let database = db::Database::temporary().await?;
-        db::migrate(database.pool()).await?;
-        let pool = database.pool();
-        let teacher_id =
-            auth::create_user(pool, "teacher", PASSWORD.to_owned(), Role::Teacher).await?;
-        let student_id =
-            auth::create_user(pool, "student", PASSWORD.to_owned(), Role::Student).await?;
-        auth::create_user(pool, "other", PASSWORD.to_owned(), Role::Student).await?;
-        let router = router(AppState::new(pool.clone(), Config::default())?);
-        Ok(Self {
-            database,
-            router,
-            teacher_id,
-            student_id,
-        })
-    }
-
-    /// Logs `username` in and returns the session cookie.
-    async fn login(&self, username: &str) -> Result<String, db::Error> {
-        let body = json!({ "username": username, "password": PASSWORD });
-        let (status, _, cookie) = self.call("POST", "/api/login", None, Some(body)).await?;
-        assert_eq!(status, StatusCode::NO_CONTENT);
-        cookie.ok_or_else(|| "no session cookie".into())
-    }
-
-    /// Sends a request with an optional cookie and JSON body; returns the
-    /// status, the JSON body (`Null` when empty) and a new session cookie.
-    async fn call(
-        &self,
-        method: &str,
-        uri: &str,
-        cookie: Option<&str>,
-        body: Option<Value>,
-    ) -> Result<(StatusCode, Value, Option<String>), db::Error> {
-        let mut request = Request::builder().method(method).uri(uri);
-        if let Some(cookie) = cookie {
-            request = request.header(header::COOKIE, cookie);
-        }
-        let request = match body {
-            Some(body) => request
-                .header(header::CONTENT_TYPE, "application/json")
-                .body(Body::from(body.to_string()))?,
-            None => request.body(Body::empty())?,
-        };
-        let response = self.router.clone().oneshot(request).await?;
-        let status = response.status();
-        let cookie = response
-            .headers()
-            .get(header::SET_COOKIE)
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.split(';').next())
-            .map(str::to_owned);
-        let bytes = to_bytes(response.into_body(), 1 << 20).await?;
-        let json = if bytes.is_empty() {
-            Value::Null
-        } else {
-            serde_json::from_slice(&bytes)?
-        };
-        Ok((status, json, cookie))
-    }
-
-    /// As the teacher: a deck given to the first student, with one card.
-    /// Returns the deck id and the card id.
-    async fn deck_with_card(&self, teacher: &str) -> Result<(i64, i64), db::Error> {
-        let deck = json!({ "title": "Food", "student_ids": [self.student_id] });
-        let (status, body, _) = self
-            .call("POST", "/api/decks", Some(teacher), Some(deck))
-            .await?;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        let deck_id = body["id"].as_i64().ok_or("no deck id")?;
-        let card = json!({ "front": "apple", "back": " Яблоко " });
-        let uri = format!("/api/decks/{deck_id}/cards");
-        let (status, body, _) = self.call("POST", &uri, Some(teacher), Some(card)).await?;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        Ok((deck_id, body["id"].as_i64().ok_or("no card id")?))
-    }
+/// As the teacher: a deck given to the first student, with one card.
+/// Returns the deck id and the card id.
+async fn deck_with_card(app: &App, teacher: &str) -> Result<(i64, i64), db::Error> {
+    let deck = json!({ "title": "Food", "student_ids": [app.student_id] });
+    let (status, body, _) = app
+        .call("POST", "/api/decks", Some(teacher), Some(deck))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let deck_id = body["id"].as_i64().ok_or("no deck id")?;
+    let card = json!({ "front": "apple", "back": " Яблоко " });
+    let uri = format!("/api/decks/{deck_id}/cards");
+    let (status, body, _) = app.call("POST", &uri, Some(teacher), Some(card)).await?;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    Ok((deck_id, body["id"].as_i64().ok_or("no card id")?))
 }
 
 /// A review body: the typed answer, 1.5 s to the first correct letter.
@@ -116,7 +34,7 @@ fn review(answer: &str) -> Value {
 async fn a_student_reviews_a_card_the_teacher_made() -> Result<(), db::Error> {
     let app = App::start().await?;
     let teacher = app.login("teacher").await?;
-    let (deck_id, card_id) = app.deck_with_card(&teacher).await?;
+    let (deck_id, card_id) = deck_with_card(&app, &teacher).await?;
     let (_, decks, _) = app.call("GET", "/api/decks", Some(&teacher), None).await?;
     assert_eq!(decks[0]["cards"], 1);
     assert_eq!(decks[0]["student_ids"], json!([app.student_id]));
@@ -160,14 +78,14 @@ async fn a_student_reviews_a_card_the_teacher_made() -> Result<(), db::Error> {
     );
     assert_eq!(events, [expected]);
 
-    app.database.stop().await
+    app.stop().await
 }
 
 #[tokio::test]
 async fn a_wrong_answer_is_again_and_comes_back_soon() -> Result<(), db::Error> {
     let app = App::start().await?;
     let teacher = app.login("teacher").await?;
-    let (_, card_id) = app.deck_with_card(&teacher).await?;
+    let (_, card_id) = deck_with_card(&app, &teacher).await?;
     let student = app.login("student").await?;
 
     let uri = format!("/api/cards/{card_id}/review");
@@ -181,15 +99,15 @@ async fn a_wrong_answer_is_again_and_comes_back_soon() -> Result<(), db::Error> 
         "{result}"
     );
 
-    app.database.stop().await
+    app.stop().await
 }
 
 #[tokio::test]
 async fn due_cards_can_be_limited_to_one_deck() -> Result<(), db::Error> {
     let app = App::start().await?;
     let teacher = app.login("teacher").await?;
-    app.deck_with_card(&teacher).await?;
-    let (second_deck, second_card) = app.deck_with_card(&teacher).await?;
+    deck_with_card(&app, &teacher).await?;
+    let (second_deck, second_card) = deck_with_card(&app, &teacher).await?;
     let student = app.login("student").await?;
 
     let (_, all, _) = app
@@ -201,14 +119,14 @@ async fn due_cards_can_be_limited_to_one_deck() -> Result<(), db::Error> {
     assert_eq!(one.as_array().map(Vec::len), Some(1));
     assert_eq!(one[0]["id"], second_card);
 
-    app.database.stop().await
+    app.stop().await
 }
 
 #[tokio::test]
 async fn each_role_reaches_only_its_own_routes() -> Result<(), db::Error> {
     let app = App::start().await?;
     let teacher = app.login("teacher").await?;
-    let (_, card_id) = app.deck_with_card(&teacher).await?;
+    let (_, card_id) = deck_with_card(&app, &teacher).await?;
     let student = app.login("student").await?;
     let other = app.login("other").await?;
     let deck = json!({ "title": "Mine", "student_ids": [] });
@@ -239,7 +157,7 @@ async fn each_role_reaches_only_its_own_routes() -> Result<(), db::Error> {
         .await?;
     assert_eq!(due, json!([]));
 
-    app.database.stop().await
+    app.stop().await
 }
 
 #[tokio::test]
@@ -266,5 +184,5 @@ async fn a_deck_needs_a_title_and_students_only() -> Result<(), db::Error> {
     let (_, decks, _) = app.call("GET", "/api/decks", Some(&teacher), None).await?;
     assert_eq!(decks, json!([]), "a refused deck is not kept");
 
-    app.database.stop().await
+    app.stop().await
 }
