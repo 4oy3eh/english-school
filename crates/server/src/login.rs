@@ -1,7 +1,7 @@
 //! HTTP side of login: the session cookie and the `/api/login`,
 //! `/api/logout` and `/api/me` routes.
 
-use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get, routing::post};
+use axum::{Json, http::StatusCode, response::IntoResponse};
 use axum_login::{AuthManagerLayer, AuthManagerLayerBuilder};
 use serde::Serialize;
 use sqlx::PgPool;
@@ -10,6 +10,8 @@ use tower_sessions::{
     cookie::{SameSite, time::Duration},
 };
 use tower_sessions_sqlx_store::PostgresStore;
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     AppState,
@@ -37,23 +39,39 @@ pub fn layer(pool: PgPool) -> AuthManagerLayer<Backend, PostgresStore> {
     AuthManagerLayerBuilder::new(Backend::new(pool), sessions).build()
 }
 
-/// The login routes; they need [`layer`] around the router.
-pub fn routes() -> Router<AppState> {
-    Router::new()
-        .route("/api/login", post(login))
-        .route("/api/logout", post(logout))
-        .route("/api/me", get(me))
+/// Tag of the login operations in the OpenAPI document.
+const TAG: &str = "login";
+
+/// The login routes with their OpenAPI operations; they need [`layer`]
+/// around the router.
+pub fn routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(login))
+        .routes(routes!(logout))
+        .routes(routes!(me))
 }
 
 /// The logged-in user as `/api/me` returns it.
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct Me {
+    /// Login name as it was created.
     username: String,
+    /// What the user may do.
     role: Role,
 }
 
 /// Checks the credentials and starts a session: `204`, or `401` for an
 /// unknown username or a wrong password (the same answer for both).
+#[utoipa::path(
+    post,
+    path = "/api/login",
+    tag = TAG,
+    request_body = Credentials,
+    responses(
+        (status = NO_CONTENT, description = "Logged in; the response sets the session cookie"),
+        (status = UNAUTHORIZED, description = "Unknown username or wrong password"),
+    ),
+)]
 async fn login(auth: AuthSession, Json(credentials): Json<Credentials>) -> StatusCode {
     let user = match auth.authenticate(credentials).await {
         Ok(Some(user)) => user,
@@ -73,6 +91,12 @@ async fn login(auth: AuthSession, Json(credentials): Json<Credentials>) -> Statu
 }
 
 /// Ends the session: `204`, also when nobody was logged in.
+#[utoipa::path(
+    post,
+    path = "/api/logout",
+    tag = TAG,
+    responses((status = NO_CONTENT, description = "Logged out")),
+)]
 async fn logout(auth: AuthSession) -> StatusCode {
     match auth.logout().await {
         Ok(_) => StatusCode::NO_CONTENT,
@@ -84,6 +108,15 @@ async fn logout(auth: AuthSession) -> StatusCode {
 }
 
 /// The logged-in user, or `401` without a session.
+#[utoipa::path(
+    get,
+    path = "/api/me",
+    tag = TAG,
+    responses(
+        (status = OK, description = "The logged-in user", body = Me),
+        (status = UNAUTHORIZED, description = "No session"),
+    ),
+)]
 async fn me(auth: AuthSession) -> impl IntoResponse {
     match auth.user().await {
         Some(user) => Json(Me {

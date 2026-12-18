@@ -19,7 +19,8 @@ Update this table in the PR that finishes a step.
 | 0 | Done (PR #2): baseline in `docs/compile-times.md`. |
 | 1 | Done (PR #4); its compile-time row measured with step 0. The gate rebuilds sqlx on every run, see `docs/compile-times.md`. |
 | 2 | Done: login with sessions in Postgres; compile-time row in `docs/compile-times.md` (edit + build 6.3 s). |
-| 3–7 | Not started. |
+| 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Compile-time row: incremental builds reliable (edit + build 5.6 s), clean builds to re-measure in step 7. |
+| 4–7 | Not started. |
 
 ## Step 0. Baseline compile times
 

@@ -5,3 +5,6 @@ too-many-lines-threshold = 50
 # Tests may unwrap: a panic is how a test fails.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
+# Proper names that doc_markdown would otherwise want in backticks; ".." keeps
+# clippy's default list (GitHub, PostgreSQL, ...).
+doc-valid-idents = ["OpenAPI", ".."]

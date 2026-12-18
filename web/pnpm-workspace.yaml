@@ -1,0 +1,11 @@
+# What dependencies may do during `pnpm install` (pnpm 12 asks for each new
+# request; an unanswered one fails the install).
+allowBuilds:
+  # Pulled in by @orval/core. Its postinstall only checks and swaps the
+  # binary; esbuild finds the binary in @esbuild/<platform> without it.
+  esbuild: false
+permissions:
+  "@tanstack/react-router":
+    # Agent skills shipped in the package: agent instructions live in this
+    # repo's own .claude/, not in files a dependency installs.
+    skills: false

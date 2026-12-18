@@ -3,6 +3,8 @@
 //! - `server`: starts the database and serves the router until Ctrl+C.
 //! - `server create-user <username> <teacher|student>`: creates an account;
 //!   the password is read as one line from stdin.
+//! - `server openapi <path>`: writes the OpenAPI document of the API to
+//!   `path` (the frontend generates its API client from it).
 
 use std::{io::BufRead, net::SocketAddr, time::Duration};
 
@@ -22,7 +24,7 @@ const DEFAULT_ADDR: &str = "127.0.0.1:8080";
 const EXPIRED_SESSIONS_PERIOD: Duration = Duration::from_hours(1);
 
 /// Command-line usage, returned as the error for unknown arguments.
-const USAGE: &str = "usage: server [create-user <username> <teacher|student>]";
+const USAGE: &str = "usage: server [create-user <username> <teacher|student> | openapi <path>]";
 
 #[tokio::main]
 async fn main() -> Result<(), db::Error> {
@@ -34,6 +36,7 @@ async fn main() -> Result<(), db::Error> {
     match args.as_slice() {
         [] => serve().await,
         [command, username, role] if command == "create-user" => create_user(username, role).await,
+        [command, path] if command == "openapi" => write_openapi(path),
         _ => Err(USAGE.into()),
     }
 }
@@ -80,6 +83,16 @@ async fn create_user(username: &str, role: &str) -> Result<(), db::Error> {
     database.stop().await?;
     let id = created?;
     tracing::info!(id, username, role = role.as_str(), "user created");
+    Ok(())
+}
+
+/// Writes the OpenAPI document as pretty JSON with a final newline; needs
+/// no database.
+fn write_openapi(path: &str) -> Result<(), db::Error> {
+    let mut json = server::openapi().to_pretty_json()?;
+    json.push('\n');
+    std::fs::write(path, json)?;
+    tracing::info!(path, "OpenAPI document written");
     Ok(())
 }
 

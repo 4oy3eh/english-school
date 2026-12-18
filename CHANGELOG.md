@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — generated API client (trial step 3)
+
+- `server`: the `/api` routes are built with `utoipa-axum`, each handler
+  carries `#[utoipa::path]`, so routes and the OpenAPI 3.1 document come
+  from the same code. `server openapi <path>` writes the document.
+- `web`: orval generates TanStack Query hooks over `fetch` from
+  `web/openapi.json` into `src/api/generated/` (committed, never edited by
+  hand). TanStack Router with routes in code: `/login` (form) and `/`
+  (logged-in user, logout). The Vite dev server forwards `/api` to the
+  server.
+- Gate: `api-codegen-check` regenerates both and fails on any difference;
+  tasks that read `web/src` wait for it. `mise run api-generate` after a
+  handler change.
+- `docs/DECISIONS.md`: quality data of the new libraries and a table of
+  the fragile parts of the chain with the way out for each.
+- pnpm 12 install permissions in `web/pnpm-workspace.yaml`: esbuild's build
+  script and react-router's agent skills denied.
+- `docs/compile-times.md`: row of step 3; edit + build 5.6 s. The clean
+  builds of this row were hit by a slow machine and are re-measured in
+  step 7; `--timings` shows utoipa off the critical path.
+
 ## 2026-12-18 — login (trial step 2)
 
 - `server`: accounts in a `users` table (migration `0002`), roles `teacher`

@@ -6,12 +6,13 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | Item | Where | What it does |
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
+| `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
 | `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
 | `login::layer()` | `src/login.rs` | Session and login middleware: sessions in Postgres, cookie `HttpOnly` and `SameSite=Lax`, 30 days without a request ends a session. |
-| `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me`. |
+| `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me` with their OpenAPI operations (`#[utoipa::path]` on each handler). |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
@@ -22,6 +23,7 @@ Commands:
 |---|---|
 | `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C, stops the database. Deletes expired sessions every hour. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use `.data/`. |
+| `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |
 
 Routes:
 
@@ -31,6 +33,18 @@ Routes:
 | `POST /api/login` | JSON `{"username", "password"}`; `204` and a session cookie, or `401` (the same for an unknown username and a wrong password) |
 | `POST /api/logout` | `204`; ends the session |
 | `GET /api/me` | `{"username", "role"}` of the logged-in user; `401` without a session |
+
+## API description (OpenAPI)
+
+- Every `/api` handler has `#[utoipa::path]` (method, path, body, every
+  status it answers) and is registered with `routes!` in an
+  `OpenApiRouter`; request and response types derive `ToSchema`. Doc
+  comments become descriptions in the document.
+- After changing a handler, its types or its statuses run
+  `mise run api-generate` and commit `web/openapi.json` and
+  `web/src/api/generated/`; the gate (`api-codegen-check`) fails otherwise.
+- `/health` is not in the document: it is a probe for people and scripts,
+  not part of the API the web app calls.
 
 The API accepts JSON only, so a cross-site HTML form cannot post to it; with
 `SameSite=Lax` that covers CSRF while the SPA and the API share one origin.
