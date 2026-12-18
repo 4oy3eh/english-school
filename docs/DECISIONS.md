@@ -93,6 +93,52 @@ Login details (trial step 2):
   stdin (visible while typing; hiding it would need another crate). Minimum
   8 characters (NIST SP 800-63B).
 
+API types (trial step 3):
+
+- Libraries, checked on 2026-12-18 (crates.io, npm, GitHub API).
+  - `utoipa` 6.0.0 (2026-09-23, MIT/Apache-2.0), 29.7M downloads/90 days,
+    4.2k stars, 269 open issues. One maintainer wrote 646 of 837 commits
+    (77 %), 4 people have 10+: the named risk, see below. Emits OpenAPI 3.1
+    by default (3.2 on request).
+  - `utoipa-axum` 0.3.0 (same repository), 7.1M downloads/90 days, needs
+    axum ^0.8.4 and utoipa ^6.
+  - `orval` 8.54 (2026-12-17, MIT), 5.6M downloads/week, releases every few
+    days, 30 people with 10+ commits, 21 open issues.
+  - `@tanstack/react-query` 5.108 (MIT), 100M downloads/week;
+    `@tanstack/react-router` 1.171 (MIT), 35M downloads/week.
+- The OpenAPI 3.1 risk of the plan: orval converts every input to 3.1
+  internally since September 2026 (orval PRs #4115, #4154) and no open
+  issue names 3.1. Tried on our document: orval generates it, `tsc` with
+  `strict` and `noUncheckedIndexedAccess` passes.
+- The routes and the document come from the same `OpenApiRouter`, so the
+  document cannot list a route the server does not serve. The generated
+  files are committed and the gate regenerates and diffs them
+  (`api-codegen-check`), so a handler change without regeneration fails.
+- orval's `fetch` client resolves every status as a value; the pages check
+  the status at run time, because a 500 the document does not list also
+  resolves (see `web/src/api/README.md`).
+- pnpm 12 asks what each new dependency may do during install and fails on
+  an unanswered request. Denied: the esbuild build script (pulled in by
+  orval; esbuild works from its platform package without it) and the agent
+  skills shipped in `@tanstack/react-router`. Reasons in
+  `web/pnpm-workspace.yaml`.
+
+Fragile parts of the API chain (server → `openapi.json` → orval → hooks):
+how a break shows up, where to look first, and the way out. The committed
+`web/openapi.json` is the contract between the halves: any replacement of
+either side must produce or accept the same file, and the gate's diff
+proves it.
+
+| Part | How it breaks | Where to look | Way out |
+|---|---|---|---|
+| `utoipa-axum` (thin layer: `routes!` and the router wrapper) | A new axum (0.9) before utoipa-axum supports it: cargo cannot resolve, or `cargo deny` reports two axum versions. | `cargo tree -i axum`, utoipa-axum issues. | Stay on the old axum, or drop utoipa-axum: plain axum routes plus `#[openapi(paths(...))]` in `ApiDoc` (utoipa core only). The unit test `openapi_lists_the_login_routes` then catches a route missing from the document. About an hour of work. |
+| `utoipa` (one main maintainer) | Abandoned, or a release breaks the derives. | `cargo update -p utoipa` diff of `web/openapi.json`. | Pin the last good version; the derives keep working on a fixed Rust edition. If it must go: build the document with our own small builder over `serde_json` (only paths, schemas, statuses: what `web/openapi.json` shows), checked by the same gate diff. |
+| `orval` (fast releases) | A newer orval changes the generated code: `api-codegen-check` or `tsc` fails in Renovate's monthly "Frontend packages" PR. | `git diff web/src/api/generated/`. | Usually only regenerate (`mise run api-generate`) and commit in that PR. If the output is wrong: hold orval on the last good version in `package.json`. Replacement: what we use is small (one type per schema, one `fetch` call and one `useQuery`/`useMutation` per operation), an own generator over `openapi.json` is a few hundred lines; openapi-typescript with openapi-react-query is a ready-made candidate, not yet checked with the research skill. |
+| 3.1 schemas the trial has not used yet | `Option<T>` (`type: [T, "null"]`, step 4) or a Rust enum with data (`oneOf`, the lesson messages of step 5) comes out as `unknown` or a loose type. | The new type in `generated/api.ts`, right after the first such field. | Check the generated type when such a field first appears; fix with `#[schema(...)]` attributes on the Rust side, never by editing the generated file. |
+| Undocumented statuses | A 500 resolves as a value the types do not list, a page assumes success and reads `data`. | The page's status checks. | Check the status at run time (done in both pages). If it repeats: an orval `mutator` (our own `fetch` wrapper, about 30 lines) that throws on statuses the document does not list. |
+| Gate order | A new gate task reads `web/src` while orval empties `src/api/generated/`: random "file not found" failures. | Which task failed, and whether it has `wait_for`. | Give the new task `wait_for = ["api-codegen-check"]` in `mise.toml`, as the web tasks, typos and secrets have. |
+| pnpm 12 permissions | `pnpm install` fails with `ERR_PNPM_IGNORED_BUILDS` or a pending permission after a new dependency. | `pnpm why <package>`, what its script does. | Answer it in `web/pnpm-workspace.yaml` with the reason; deny unless the package does not work without it. |
+
 Rejected: Java/Spring Boot (more runtime "magic" the compiler does not catch;
 the user prefers Rust), Loco (small: about 210k downloads/90 days, minor
 releases broke the API, SeaORM checks the schema only at runtime), PostgREST /
