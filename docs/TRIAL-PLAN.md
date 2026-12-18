@@ -23,7 +23,7 @@ Update this table in the PR that finishes a step.
 | 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Edit + build 5.6 s. From now on only this number is measured (`docs/compile-times.md`). |
 | 4 | Done: decks per topic, typed answers timed to the first correct letter, grades from `DECISIONS.md`, FSRS-7 (`fsrs` 7 has no burn any more). Edit + build 3.5 s. |
 | 5a | Done: Cambridge exams imported from the old version as drafts, the teacher's preview with answers and Publish; files served with Range requests. Tagged Rust enums come out of utoipa and orval as discriminated unions. Edit + build 4.1 s. |
-| 5b | Not started. |
+| 5b | Done: lesson rooms over WebSocket on published exams; two answer modes (shared, individual) and two control modes; snapshot after every change; answers recorded at a check with `mode = 'lesson'`. Edit + build 4.3 s. |
 | 6 | Not started. |
 | 7 | Replaced by a rule: edit + build over about 10 s after any step is fixed in that step. |
 
@@ -100,6 +100,10 @@ Added when step 5 was planned: the owner's lessons run on Cambridge exams
 
 - The room runs a **published exam**: the teacher jumps between sections;
   play, pause and seek drive the section's recording for everyone.
+- Two answer modes, chosen by the teacher (added when the step was
+  planned): **shared**, one answer per question for the room, or
+  **individual**, each student answers alone (a mock exam) and the room
+  checks together.
 - Axum WebSocket, authenticated by the session cookie; room state in memory,
   fan-out with `tokio::sync::broadcast`.
 - Two control modes: teacher only, or everyone. Messages: play, pause, seek,

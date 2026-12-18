@@ -34,10 +34,12 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 
 | Idea | Status | Notes |
 |---|---|---|
-| A lesson runs on a Cambridge exam | in progress | Trial step 5a imports the exams and lets the teacher preview and publish them; step 5b is the live room where the teacher jumps between parts. No timer in a lesson. |
+| A lesson runs on a Cambridge exam | done | Trial steps 5a (exams imported, previewed, published) and 5b (the live room: the teacher jumps between parts, the recording plays for everyone, no timer). |
+| Answer together or each alone in a lesson | done | Trial step 5b: the teacher chooses when starting. Alone is a mock exam whose answers the class then checks together. |
+| Students move through a mock exam at their own pace | idea | In step 5b the whole room sees one section; a real mock exam may need each student on their own part, and the exam timer of domain rule 2. |
 | Generated tasks modelled on a real exam task | idea | On a topic the teacher picks, like a real exam part but without a timer. Needs AI and the draft, preview and approval flow. |
 | Lesson mistakes become homework cards | idea | Suggested cards go to the teacher for approval, then into the student's spaced repetition. |
 | Feedback to the teacher on each student's problems | idea | Which words and which grammar rules cause trouble, from lessons and homework. |
 | Homework as one place | idea | Grammar, Cambridge exams and flashcards stay separate kinds of work under one "Homework" heading. |
 
-Added 2026-12-18; lessons and homework added 2026-12-19.
+Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day.

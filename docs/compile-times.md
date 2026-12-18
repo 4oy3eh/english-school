@@ -49,6 +49,7 @@ Seconds, median of three runs.
 | 3 openapi + orval | 5.6 |
 | 4 flashcards + fsrs | 3.5 |
 | 5a cambridge exams | 4.1 |
+| 5b lesson room | 4.3 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -60,6 +61,8 @@ Seconds, median of three runs.
   Runs 3.4, 3.5, 3.5 s.
 - Step 5a: `tower-http` (its `fs` part) and a new module in `server`;
   runs 4.1, 4.1, 4.3 s.
+- Step 5b: axum's `ws` feature (tokio-tungstenite) and the lessons module;
+  runs 4.3, 4.5, 4.3 s.
 
 ## Earlier full measurements (steps 0 to 3)
 

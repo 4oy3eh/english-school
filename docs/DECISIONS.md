@@ -202,6 +202,39 @@ Cambridge exams (trial step 5a, 2026-12-19):
   `#[serde(skip_deserializing)]` is dropped from the document, so the
   placeholder variant is plain and only made by `Item::parse`.
 
+Lesson rooms (trial step 5b, 2026-12-19):
+
+- Rooms live in memory (`Rooms` in `AppState`), as the plan says; a
+  restart ends every lesson. One `broadcast` channel per room says
+  "changed", and every connection sends its user a full snapshot of what
+  they may see. Snapshots are small (one exam's answers), so no diffs and
+  no message history: a reconnecting client is up to date with its first
+  message.
+- The owner's answer modes: **shared** (one answer per question, set by
+  whoever has control) and **individual** (each student alone, a mock
+  exam, then checked together); the teacher picks one when opening the
+  room. Control (`teacher` or `everyone`) decides who switches sections,
+  plays, pauses, seeks and checks; the teacher can change it during the
+  lesson.
+- Domain rule 2 says a lesson running a mock exam has the exam's server
+  timer. The owner wants lessons without a timer, and the plan puts the
+  timer in a later stage, so individual mode has none for now; the timed
+  mock exam (and students moving through parts at their own pace) is
+  left for that stage.
+- A check records every student's answer of the section in
+  `answer_events` with `mode = 'lesson'` and `exam_item_id`; no FSRS grade
+  (exam items are not cards; mistakes becoming homework cards is on the
+  roadmap). Response time runs from the section first being shown in the
+  room to the last change of the answer.
+- The WebSocket upgrade checks `Origin` against `Host`: browsers send the
+  session cookie with a WebSocket opened by any site, and `SameSite=Lax`
+  does not cover subdomains.
+- `tokio-tungstenite` 0.30.0 (2026-07-11, MIT), 148M downloads/90 days,
+  2.5k stars, 60 contributors, 3 with 10+ commits; the top one has 53 % of
+  commits, last commit 2026-10-24. It is what axum's `ws` feature uses, at
+  the same version, so the tests' client adds nothing to the tree. Risk:
+  one main maintainer; axum would have to replace it, not us.
+
 Compile times (2026-12-18, after trial step 3):
 
 - Only **edit + build** is measured after each step (the rebuild after one
