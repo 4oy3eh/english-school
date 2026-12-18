@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "schedule:monthly"
+  ],
+  "timezone": "Europe/Berlin",
+  "enabledManagers": ["cargo", "npm", "mise", "github-actions"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "packageRules": [
+    {
+      "description": "One pull request per ecosystem per month.",
+      "matchManagers": ["cargo"],
+      "groupName": "Rust crates"
+    },
+    {
+      "matchManagers": ["npm"],
+      "groupName": "Frontend packages"
+    },
+    {
+      "matchManagers": ["mise"],
+      "groupName": "mise tools"
+    },
+    {
+      "description": "hk's betterleaks builtin passes --verbose, which betterleaks 2 removed; lift when hk supports 2.x.",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["betterleaks"],
+      "allowedVersions": "<2"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    }
+  ]
+}
