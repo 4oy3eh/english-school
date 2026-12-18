@@ -41,14 +41,29 @@ edited here, not left standing.
 | Area | Choice | Why |
 |---|---|---|
 | Backend | Rust, Axum | Compiler feedback suits AI-written code; Axum is the default Rust web framework (210M downloads/90 days). |
-| Database | PostgreSQL + sqlx | SQL checked against the schema at compile time. |
-| Running Postgres | `postgresql_embedded` by default (dev, tests, teacher's PC); any Postgres via `DATABASE_URL` (Docker, the future server) | Development runs exactly what ships in the exe, no Docker Desktop/WSL2 needed. Crate: Apache-2.0, regular releases, Postgres 18/19 builds for Windows x64; risk: one maintainer, but it is a thin layer we could rewrite. |
+| Database | PostgreSQL 18 + sqlx 0.9 | SQL checked against the schema at compile time. sqlx: MIT/Apache-2.0, 72.9M downloads/90 days, 0.9.1 released 2026-11-18 (crates.io, 2026-12-18). |
+| Running Postgres | `postgresql_embedded` by default (dev, tests, teacher's PC); any Postgres via `DATABASE_URL` (Docker, the future server) | Development runs exactly what ships in the exe, no Docker Desktop/WSL2 needed. Crate: Apache-2.0/MIT plus the PostgreSQL Licence, regular releases (0.22.0 on 2026-10-21, 4.0M downloads/90 days), Postgres 18/19 builds for Windows x64; 0.22 uses sqlx 0.9, so one sqlx in the tree; risk: one maintainer, but it is a thin layer we could rewrite. |
 | Frontend | React + TypeScript, Vite, TanStack Router/Query | Common 2026 default for an SPA. |
 | API types | utoipa → OpenAPI → orval (TanStack Query hooks) | Codegen from widely used tools instead of a young framework. |
 | Spaced repetition | `fsrs` crate (FSRS, used by Anki) | Quality checked: Anki uses it, active, BSD. |
 | Background jobs | apalis (Postgres) | Stable 1.x, frequent releases. |
 | Auth | in-app (axum-login) first, school SSO via OIDC later | An external identity server is too heavy for a teacher's PC. |
 | Speech recognition | Python worker (WhisperX) | No Rust equivalent; stays a separate process. |
+
+Database details (trial step 1):
+
+- TLS through rustls with ring, not native-tls: no OpenSSL on Linux and no
+  cmake/nasm for aws-lc on Windows. The download of Postgres needs TLS anyway.
+- `SQLX_OFFLINE=true` in `.cargo/config.toml`: every build, IDE and CI run
+  checks queries against the committed `.sqlx/`, never a live database.
+  `mise run db-prepare` regenerates it through `dev-db`, a separate crate
+  because the server's queries do not compile without that data.
+- sqlx-cli is built from source by mise (`postgres,rustls` features only);
+  no prebuilt binary is published.
+- Licence exceptions in `deny.toml`, per crate: the PostgreSQL Licence for
+  the `postgresql_*` crates, CDLA-Permissive-2.0 for the Mozilla root
+  certificates (`webpki-roots`, `webpki-root-certs`). Both only ask to keep
+  the licence text, which the exe must ship (trial step 6).
 
 Rejected: Java/Spring Boot (more runtime "magic" the compiler does not catch;
 the user prefers Rust), Loco (small: about 210k downloads/90 days, minor

@@ -12,7 +12,8 @@ proposing anything that touches scope or stack.
 
 - Backend: Rust (edition 2024), Axum, Tokio. Cargo workspace under `crates/`.
 - Frontend: React + TypeScript (strict), Vite, in `web/`.
-- Database (planned): PostgreSQL via sqlx; one database engine everywhere.
+- Database: PostgreSQL via sqlx; one database engine everywhere. Embedded
+  Postgres (`postgresql_embedded`) unless `DATABASE_URL` is set.
 - Runs on a teacher's PC for a test or a lesson, later on an always-on server.
 
 ## Commands
@@ -23,7 +24,8 @@ mise run setup          # frontend dependencies (web/)
 hk install --mise       # git hooks (hk.pkl)
 mise run check          # THE quality gate — must pass before every commit and PR
 mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, typos, rumdl)
-cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change)
+cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change), embedded Postgres
+mise run db-prepare     # after changing a query or migration: regenerate .sqlx/ and commit it
 cd web && pnpm dev      # frontend dev server
 ```
 

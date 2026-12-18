@@ -1,0 +1,33 @@
+//! Integration test: a throwaway embedded Postgres, the migrations and the
+//! health check against it.
+
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
+use server::{AppState, db, router};
+use tower::ServiceExt;
+
+#[tokio::test]
+async fn migrations_apply_and_health_reaches_the_database() -> Result<(), db::Error> {
+    let database = db::Database::temporary().await?;
+
+    db::migrate(database.pool()).await?;
+    // A second run finds nothing new: start-up migrates on every launch.
+    db::migrate(database.pool()).await?;
+    let applied: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
+            .fetch_all(database.pool())
+            .await?;
+    assert_eq!(applied, vec![1]);
+
+    let state = AppState {
+        pool: database.pool().clone(),
+    };
+    let response = router(state)
+        .oneshot(Request::get("/health").body(Body::empty())?)
+        .await?;
+    assert_eq!(response.status(), StatusCode::OK);
+
+    database.stop().await
+}

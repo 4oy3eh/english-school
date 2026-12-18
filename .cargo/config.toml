@@ -1,0 +1,5 @@
+[env]
+# sqlx macros check queries against the committed .sqlx/ data, never a live
+# database: builds, IDEs and CI need no Postgres. `cargo sqlx prepare` sets
+# SQLX_OFFLINE=false itself, and a variable already in the environment wins.
+SQLX_OFFLINE = "true"

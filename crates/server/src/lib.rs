@@ -1,39 +1,66 @@
 //! HTTP server of the English School platform.
 //!
-//! The binary in `main.rs` only reads the configuration and serves the
-//! [`router`]; everything testable lives here.
+//! The binary in `main.rs` only reads the configuration, starts the
+//! [`db::Database`] and serves the [`router`]; everything testable lives here.
 
-use axum::{Router, routing::get};
+pub mod db;
 
-/// Builds the application router with every route of the server.
-pub fn router() -> Router {
-    Router::new().route("/health", get(health))
+use axum::{Router, extract::State, http::StatusCode, routing::get};
+use sqlx::PgPool;
+
+/// Shared state of every request handler.
+#[derive(Clone)]
+pub struct AppState {
+    /// Connection pool of the application database.
+    pub pool: PgPool,
 }
 
-/// Liveness probe: answers `ok` while the process can serve requests.
-async fn health() -> &'static str {
-    "ok"
+/// Builds the application router with every route of the server.
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .with_state(state)
+}
+
+/// Health probe: `ok` while the process serves requests and the database
+/// answers a query, `503` when it does not.
+async fn health(State(state): State<AppState>) -> (StatusCode, &'static str) {
+    match sqlx::query_scalar!(r#"SELECT 1 AS "one!""#)
+        .fetch_one(&state.pool)
+        .await
+    {
+        Ok(_) => (StatusCode::OK, "ok"),
+        Err(error) => {
+            tracing::warn!(%error, "health check: database unavailable");
+            (StatusCode::SERVICE_UNAVAILABLE, "database unavailable")
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::router;
+    use std::time::Duration;
+
+    use super::{AppState, router};
     use axum::{
         body::Body,
         http::{Request, StatusCode},
     };
-    use http_body_util::BodyExt;
+    use sqlx::postgres::PgPoolOptions;
     use tower::ServiceExt;
 
     #[tokio::test]
-    async fn health_answers_ok() -> Result<(), Box<dyn std::error::Error>> {
-        let response = router()
+    async fn health_is_unavailable_without_a_database() -> Result<(), Box<dyn std::error::Error>> {
+        // Port 1 is closed: every connection attempt is refused at once.
+        let pool = PgPoolOptions::new()
+            .acquire_timeout(Duration::from_secs(2))
+            .connect_lazy("postgres://127.0.0.1:1/none")?;
+
+        let response = router(AppState { pool })
             .oneshot(Request::get("/health").body(Body::empty())?)
             .await?;
 
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = response.into_body().collect().await?.to_bytes();
-        assert_eq!(&body[..], b"ok");
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         Ok(())
     }
 }
