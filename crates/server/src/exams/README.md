@@ -12,7 +12,7 @@ Exams belong to the school: every teacher sees and may publish them.
 | Item | Where | What it does |
 |---|---|---|
 | `routes()` | `mod.rs` | The teacher routes with their OpenAPI operations. |
-| `ASSETS_DIR` | `mod.rs` | `.data/assets`: where the pictures and recordings are kept. |
+| `ASSETS_DIR` | `mod.rs` | `assets`, inside the server's data directory (`.data/` in development): where the pictures and recordings are kept. |
 | `Level`, `Skill`, `Status` | `content.rs` | Cambridge level, the paper of a section, draft or published; stored as their serde names (`from_text`, `to_text`). |
 | `Stimulus` | `content.rs` | Passage, gapped text, recording, pictures or matching pool. |
 | `Item`, `ChoiceOption`, `PoolOption` | `content.rs` | Single choice, gap fill, matching, and `Unsupported` for types not shown yet (writing, colouring); `Item::parse` reads a stored item. |

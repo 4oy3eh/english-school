@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-19 — one exe (trial step 6)
+
+- `server`: feature `bundle` for the exe: the Postgres archive inside the
+  binary (`postgresql_embedded/bundled`), the built web app served for
+  every path no route answers (`rust-embed`), data in
+  `%LOCALAPPDATA%\EnglishSchool`, the browser opened at start
+  (`webbrowser`). Without the feature nothing changes for development.
+- `server`: Postgres pinned to 18.7.0 for every run (`POSTGRESQL_VERSION`
+  in `.cargo/config.toml`); each release installed in its own folder.
+  Closing the console window on Windows stops the server and Postgres
+  cleanly, like Ctrl+C. The exams' files moved with the data directory
+  (`.data/assets/` in development, as before).
+- `mise run exe` builds `dist/english-school.exe` with licence notices of
+  the Rust crates (`cargo-about`, `packaging/`) and npm packages (Vite
+  `build.license`) at `/licenses/`; `mise run exe-smoke-test` starts it on
+  empty data, crashes it and starts it again. CI does both on Windows and
+  keeps the exe as a download.
+- `docs`: decisions and library checks in `DECISIONS.md`, the macOS build
+  as an idea in `IDEAS.md`, `TRIAL-PLAN.md` status; exe 64 MB, first start
+  6 s; edit + build 6.2 s.
+
 ## 2026-12-19 — lesson rooms over WebSocket (trial step 5b)
 
 - `server`: `POST /api/lessons` opens a room on a published exam for

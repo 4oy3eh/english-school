@@ -42,4 +42,11 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Feedback to the teacher on each student's problems | idea | Which words and which grammar rules cause trouble, from lessons and homework. |
 | Homework as one place | idea | Grammar, Cambridge exams and flashcards stay separate kinds of work under one "Homework" heading. |
 
-Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day.
+## Running the platform
+
+| Idea | Status | Notes |
+|---|---|---|
+| One exe for a teacher's Windows PC | done | Trial step 6: double-click, the browser opens, Postgres and the app are inside; closing the window stops it. |
+| The same for macOS | idea | Wanted later; how (an app bundle, signing) is not decided yet. |
+
+Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19.

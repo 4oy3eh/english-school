@@ -7,6 +7,8 @@ pub mod auth;
 pub mod db;
 pub mod exams;
 pub mod flashcards;
+#[cfg(feature = "bundle")]
+mod frontend;
 pub mod lessons;
 pub mod login;
 
@@ -25,7 +27,7 @@ pub struct AppState {
     /// FSRS model and grading factors of the flashcards.
     pub scheduler: Arc<flashcards::Scheduler>,
     /// Directory of the exams' pictures and recordings ([`exams::ASSETS_DIR`]
-    /// when the server runs).
+    /// in the [`data_dir`] when the server runs).
     pub assets_dir: PathBuf,
     /// The open lesson rooms (in memory).
     pub lessons: Arc<lessons::Rooms>,
@@ -49,6 +51,27 @@ impl AppState {
             assets_dir,
             lessons: Arc::default(),
         })
+    }
+}
+
+/// Directory of everything the server keeps between runs: the embedded
+/// database, its password and the exams' files.
+///
+/// The exe (feature `bundle`) keeps it in `%LOCALAPPDATA%\EnglishSchool`,
+/// which any Windows user may write and which does not depend on where the
+/// exe was started from; a development build in `.data` under the working
+/// directory.
+///
+/// # Errors
+///
+/// Fails in the exe when `LOCALAPPDATA` is not set (not Windows).
+pub fn data_dir() -> Result<PathBuf, db::Error> {
+    if cfg!(feature = "bundle") {
+        let local = std::env::var_os("LOCALAPPDATA")
+            .ok_or("LOCALAPPDATA is not set: the exe runs on Windows only")?;
+        Ok(PathBuf::from(local).join("EnglishSchool"))
+    } else {
+        Ok(PathBuf::from(".data"))
     }
 }
 
@@ -81,15 +104,17 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 }
 
 /// Builds the application router with every route of the server, behind the
-/// session and login middleware.
+/// session and login middleware. The exe (feature `bundle`) serves the
+/// embedded web app for every other path.
 pub fn router(state: AppState) -> Router {
     let login_layer = login::layer(state.pool.clone());
     let (api_routes, _) = api();
-    Router::new()
+    let routes = Router::new()
         .route("/health", get(health))
-        .merge(api_routes)
-        .with_state(state)
-        .layer(login_layer)
+        .merge(api_routes);
+    #[cfg(feature = "bundle")]
+    let routes = routes.fallback(frontend::serve);
+    routes.with_state(state).layer(login_layer)
 }
 
 /// Health probe: `ok` while the process serves requests and the database

@@ -20,9 +20,9 @@ pub use import::{ImportError, Imported, import_exam};
 
 use crate::AppState;
 
-/// Directory of the exams' pictures and recordings, relative to the working
-/// directory (next to the embedded database's data).
-pub const ASSETS_DIR: &str = ".data/assets";
+/// Directory of the exams' pictures and recordings inside the server's data
+/// directory ([`crate::data_dir`]), next to the embedded database's data.
+pub const ASSETS_DIR: &str = "assets";
 
 /// Tag of the exam operations in the OpenAPI document.
 const TAG: &str = "exams";

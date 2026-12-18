@@ -11,6 +11,8 @@
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
 cargo-deny = "0.22.3"
 "github:bnjbvr/cargo-machete" = "0.10.1"
+# Licence notices of the Rust crates shipped in the exe (`mise run exe`).
+"github:EmbarkStudios/cargo-about" = "0.9.3"
 # `cargo sqlx prepare`: offline query data in .sqlx/. Built from source with
 # Postgres and rustls only (no SQLite or MySQL, no OpenSSL).
 "cargo:sqlx-cli" = { version = "0.9.1", default-features = false, features = "postgres,rustls" }
@@ -154,6 +156,16 @@ run = "agnix --strict ."
 [tasks.compile-times]
 description = "Measure the rebuild after one edit (edit + build); prints a row for docs/compile-times.md"
 run = "bash scripts/compile-times.sh"
+
+# ---- The exe (not part of the gate; CI runs both on Windows) ---------------
+
+[tasks.exe]
+description = "Build dist/english-school.exe: server, Postgres archive, web app and licence notices in one file (Windows)"
+run = "bash scripts/build-exe.sh"
+
+[tasks.exe-smoke-test]
+description = "Start dist/english-school.exe on empty data, check it serves the app, crash it and start it again"
+run = "bash scripts/exe-smoke-test.sh"
 
 # ---- Aggregates ------------------------------------------------------------
 

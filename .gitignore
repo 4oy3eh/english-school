@@ -1,6 +1,9 @@
 # Rust build output
 /target/
 
+# The exe built by `mise run exe`
+/dist/
+
 # Embedded Postgres of `cargo run -p server` (data and its password)
 /.data/
 

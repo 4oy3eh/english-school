@@ -24,7 +24,7 @@ Update this table in the PR that finishes a step.
 | 4 | Done: decks per topic, typed answers timed to the first correct letter, grades from `DECISIONS.md`, FSRS-7 (`fsrs` 7 has no burn any more). Edit + build 3.5 s. |
 | 5a | Done: Cambridge exams imported from the old version as drafts, the teacher's preview with answers and Publish; files served with Range requests. Tagged Rust enums come out of utoipa and orval as discriminated unions. Edit + build 4.1 s. |
 | 5b | Done: lesson rooms over WebSocket on published exams; two answer modes (shared, individual) and two control modes; snapshot after every change; answers recorded at a check with `mode = 'lesson'`. Edit + build 4.3 s. |
-| 6 | Not started. |
+| 6 | Done: `mise run exe` builds `dist/english-school.exe` (feature `bundle`): Postgres 18.7.0 (pinned for every run) and the web app inside, data in `%LOCALAPPDATA%\EnglishSchool`, browser opened, clean stop on Ctrl+C or a closed window, licence notices at `/licenses/`. CI builds it on Windows and starts it on empty data and after a crash. 64 MB, first start 6 s. Edit + build 6.2 s (`main` 6.9 s the same day: a slower machine, not the step). |
 | 7 | Replaced by a rule: edit + build over about 10 s after any step is fixed in that step. |
 
 ## Step 0. Baseline compile times

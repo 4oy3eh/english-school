@@ -1,0 +1,21 @@
+Third-party Rust crates in English School
+=========================================
+
+The English School server is built with the following open-source crates.
+Their licences are reproduced below, each followed by the crates it covers.
+The licences of the bundled PostgreSQL and its libraries are in the
+`postgresql` folder next to the server's data (COPYRIGHT, LICENSE and
+dependency-notices); those of the web app are at /licenses/frontend.txt.
+
+{{#each licenses}}
+--------------------------------------------------------------------------------
+{{{name}}} ({{id}})
+
+Used by:
+{{#each used_by}}
+  - {{crate.name}} {{crate.version}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}
