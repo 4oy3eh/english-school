@@ -18,6 +18,10 @@ followed by bullet points.
   the password (8+ characters) is read from stdin.
 - Integration tests: login, wrong password and unknown user, 401 without a
   session, logout, refused usernames and passwords.
+- Embedded Postgres: the free port is found on `127.0.0.1` instead of
+  `0.0.0.0`, so Windows Firewall no longer asks about every new test binary;
+  `listen_addresses=localhost` is set explicitly.
+- `docs/compile-times.md`: row of step 2; edit + build grew from 3.8 to 6.3 s.
 
 ## 2026-12-18 — compile-time baseline (trial step 0)
 

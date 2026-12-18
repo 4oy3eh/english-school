@@ -18,7 +18,8 @@ Update this table in the PR that finishes a step.
 |---|---|
 | 0 | Done (PR #2): baseline in `docs/compile-times.md`. |
 | 1 | Done (PR #4); its compile-time row measured with step 0. The gate rebuilds sqlx on every run, see `docs/compile-times.md`. |
-| 2–7 | Not started. |
+| 2 | Done: login with sessions in Postgres; compile-time row in `docs/compile-times.md` (edit + build 6.3 s). |
+| 3–7 | Not started. |
 
 ## Step 0. Baseline compile times
 
