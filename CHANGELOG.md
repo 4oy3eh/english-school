@@ -8,6 +8,7 @@ followed by bullet points.
 - `CLAUDE.md`: the main chat orchestrates and delegates small tasks to
   subagents; one PR per session, state kept in the repo.
 - `docs/TRIAL-PLAN.md`: status table of the trial steps.
+- `.gitignore`: git worktrees of Claude subagents (`.claude/worktrees/`).
 
 ## 2026-12-18 — trial project plan and decisions
 
