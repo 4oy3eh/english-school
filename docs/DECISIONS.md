@@ -65,6 +65,34 @@ Database details (trial step 1):
   certificates (`webpki-roots`, `webpki-root-certs`). Both only ask to keep
   the licence text, which the exe must ship (trial step 6).
 
+Login details (trial step 2):
+
+- Libraries, checked on 2026-12-18 (crates.io, GitHub). All MIT; the three
+  session crates have one main maintainer (maxcountryman: 159 of 226, 216 of
+  275 and 39 of 82 commits), the named risk. A failing store is about 80
+  lines of our own (one trait).
+  - `axum-login` 0.19.0 (2026-11-21), 806k downloads/90 days, axum 0.8.
+  - `tower-sessions` 0.15.0 (2026-02-01), 1.76M downloads/90 days.
+  - `tower-sessions-sqlx-store` 0.16.0 (2026-11-11), 261k downloads/90 days,
+    already on sqlx 0.9, so one sqlx in the tree. It turns on sqlx's default
+    features (`any`, `json`); the step's compile-time row shows the cost.
+  - `password-auth` 2.0.0 (RustCrypto, MIT/Apache-2.0, 236k downloads/90
+    days) over `argon2` 0.6 (41.7M): two functions, Argon2id with safe
+    defaults; the axum-login examples use it.
+- Sessions live in Postgres, not memory: they survive a restart of the
+  teacher's PC. A session ends after 30 days without a request (the owner's
+  choice); it is saved on every request so that activity extends it.
+- The cookie is `HttpOnly` and `SameSite=Lax` but **not `Secure`**: students
+  reach the teacher's PC over plain HTTP on the school network, where a
+  `Secure` cookie is never sent. Turn it on with HTTPS on the always-on
+  server.
+- CSRF: the API accepts JSON only (a cross-site form cannot send it without a
+  CORS preflight), plus `SameSite=Lax`; no CSRF token while the SPA and the
+  API share one origin.
+- Accounts are created by `server create-user`; the password is read from
+  stdin (visible while typing; hiding it would need another crate). Minimum
+  8 characters (NIST SP 800-63B).
+
 Rejected: Java/Spring Boot (more runtime "magic" the compiler does not catch;
 the user prefers Rust), Loco (small: about 210k downloads/90 days, minor
 releases broke the API, SeaORM checks the schema only at runtime), PostgREST /
