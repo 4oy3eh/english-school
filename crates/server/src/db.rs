@@ -2,12 +2,19 @@
 //! external one is configured, and applies the migrations.
 //!
 //! `DATABASE_URL` set: any external Postgres (Docker, a server). Not set: an
-//! embedded Postgres from [`postgresql_embedded`], downloaded on first use and
-//! kept in [`EMBEDDED_DATA_DIR`] between runs.
+//! embedded Postgres from [`postgresql_embedded`] with its data kept between
+//! runs in the server's data directory ([`crate::data_dir`]).
+//!
+//! The release is [`POSTGRES_VERSION`] everywhere. A development build
+//! downloads it on first use to `~/.theseus/postgresql/`; the exe (feature
+//! `bundle`) carries the archive and unpacks it next to its data.
 
-use std::{path::Path, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
-use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, V18};
+use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, VersionReq};
 use sqlx::PgPool;
 use tower_sessions_sqlx_store::PostgresStore;
 
@@ -17,9 +24,10 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 /// Name of the application database inside the embedded server.
 pub const DATABASE_NAME: &str = "english_school";
 
-/// Directory of the embedded server's data and password, relative to the
-/// working directory.
-pub const EMBEDDED_DATA_DIR: &str = ".data";
+/// The Postgres release of every embedded server, as a version requirement
+/// (`=18.7.0`): `POSTGRESQL_VERSION` in `.cargo/config.toml`, which the
+/// `bundled` build of `postgresql_embedded` reads too.
+pub const POSTGRES_VERSION: &str = env!("POSTGRESQL_VERSION");
 
 /// Limit for one `initdb`/`pg_ctl` call of the embedded server; the crate's
 /// 5 s default is too short for `initdb` on Windows.
@@ -36,13 +44,13 @@ pub struct Database {
 
 impl Database {
     /// Connects as configured: `DATABASE_URL` if set, otherwise the embedded
-    /// server with persistent data in [`EMBEDDED_DATA_DIR`].
+    /// server with persistent data in `data_dir`.
     ///
     /// # Errors
     ///
     /// Fails when the server cannot be installed or started, or the
     /// connection fails.
-    pub async fn from_env() -> Result<Self, Error> {
+    pub async fn from_env(data_dir: &Path) -> Result<Self, Error> {
         match std::env::var("DATABASE_URL") {
             Ok(url) => {
                 tracing::info!("connecting to the database from DATABASE_URL");
@@ -51,7 +59,7 @@ impl Database {
                     embedded: None,
                 })
             }
-            Err(_) => Self::embedded(persistent_settings(Path::new(EMBEDDED_DATA_DIR))?).await,
+            Err(_) => Self::embedded(persistent_settings(data_dir)?).await,
         }
     }
 
@@ -63,10 +71,7 @@ impl Database {
     /// Fails when the server cannot be installed or started, or the
     /// connection fails.
     pub async fn temporary() -> Result<Self, Error> {
-        let settings = SettingsBuilder::new()
-            .version(V18.clone())
-            .timeout(Some(COMMAND_TIMEOUT))
-            .build();
+        let settings = base_settings(&Settings::default().installation_dir)?.build();
         Self::embedded(settings).await
     }
 
@@ -155,6 +160,32 @@ async fn stop_leftover(server: &PostgreSQL) {
     }
 }
 
+/// Settings shared by every embedded server: [`POSTGRES_VERSION`], installed
+/// in its own folder under `installations`, and [`COMMAND_TIMEOUT`].
+///
+/// The folder is set here, not left to the crate: with an exact version, and
+/// always with the `bundled` feature, the crate installs into the folder it
+/// is given without a version subfolder, and skips the install when that
+/// folder exists already (as `~/.theseus/postgresql/` does).
+fn base_settings(installations: &Path) -> Result<SettingsBuilder, Error> {
+    let release = POSTGRES_VERSION.trim_start_matches('=');
+    Ok(SettingsBuilder::new()
+        .version(VersionReq::parse(POSTGRES_VERSION)?)
+        .installation_dir(installations.join(release))
+        .timeout(Some(COMMAND_TIMEOUT)))
+}
+
+/// Where the Postgres releases are installed for a server with its data in
+/// `data_dir`: next to the data for the exe, which carries the archive; the
+/// crate's download folder for a development build, shared with the tests.
+fn installations(data_dir: &Path) -> PathBuf {
+    if cfg!(feature = "bundle") {
+        data_dir.join("postgresql")
+    } else {
+        Settings::default().installation_dir
+    }
+}
+
 /// Settings of an embedded server that keeps its data in `dir`.
 ///
 /// The password is generated on the first run and written to `dir`; later
@@ -162,9 +193,7 @@ async fn stop_leftover(server: &PostgreSQL) {
 fn persistent_settings(dir: &Path) -> Result<Settings, Error> {
     std::fs::create_dir_all(dir)?;
     let password_file = dir.join("pgpass");
-    let mut builder = SettingsBuilder::new()
-        .version(V18.clone())
-        .timeout(Some(COMMAND_TIMEOUT))
+    let mut builder = base_settings(&installations(dir))?
         .data_dir(dir.join("postgres"))
         .password_file(&password_file)
         .temporary(false);

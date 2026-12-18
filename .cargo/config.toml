@@ -3,3 +3,8 @@
 # database: builds, IDEs and CI need no Postgres. `cargo sqlx prepare` sets
 # SQLX_OFFLINE=false itself, and a variable already in the environment wins.
 SQLX_OFFLINE = "true"
+# The one Postgres every run uses: development, tests and the exe. The
+# `bundled` feature of `postgresql_embedded` reads it at build time and would
+# take the newest release (maybe a new major that cannot open our data)
+# without it; `db.rs` reads it with `env!`. Change it in this one place.
+POSTGRESQL_VERSION = "=18.7.0"

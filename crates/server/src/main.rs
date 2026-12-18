@@ -1,6 +1,8 @@
 //! Entry point: sets up logging, then runs a command.
 //!
-//! - `server`: starts the database and serves the router until Ctrl+C.
+//! - `server`: starts the database and serves the router until Ctrl+C (or,
+//!   on Windows, until its console window is closed). The exe (feature
+//!   `bundle`) then opens the app in the default browser.
 //! - `server create-user <username> <teacher|student>`: creates an account;
 //!   the password is read as one line from stdin.
 //! - `server import-exam <file.json>`: imports an exam exported by the
@@ -9,12 +11,7 @@
 //! - `server openapi <path>`: writes the OpenAPI document of the API to
 //!   `path` (the frontend generates its API client from it).
 
-use std::{
-    io::BufRead,
-    net::SocketAddr,
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{io::BufRead, net::SocketAddr, path::Path, time::Duration};
 
 use server::{
     AppState,
@@ -57,18 +54,21 @@ async fn serve() -> Result<(), db::Error> {
         .unwrap_or_else(|_| DEFAULT_ADDR.to_owned())
         .parse()?;
     let config = Config::from_env()?;
-    let database = db::Database::from_env().await?;
+    let data_dir = server::data_dir()?;
+    let database = db::Database::from_env(&data_dir).await?;
     db::migrate(database.pool()).await?;
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
         database.pool().clone(),
     )));
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    tracing::info!(%addr, "server listening");
+    tracing::info!(%addr, "server listening; press Ctrl+C or close this window to stop");
+    #[cfg(feature = "bundle")]
+    open_browser(addr);
     let state = AppState::new(
         database.pool().clone(),
         config,
-        PathBuf::from(exams::ASSETS_DIR),
+        data_dir.join(exams::ASSETS_DIR),
     )?;
     axum::serve(listener, server::router(state))
         .with_graceful_shutdown(shutdown_signal())
@@ -90,7 +90,7 @@ async fn create_user(username: &str, role: &str) -> Result<(), db::Error> {
     std::io::stdin().lock().read_line(&mut password)?;
     let password = password.trim_end_matches(['\r', '\n']).to_owned();
 
-    let database = db::Database::from_env().await?;
+    let database = db::Database::from_env(&server::data_dir()?).await?;
     db::migrate(database.pool()).await?;
     let created = auth::create_user(database.pool(), username, password, role).await;
     database.stop().await?;
@@ -102,9 +102,11 @@ async fn create_user(username: &str, role: &str) -> Result<(), db::Error> {
 /// Imports an exam file as a draft; like `create-user`, run it while the
 /// server is stopped when the database is embedded.
 async fn import_exam(file: &Path) -> Result<(), db::Error> {
-    let database = db::Database::from_env().await?;
+    let data_dir = server::data_dir()?;
+    let database = db::Database::from_env(&data_dir).await?;
     db::migrate(database.pool()).await?;
-    let imported = exams::import_exam(database.pool(), file, Path::new(exams::ASSETS_DIR)).await;
+    let assets_dir = data_dir.join(exams::ASSETS_DIR);
+    let imported = exams::import_exam(database.pool(), file, &assets_dir).await;
     database.stop().await?;
     let imported = imported?;
     tracing::info!(
@@ -138,9 +140,50 @@ async fn delete_expired_sessions(store: PostgresStore) {
     }
 }
 
-/// Resolves when the process receives Ctrl+C.
-async fn shutdown_signal() {
-    if let Err(error) = tokio::signal::ctrl_c().await {
-        tracing::error!(%error, "cannot listen for Ctrl+C; stopping now");
+/// Opens the app in the default browser; a failure (no browser, a server
+/// without a desktop) is logged and the server keeps running.
+#[cfg(feature = "bundle")]
+fn open_browser(addr: SocketAddr) {
+    let url = format!("http://{addr}/");
+    match webbrowser::open(&url) {
+        Ok(()) => tracing::info!(%url, "opened in the browser"),
+        Err(error) => {
+            tracing::warn!(%error, %url, "cannot open the browser; open the address by hand")
+        }
     }
+}
+
+/// Resolves when the process receives Ctrl+C or, on Windows, when its
+/// console window is closed, so the embedded database stops cleanly either
+/// way. Windows gives a closing console a few seconds; Tokio keeps the
+/// process alive for them, which is enough for Postgres's fast shutdown.
+async fn shutdown_signal() {
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => {
+            if let Err(error) = result {
+                tracing::error!(%error, "cannot listen for Ctrl+C; stopping now");
+            }
+        }
+        () = console_closed() => tracing::info!("console window closed; stopping"),
+    }
+}
+
+/// Resolves when the console window of the process is closed.
+#[cfg(windows)]
+async fn console_closed() {
+    match tokio::signal::windows::ctrl_close() {
+        Ok(mut closed) => {
+            closed.recv().await;
+        }
+        Err(error) => {
+            tracing::error!(%error, "cannot listen for the console window closing");
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+/// Never resolves: only Windows has a console window to close.
+#[cfg(not(windows))]
+async fn console_closed() {
+    std::future::pending::<()>().await;
 }
