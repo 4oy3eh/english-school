@@ -69,35 +69,57 @@ run = "cargo machete"
 
 # ---- Frontend (web/) -------------------------------------------------------
 # The commands live once, as scripts in web/package.json; the tasks call them.
+# Tasks that read web/src wait for api-codegen-check when both run (the gate):
+# orval empties web/src/api/generated/ before it writes it again.
 
 [tasks.web-lint]
+wait_for = ["api-codegen-check"]
 description = "Lint the frontend with oxlint; warnings fail"
 dir = "web"
 run = "pnpm run lint"
 
 [tasks.web-fmt]
+wait_for = ["api-codegen-check"]
 description = "Check frontend formatting (oxfmt)"
 dir = "web"
 run = "pnpm run fmt:check"
 
 [tasks.web-types]
+wait_for = ["api-codegen-check"]
 description = "Type-check the frontend (tsc, strict)"
 dir = "web"
 run = "pnpm run typecheck"
 
 [tasks.web-unused]
+wait_for = ["api-codegen-check"]
 description = "Unused files, exports and dependencies in the frontend (knip)"
 dir = "web"
 run = "pnpm run knip"
 
 [tasks.web-build]
+wait_for = ["api-codegen-check"]
 description = "Production build of the frontend"
 dir = "web"
 run = "pnpm exec vite build"
 
+# ---- API client (server -> openapi.json -> orval) ------------------------
+
+[tasks.api-generate]
+description = "Write web/openapi.json from the server's handlers and generate the API client from it (orval)"
+run = [
+  "cargo run -q -p server -- openapi web/openapi.json",
+  "cd web && pnpm run api:generate",
+]
+
+[tasks.api-codegen-check]
+description = "Fail when web/openapi.json or the generated API client does not match the server"
+run = "bash scripts/api-codegen-check.sh"
+
 # ---- Cross-cutting ---------------------------------------------------------
 
 [tasks.secrets]
+# Walks web/src too; see the note above the web tasks.
+wait_for = ["api-codegen-check"]
 description = "Scan the working tree for secrets (tracked and untracked, not ignored files)"
 run = "hk check --all --step betterleaks"
 
@@ -110,6 +132,8 @@ description = "Known vulnerabilities in Cargo.lock and web/pnpm-lock.yaml"
 run = "osv-scanner scan source --lockfile Cargo.lock --lockfile web/pnpm-lock.yaml"
 
 [tasks.typos]
+# Walks web/src too; see the note above the web tasks.
+wait_for = ["api-codegen-check"]
 description = "Spell-check code and docs"
 run = "typos"
 
@@ -137,6 +161,7 @@ run = "bash scripts/compile-times.sh"
 description = "The quality gate: everything CI runs"
 depends = [
   "rust-fmt", "rust-lint", "rust-test", "db-prepare-check", "rust-deny", "rust-unused-deps",
+  "api-codegen-check",
   "web-lint", "web-fmt", "web-types", "web-unused", "web-build",
   "secrets", "osv", "typos", "markdown", "ci-lint", "agent-config",
 ]
