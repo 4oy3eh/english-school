@@ -38,3 +38,8 @@ cd web && pnpm dev    # http://localhost:5173
 `mise run check` runs rustfmt, clippy (warnings are errors), tests, cargo-deny,
 cargo-machete, oxlint, oxfmt, tsc, knip, a production build, betterleaks,
 OSV-Scanner, typos, rumdl, jactionlint and agnix. CI runs the same command.
+
+## Licence
+
+The source is public to read, but no licence is granted: all rights reserved.
+See `docs/DECISIONS.md`.
