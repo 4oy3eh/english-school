@@ -7,7 +7,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
-| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool and the flashcard scheduler; `AppState::new(pool, config)`. |
+| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler and the exam files' directory; `AppState::new(pool, config, assets_dir)`. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
@@ -15,6 +15,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me` with their OpenAPI operations (`#[utoipa::path]` on each handler). |
 | `login::require()` | `src/login.rs` | The logged-in user if they have the given role; `401` without a session, `403` for another role. |
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
+| `exams` | `src/exams/` | Cambridge exams: import as drafts, preview with answers, publish, pictures and recordings; see its `README.md`. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
@@ -25,6 +26,7 @@ Commands:
 |---|---|
 | `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C, stops the database. Deletes expired sessions every hour. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use `.data/`. |
+| `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `.data/assets/`). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |
 
 Routes:
@@ -41,9 +43,13 @@ Routes:
 | `GET /api/decks` | Teacher: their decks with students and card counts |
 | `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |
 | `POST /api/decks/{id}/cards` | Teacher: `{"front", "back"}`; `201 {"id"}`, `404` for another teacher's deck |
+| `GET /api/exams` | Teacher: every exam with level, status and number of sections |
+| `GET /api/exams/{id}` | Teacher: the exam with its sections and items, answer key included; `404` |
+| `POST /api/exams/{id}/publish` | Teacher: `204`; `409` when published already, `404` |
+| `GET /api/exams/{id}/assets/{name}` | Teacher: a picture or recording; `206` for a Range request, `404` |
 
-The flashcard routes answer `401` without a session and `403` to the other
-role.
+The flashcard and exam routes answer `401` without a session and `403` to
+the other role.
 
 ## API description (OpenAPI)
 
@@ -75,7 +81,8 @@ Configuration:
 | `FLASHCARDS_DESIRED_RETENTION` | `0.9` | Recall probability FSRS schedules for |
 
 The embedded Postgres is downloaded on first use to `~/.theseus/postgresql/`
-and keeps its data and generated password in `.data/` (gitignored). If a
+and keeps its data and generated password in `.data/` (gitignored); the
+exams' pictures and recordings are in `.data/assets/`. If a
 killed process left it running, the next start stops it first.
 
 ## Queries and migrations
@@ -97,3 +104,8 @@ killed process left it running, the next start stops it first.
 - `tests/flashcards.rs`: a teacher makes a deck and a card, a student reviews
   it (right and wrong), due cards of one deck, and each role kept to its own
   routes.
+- `tests/exams.rs`: a made-up exam imported, previewed with its answers,
+  its files served (with a Range request), published once; students
+  refused; a broken import stores nothing and a second import is refused.
+- `tests/common/`: the shared start of an app (throwaway database, a
+  teacher and two students, its own assets directory) and its requests.

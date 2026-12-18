@@ -48,6 +48,7 @@ Seconds, median of three runs.
 | 2 login | 6.3 |
 | 3 openapi + orval | 5.6 |
 | 4 flashcards + fsrs | 3.5 |
+| 5a cambridge exams | 4.1 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -57,6 +58,8 @@ Seconds, median of three runs.
   are ndarray, rayon, wide, rand), so the feared cost did not appear. The
   drop from 5.6 s is the machine, not the code: the server crate only grew.
   Runs 3.4, 3.5, 3.5 s.
+- Step 5a: `tower-http` (its `fs` part) and a new module in `server`;
+  runs 4.1, 4.1, 4.3 s.
 
 ## Earlier full measurements (steps 0 to 3)
 

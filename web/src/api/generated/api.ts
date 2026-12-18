@@ -22,6 +22,30 @@ import type {
 } from "@tanstack/react-query";
 
 /**
+ * One option of a single-choice item.
+ */
+export type ChoiceOption =
+  | {
+      /** The letter the answer key names. */
+      key: string;
+      kind: "text";
+      /** The option's text. */
+      text: string;
+    }
+  | {
+      /**
+       * Text for screen readers.
+       * @nullable
+       */
+      alt?: string | null;
+      /** Asset id of the picture. */
+      asset_id: string;
+      /** The letter the answer key names. */
+      key: string;
+      kind: "image";
+    };
+
+/**
  * Id of a created deck or card.
  */
 export interface Created {
@@ -68,6 +92,205 @@ export interface DueCard {
   front: string;
   /** Card id, for the review. */
   id: number;
+}
+
+/**
+ * Cambridge level of an exam (`IQ` is the old version's reasoning test).
+ */
+export type Level = (typeof Level)[keyof typeof Level];
+
+export const Level = {
+  PRE_A1_STARTERS: "PRE_A1_STARTERS",
+  A1_MOVERS: "A1_MOVERS",
+  A2_FLYERS: "A2_FLYERS",
+  A2_KEY: "A2_KEY",
+  B1_PRELIMINARY: "B1_PRELIMINARY",
+  B2_FIRST: "B2_FIRST",
+  C1_ADVANCED: "C1_ADVANCED",
+  C2_PROFICIENCY: "C2_PROFICIENCY",
+  IQ: "IQ",
+} as const;
+
+/**
+ * A question of a section, with its answer key.
+ */
+export type Item =
+  | {
+      /** Key of the correct option. */
+      correct: string;
+      /**
+       * Asset id of a picture shown with the question.
+       * @nullable
+       */
+      image?: string | null;
+      item_type: "single_choice";
+      /** The options in their authored order. */
+      options: ChoiceOption[];
+      /** The question. */
+      prompt: string;
+    }
+  | {
+      /** Answers that are correct. */
+      accepted: string[];
+      /** Misspellings Cambridge also accepts. */
+      accepted_variants?: string[];
+      item_type: "gap_fill";
+      /** The sentence or note with the gap. */
+      prompt: string;
+    }
+  | {
+      /** Key of the correct pool option. */
+      correct: string;
+      item_type: "matching";
+      /** The question. */
+      prompt: string;
+    }
+  | {
+      item_type: "unsupported";
+      /** The item type in the imported file, such as `open_writing`. */
+      name: string;
+    };
+
+/**
+ * An item with its id (answers will refer to it).
+ */
+export interface ExamItem {
+  /** Item id. */
+  id: number;
+  /** The question and its answer key. */
+  item: Item;
+}
+
+/**
+ * The paper a section belongs to.
+ */
+export type Skill = (typeof Skill)[keyof typeof Skill];
+
+export const Skill = {
+  reading: "reading",
+  listening: "listening",
+  writing: "writing",
+} as const;
+
+/**
+ * One option of a matching pool (A–H), shared by the section's items.
+ */
+export interface PoolOption {
+  /**
+   * Asset id of a picture shown with the option.
+   * @nullable
+   */
+  image?: string | null;
+  /** The letter the items answer with. */
+  key: string;
+  /** The option's text. */
+  text: string;
+}
+
+/**
+ * What every item of a section refers to: a text, a recording, pictures or
+ * a pool of options.
+ */
+export type Stimulus =
+  | {
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "passage_text";
+      /** The passage; line breaks are kept. */
+      text: string;
+    }
+  | {
+      /** Asset id of the recording. */
+      asset_id: string;
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "audio_asset";
+      /**
+       * Asset id of the instructions clip played before it.
+       * @nullable
+       */
+      preview_asset_id?: string | null;
+    }
+  | {
+      /** Asset ids of the pictures. */
+      asset_ids: string[];
+      kind: "image_set";
+    }
+  | {
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "gapped_text";
+      /** The passage with its gap markers. */
+      text: string;
+    }
+  | {
+      /** Each option fits at most one item (one option is left over). */
+      each_option_once?: boolean;
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "matching_pool";
+      /** The options. */
+      options: PoolOption[];
+      /** An optional passage above the options. */
+      text?: string;
+    };
+
+/**
+ * A part of the exam: one stimulus and its items.
+ */
+export interface Section {
+  /** Section id. */
+  id: number;
+  /** The items in order. */
+  items: ExamItem[];
+  /** The paper it belongs to. */
+  skill: Skill;
+  /** What the items refer to. */
+  stimulus: Stimulus;
+  /** Title, such as "Listening Part 2". */
+  title: string;
+}
+
+/**
+ * Whether students can get the exam.
+ */
+export type Status = (typeof Status)[keyof typeof Status];
+
+export const Status = {
+  draft: "draft",
+  published: "published",
+} as const;
+
+/**
+ * An exam with every section and item, answer key included.
+ */
+export interface Exam {
+  /** Exam id. */
+  id: number;
+  /** Cambridge level. */
+  level: Level;
+  /** The sections in exam order. */
+  sections: Section[];
+  /** Draft or published. */
+  status: Status;
+  /** Title, as imported. */
+  title: string;
+}
+
+/**
+ * An exam in the list.
+ */
+export interface ExamSummary {
+  /** Exam id. */
+  id: number;
+  /** Cambridge level. */
+  level: Level;
+  /** Number of sections. */
+  sections: number;
+  /** Draft or published. */
+  status: Status;
+  /** Title, as imported. */
+  title: string;
 }
 
 /**
@@ -887,6 +1110,625 @@ export const useAddCard = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getAddCardMutationOptions(options), queryClient);
+};
+
+export type listExamsResponse200 = {
+  data: ExamSummary[];
+  status: 200;
+};
+
+export type listExamsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listExamsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listExamsResponseSuccess = listExamsResponse200 & {
+  headers: Headers;
+};
+export type listExamsResponseError = (listExamsResponse401 | listExamsResponse403) & {
+  headers: Headers;
+};
+
+export type listExamsResponse = listExamsResponseSuccess | listExamsResponseError;
+
+export const getListExamsUrl = () => {
+  return `/api/exams`;
+};
+
+/**
+ * @summary Every exam of the school, newest first.
+ */
+export const listExams = async (options?: RequestInit): Promise<listExamsResponse> => {
+  const res = await fetch(getListExamsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listExamsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listExamsResponse;
+};
+
+export const getListExamsQueryKey = () => {
+  const queryKey = [`/api/exams`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExams>>, void>;
+};
+
+export const getListExamsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExams>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListExamsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listExams>>> = ({ signal }) =>
+    listExams({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExams>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError> };
+};
+
+export type ListExamsQueryResult = NonNullable<Awaited<ReturnType<typeof listExams>>>;
+export type ListExamsQueryError = void;
+
+/** @summary Every exam of the school, newest first. */
+export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExams>>,
+          TError,
+          Awaited<ReturnType<typeof listExams>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
+};
+/** @summary Every exam of the school, newest first. */
+export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExams>>,
+          TError,
+          Awaited<ReturnType<typeof listExams>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
+};
+/** @summary Every exam of the school, newest first. */
+export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
+};
+/** @summary Every exam of the school, newest first. */
+export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
+} {
+  const queryOptions = getListExamsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type getExamResponse200 = {
+  data: Exam;
+  status: 200;
+};
+
+export type getExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getExamResponseSuccess = getExamResponse200 & {
+  headers: Headers;
+};
+export type getExamResponseError = (
+  | getExamResponse401
+  | getExamResponse403
+  | getExamResponse404
+) & {
+  headers: Headers;
+};
+
+export type getExamResponse = getExamResponseSuccess | getExamResponseError;
+
+export const getGetExamUrl = (id: number) => {
+  return `/api/exams/${id}`;
+};
+
+/**
+ * @summary One exam for the teacher's preview: what students will see, plus the
+answers.
+ */
+export const getExam = async (id: number, options?: RequestInit): Promise<getExamResponse> => {
+  const res = await fetch(getGetExamUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getExamResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getExamResponse;
+};
+
+export const getGetExamQueryKey = (id: number) => {
+  const queryKey = [`/api/exams/${id}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getExam>>, void>;
+};
+
+export const getGetExamQueryOptions = <TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetExamQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getExam>>> = ({ signal }) =>
+    getExam(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+  };
+};
+
+export type GetExamQueryResult = NonNullable<Awaited<ReturnType<typeof getExam>>>;
+export type GetExamQueryError = void;
+
+/**
+ * @summary One exam for the teacher's preview: what students will see, plus the
+answers.
+ */
+export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExam>>,
+          TError,
+          Awaited<ReturnType<typeof getExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+};
+/**
+ * @summary One exam for the teacher's preview: what students will see, plus the
+answers.
+ */
+export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExam>>,
+          TError,
+          Awaited<ReturnType<typeof getExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+};
+/**
+ * @summary One exam for the teacher's preview: what students will see, plus the
+answers.
+ */
+export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+};
+/**
+ * @summary One exam for the teacher's preview: what students will see, plus the
+answers.
+ */
+export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+} {
+  const queryOptions = getGetExamQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type getAssetResponse200 = {
+  data: Blob;
+  status: 200;
+};
+
+export type getAssetResponse206 = {
+  data: void;
+  status: 206;
+};
+
+export type getAssetResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getAssetResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getAssetResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getAssetResponseSuccess = (getAssetResponse200 | getAssetResponse206) & {
+  headers: Headers;
+};
+export type getAssetResponseError = (
+  | getAssetResponse401
+  | getAssetResponse403
+  | getAssetResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAssetResponse = getAssetResponseSuccess | getAssetResponseError;
+
+export const getGetAssetUrl = (id: number, name: string) => {
+  return `/api/exams/${id}/assets/${name}`;
+};
+
+/**
+ * @summary A picture or recording of an exam. Range requests are answered, so the
+audio player can seek.
+ */
+export const getAsset = async (
+  id: number,
+  name: string,
+  options?: RequestInit,
+): Promise<getAssetResponse> => {
+  const res = await fetch(getGetAssetUrl(id, name), {
+    ...options,
+    method: "GET",
+  });
+
+  let body: unknown = null;
+  if (![204, 205, 304].includes(res.status)) {
+    if (res.status === 206 || res.status === 401 || res.status === 403 || res.status === 404) {
+      const text = await res.text();
+      body = text ? JSON.parse(text) : {};
+    } else {
+      body = await res.blob();
+    }
+  }
+  const data: getAssetResponse["data"] = body as getAssetResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getAssetResponse;
+};
+
+export const getGetAssetQueryKey = (id: number, name: string) => {
+  const queryKey = [`/api/exams/${id}/assets/${name}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAsset>>, void>;
+};
+
+export const getGetAssetQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAsset>>,
+  TError = void,
+>(
+  id: number,
+  name: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAssetQueryKey(id, name);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAsset>>> = ({ signal }) =>
+    getAsset(id, name, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && name !== null && name !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+  };
+};
+
+export type GetAssetQueryResult = NonNullable<Awaited<ReturnType<typeof getAsset>>>;
+export type GetAssetQueryError = void;
+
+/**
+ * @summary A picture or recording of an exam. Range requests are answered, so the
+audio player can seek.
+ */
+export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
+  id: number,
+  name: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAsset>>,
+          TError,
+          Awaited<ReturnType<typeof getAsset>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+};
+/**
+ * @summary A picture or recording of an exam. Range requests are answered, so the
+audio player can seek.
+ */
+export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
+  id: number,
+  name: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAsset>>,
+          TError,
+          Awaited<ReturnType<typeof getAsset>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+};
+/**
+ * @summary A picture or recording of an exam. Range requests are answered, so the
+audio player can seek.
+ */
+export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
+  id: number,
+  name: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+};
+/**
+ * @summary A picture or recording of an exam. Range requests are answered, so the
+audio player can seek.
+ */
+export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
+  id: number,
+  name: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAsset>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+} {
+  const queryOptions = getGetAssetQueryOptions(id, name, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type publishExamResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type publishExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type publishExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type publishExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type publishExamResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type publishExamResponseSuccess = publishExamResponse204 & {
+  headers: Headers;
+};
+export type publishExamResponseError = (
+  | publishExamResponse401
+  | publishExamResponse403
+  | publishExamResponse404
+  | publishExamResponse409
+) & {
+  headers: Headers;
+};
+
+export type publishExamResponse = publishExamResponseSuccess | publishExamResponseError;
+
+export const getPublishExamUrl = (id: number) => {
+  return `/api/exams/${id}/publish`;
+};
+
+/**
+ * @summary Publishes a draft after the teacher's preview: from now on students can
+get it.
+ */
+export const publishExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<publishExamResponse> => {
+  const res = await fetch(getPublishExamUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: publishExamResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as publishExamResponse;
+};
+
+export const getPublishExamMutationKey = () => ["publishExam"] as const;
+
+export const getPublishExamMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof publishExam>>,
+    TError,
+    PublishExamMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof publishExam>>,
+  TError,
+  PublishExamMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPublishExamMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof publishExam>>,
+    PublishExamMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return publishExam(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PublishExamMutationResult = NonNullable<Awaited<ReturnType<typeof publishExam>>>;
+
+export type PublishExamMutationError = void;
+export type PublishExamMutationVariables = { id: number };
+
+/**
+ * @summary Publishes a draft after the teacher's preview: from now on students can
+get it.
+ */
+export const usePublishExam = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof publishExam>>,
+      TError,
+      PublishExamMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof publishExam>>,
+  TError,
+  PublishExamMutationVariables,
+  TContext
+> => {
+  return useMutation(getPublishExamMutationOptions(options), queryClient);
 };
 
 export type loginResponse204 = {

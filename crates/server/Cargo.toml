@@ -17,15 +17,15 @@ fsrs = "7.0.0"
 password-auth = "2.0.0"
 postgresql_embedded = { version = "0.22.0", default-features = false, features = ["tokio", "theseus", "tls-rustls-ring"] }
 serde = { version = "1", features = ["derive"] }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs"] }
+tower = { version = "0.5.3", features = ["util"] }
+# 0.6, the version reqwest already pulls in: one copy in the tree.
+tower-http = { version = "0.6.11", features = ["fs"] }
 tower-sessions = "0.15.0"
 tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
-
-[dev-dependencies]
-serde_json = "1"
-tower = { version = "0.5.3", features = ["util"] }

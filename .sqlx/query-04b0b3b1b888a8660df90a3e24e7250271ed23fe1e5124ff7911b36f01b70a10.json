@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT published_by FROM exams WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "published_by",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exams",
+            "name": "published_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "04b0b3b1b888a8660df90a3e24e7250271ed23fe1e5124ff7911b36f01b70a10"
+}

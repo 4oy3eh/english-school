@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { getMeQueryKey, useLogout, useMe } from "../api/generated/api.ts";
 
 /**
- * The logged-in user, a link to their flashcards page and a logout button;
+ * The logged-in user, links to their pages and a logout button;
  * without a session, the login page.
  */
 export function HomePage() {
@@ -43,7 +43,10 @@ export function HomePage() {
       </p>
       <p>
         {role === "teacher" ? (
-          <Link to="/teacher/cards">Make flashcards</Link>
+          <>
+            <Link to="/teacher/cards">Make flashcards</Link> ·{" "}
+            <Link to="/teacher/exams">Exams</Link>
+          </>
         ) : (
           <Link to="/cards">Study flashcards</Link>
         )}

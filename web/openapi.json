@@ -217,6 +217,167 @@
         }
       }
     },
+    "/api/exams": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "Every exam of the school, newest first.",
+        "operationId": "list_exams",
+        "responses": {
+          "200": {
+            "description": "All exams",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExamSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "One exam for the teacher's preview: what students will see, plus the\nanswers.",
+        "operationId": "get_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/assets/{name}": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "A picture or recording of an exam. Range requests are answered, so the\naudio player can seek.",
+        "operationId": "get_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Asset id, as the stimulus and items name it",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam or asset"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/publish": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Publishes a draft after the teacher's preview: from now on students can\nget it.",
+        "operationId": "publish_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The exam is published"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "The exam is published already"
+          }
+        }
+      }
+    },
     "/api/login": {
       "post": {
         "tags": ["login"],
@@ -307,6 +468,53 @@
   },
   "components": {
     "schemas": {
+      "ChoiceOption": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A text option.",
+            "required": ["key", "text", "kind"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The letter the answer key names."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["text"]
+              },
+              "text": {
+                "type": "string",
+                "description": "The option's text."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A picture option.",
+            "required": ["key", "asset_id", "kind"],
+            "properties": {
+              "alt": {
+                "type": ["string", "null"],
+                "description": "Text for screen readers."
+              },
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the picture."
+              },
+              "key": {
+                "type": "string",
+                "description": "The letter the answer key names."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["image"]
+              }
+            }
+          }
+        ],
+        "description": "One option of a single-choice item."
+      },
       "Created": {
         "type": "object",
         "description": "Id of a created deck or card.",
@@ -392,10 +600,199 @@
           }
         }
       },
+      "Exam": {
+        "type": "object",
+        "description": "An exam with every section and item, answer key included.",
+        "required": ["id", "title", "level", "status", "sections"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Exam id."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "Cambridge level."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "description": "The sections in exam order."
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status",
+            "description": "Draft or published."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title, as imported."
+          }
+        }
+      },
+      "ExamItem": {
+        "type": "object",
+        "description": "An item with its id (answers will refer to it).",
+        "required": ["id", "item"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Item id."
+          },
+          "item": {
+            "$ref": "#/components/schemas/Item",
+            "description": "The question and its answer key."
+          }
+        }
+      },
+      "ExamSummary": {
+        "type": "object",
+        "description": "An exam in the list.",
+        "required": ["id", "title", "level", "status", "sections"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Exam id."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "Cambridge level."
+          },
+          "sections": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of sections."
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status",
+            "description": "Draft or published."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title, as imported."
+          }
+        }
+      },
       "Grade": {
         "type": "string",
         "description": "FSRS grade of one review.",
         "enum": ["again", "hard", "good", "easy"]
+      },
+      "Item": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Choose one of the options.",
+            "required": ["prompt", "options", "correct", "item_type"],
+            "properties": {
+              "correct": {
+                "type": "string",
+                "description": "Key of the correct option."
+              },
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture shown with the question."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["single_choice"]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChoiceOption"
+                },
+                "description": "The options in their authored order."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The question."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Type the missing word or words.",
+            "required": ["prompt", "accepted", "item_type"],
+            "properties": {
+              "accepted": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Answers that are correct."
+              },
+              "accepted_variants": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Misspellings Cambridge also accepts."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["gap_fill"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The sentence or note with the gap."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Choose an option of the section's matching pool.",
+            "required": ["prompt", "correct", "item_type"],
+            "properties": {
+              "correct": {
+                "type": "string",
+                "description": "Key of the correct pool option."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["matching"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The question."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An item type the platform cannot show yet (writing, colouring and\nothers); it is kept and shown as a placeholder. Only\n[`Item::parse`] makes it, never a file.",
+            "required": ["name", "item_type"],
+            "properties": {
+              "item_type": {
+                "type": "string",
+                "enum": ["unsupported"]
+              },
+              "name": {
+                "type": "string",
+                "description": "The item type in the imported file, such as `open_writing`."
+              }
+            }
+          }
+        ],
+        "description": "A question of a section, with its answer key."
+      },
+      "Level": {
+        "type": "string",
+        "description": "Cambridge level of an exam (`IQ` is the old version's reasoning test).",
+        "enum": [
+          "PRE_A1_STARTERS",
+          "A1_MOVERS",
+          "A2_FLYERS",
+          "A2_KEY",
+          "B1_PRELIMINARY",
+          "B2_FIRST",
+          "C1_ADVANCED",
+          "C2_PROFICIENCY",
+          "IQ"
+        ]
       },
       "Me": {
         "type": "object",
@@ -446,6 +843,25 @@
           }
         }
       },
+      "PoolOption": {
+        "type": "object",
+        "description": "One option of a matching pool (A–H), shared by the section's items.",
+        "required": ["key", "text"],
+        "properties": {
+          "image": {
+            "type": ["string", "null"],
+            "description": "Asset id of a picture shown with the option."
+          },
+          "key": {
+            "type": "string",
+            "description": "The letter the items answer with."
+          },
+          "text": {
+            "type": "string",
+            "description": "The option's text."
+          }
+        }
+      },
       "ReviewRequest": {
         "type": "object",
         "description": "The student's answer to one card. No timer is shown: the times are\nmeasured silently by the page.",
@@ -493,6 +909,173 @@
         "type": "string",
         "description": "What a user may do.",
         "enum": ["teacher", "student"]
+      },
+      "Section": {
+        "type": "object",
+        "description": "A part of the exam: one stimulus and its items.",
+        "required": ["id", "title", "skill", "stimulus", "items"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Section id."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamItem"
+            },
+            "description": "The items in order."
+          },
+          "skill": {
+            "$ref": "#/components/schemas/Skill",
+            "description": "The paper it belongs to."
+          },
+          "stimulus": {
+            "$ref": "#/components/schemas/Stimulus",
+            "description": "What the items refer to."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title, such as \"Listening Part 2\"."
+          }
+        }
+      },
+      "Skill": {
+        "type": "string",
+        "description": "The paper a section belongs to.",
+        "enum": ["reading", "listening", "writing"]
+      },
+      "Status": {
+        "type": "string",
+        "description": "Whether students can get the exam.",
+        "enum": ["draft", "published"]
+      },
+      "Stimulus": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A passage to read.",
+            "required": ["text", "kind"],
+            "properties": {
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Asset ids of pictures shown with it."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["passage_text"]
+              },
+              "text": {
+                "type": "string",
+                "description": "The passage; line breaks are kept."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A recording. Consecutive sections with the same `asset_id` share it.",
+            "required": ["asset_id", "kind"],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the recording."
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Asset ids of pictures shown with it."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["audio_asset"]
+              },
+              "preview_asset_id": {
+                "type": ["string", "null"],
+                "description": "Asset id of the instructions clip played before it."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Pictures only, such as a sign or a notice.",
+            "required": ["asset_ids", "kind"],
+            "properties": {
+              "asset_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Asset ids of the pictures."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["image_set"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A passage with numbered gaps that the items fill.",
+            "required": ["text", "kind"],
+            "properties": {
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Asset ids of pictures shown with it."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["gapped_text"]
+              },
+              "text": {
+                "type": "string",
+                "description": "The passage with its gap markers."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Options (A–H) the section's matching items choose from.",
+            "required": ["options", "kind"],
+            "properties": {
+              "each_option_once": {
+                "type": "boolean",
+                "description": "Each option fits at most one item (one option is left over)."
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Asset ids of pictures shown with it."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["matching_pool"]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PoolOption"
+                },
+                "description": "The options."
+              },
+              "text": {
+                "type": "string",
+                "description": "An optional passage above the options."
+              }
+            }
+          }
+        ],
+        "description": "What every item of a section refers to: a text, a recording, pictures or\na pool of options."
       },
       "Student": {
         "type": "object",

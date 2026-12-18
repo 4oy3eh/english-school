@@ -19,9 +19,13 @@ async fn migrations_apply_and_health_reaches_the_database() -> Result<(), db::Er
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
             .fetch_all(database.pool())
             .await?;
-    assert_eq!(applied, vec![1, 2, 3]);
+    assert_eq!(applied, vec![1, 2, 3, 4]);
 
-    let state = AppState::new(database.pool().clone(), Config::default())?;
+    let state = AppState::new(
+        database.pool().clone(),
+        Config::default(),
+        std::path::PathBuf::new(),
+    )?;
     let response = router(state)
         .oneshot(Request::get("/health").body(Body::empty())?)
         .await?;

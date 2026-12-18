@@ -5,10 +5,11 @@
 
 pub mod auth;
 pub mod db;
+pub mod exams;
 pub mod flashcards;
 pub mod login;
 
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
 use sqlx::PgPool;
@@ -22,18 +23,27 @@ pub struct AppState {
     pub pool: PgPool,
     /// FSRS model and grading factors of the flashcards.
     pub scheduler: Arc<flashcards::Scheduler>,
+    /// Directory of the exams' pictures and recordings ([`exams::ASSETS_DIR`]
+    /// when the server runs).
+    pub assets_dir: PathBuf,
 }
 
 impl AppState {
-    /// State over `pool` with the flashcard factors in `config`.
+    /// State over `pool` with the flashcard factors in `config` and the exam
+    /// files in `assets_dir`.
     ///
     /// # Errors
     ///
     /// Fails when the FSRS model cannot be built.
-    pub fn new(pool: PgPool, config: flashcards::Config) -> Result<Self, db::Error> {
+    pub fn new(
+        pool: PgPool,
+        config: flashcards::Config,
+        assets_dir: PathBuf,
+    ) -> Result<Self, db::Error> {
         Ok(Self {
             pool,
             scheduler: Arc::new(flashcards::Scheduler::new(config)?),
+            assets_dir,
         })
     }
 }
@@ -49,6 +59,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .merge(login::routes())
         .merge(flashcards::routes())
+        .merge(exams::routes())
         .split_for_parts()
 }
 
@@ -88,7 +99,7 @@ async fn health(State(state): State<AppState>) -> (StatusCode, &'static str) {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::{path::PathBuf, time::Duration};
 
     use super::{AppState, flashcards::Config, router};
     use axum::{
@@ -105,7 +116,7 @@ mod tests {
             .acquire_timeout(Duration::from_secs(2))
             .connect_lazy("postgres://127.0.0.1:1/none")?;
 
-        let response = router(AppState::new(pool, Config::default())?)
+        let response = router(AppState::new(pool, Config::default(), PathBuf::new())?)
             .oneshot(Request::get("/health").body(Body::empty())?)
             .await?;
 
@@ -124,6 +135,10 @@ mod tests {
                 "/api/cards/{id}/review",
                 "/api/decks",
                 "/api/decks/{id}/cards",
+                "/api/exams",
+                "/api/exams/{id}",
+                "/api/exams/{id}/assets/{name}",
+                "/api/exams/{id}/publish",
                 "/api/login",
                 "/api/logout",
                 "/api/me",
