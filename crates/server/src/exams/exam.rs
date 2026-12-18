@@ -1,0 +1,113 @@
+//! One exam read from the database with its sections and items, answer key
+//! included: the teacher's preview and the lesson room both use it.
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+use sqlx::PgPool;
+use utoipa::ToSchema;
+
+use super::content::{Item, Level, Skill, Status, Stimulus, from_text};
+use crate::db;
+
+/// An exam with every section and item, answer key included.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct Exam {
+    /// Exam id.
+    pub id: i64,
+    /// Title, as imported.
+    pub title: String,
+    /// Cambridge level.
+    pub level: Level,
+    /// Draft or published.
+    pub status: Status,
+    /// The sections in exam order.
+    pub sections: Vec<Section>,
+}
+
+/// A part of the exam: one stimulus and its items.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct Section {
+    /// Section id.
+    pub id: i64,
+    /// Title, such as "Listening Part 2".
+    pub title: String,
+    /// The paper it belongs to.
+    pub skill: Skill,
+    /// What the items refer to.
+    pub stimulus: Stimulus,
+    /// The items in order.
+    pub items: Vec<ExamItem>,
+}
+
+/// An item with its id, which answers refer to.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ExamItem {
+    /// Item id.
+    pub id: i64,
+    /// The question and its answer key.
+    pub item: Item,
+}
+
+/// Exam `id` with its sections and items in order; `None` when it does not
+/// exist.
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored row no longer reads as the
+/// content types.
+pub async fn load_exam(pool: &PgPool, id: i64) -> Result<Option<Exam>, db::Error> {
+    let Some(row) = sqlx::query!("SELECT title, level, status FROM exams WHERE id = $1", id)
+        .fetch_optional(pool)
+        .await?
+    else {
+        return Ok(None);
+    };
+    Ok(Some(Exam {
+        id,
+        title: row.title,
+        level: from_text(&row.level)?,
+        status: from_text(&row.status)?,
+        sections: load_sections(pool, id).await?,
+    }))
+}
+
+/// The sections of exam `id` with their items, in order.
+async fn load_sections(pool: &PgPool, id: i64) -> Result<Vec<Section>, db::Error> {
+    let sections = sqlx::query!(
+        "SELECT id, title, skill, stimulus FROM exam_sections WHERE exam_id = $1 ORDER BY position",
+        id
+    )
+    .fetch_all(pool)
+    .await?;
+    let items = sqlx::query!(
+        "SELECT i.id, i.section_id, i.content
+         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id
+         WHERE s.exam_id = $1
+         ORDER BY i.section_id, i.position",
+        id
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut by_section: HashMap<i64, Vec<ExamItem>> = HashMap::new();
+    for row in items {
+        let item = Item::parse(&row.content)?;
+        by_section
+            .entry(row.section_id)
+            .or_default()
+            .push(ExamItem { id: row.id, item });
+    }
+    let sections = sections
+        .into_iter()
+        .map(|row| {
+            Ok(Section {
+                id: row.id,
+                title: row.title,
+                skill: from_text(&row.skill)?,
+                stimulus: serde_json::from_value(row.stimulus)?,
+                items: by_section.remove(&row.id).unwrap_or_default(),
+            })
+        })
+        .collect::<Result<_, serde_json::Error>>()?;
+    Ok(sections)
+}

@@ -7,7 +7,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
-| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler and the exam files' directory; `AppState::new(pool, config, assets_dir)`. |
+| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler, the exam files' directory and the open lesson rooms; `AppState::new(pool, config, assets_dir)`. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
@@ -16,6 +16,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `login::require()` | `src/login.rs` | The logged-in user if they have the given role; `401` without a session, `403` for another role. |
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
 | `exams` | `src/exams/` | Cambridge exams: import as drafts, preview with answers, publish, pictures and recordings; see its `README.md`. |
+| `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
@@ -46,7 +47,11 @@ Routes:
 | `GET /api/exams` | Teacher: every exam with level, status and number of sections |
 | `GET /api/exams/{id}` | Teacher: the exam with its sections and items, answer key included; `404` |
 | `POST /api/exams/{id}/publish` | Teacher: `204`; `409` when published already, `404` |
-| `GET /api/exams/{id}/assets/{name}` | Teacher: a picture or recording; `206` for a Range request, `404` |
+| `GET /api/exams/{id}/assets/{name}` | Teacher, or a student in an open lesson on the exam: a picture or recording; `206` for a Range request, `404` |
+| `POST /api/lessons` | Teacher: `{"exam_id", "student_ids", "control", "answer_mode"}`; `201 {"id"}`, `409` for a draft, `422` for no such exam, no students or a non-student |
+| `GET /api/lessons` | Any user: the open rooms they may join |
+| `GET /api/lessons/{id}/exam` | A member of the room: its exam; `403`, `404` once the room ended |
+| `GET /api/lessons/{id}/ws` | A member of the room: the WebSocket (`ClientMessage` in, `ServerMessage` out); `401`, `403` (not a member, or another site's page), `404` |
 
 The flashcard and exam routes answer `401` without a session and `403` to
 the other role.
@@ -107,5 +112,11 @@ killed process left it running, the next start stops it first.
 - `tests/exams.rs`: a made-up exam imported, previewed with its answers,
   its files served (with a Range request), published once; students
   refused; a broken import stores nothing and a second import is refused.
+- `tests/lessons.rs`: a real server on a local port and WebSocket
+  clients: the teacher's pause reaches a student, control by mode,
+  reconnecting gets the current state, strangers and other sites refused,
+  a check records each student's answer, a shared answer, opening rules,
+  and room members' access to the exam and its files.
+- `tests/exam_fixture/`: the made-up exam of the exam and lesson tests.
 - `tests/common/`: the shared start of an app (throwaway database, a
   teacher and two students, its own assets directory) and its requests.

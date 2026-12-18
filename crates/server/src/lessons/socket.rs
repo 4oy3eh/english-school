@@ -1,0 +1,196 @@
+//! The WebSocket of a lesson room: the upgrade checks the session cookie,
+//! the page's origin and the membership; the connection then sends the
+//! client its view after every change and applies the client's messages.
+
+use std::sync::Arc;
+
+use axum::{
+    extract::{
+        Path, State,
+        ws::{Message, WebSocket, WebSocketUpgrade},
+    },
+    http::{HeaderMap, StatusCode, header},
+    response::Response,
+};
+use sqlx::PgPool;
+use tokio::sync::broadcast::error::RecvError;
+
+use super::{
+    TAG,
+    messages::{ClientMessage, ServerMessage},
+    room::{Applied, Change, LessonAnswer, Room},
+    routes::any_user,
+};
+use crate::{AppState, auth::AuthSession, db};
+
+/// Joins a lesson room. After the upgrade the server sends a
+/// `ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+/// JSON text frames.
+#[utoipa::path(
+    get,
+    path = "/api/lessons/{id}/ws",
+    tag = TAG,
+    params(("id" = i64, Path, description = "Lesson (room) id")),
+    responses(
+        (status = SWITCHING_PROTOCOLS, description = "WebSocket of the room: ServerMessage from the server, ClientMessage from the client"),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a member of the room, or a page of another origin"),
+        (status = NOT_FOUND, description = "No such open room"),
+    ),
+)]
+pub(super) async fn connect(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+) -> Result<Response, StatusCode> {
+    let user = any_user(&auth).await?;
+    // Browsers send the cookie with a WebSocket from any site: only our own
+    // pages may open one (cross-site WebSocket hijacking).
+    if !same_origin(&headers) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let room = state.lessons.get(id).ok_or(StatusCode::NOT_FOUND)?;
+    if !room.may_join(user.id) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(upgrade.on_upgrade(move |socket| run(socket, room, user.id, state)))
+}
+
+/// Whether the request has no `Origin` (not a browser) or one whose host
+/// is the `Host` the request was sent to.
+fn same_origin(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN) else {
+        return true;
+    };
+    let host = headers
+        .get(header::HOST)
+        .and_then(|host| host.to_str().ok());
+    let origin_host = origin
+        .to_str()
+        .ok()
+        .and_then(|origin| origin.split_once("://"))
+        .map(|(_, rest)| rest);
+    origin_host.is_some() && origin_host == host
+}
+
+/// Serves one connection until the client leaves or the lesson ends.
+async fn run(mut socket: WebSocket, room: Arc<Room>, user_id: i64, state: AppState) {
+    let mut changes = room.subscribe();
+    room.set_online(user_id, true);
+    let mut open = send(&mut socket, &snapshot(&room, user_id)).await;
+    while open {
+        open = tokio::select! {
+            incoming = socket.recv() => match incoming {
+                Some(Ok(Message::Text(text))) => receive(&mut socket, &room, user_id, &state, text.as_str()).await,
+                Some(Ok(Message::Close(_))) | None => false,
+                Some(Ok(_)) => true,
+                Some(Err(error)) => {
+                    tracing::debug!(%error, lesson = room.id, user = user_id, "lesson connection failed");
+                    false
+                }
+            },
+            change = changes.recv() => match change {
+                Ok(Change::Updated) | Err(RecvError::Lagged(_)) => send(&mut socket, &snapshot(&room, user_id)).await,
+                Ok(Change::Ended) | Err(RecvError::Closed) => {
+                    send(&mut socket, &ServerMessage::Ended).await;
+                    false
+                }
+            },
+        };
+    }
+    room.set_online(user_id, false);
+}
+
+fn snapshot(room: &Room, user_id: i64) -> ServerMessage {
+    ServerMessage::Snapshot {
+        room: room.view(user_id),
+    }
+}
+
+/// Sends one message; `false` when the connection is gone.
+async fn send(socket: &mut WebSocket, message: &ServerMessage) -> bool {
+    let text = match serde_json::to_string(message) {
+        Ok(text) => text,
+        Err(error) => {
+            tracing::error!(%error, "lesson: cannot serialize a message");
+            return false;
+        }
+    };
+    socket.send(Message::Text(text.into())).await.is_ok()
+}
+
+/// Applies a client's message; a refusal goes back to that client only.
+/// Returns `false` when the connection is gone.
+async fn receive(
+    socket: &mut WebSocket,
+    room: &Room,
+    user_id: i64,
+    state: &AppState,
+    text: &str,
+) -> bool {
+    let refusal = match serde_json::from_str::<ClientMessage>(text) {
+        Err(_) => Some("The message could not be read.".to_owned()),
+        Ok(message) => match room.apply(user_id, message) {
+            Ok(Applied::Changed) => None,
+            Ok(Applied::End) => {
+                state.lessons.close(room.id);
+                tracing::info!(lesson = room.id, "lesson ended");
+                None
+            }
+            Ok(Applied::Check {
+                section_id,
+                answers,
+            }) => save_check(room, section_id, &answers, &state.pool).await,
+            Err(reason) => Some(reason),
+        },
+    };
+    match refusal {
+        Some(reason) => send(socket, &ServerMessage::Refused { reason }).await,
+        None => true,
+    }
+}
+
+/// Records the answers of a check (domain rule 3); on failure the section
+/// opens again and the reason is returned.
+async fn save_check(
+    room: &Room,
+    section_id: i64,
+    answers: &[LessonAnswer],
+    pool: &PgPool,
+) -> Option<String> {
+    match insert_answers(pool, answers).await {
+        Ok(()) => {
+            room.check_saved();
+            None
+        }
+        Err(error) => {
+            tracing::error!(%error, lesson = room.id, section = section_id, "lesson: answers not saved");
+            room.undo_check(section_id);
+            Some("The answers could not be saved; check again.".to_owned())
+        }
+    }
+}
+
+/// Inserts the answers of one check in one transaction.
+async fn insert_answers(pool: &PgPool, answers: &[LessonAnswer]) -> Result<(), db::Error> {
+    let mut transaction = pool.begin().await?;
+    for answer in answers {
+        sqlx::query!(
+            "INSERT INTO answer_events
+                 (student_id, exam_item_id, mode, answer, correct, response_ms, total_ms)
+             VALUES ($1, $2, 'lesson', $3, $4, $5, $6)",
+            answer.student_id,
+            answer.item_id,
+            answer.answer,
+            answer.correct,
+            answer.response_ms,
+            answer.total_ms
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(())
+}
