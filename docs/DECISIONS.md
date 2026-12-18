@@ -45,7 +45,7 @@ edited here, not left standing.
 | Running Postgres | `postgresql_embedded` by default (dev, tests, teacher's PC); any Postgres via `DATABASE_URL` (Docker, the future server) | Development runs exactly what ships in the exe, no Docker Desktop/WSL2 needed. Crate: Apache-2.0/MIT plus the PostgreSQL Licence, regular releases (0.22.0 on 2026-10-21, 4.0M downloads/90 days), Postgres 18/19 builds for Windows x64; 0.22 uses sqlx 0.9, so one sqlx in the tree; risk: one maintainer, but it is a thin layer we could rewrite. |
 | Frontend | React + TypeScript, Vite, TanStack Router/Query | Common 2026 default for an SPA. |
 | API types | utoipa → OpenAPI → orval (TanStack Query hooks) | Codegen from widely used tools instead of a young framework. |
-| Spaced repetition | `fsrs` crate (FSRS, used by Anki) | Quality checked: Anki uses it, active, BSD. |
+| Spaced repetition | `fsrs` crate (FSRS, used by Anki) | Quality checked: Anki uses it, active, BSD; data under "Flashcards (trial step 4)". |
 | Background jobs | apalis (Postgres) | Stable 1.x, frequent releases. |
 | Auth | in-app (axum-login) first, school SSO via OIDC later | An external identity server is too heavy for a teacher's PC. |
 | Speech recognition | Python worker (WhisperX) | No Rust equivalent; stays a separate process. |
@@ -137,6 +137,33 @@ the same file, and the gate's diff proves it.
 | 3.1 schemas the trial has not used yet | `Option<T>` (`type: [T, "null"]`, step 4) or a Rust enum with data (`oneOf`, the lesson messages of step 5) comes out as `unknown` or a loose type. | The new type in `generated/api.ts`, right after the first such field. | Check the generated type when such a field first appears; fix with `#[schema(...)]` attributes on the Rust side, never by editing the generated file. |
 | Undocumented statuses | A 500 resolves as a value the types do not list, a page assumes success and reads `data`. | The page's status checks. | Check the status at run time (done in both pages). If it repeats: an orval `mutator` (our own `fetch` wrapper, about 30 lines) that throws on statuses the document does not list. |
 | Gate order | A new gate task reads `web/src` while orval empties `src/api/generated/`: random "file not found" failures. | Which task failed, and whether it has `wait_for`. | Give the new task `wait_for = ["api-codegen-check"]` in `mise.toml`, as the web tasks, typos and secrets have. |
+
+Flashcards (trial step 4):
+
+- `fsrs` 7.0.0 (2026-11-10, BSD-3-Clause), 161k downloads/90 days, 481
+  stars, last commit 2026-12-16; the top six contributors have 25 to 187
+  commits each (Anki's author among them). 7.0 implements FSRS-7 and
+  removed the burn ML framework (fsrs-rs PR #447): its tree is ndarray,
+  rayon, wide and rand, all permissive, so the step's compile-time risk did
+  not appear. FSRS-7 adds a third state value, `stability_fast`, stored in
+  `card_states`.
+- Answers are typed and checked by the server (case and extra whitespace
+  ignored). Response time is the time to the **first correct letter**, the
+  owner's choice: typing speed then barely counts. The page measures it,
+  so it gets the expected answer with the card. The time to sending is
+  stored too, so the two can be compared later.
+- A deck is a topic given to chosen students; a student studies one deck or
+  all of them. Students' cards are per deck, the memory state per student.
+- Grades as in "Flashcard grades" below, with two readings: the median is
+  per student (one card type so far), and "another day" is 12 hours since
+  the previous review of the card (no time zone needed). All factors are
+  `FLASHCARDS_*` variables (`crates/server/README.md`).
+- Risk from step 3 checked: `Option<u32>` comes out of utoipa as
+  `type: [integer, "null"]` and orval types it `number | null`.
+- Teachers type cards, so they are published at once; generated cards will
+  go through draft → preview → published.
+- Further ideas (speech input, typo tolerance, other exercise types,
+  experiments on what helps) are in `docs/IDEAS.md`.
 
 Compile times (2026-12-18, after trial step 3):
 
