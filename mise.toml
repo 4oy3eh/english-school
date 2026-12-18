@@ -11,6 +11,9 @@
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
 cargo-deny = "0.22.3"
 "github:bnjbvr/cargo-machete" = "0.10.1"
+# `cargo sqlx prepare`: offline query data in .sqlx/. Built from source with
+# Postgres and rustls only (no SQLite or MySQL, no OpenSSL).
+"cargo:sqlx-cli" = { version = "0.9.1", default-features = false, features = "postgres,rustls" }
 # Frontend
 node = "26.15.1"
 pnpm = "12.29.0"
@@ -47,6 +50,14 @@ run = "cargo clippy --workspace --all-targets --locked -- -D warnings"
 [tasks.rust-test]
 description = "Run the Rust tests"
 run = "cargo test --workspace --locked"
+
+[tasks.db-prepare]
+description = "Regenerate the sqlx offline query data (.sqlx/) against a throwaway database"
+run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace -- --all-targets"
+
+[tasks.db-prepare-check]
+description = "Fail when .sqlx/ does not match the queries and migrations"
+run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace --check -- --all-targets"
 
 [tasks.rust-deny]
 description = "Advisories, licences, banned and duplicate crates, sources (deny.toml)"
@@ -125,7 +136,7 @@ run = "bash scripts/compile-times.sh"
 [tasks.check]
 description = "The quality gate: everything CI runs"
 depends = [
-  "rust-fmt", "rust-lint", "rust-test", "rust-deny", "rust-unused-deps",
+  "rust-fmt", "rust-lint", "rust-test", "db-prepare-check", "rust-deny", "rust-unused-deps",
   "web-lint", "web-fmt", "web-types", "web-unused", "web-build",
   "secrets", "osv", "typos", "markdown", "ci-lint", "agent-config",
 ]

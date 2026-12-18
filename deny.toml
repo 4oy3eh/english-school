@@ -25,6 +25,18 @@ allow = [
 confidence-threshold = 0.9
 # The allow list is a policy, not an inventory: an unused entry is fine.
 unused-allowed-license = "allow"
+# Permissive licences allowed for one crate only, each with its reason.
+exceptions = [
+  # The PostgreSQL Licence is permissive (BSD/MIT-like: keep the copyright
+  # notice). These crates download, unpack and run Postgres.
+  { name = "postgresql_archive", allow = ["PostgreSQL"] },
+  { name = "postgresql_commands", allow = ["PostgreSQL"] },
+  { name = "postgresql_embedded", allow = ["PostgreSQL"] },
+  # Mozilla's root certificates as data; CDLA-Permissive-2.0 only asks to keep
+  # the licence text. Pulled in by rustls via reqwest (Postgres download).
+  { name = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
+  { name = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]
 
 [licenses.private]
 # Our own crates are `publish = false` with a proprietary licence.

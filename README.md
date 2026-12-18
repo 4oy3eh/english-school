@@ -10,7 +10,8 @@ features are planned in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | Path | What it is |
 |---|---|
-| `crates/server/` | HTTP server (Rust, Axum) |
+| `crates/server/` | HTTP server (Rust, Axum) and database access (sqlx, Postgres) |
+| `crates/dev-db/` | Dev tool: runs a command against a throwaway migrated Postgres |
 | `web/` | Web app (React, TypeScript, Vite) |
 | `docs/` | Decisions, roadmap and their sources |
 
@@ -29,7 +30,7 @@ mise run check        # the full quality gate
 Run it:
 
 ```bash
-cargo run -p server   # http://127.0.0.1:8080/health
+cargo run -p server   # http://127.0.0.1:8080/health (starts an embedded Postgres)
 cd web && pnpm dev    # http://localhost:5173
 ```
 
@@ -37,7 +38,8 @@ cd web && pnpm dev    # http://localhost:5173
 
 `mise run check` runs rustfmt, clippy (warnings are errors), tests, cargo-deny,
 cargo-machete, oxlint, oxfmt, tsc, knip, a production build, betterleaks,
-OSV-Scanner, typos, rumdl, jactionlint and agnix. CI runs the same command.
+OSV-Scanner, typos, rumdl, jactionlint and agnix, and checks that the sqlx
+offline data (`.sqlx/`) matches the queries. CI runs the same command.
 
 ## Licence
 

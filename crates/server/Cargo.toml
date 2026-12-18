@@ -12,10 +12,11 @@ workspace = true
 
 [dependencies]
 axum = "0.8.9"
+postgresql_embedded = { version = "0.22.0", default-features = false, features = ["tokio", "theseus", "tls-rustls-ring"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 
 [dev-dependencies]
-http-body-util = "0.1.5"
 tower = { version = "0.5.3", features = ["util"] }

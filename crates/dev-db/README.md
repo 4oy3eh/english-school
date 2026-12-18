@@ -1,0 +1,23 @@
+# dev-db
+
+A development tool, not shipped: `dev-db <command> [args...]` starts a
+throwaway embedded Postgres 18, applies the server's migrations
+(`crates/server/migrations/`, read at run time), runs the command with
+`DATABASE_URL` pointing at it, stops the database and exits with the command's
+status.
+
+It backs two mise tasks:
+
+| Task | Command |
+|---|---|
+| `mise run db-prepare` | `cargo sqlx prepare --workspace` — regenerate `.sqlx/` |
+| `mise run db-prepare-check` | the same with `--check` — part of the gate |
+
+It does not depend on the `server` crate on purpose: the server's queries
+compile only from the offline data in `.sqlx/`, and producing that data is
+this tool's job. A new query would otherwise make the tool itself fail to
+build.
+
+| Item | Where | What it does |
+|---|---|---|
+| `main` | `src/main.rs` | Starts the database, migrates, runs the command, stops the database. |

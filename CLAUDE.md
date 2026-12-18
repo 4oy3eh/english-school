@@ -12,7 +12,8 @@ proposing anything that touches scope or stack.
 
 - Backend: Rust (edition 2024), Axum, Tokio. Cargo workspace under `crates/`.
 - Frontend: React + TypeScript (strict), Vite, in `web/`.
-- Database (planned): PostgreSQL via sqlx; one database engine everywhere.
+- Database: PostgreSQL via sqlx; one database engine everywhere. Embedded
+  Postgres (`postgresql_embedded`) unless `DATABASE_URL` is set.
 - Runs on a teacher's PC for a test or a lesson, later on an always-on server.
 
 ## Commands
@@ -23,7 +24,8 @@ mise run setup          # frontend dependencies (web/)
 hk install --mise       # git hooks (hk.pkl)
 mise run check          # THE quality gate — must pass before every commit and PR
 mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, typos, rumdl)
-cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change)
+cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change), embedded Postgres
+mise run db-prepare     # after changing a query or migration: regenerate .sqlx/ and commit it
 cd web && pnpm dev      # frontend dev server
 ```
 
@@ -93,6 +95,15 @@ it for Rust; check npm packages by hand until a gate covers them.
 - `main` is protected by the gate; every change is a branch + **draft** PR.
 - Conventional commits: `type(scope): summary` (`feat`, `fix`, `test`, `docs`,
   `chore`, `refactor`, `ci`). One tool or one topic per commit.
+
+## Agent workflow
+
+- The main chat is the orchestrator: it plans, makes decisions with the owner
+  and reviews results. Small self-contained tasks (a file edit, a search, a gate
+  run, packaging a PR) go to subagents.
+- One PR per session: after a PR is opened the owner runs `/clear`, so the next
+  session starts from the repo alone. State that matters lives in the repo: the
+  plan status in `docs/TRIAL-PLAN.md`, open PRs, `docs/DECISIONS.md`.
 
 ## Documentation
 

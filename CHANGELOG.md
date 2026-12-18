@@ -3,6 +3,34 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — typos hook step works on Windows
+
+- `hk.pkl`: the `typos` step runs in `sh` (hk's `shell` setting). Its check is
+  a POSIX script that cmd.exe could not run, so on Windows the hook skipped the
+  check and silently rewrote typos instead of reporting them.
+
+## 2026-12-18 — Postgres and sqlx (trial step 1)
+
+- `server`: sqlx 0.9 on PostgreSQL; an embedded Postgres 18 with persistent
+  data in `.data/` unless `DATABASE_URL` is set; a server left running by a
+  killed process is stopped at start.
+- Migrations in `crates/server/migrations/`, embedded with `sqlx::migrate!`
+  and applied at start-up; a baseline migration for now.
+- `/health` queries the database and answers `503` when it cannot.
+- Integration test on a throwaway embedded Postgres.
+- `dev-db` tool, `mise run db-prepare` and the new gate check
+  `db-prepare-check` (`cargo sqlx prepare --check`); `.sqlx/` committed,
+  `SQLX_OFFLINE=true`; sqlx-cli pinned in `mise.toml`.
+- `deny.toml`: per-crate exceptions for the PostgreSQL Licence and
+  CDLA-Permissive-2.0, with reasons.
+
+## 2026-12-18 — agent workflow and plan status
+
+- `CLAUDE.md`: the main chat orchestrates and delegates small tasks to
+  subagents; one PR per session, state kept in the repo.
+- `docs/TRIAL-PLAN.md`: status table of the trial steps.
+- `.gitignore`: git worktrees of Claude subagents (`.claude/worktrees/`).
+
 ## 2026-12-18 — trial project plan and decisions
 
 - `docs/TRIAL-PLAN.md`: the trial project in eight steps.

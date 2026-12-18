@@ -8,7 +8,12 @@ import "hk:/Builtins.pkl"
 // Fast checks on the files of a commit.
 local commitSteps = new Mapping<String, Step> {
     ["cargo-fmt"] = Builtins.cargo_fmt
-    ["typos"] = Builtins.typos
+    // The builtin's check is a POSIX script, and hk runs commands with cmd.exe
+    // on Windows; hk documents `shell` for such steps (Step.shell, Config.pkl).
+    // On Linux and macOS this is hk's default shell, so nothing changes there.
+    ["typos"] = (Builtins.typos) {
+        shell = "sh -o errexit -c"
+    }
     ["rumdl"] = Builtins.rumdl
     ["jactionlint"] = Builtins.jactionlint
     ["trailing-whitespace"] = Builtins.trailing_whitespace

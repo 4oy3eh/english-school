@@ -1,6 +1,9 @@
 # Rust build output
 /target/
 
+# Embedded Postgres of `cargo run -p server` (data and its password)
+/.data/
+
 # Frontend
 node_modules/
 /web/dist/
@@ -11,6 +14,8 @@ node_modules/
 .env.*
 !.env.example
 .claude/settings.local.json
+# Git worktrees of Claude subagents
+.claude/worktrees/
 
 # Editors and OS
 .vscode/*
