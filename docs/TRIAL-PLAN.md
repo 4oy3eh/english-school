@@ -16,8 +16,8 @@ Update this table in the PR that finishes a step.
 
 | Step | State |
 |---|---|
-| 0 | In progress. Branch `perf/compile-times-baseline` (draft PR) has the benchmark (`mise run compile-times`) and `docs/compile-times.md`. Measure on 2026-12-19 on AC power with the OLED idle screen saver off, fill the table, add the CHANGELOG entry, mark the PR ready. Measure on that branch before updating it from `main`, so the baseline is the skeleton. |
-| 1 | Built in branch `feat/postgres-sqlx` (draft PR). Left: its compile-time row, measured on 2026-12-19 right after the step 0 baseline, under the same conditions. A server left running by a killed process is already stopped at start (planned for step 6, needed for development now). |
+| 0 | Done (PR #2): baseline in `docs/compile-times.md`. |
+| 1 | Done (PR #4); its compile-time row measured with step 0. The gate rebuilds sqlx on every run, see `docs/compile-times.md`. |
 | 2–7 | Not started. |
 
 ## Step 0. Baseline compile times
