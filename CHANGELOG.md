@@ -3,6 +3,12 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — typos hook step works on Windows
+
+- `hk.pkl`: the `typos` step runs in `sh` (hk's `shell` setting). Its check is
+  a POSIX script that cmd.exe could not run, so on Windows the hook skipped the
+  check and silently rewrote typos instead of reporting them.
+
 ## 2026-12-18 — Postgres and sqlx (trial step 1)
 
 - `server`: sqlx 0.9 on PostgreSQL; an embedded Postgres 18 with persistent
