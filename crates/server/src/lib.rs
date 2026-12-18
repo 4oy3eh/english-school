@@ -3,7 +3,9 @@
 //! The binary in `main.rs` only reads the configuration, starts the
 //! [`db::Database`] and serves the [`router`]; everything testable lives here.
 
+pub mod auth;
 pub mod db;
+pub mod login;
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
 use sqlx::PgPool;
@@ -15,11 +17,15 @@ pub struct AppState {
     pub pool: PgPool,
 }
 
-/// Builds the application router with every route of the server.
+/// Builds the application router with every route of the server, behind the
+/// session and login middleware.
 pub fn router(state: AppState) -> Router {
+    let login_layer = login::layer(state.pool.clone());
     Router::new()
         .route("/health", get(health))
+        .merge(login::routes())
         .with_state(state)
+        .layer(login_layer)
 }
 
 /// Health probe: `ok` while the process serves requests and the database

@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — login (trial step 2)
+
+- `server`: accounts in a `users` table (migration `0002`), roles `teacher`
+  and `student`, Argon2id hashes (`password-auth`); a wrong username takes as
+  long as a wrong password.
+- Sessions in Postgres (`tower-sessions` with `tower-sessions-sqlx-store`),
+  login state by `axum-login`; cookie `HttpOnly`, `SameSite=Lax`, not
+  `Secure` yet (plain HTTP on the school network); a session ends after 30
+  days without a request; expired sessions are deleted hourly.
+- Routes `POST /api/login`, `POST /api/logout`, `GET /api/me` (401 without a
+  session).
+- `server create-user <username> <teacher|student>`: no sign-up in the UI;
+  the password (8+ characters) is read from stdin.
+- Integration tests: login, wrong password and unknown user, 401 without a
+  session, logout, refused usernames and passwords.
+- Embedded Postgres: the free port is found on `127.0.0.1` instead of
+  `0.0.0.0`, so Windows Firewall no longer asks about every new test binary;
+  `listen_addresses=localhost` is set explicitly.
+- `docs/compile-times.md`: row of step 2; edit + build grew from 3.8 to 6.3 s.
+
 ## 2026-12-18 — compile-time baseline (trial step 0)
 
 - `scripts/compile-times.sh` (`mise run compile-times`): clean debug and

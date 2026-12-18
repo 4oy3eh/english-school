@@ -12,9 +12,14 @@ workspace = true
 
 [dependencies]
 axum = "0.8.9"
+axum-login = "0.19.0"
+password-auth = "2.0.0"
 postgresql_embedded = { version = "0.22.0", default-features = false, features = ["tokio", "theseus", "tls-rustls-ring"] }
+serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-sessions = "0.15.0"
+tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 

@@ -9,6 +9,7 @@ use std::{path::Path, time::Duration};
 
 use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, V18};
 use sqlx::PgPool;
+use tower_sessions_sqlx_store::PostgresStore;
 
 /// Error type of the database setup: every failure is reported, not handled.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -70,8 +71,15 @@ impl Database {
     }
 
     /// Installs (on first use), starts and connects to an embedded server,
-    /// creating [`DATABASE_NAME`] if it does not exist yet.
-    async fn embedded(settings: Settings) -> Result<Self, Error> {
+    /// creating [`DATABASE_NAME`] if it does not exist yet. The server
+    /// listens on localhost only.
+    async fn embedded(mut settings: Settings) -> Result<Self, Error> {
+        if settings.port == 0 {
+            settings.port = free_local_port()?;
+        }
+        settings
+            .configuration
+            .insert("listen_addresses".to_owned(), "localhost".to_owned());
         let mut server = PostgreSQL::new(settings);
         server.setup().await?;
         stop_leftover(&server).await;
@@ -107,14 +115,27 @@ impl Database {
     }
 }
 
-/// Applies the migrations in `migrations/` that the database has not seen.
+/// Applies the migrations in `migrations/` that the database has not seen,
+/// then creates the session table of `tower-sessions-sqlx-store` if missing
+/// (schema `tower_sessions`, owned by that crate).
 ///
 /// # Errors
 ///
 /// Fails when a migration fails or an applied one was changed.
 pub async fn migrate(pool: &PgPool) -> Result<(), Error> {
     sqlx::migrate!().run(pool).await?;
+    PostgresStore::new(pool.clone()).migrate().await?;
     Ok(())
+}
+
+/// A free TCP port on the loopback interface.
+///
+/// `postgresql_embedded` finds one by binding `0.0.0.0`, which makes Windows
+/// Firewall ask whether every new test binary may accept network
+/// connections; binding `127.0.0.1` does not.
+fn free_local_port() -> Result<u16, Error> {
+    let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
+    Ok(listener.local_addr()?.port())
 }
 
 /// Stops a server left running on the same data directory by a process that
