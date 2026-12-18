@@ -10,6 +10,9 @@
 # the original file back when the script ends, also on failure or Ctrl+C.
 
 set -euo pipefail
+# Without this, a failing build inside "$(...)" would still be timed and
+# reported as if it had passed.
+shopt -s inherit_errexit
 
 RUNS="${RUNS:-3}"
 EDIT_FILE="${EDIT_FILE:-crates/server/src/lib.rs}"
