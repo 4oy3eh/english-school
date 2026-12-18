@@ -69,7 +69,7 @@ export function SyncedAudio({
       void element.play();
     }
   };
-  const onSought = (element: HTMLAudioElement) => {
+  const onSeeked = (element: HTMLAudioElement) => {
     if (Math.abs(positionMs(element) - expectedMs()) <= TOLERANCE_MS) {
       return;
     }
@@ -89,7 +89,7 @@ export function SyncedAudio({
         src={src}
         onPlay={(event) => onPlay(event.currentTarget)}
         onPause={(event) => onPause(event.currentTarget)}
-        onSought={(event) => onSought(event.currentTarget)}
+        onSeeked={(event) => onSeeked(event.currentTarget)}
       />
       {blocked ? (
         <button
