@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — compile-time baseline (trial step 0)
+
+- `scripts/compile-times.sh` (`mise run compile-times`): clean debug and
+  release builds, rebuilds after one source edit and the whole gate, median
+  of three runs, one row for `docs/compile-times.md`. A failing build stops
+  the script instead of being timed.
+- `docs/compile-times.md`: method, conditions and the rows of steps 0 and 1.
+  The gate grew from 4 s to about 2 min with sqlx, mostly from rebuilds
+  between `db-prepare-check` and `rust-test`.
+
 ## 2026-12-18 — typos hook step works on Windows
 
 - `hk.pkl`: the `typos` step runs in `sh` (hk's `shell` setting). Its check is
