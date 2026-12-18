@@ -1,4 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
+import { ExamsPage } from "./pages/ExamsPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
@@ -37,9 +39,28 @@ const teacherCardsRoute = createRoute({
   component: TeacherCardsPage,
 });
 
+const examsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/teacher/exams",
+  component: ExamsPage,
+});
+
+const examPreviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/teacher/exams/$examId",
+  component: ExamPreviewPage,
+});
+
 /** The app's routes, defined in code (no file-based routing plugin). */
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, loginRoute, studyRoute, teacherCardsRoute]),
+  routeTree: rootRoute.addChildren([
+    homeRoute,
+    loginRoute,
+    studyRoute,
+    teacherCardsRoute,
+    examsRoute,
+    examPreviewRoute,
+  ]),
 });
 
 declare module "@tanstack/react-router" {
