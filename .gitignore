@@ -11,6 +11,8 @@ node_modules/
 .env.*
 !.env.example
 .claude/settings.local.json
+# Git worktrees of Claude subagents
+.claude/worktrees/
 
 # Editors and OS
 .vscode/*
