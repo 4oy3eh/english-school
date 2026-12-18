@@ -47,11 +47,16 @@ Seconds, median of three runs.
 | 1 postgres + sqlx | 3.8 |
 | 2 login | 6.3 |
 | 3 openapi + orval | 5.6 |
+| 4 flashcards + fsrs | 3.5 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
 - Step 3: utoipa adds macros to the edited crate but no measurable rebuild
   time; the three runs were within 0.2 s.
+- Step 4: `fsrs` 7 no longer pulls the burn ML framework (its dependencies
+  are ndarray, rayon, wide, rand), so the feared cost did not appear. The
+  drop from 5.6 s is the machine, not the code: the server crate only grew.
+  Runs 3.4, 3.5, 3.5 s.
 
 ## Earlier full measurements (steps 0 to 3)
 

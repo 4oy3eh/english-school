@@ -5,7 +5,7 @@ use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
-use server::{AppState, db, router};
+use server::{AppState, db, flashcards::Config, router};
 use tower::ServiceExt;
 
 #[tokio::test]
@@ -19,11 +19,9 @@ async fn migrations_apply_and_health_reaches_the_database() -> Result<(), db::Er
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
             .fetch_all(database.pool())
             .await?;
-    assert_eq!(applied, vec![1, 2]);
+    assert_eq!(applied, vec![1, 2, 3]);
 
-    let state = AppState {
-        pool: database.pool().clone(),
-    };
+    let state = AppState::new(database.pool().clone(), Config::default())?;
     let response = router(state)
         .oneshot(Request::get("/health").body(Body::empty())?)
         .await?;

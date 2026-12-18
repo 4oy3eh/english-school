@@ -11,7 +11,9 @@ use axum::{
 use server::{
     AppState,
     auth::{self, CreateUserError, Role},
-    db, router,
+    db,
+    flashcards::Config,
+    router,
 };
 use tower::ServiceExt;
 
@@ -29,9 +31,7 @@ async fn app_with_teacher() -> Result<(db::Database, Router), db::Error> {
         Role::Teacher,
     )
     .await?;
-    let app = router(AppState {
-        pool: database.pool().clone(),
-    });
+    let app = router(AppState::new(database.pool().clone(), Config::default())?);
     Ok((database, app))
 }
 

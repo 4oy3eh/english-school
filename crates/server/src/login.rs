@@ -15,7 +15,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     AppState,
-    auth::{AuthSession, Backend, Credentials, Role},
+    auth::{AuthSession, Backend, Credentials, Role, User},
 };
 
 /// A session ends after this many days without a request.
@@ -58,6 +58,20 @@ struct Me {
     username: String,
     /// What the user may do.
     role: Role,
+}
+
+/// The logged-in user if they have `role`: `401` without a session, `403`
+/// for another role.
+///
+/// # Errors
+///
+/// The status to answer when the user may not make the request.
+pub async fn require(auth: &AuthSession, role: Role) -> Result<User, StatusCode> {
+    match auth.user().await {
+        Some(user) if user.role == role => Ok(user),
+        Some(_) => Err(StatusCode::FORBIDDEN),
+        None => Err(StatusCode::UNAUTHORIZED),
+    }
 }
 
 /// Checks the credentials and starts a session: `204`, or `401` for an

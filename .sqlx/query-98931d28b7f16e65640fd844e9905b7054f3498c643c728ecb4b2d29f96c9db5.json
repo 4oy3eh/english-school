@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO answer_events\n             (student_id, card_id, mode, answer, correct, response_ms, total_ms, grade)\n         VALUES ($1, $2, 'flashcards', $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Bool",
+        "Int4",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "98931d28b7f16e65640fd844e9905b7054f3498c643c728ecb4b2d29f96c9db5"
+}

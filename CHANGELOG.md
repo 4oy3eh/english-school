@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — flashcards on FSRS (trial step 4)
+
+- `server`: decks (one per topic) given to students, cards typed by the
+  teacher, `GET /api/cards/due` (one deck or all) and
+  `POST /api/cards/{id}/review`. Every answer is an event in
+  `answer_events`; the grade comes from correctness and the time to the
+  first correct letter, FSRS-7 (`fsrs` 7.0) schedules the next review.
+  Factors in `FLASHCARDS_*` variables. Teacher routes: students, decks,
+  new deck, new card.
+- `web`: `/cards` for students (topic, typed answer, no visible timer) and
+  `/teacher/cards` for teachers (new deck, quick card entry); links on the
+  home page by role.
+- `docs`: quality data of `fsrs` 7 and the step's choices in
+  `DECISIONS.md`, edit + build 3.5 s in `compile-times.md`.
+
+## 2026-12-18 — ideas list
+
+- `docs/IDEAS.md`: the owner's product ideas with a status each (flashcard
+  exercise types, learning experiments, speech-to-text answers, cards made
+  during and from lessons), kept for public progress reports.
+
 ## 2026-12-18 — generated API client (trial step 3)
 
 - `server`: the `/api` routes are built with `utoipa-axum`, each handler

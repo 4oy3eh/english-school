@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT correct, response_ms FROM answer_events\n         WHERE student_id = $1 AND card_id = $2\n         ORDER BY answered_at DESC, id DESC\n         LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "correct",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "correct"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "response_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "response_ms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "0784ea3b730f1bf4f969e3b5762501d7561dcc230592421109f666a03452939b"
+}

@@ -21,7 +21,8 @@ Update this table in the PR that finishes a step.
 | 1 | Done (PR #4); its compile-time row measured with step 0. The gate rebuilds sqlx on every run, see `docs/compile-times.md`. |
 | 2 | Done: login with sessions in Postgres; compile-time row in `docs/compile-times.md` (edit + build 6.3 s). |
 | 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Edit + build 5.6 s. From now on only this number is measured (`docs/compile-times.md`). |
-| 4–6 | Not started. |
+| 4 | Done: decks per topic, typed answers timed to the first correct letter, grades from `DECISIONS.md`, FSRS-7 (`fsrs` 7 has no burn any more). Edit + build 3.5 s. |
+| 5–6 | Not started. |
 | 7 | Replaced by a rule: edit + build over about 10 s after any step is fixed in that step. |
 
 ## Step 0. Baseline compile times

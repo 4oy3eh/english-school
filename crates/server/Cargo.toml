@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 axum = "0.8.9"
 axum-login = "0.19.0"
+fsrs = "7.0.0"
 password-auth = "2.0.0"
 postgresql_embedded = { version = "0.22.0", default-features = false, features = ["tokio", "theseus", "tls-rustls-ring"] }
 serde = { version = "1", features = ["derive"] }
@@ -26,4 +27,5 @@ utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
 
 [dev-dependencies]
+serde_json = "1"
 tower = { version = "0.5.3", features = ["util"] }

@@ -12,6 +12,7 @@ use server::{
     AppState,
     auth::{self, Role},
     db,
+    flashcards::Config,
 };
 use tower_sessions::session_store::ExpiredDeletion;
 use tower_sessions_sqlx_store::PostgresStore;
@@ -46,6 +47,7 @@ async fn serve() -> Result<(), db::Error> {
     let addr: SocketAddr = std::env::var("SERVER_ADDR")
         .unwrap_or_else(|_| DEFAULT_ADDR.to_owned())
         .parse()?;
+    let config = Config::from_env()?;
     let database = db::Database::from_env().await?;
     db::migrate(database.pool()).await?;
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
@@ -54,9 +56,7 @@ async fn serve() -> Result<(), db::Error> {
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(%addr, "server listening");
-    let state = AppState {
-        pool: database.pool().clone(),
-    };
+    let state = AppState::new(database.pool().clone(), config)?;
     axum::serve(listener, server::router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;

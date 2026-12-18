@@ -7,12 +7,14 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
-| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool. |
+| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool and the flashcard scheduler; `AppState::new(pool, config)`. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
 | `login::layer()` | `src/login.rs` | Session and login middleware: sessions in Postgres, cookie `HttpOnly` and `SameSite=Lax`, 30 days without a request ends a session. |
 | `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me` with their OpenAPI operations (`#[utoipa::path]` on each handler). |
+| `login::require()` | `src/login.rs` | The logged-in user if they have the given role; `401` without a session, `403` for another role. |
+| `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
@@ -33,6 +35,15 @@ Routes:
 | `POST /api/login` | JSON `{"username", "password"}`; `204` and a session cookie, or `401` (the same for an unknown username and a wrong password) |
 | `POST /api/logout` | `204`; ends the session |
 | `GET /api/me` | `{"username", "role"}` of the logged-in user; `401` without a session |
+| `GET /api/cards/due[?deck_id=]` | Student: cards due now (one deck or all), at most 50, with the expected answer |
+| `POST /api/cards/{id}/review` | Student: `{"answer", "response_ms", "total_ms"}`; records the event, returns `{"correct", "grade", "interval_days"}`; `404` for a card not in the student's decks |
+| `GET /api/students` | Teacher: every student |
+| `GET /api/decks` | Teacher: their decks with students and card counts |
+| `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |
+| `POST /api/decks/{id}/cards` | Teacher: `{"front", "back"}`; `201 {"id"}`, `404` for another teacher's deck |
+
+The flashcard routes answer `401` without a session and `403` to the other
+role.
 
 ## API description (OpenAPI)
 
@@ -56,6 +67,12 @@ Configuration:
 | `SERVER_ADDR` | `127.0.0.1:8080` | Listen address |
 | `DATABASE_URL` | not set: embedded Postgres | Any external Postgres instead |
 | `RUST_LOG` | `info` | Logging level |
+| `FLASHCARDS_HARD_FACTOR` | `2` | Correct but slower than this many medians: Hard |
+| `FLASHCARDS_EASY_FACTOR` | `0.7` | Faster than this many medians (twice, on different days): Easy |
+| `FLASHCARDS_MIN_TIMED_ANSWERS` | `20` | Timed answers a student needs before time counts |
+| `FLASHCARDS_DISTRACTION_MS` | `60000` | Slower answers are no speed signal |
+| `FLASHCARDS_NEW_DAY_HOURS` | `12` | Hours after which a review counts as another day |
+| `FLASHCARDS_DESIRED_RETENTION` | `0.9` | Recall probability FSRS schedules for |
 
 The embedded Postgres is downloaded on first use to `~/.theseus/postgresql/`
 and keeps its data and generated password in `.data/` (gitignored). If a
@@ -77,3 +94,6 @@ killed process left it running, the next start stops it first.
   migrations and checks `/health` against it. The first run downloads Postgres.
 - `tests/auth.rs`: login, wrong password, `401` without a session, logout and
   `create_user` refusals, each on its own throwaway Postgres.
+- `tests/flashcards.rs`: a teacher makes a deck and a card, a student reviews
+  it (right and wrong), due cards of one deck, and each role kept to its own
+  routes.

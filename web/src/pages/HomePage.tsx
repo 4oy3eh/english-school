@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { getMeQueryKey, useLogout, useMe } from "../api/generated/api.ts";
 
-/** The logged-in user and a logout button; without a session, the login page. */
+/**
+ * The logged-in user, a link to their flashcards page and a logout button;
+ * without a session, the login page.
+ */
 export function HomePage() {
   const me = useMe();
   const queryClient = useQueryClient();
@@ -37,6 +40,13 @@ export function HomePage() {
     <section>
       <p>
         Logged in as {username} ({role}).
+      </p>
+      <p>
+        {role === "teacher" ? (
+          <Link to="/teacher/cards">Make flashcards</Link>
+        ) : (
+          <Link to="/cards">Study flashcards</Link>
+        )}
       </p>
       <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
         Log out

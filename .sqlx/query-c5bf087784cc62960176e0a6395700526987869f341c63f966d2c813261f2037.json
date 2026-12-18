@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO card_states\n             (student_id, card_id, stability, difficulty, stability_fast, due, last_review_at, reviews)\n         VALUES ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), now(), $7)\n         ON CONFLICT (student_id, card_id) DO UPDATE SET\n             stability = EXCLUDED.stability,\n             difficulty = EXCLUDED.difficulty,\n             stability_fast = EXCLUDED.stability_fast,\n             due = EXCLUDED.due,\n             last_review_at = EXCLUDED.last_review_at,\n             reviews = EXCLUDED.reviews",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Float4",
+        "Float4",
+        "Float4",
+        "Float8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5bf087784cc62960176e0a6395700526987869f341c63f966d2c813261f2037"
+}
