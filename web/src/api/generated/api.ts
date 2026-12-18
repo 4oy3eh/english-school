@@ -260,7 +260,7 @@ export const getDueCardsUrl = (params?: DueCardsParams) => {
 
 /**
  * @summary Cards due now for the logged-in student: cards whose next review has
-come, oldest first, then new cards, at most [`DUE_LIMIT`].
+come, oldest first, then new cards, at most 50.
  */
 export const dueCards = async (
   params?: DueCardsParams,
@@ -311,7 +311,7 @@ export type DueCardsQueryError = void;
 
 /**
  * @summary Cards due now for the logged-in student: cards whose next review has
-come, oldest first, then new cards, at most [`DUE_LIMIT`].
+come, oldest first, then new cards, at most 50.
  */
 export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
   params: undefined | DueCardsParams,
@@ -333,7 +333,7 @@ export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError
 };
 /**
  * @summary Cards due now for the logged-in student: cards whose next review has
-come, oldest first, then new cards, at most [`DUE_LIMIT`].
+come, oldest first, then new cards, at most 50.
  */
 export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
   params?: DueCardsParams,
@@ -355,7 +355,7 @@ export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError
 };
 /**
  * @summary Cards due now for the logged-in student: cards whose next review has
-come, oldest first, then new cards, at most [`DUE_LIMIT`].
+come, oldest first, then new cards, at most 50.
  */
 export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
   params?: DueCardsParams,
@@ -369,7 +369,7 @@ export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError
 };
 /**
  * @summary Cards due now for the logged-in student: cards whose next review has
-come, oldest first, then new cards, at most [`DUE_LIMIT`].
+come, oldest first, then new cards, at most 50.
  */
 export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
   params?: DueCardsParams,

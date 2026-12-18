@@ -13,7 +13,7 @@
     "/api/cards/due": {
       "get": {
         "tags": ["flashcards"],
-        "summary": "Cards due now for the logged-in student: cards whose next review has\ncome, oldest first, then new cards, at most [`DUE_LIMIT`].",
+        "summary": "Cards due now for the logged-in student: cards whose next review has\ncome, oldest first, then new cards, at most 50.",
         "operationId": "due_cards",
         "parameters": [
           {

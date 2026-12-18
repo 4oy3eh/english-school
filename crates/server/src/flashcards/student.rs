@@ -57,7 +57,7 @@ struct DueQuery {
 }
 
 /// Cards due now for the logged-in student: cards whose next review has
-/// come, oldest first, then new cards, at most [`DUE_LIMIT`].
+/// come, oldest first, then new cards, at most 50.
 #[utoipa::path(
     get,
     path = "/api/cards/due",
