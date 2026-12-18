@@ -40,7 +40,11 @@ compared:
 
 - the laptop is on AC power: on battery a first attempt gave 12 to 47 s for
   the same clean build;
-- the OLED idle screen saver is not running;
+- the OLED idle screen saver (MyASUS `AsusOLEDShifter`) may start while the
+  machine is idle: it ignores the Windows keep-awake request. It ran during
+  part of the step 0 and 1 runs; the medians agree with extra gate runs made
+  outside the benchmark, so the rows stand. Check the spread of each row;
+  a large spread means re-measure;
 - no other heavy load on the machine; rust-analyzer is idle.
 
 Machine: Intel Core i5-12500H (16 threads), 32 GB RAM, Windows 11,
