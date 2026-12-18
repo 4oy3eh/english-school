@@ -37,7 +37,9 @@ cleanup() {
     echo "the exe's log:" >&2
     cat "$LOG" >&2
   fi
-  rm -rf "$DATA_ROOT"
+  # Best effort: a browser the exe started (none was running, as on CI)
+  # inherits LOCALAPPDATA, keeps its new profile here and holds it open.
+  rm -rf "$DATA_ROOT" 2>/dev/null || true
 }
 trap cleanup EXIT
 
