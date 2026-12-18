@@ -12,6 +12,13 @@ edited here, not left standing.
   always-on server. Same binary and the same database engine in both cases.
 - The previous Python version (`../EnglishSchoolLiza`) stays as it is; its
   test data may be wiped.
+- The repository is public, the code is not open source: no licence is
+  granted, all rights reserved. MIT was rejected because it lets anyone sell
+  the code, competitors included; FSL-1.1 (non-compete, turns into MIT after
+  two years) stays an option if we ever want to open it.
+- `main` is protected on GitHub: changes only through a pull request, the
+  `check` job must pass on a branch that is up to date with `main`, no force
+  pushes or deletions, the rules apply to admins too.
 
 ## Roadmap (not built yet)
 
@@ -35,6 +42,7 @@ edited here, not left standing.
 |---|---|---|
 | Backend | Rust, Axum | Compiler feedback suits AI-written code; Axum is the default Rust web framework (210M downloads/90 days). |
 | Database | PostgreSQL + sqlx | SQL checked against the schema at compile time. |
+| Running Postgres | `postgresql_embedded` by default (dev, tests, teacher's PC); any Postgres via `DATABASE_URL` (Docker, the future server) | Development runs exactly what ships in the exe, no Docker Desktop/WSL2 needed. Crate: Apache-2.0, regular releases, Postgres 18/19 builds for Windows x64; risk: one maintainer, but it is a thin layer we could rewrite. |
 | Frontend | React + TypeScript, Vite, TanStack Router/Query | Common 2026 default for an SPA. |
 | API types | utoipa → OpenAPI → orval (TanStack Query hooks) | Codegen from widely used tools instead of a young framework. |
 | Spaced repetition | `fsrs` crate (FSRS, used by Anki) | Quality checked: Anki uses it, active, BSD. |
@@ -72,3 +80,48 @@ Quenti and Scholarsome (stale, AGPL), H5P (its own content format).
   <https://pmc.ncbi.nlm.nih.gov/articles/PMC3779611>
 - No study found that tests foreign-language flashcards with and without a
   timer on long-term retention; our own response-time data can test it later.
+
+## Flashcard grades from correctness and response time
+
+FSRS takes a grade (Again, Hard, Good, Easy) for each review; the student does
+not pick it, we derive it:
+
+| Grade | When |
+|---|---|
+| Again | the answer is wrong |
+| Hard | correct, but slower than 2 × the student's median for this card type |
+| Good | correct, normal or fast |
+| Easy | correct and faster than 0.7 × the median, and the previous review on a different day was fast and correct too |
+
+- Repeats within one session (for example after Again) are recorded as events
+  but get at most Good: Easy is earned only across days.
+- Until a student has about 20 answers, time is ignored (Again or Good only).
+- Answers slower than about 60 s count as distraction and are not used as a
+  speed signal.
+- Time since the last review is not part of the grade: FSRS already grows
+  stability more after a longer gap.
+- The factors (2, 0.7, 20, 60 s) live in configuration. They are our
+  hypothesis: no study tested this mapping. Raw response times are kept, so
+  mappings can later be compared on our data by prediction error.
+
+Evidence:
+
+- van Rijn, van Maanen & van Woudenberg 2009 (n = 74 pupils aged about 15,
+  20 French-Dutch words, 15 min, test next day): the schedule that compared
+  observed with expected latency beat plain flashcards (p = 0.032) and the
+  non-adaptive model (p = 0.010); F(3,70) = 4.19. Close to our case; small
+  sample, one session, the authors later sold the method (SlimStampen).
+  <https://www.ai.rug.nl/~leendert/pubs/VanRijn-ICCM2009.pdf>
+- Sense et al. 2016: a person's rate of forgetting estimated from accuracy and
+  response time is stable over time but differs across materials, hence a
+  personal median per card type instead of fixed seconds.
+  <https://pubmed.ncbi.nlm.nih.gov/26748838/>
+- Pyc & Rawson 2009: harder but correct retrievals lead to better final
+  recall, hence a slow correct answer is Hard, not Again.
+  <https://core.ac.uk/download/357306317.pdf>
+- FSRS itself does not use response time; the open benchmark (about 10,000
+  Anki collections, 350 million reviews) feeds it only to an LSTM model.
+  <https://github.com/open-spaced-repetition/srs-benchmark>
+- Duolingo half-life regression (Settles & Meeder 2016) models recall as
+  2^(−Δ/h) of the days since last seen, without response time.
+  <https://aclanthology.org/P16-1174>
