@@ -94,6 +94,15 @@ it for Rust; check npm packages by hand until a gate covers them.
 - Conventional commits: `type(scope): summary` (`feat`, `fix`, `test`, `docs`,
   `chore`, `refactor`, `ci`). One tool or one topic per commit.
 
+## Agent workflow
+
+- The main chat is the orchestrator: it plans, makes decisions with the owner
+  and reviews results. Small self-contained tasks (a file edit, a search, a gate
+  run, packaging a PR) go to subagents.
+- One PR per session: after a PR is opened the owner runs `/clear`, so the next
+  session starts from the repo alone. State that matters lives in the repo: the
+  plan status in `docs/TRIAL-PLAN.md`, open PRs, `docs/DECISIONS.md`.
+
 ## Documentation
 
 - Every folder with code has a `README.md`: its purpose and its main types.
