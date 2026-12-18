@@ -148,7 +148,7 @@ fn open_browser(addr: SocketAddr) {
     match webbrowser::open(&url) {
         Ok(()) => tracing::info!(%url, "opened in the browser"),
         Err(error) => {
-            tracing::warn!(%error, %url, "cannot open the browser; open the address by hand")
+            tracing::warn!(%error, %url, "cannot open the browser; open the address by hand");
         }
     }
 }
