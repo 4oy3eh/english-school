@@ -49,9 +49,16 @@ Defender scans less) is an experiment for step 7.
 
 ## Results
 
-Measured on 2026-12-18 on AC power. Runs of one measurement differ by less
-than 2 s.
+Measured on 2026-12-18 on AC power, step 1 right after step 0.
 
 | Step | Clean debug | Clean release | Edit + build | Edit + check | Edit + test build | Gate |
 |---|---|---|---|---|---|---|
 | 0 skeleton | 12.8 | 18.7 | 1.3 | 0.3 | 0.8 | 4.2 |
+| 1 postgres + sqlx | 53.7 | 117.4 | 3.8 | 0.9 | 5.9 | 118.8 |
+
+- Step 0: the runs of one measurement differ by less than 2 s.
+- Step 1: clean release 105.6 to 123.5 s, gate 95.5 to 122.8 s. Most of the
+  gate is a rebuild, not tests: every run recompiles sqlx, rustls, ring and
+  `server`, because `db-prepare-check` (`cargo sqlx prepare --check`) and
+  `rust-test` invalidate each other's build artifacts and wait on the same
+  build directory lock. Cause and fix are for step 7.
