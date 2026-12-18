@@ -17,17 +17,19 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
 | `exams` | `src/exams/` | Cambridge exams: import as drafts, preview with answers, publish, pictures and recordings; see its `README.md`. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
-| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
+| `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
+| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
+| `frontend` | `src/frontend.rs` | Exe only (feature `bundle`): the built web app (`web/dist`) embedded with `rust-embed`, served for every path no route answers; the app's own routes get `index.html`, unknown `/api` paths stay `404`. |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
 
 Commands:
 
 | Command | What it does |
 |---|---|
-| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C, stops the database. Deletes expired sessions every hour. |
-| `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use `.data/`. |
-| `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `.data/assets/`). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
+| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour. The exe opens the app in the browser after start. |
+| `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use the same data directory. |
+| `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `assets/` in the data directory). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |
 
 Routes:
@@ -85,10 +87,30 @@ Configuration:
 | `FLASHCARDS_NEW_DAY_HOURS` | `12` | Hours after which a review counts as another day |
 | `FLASHCARDS_DESIRED_RETENTION` | `0.9` | Recall probability FSRS schedules for |
 
-The embedded Postgres is downloaded on first use to `~/.theseus/postgresql/`
-and keeps its data and generated password in `.data/` (gitignored); the
-exams' pictures and recordings are in `.data/assets/`. If a
-killed process left it running, the next start stops it first.
+The embedded Postgres is downloaded on first use to
+`~/.theseus/postgresql/<version>/` and keeps its data and generated password
+in `.data/` (gitignored); the exams' pictures and recordings are in
+`.data/assets/`. If a killed process left it running, the next start stops
+it first.
+
+## The exe (feature `bundle`)
+
+`mise run exe` (`scripts/build-exe.sh`) builds `dist/english-school.exe` with
+the feature `bundle`, which a normal build leaves off:
+
+- `postgresql_embedded/bundled`: the Postgres archive is downloaded at build
+  time and put into the binary; the first start unpacks it to
+  `%LOCALAPPDATA%\EnglishSchool\postgresql\<version>\`, with Postgres's
+  `COPYRIGHT` and `dependency-notices`.
+- The data directory is `%LOCALAPPDATA%\EnglishSchool` (`data_dir()`), the
+  same for every command of the exe (`english-school.exe create-user ...`).
+- The web app is embedded (`frontend`), with the licence notices of the
+  Rust crates and npm packages at `/licenses/rust.txt` and
+  `/licenses/frontend.txt`.
+- After start the default browser opens (`webbrowser`).
+
+`mise run exe-smoke-test` starts the exe on empty data, checks the app, kills
+it and starts it again; CI runs both on Windows.
 
 ## Queries and migrations
 

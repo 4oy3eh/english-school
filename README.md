@@ -34,6 +34,14 @@ cargo run -p server   # http://127.0.0.1:8080/health (starts an embedded Postgre
 cd web && pnpm dev    # http://localhost:5173
 ```
 
+The one exe for a teacher's Windows PC (Postgres and the web app inside,
+data in `%LOCALAPPDATA%\EnglishSchool`, opens the browser):
+
+```bash
+mise run exe              # dist/english-school.exe
+mise run exe-smoke-test   # start it on empty data, crash it, start again
+```
+
 ## Quality gate
 
 `mise run check` runs rustfmt, clippy (warnings are errors), tests, cargo-deny,

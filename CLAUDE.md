@@ -27,6 +27,8 @@ mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, 
 cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change), embedded Postgres
 mise run db-prepare     # after changing a query or migration: regenerate .sqlx/ and commit it
 cd web && pnpm dev      # frontend dev server
+mise run exe            # dist/english-school.exe (feature `bundle`), Windows
+mise run exe-smoke-test # start the exe on empty data, crash it, start again
 ```
 
 In Claude's Bash on Windows, put the mise tools on PATH first, because the hk
