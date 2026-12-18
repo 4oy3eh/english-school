@@ -9,6 +9,7 @@ use std::{path::Path, time::Duration};
 
 use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, V18};
 use sqlx::PgPool;
+use tower_sessions_sqlx_store::PostgresStore;
 
 /// Error type of the database setup: every failure is reported, not handled.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -107,13 +108,16 @@ impl Database {
     }
 }
 
-/// Applies the migrations in `migrations/` that the database has not seen.
+/// Applies the migrations in `migrations/` that the database has not seen,
+/// then creates the session table of `tower-sessions-sqlx-store` if missing
+/// (schema `tower_sessions`, owned by that crate).
 ///
 /// # Errors
 ///
 /// Fails when a migration fails or an applied one was changed.
 pub async fn migrate(pool: &PgPool) -> Result<(), Error> {
     sqlx::migrate!().run(pool).await?;
+    PostgresStore::new(pool.clone()).migrate().await?;
     Ok(())
 }
 

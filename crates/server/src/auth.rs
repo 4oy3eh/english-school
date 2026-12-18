@@ -1,0 +1,278 @@
+//! Login: accounts in the `users` table, Argon2id password hashes, sessions in
+//! Postgres (`tower-sessions`), and the login state per request (`axum-login`).
+//!
+//! There is no sign-up: [`create_user`] backs `server create-user`.
+
+use std::{fmt, sync::LazyLock};
+
+use axum_login::{AuthUser, AuthnBackend, UserId};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+
+/// Shortest password [`create_user`] accepts (NIST SP 800-63B minimum).
+pub const MIN_PASSWORD_LEN: usize = 8;
+
+/// Hash checked when the username is unknown, so that a wrong username takes
+/// as long as a wrong password and does not reveal which accounts exist.
+static DUMMY_HASH: LazyLock<String> =
+    LazyLock::new(|| password_auth::generate_hash("no account has this password"));
+
+/// What a user may do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// Creates content, runs lessons and exams.
+    Teacher,
+    /// Studies: flashcards, homework, lessons.
+    Student,
+}
+
+impl Role {
+    /// The value stored in `users.role`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Teacher => "teacher",
+            Self::Student => "student",
+        }
+    }
+
+    /// Parses a stored or typed role; `None` for anything else.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "teacher" => Some(Self::Teacher),
+            "student" => Some(Self::Student),
+            _ => None,
+        }
+    }
+}
+
+/// A logged-in account.
+#[derive(Clone)]
+pub struct User {
+    /// Primary key in `users`.
+    pub id: i64,
+    /// Login name as it was created.
+    pub username: String,
+    /// What the user may do.
+    pub role: Role,
+    password_hash: String,
+}
+
+impl fmt::Debug for User {
+    // The password hash stays out of logs.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("User")
+            .field("id", &self.id)
+            .field("username", &self.username)
+            .field("role", &self.role)
+            .finish_non_exhaustive()
+    }
+}
+
+impl AuthUser for User {
+    type Id = i64;
+
+    fn id(&self) -> Self::Id {
+        self.id
+    }
+
+    /// The password hash: changing the password ends every open session.
+    fn session_auth_hash(&self) -> &[u8] {
+        self.password_hash.as_bytes()
+    }
+}
+
+/// Username and password from the login form.
+#[derive(Clone, Deserialize)]
+pub struct Credentials {
+    /// Login name, compared without regard to case.
+    pub username: String,
+    /// Password in plain text, checked against the stored hash.
+    pub password: String,
+}
+
+/// Failure of the login backend.
+#[derive(Debug)]
+pub enum Error {
+    /// The database query failed.
+    Database(sqlx::Error),
+    /// The password hashing task did not finish.
+    Hashing(tokio::task::JoinError),
+    /// A stored role is neither `teacher` nor `student`.
+    UnknownRole(String),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Database(error) => write!(formatter, "database: {error}"),
+            Self::Hashing(error) => write!(formatter, "password hashing: {error}"),
+            Self::UnknownRole(role) => write!(formatter, "unknown role in the database: {role}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Database(error) => Some(error),
+            Self::Hashing(error) => Some(error),
+            Self::UnknownRole(_) => None,
+        }
+    }
+}
+
+impl From<sqlx::Error> for Error {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
+/// Login backend: finds users in Postgres and checks their passwords.
+#[derive(Clone)]
+pub struct Backend {
+    pool: PgPool,
+}
+
+impl Backend {
+    /// A backend over the application database.
+    #[must_use]
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+/// Session layer type of [`Backend`], as handlers extract it.
+pub type AuthSession = axum_login::AuthSession<Backend>;
+
+impl AuthnBackend for Backend {
+    type User = User;
+    type Credentials = Credentials;
+    type Error = Error;
+
+    async fn authenticate(&self, credentials: Credentials) -> Result<Option<User>, Error> {
+        let row = sqlx::query!(
+            "SELECT id, username, password_hash, role FROM users WHERE lower(username) = lower($1)",
+            credentials.username
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        let user = row
+            .map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
+            .transpose()?;
+        let hash = user
+            .as_ref()
+            .map_or_else(|| DUMMY_HASH.clone(), |user| user.password_hash.clone());
+        // Argon2 takes tens of milliseconds of CPU: keep it off the async workers.
+        let verified = tokio::task::spawn_blocking(move || {
+            password_auth::verify_password(credentials.password, &hash).is_ok()
+        })
+        .await
+        .map_err(Error::Hashing)?;
+        Ok(user.filter(|_| verified))
+    }
+
+    async fn get_user(&self, user_id: &UserId<Self>) -> Result<Option<User>, Error> {
+        let row = sqlx::query!(
+            "SELECT id, username, password_hash, role FROM users WHERE id = $1",
+            user_id
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        row.map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
+            .transpose()
+    }
+}
+
+/// Builds a [`User`] from the columns of `users`.
+fn user_from_row(
+    id: i64,
+    username: String,
+    password_hash: String,
+    role: &str,
+) -> Result<User, Error> {
+    let role = Role::parse(role).ok_or_else(|| Error::UnknownRole(role.to_owned()))?;
+    Ok(User {
+        id,
+        username,
+        role,
+        password_hash,
+    })
+}
+
+/// Why [`create_user`] refused or failed.
+#[derive(Debug)]
+pub enum CreateUserError {
+    /// The username is empty.
+    EmptyUsername,
+    /// The password is shorter than [`MIN_PASSWORD_LEN`] characters.
+    PasswordTooShort,
+    /// Another account already has this username (case ignored).
+    UsernameTaken,
+    /// The login backend failed.
+    Backend(Error),
+}
+
+impl fmt::Display for CreateUserError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptyUsername => formatter.write_str("the username is empty"),
+            Self::PasswordTooShort => write!(
+                formatter,
+                "the password must have at least {MIN_PASSWORD_LEN} characters"
+            ),
+            Self::UsernameTaken => formatter.write_str("this username is taken"),
+            Self::Backend(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for CreateUserError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Backend(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+/// Creates an account and returns its id.
+///
+/// # Errors
+///
+/// Refuses an empty username, a password shorter than [`MIN_PASSWORD_LEN`]
+/// and a username that exists already; fails when the database does.
+pub async fn create_user(
+    pool: &PgPool,
+    username: &str,
+    password: String,
+    role: Role,
+) -> Result<i64, CreateUserError> {
+    if username.trim().is_empty() {
+        return Err(CreateUserError::EmptyUsername);
+    }
+    if password.chars().count() < MIN_PASSWORD_LEN {
+        return Err(CreateUserError::PasswordTooShort);
+    }
+    let hash = tokio::task::spawn_blocking(move || password_auth::generate_hash(password))
+        .await
+        .map_err(|error| CreateUserError::Backend(Error::Hashing(error)))?;
+    let inserted = sqlx::query_scalar!(
+        "INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id",
+        username.trim(),
+        hash,
+        role.as_str()
+    )
+    .fetch_one(pool)
+    .await;
+    match inserted {
+        Ok(id) => Ok(id),
+        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
+            Err(CreateUserError::UsernameTaken)
+        }
+        Err(error) => Err(CreateUserError::Backend(Error::Database(error))),
+    }
+}

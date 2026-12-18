@@ -7,15 +7,33 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool. |
+| `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
+| `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
+| `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
+| `login::layer()` | `src/login.rs` | Session and login middleware: sessions in Postgres, cookie `HttpOnly` and `SameSite=Lax`, 30 days without a request ends a session. |
+| `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me`. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres 18 (`postgresql_embedded`) with persistent data in `.data/`; `temporary()` starts a throwaway one for tests. |
-| `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`. |
-| `main` | `src/main.rs` | Sets up logging, starts the database, migrates, binds `SERVER_ADDR` (default `127.0.0.1:8080`), serves until Ctrl+C, stops the database. |
+| `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
+| `main` | `src/main.rs` | Sets up logging and runs a command (below). |
+
+Commands:
+
+| Command | What it does |
+|---|---|
+| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C, stops the database. Deletes expired sessions every hour. |
+| `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use `.data/`. |
 
 Routes:
 
 | Route | Answer |
 |---|---|
 | `GET /health` | `ok` when the process serves requests and the database answers; `503` otherwise |
+| `POST /api/login` | JSON `{"username", "password"}`; `204` and a session cookie, or `401` (the same for an unknown username and a wrong password) |
+| `POST /api/logout` | `204`; ends the session |
+| `GET /api/me` | `{"username", "role"}` of the logged-in user; `401` without a session |
+
+The API accepts JSON only, so a cross-site HTML form cannot post to it; with
+`SameSite=Lax` that covers CSRF while the SPA and the API share one origin.
 
 Configuration:
 
@@ -43,3 +61,5 @@ killed process left it running, the next start stops it first.
 - Unit tests next to the code (`src/`): no database needed.
 - `tests/database.rs`: starts a throwaway embedded Postgres, applies the
   migrations and checks `/health` against it. The first run downloads Postgres.
+- `tests/auth.rs`: login, wrong password, `401` without a session, logout and
+  `create_user` refusals, each on its own throwaway Postgres.
