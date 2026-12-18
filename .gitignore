@@ -1,6 +1,9 @@
 # Rust build output
 /target/
 
+# Embedded Postgres of `cargo run -p server` (data and its password)
+/.data/
+
 # Frontend
 node_modules/
 /web/dist/
