@@ -58,6 +58,7 @@ Measured on 2026-12-18 on AC power, step 1 right after step 0.
 |---|---|---|---|---|---|---|
 | 0 skeleton | 12.8 | 18.7 | 1.3 | 0.3 | 0.8 | 4.2 |
 | 1 postgres + sqlx | 53.7 | 117.4 | 3.8 | 0.9 | 5.9 | 118.8 |
+| 2 login | 54.8 | 118.9 | 6.3 | 1.6 | 7.1 | 139.8 |
 
 - Step 0: the runs of one measurement differ by less than 2 s.
 - Step 1: clean release 105.6 to 123.5 s, gate 95.5 to 122.8 s. Most of the
@@ -65,3 +66,12 @@ Measured on 2026-12-18 on AC power, step 1 right after step 0.
   `server`, because `db-prepare-check` (`cargo sqlx prepare --check`) and
   `rust-test` invalidate each other's build artifacts and wait on the same
   build directory lock. Cause and fix are for step 7.
+- Step 2 (2026-12-18, AC power): clean builds barely moved, the login
+  crates are small. Edit + build grew from 3.8 to 6.3 s (runs 6.2 to 6.5 s,
+  so it is real), probably because `lib.rs` now builds the router behind the
+  generic session and login layers, which `server` compiles on every edit;
+  `--timings` in step 7 can confirm it. Still under the 10 s target of step
+  7. Spread: clean debug 48.0, 54.8 and 77.9 s, gate 99.3, 139.8 and
+  144.6 s. The cause of the slow runs is not known: the OLED screen saver,
+  or the Windows Firewall prompts that appeared during the run (fixed right
+  after it). Compare the gate of this row with care.
