@@ -59,6 +59,7 @@ Measured on 2026-12-18 on AC power, step 1 right after step 0.
 | 0 skeleton | 12.8 | 18.7 | 1.3 | 0.3 | 0.8 | 4.2 |
 | 1 postgres + sqlx | 53.7 | 117.4 | 3.8 | 0.9 | 5.9 | 118.8 |
 | 2 login | 54.8 | 118.9 | 6.3 | 1.6 | 7.1 | 139.8 |
+| 3 openapi + orval | 83.1 ⚠ | 118.2 ⚠ | 5.6 | 1.6 | 7.8 | 116.8 |
 
 - Step 0: the runs of one measurement differ by less than 2 s.
 - Step 1: clean release 105.6 to 123.5 s, gate 95.5 to 122.8 s. Most of the
@@ -75,3 +76,19 @@ Measured on 2026-12-18 on AC power, step 1 right after step 0.
   144.6 s. The cause of the slow runs is not known: the OLED screen saver,
   or the Windows Firewall prompts that appeared during the run (fixed right
   after it). Compare the gate of this row with care.
+- Step 3 (2026-12-18, AC power, nobody at the machine for most of the
+  runs). ⚠ The clean builds are not comparable with earlier rows: the
+  machine was slow as a whole. The script gave clean debug 210.9, 171.1
+  and 168.2 s while its clean release took 96.4 s; a second series by hand
+  gave debug 82.6, 113.1 and 83.1 s (the row) and release 148.8, 154.5 and
+  174.9 s; one `--timings` build took 165 s with `windows-sys` alone at
+  38 s. Most likely the OLED screen saver; re-measure the clean columns in
+  step 7 with someone at the machine.
+  What the step really costs, from `cargo build --timings`: `utoipa-gen`
+  26 s and `utoipa` 16 s of CPU, done at 97 s, while `server` starts at
+  140 s (it waits for sqlx). So utoipa is off the critical path of a clean
+  build and only competes for CPU. The incremental columns are reliable
+  (the three runs within 0.2 s): edit + build 5.6 s, a little under step 2.
+  The gate now includes `api-codegen-check`, which builds and runs the
+  `server` binary while clippy and the tests build too: 101 s of it in one
+  gate run, and the web tasks wait for it. A candidate for step 7.
