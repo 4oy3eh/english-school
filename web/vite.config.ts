@@ -4,6 +4,12 @@ import { defineConfig } from "vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // The licences of the packages bundled into the app, shipped with the
+    // exe and served at /licenses/frontend.txt (Markdown inside; `.txt` so a
+    // browser shows it instead of downloading it).
+    license: { fileName: "licenses/frontend.txt" },
+  },
   server: {
     // The dev server forwards the API to `cargo run -p server`, so the page
     // and the API share one origin and the session cookie is sent as in
