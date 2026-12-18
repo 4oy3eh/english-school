@@ -20,9 +20,10 @@ followed by bullet points.
   the fragile parts of the chain with the way out for each.
 - pnpm 12 install permissions in `web/pnpm-workspace.yaml`: esbuild's build
   script and react-router's agent skills denied.
-- `docs/compile-times.md`: row of step 3; edit + build 5.6 s. The clean
-  builds of this row were hit by a slow machine and are re-measured in
-  step 7; `--timings` shows utoipa off the critical path.
+- Compile times: only edit + build is measured from now on (5.6 s for
+  step 3, target about 10 s); `scripts/compile-times.sh` measures nothing
+  else. Clean builds and the gate are no longer measured; the earlier rows
+  stay in `docs/compile-times.md`. Trial step 7 becomes this rule.
 
 ## 2026-12-18 — login (trial step 2)
 

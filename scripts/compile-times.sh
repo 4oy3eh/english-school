@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Measures Rust compile times and prints one Markdown row for
-# docs/compile-times.md. Run it through `mise run compile-times`.
+# Measures the Rust rebuild time after one source edit ("edit + build") and
+# prints one Markdown row for docs/compile-times.md. Run it through
+# `mise run compile-times`.
 #
 #   RUNS=3        how many runs per measurement; the median is reported
 #   EDIT_FILE=... the file edited for the incremental measurements
@@ -56,17 +57,6 @@ edit_source() {
     "$EDIT_COUNTER" "$EDIT_COUNTER" >>"$EDIT_FILE"
 }
 
-# Median time of a build from scratch: `cargo clean` before every run.
-measure_clean() {
-  local label="$1" results=()
-  shift
-  for _ in $(seq "$RUNS"); do
-    cargo clean --quiet
-    results+=("$(time_command "$@")")
-  done
-  report "$label" "${results[@]}"
-}
-
 # Median time of a rebuild after one source edit, starting from a warm cache.
 measure_incremental() {
   local label="$1" results=()
@@ -79,25 +69,10 @@ measure_incremental() {
   report "$label" "${results[@]}"
 }
 
-# Median time of the whole quality gate, starting from a warm cache.
-measure_gate() {
-  local results=()
-  for _ in $(seq "$RUNS"); do
-    results+=("$(time_command mise run check)")
-  done
-  report "gate" "${results[@]}"
-}
-
 main() {
-  local clean_debug clean_release incremental_build incremental_check incremental_test gate
-  clean_debug="$(measure_clean "clean debug" cargo build --workspace --locked)"
-  clean_release="$(measure_clean "clean release" cargo build --workspace --release --locked)"
+  local incremental_build
   incremental_build="$(measure_incremental "edit + build" cargo build --workspace --locked)"
-  incremental_check="$(measure_incremental "edit + check" cargo check --workspace --locked)"
-  incremental_test="$(measure_incremental "edit + test build" cargo test --workspace --locked --no-run)"
-  cp "$BACKUP" "$EDIT_FILE"
-  gate="$(measure_gate)"
-  echo "| $STEP | $clean_debug | $clean_release | $incremental_build | $incremental_check | $incremental_test | $gate |"
+  echo "| $STEP | $incremental_build |"
 }
 
 main
