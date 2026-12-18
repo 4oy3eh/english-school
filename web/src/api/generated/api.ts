@@ -22,6 +22,48 @@ import type {
 } from "@tanstack/react-query";
 
 /**
+ * How the room answers the questions.
+ */
+export type AnswerMode = (typeof AnswerMode)[keyof typeof AnswerMode];
+
+export const AnswerMode = {
+  shared: "shared",
+  individual: "individual",
+} as const;
+
+/**
+ * One answer to one item.
+ */
+export interface AnswerView {
+  /** The option key or the typed text. */
+  answer: string;
+  /**
+   * Whether it is right; only once the item's section is checked.
+   * @nullable
+   */
+  correct?: boolean | null;
+  /** The exam item. */
+  item_id: number;
+  /** Who set it. */
+  user_id: number;
+  /** Their username. */
+  username: string;
+}
+
+/**
+ * Where the recording is.
+ */
+export interface AudioView {
+  /** Whether it is playing. */
+  playing: boolean;
+  /**
+   * Position when this view was made, in milliseconds.
+   * @minimum 0
+   */
+  position_ms: number;
+}
+
+/**
  * One option of a single-choice item.
  */
 export type ChoiceOption =
@@ -43,6 +85,74 @@ export type ChoiceOption =
       /** The letter the answer key names. */
       key: string;
       kind: "image";
+    };
+
+/**
+ * Who may switch sections, play, pause, seek and check.
+ */
+export type Control = (typeof Control)[keyof typeof Control];
+
+export const Control = {
+  teacher: "teacher",
+  everyone: "everyone",
+} as const;
+
+/**
+ * A message from a client to the room.
+ */
+export type ClientMessage =
+  | {
+      /**
+       * Position in the recording, in milliseconds.
+       * @minimum 0
+       */
+      position_ms: number;
+      type: "play";
+    }
+  | {
+      /**
+       * Position in the recording, in milliseconds.
+       * @minimum 0
+       */
+      position_ms: number;
+      type: "pause";
+    }
+  | {
+      /**
+       * Position in the recording, in milliseconds.
+       * @minimum 0
+       */
+      position_ms: number;
+      type: "seek";
+    }
+  | {
+      /**
+       * Index of the section in the exam, from 0.
+       * @minimum 0
+       */
+      section_index: number;
+      type: "go_to";
+    }
+  | {
+      /**
+       * The option key (single choice, matching) or the typed text
+       * (gap fill).
+       */
+      answer: string;
+      /** The exam item. */
+      item_id: number;
+      type: "answer";
+    }
+  | {
+      type: "check";
+    }
+  | {
+      /** The new control mode. */
+      control: Control;
+      type: "set_control";
+    }
+  | {
+      type: "end";
     };
 
 /**
@@ -152,7 +262,7 @@ export type Item =
     };
 
 /**
- * An item with its id (answers will refer to it).
+ * An item with its id, which answers refer to.
  */
 export interface ExamItem {
   /** Item id. */
@@ -306,6 +416,22 @@ export const Grade = {
 } as const;
 
 /**
+ * An open lesson room the user may join.
+ */
+export interface LessonSummary {
+  /** How the room answers. */
+  answer_mode: AnswerMode;
+  /** The exam it runs. */
+  exam_id: number;
+  /** The exam's title. */
+  exam_title: string;
+  /** Room id. */
+  id: number;
+  /** The teacher's username. */
+  teacher: string;
+}
+
+/**
  * What a user may do.
  */
 export type Role = (typeof Role)[keyof typeof Role];
@@ -346,6 +472,42 @@ export interface NewDeck {
 }
 
 /**
+ * A lesson room a teacher opens.
+ */
+export interface NewLesson {
+  /** How the room answers. */
+  answer_mode: AnswerMode;
+  /** Who has control at the start. */
+  control: Control;
+  /** A published exam. */
+  exam_id: number;
+  /** Students who may join; every id must be a student. */
+  student_ids: number[];
+}
+
+/**
+ * Id of an opened lesson room.
+ */
+export interface OpenedLesson {
+  /** The room's id. */
+  id: number;
+}
+
+/**
+ * A member of the room.
+ */
+export interface Person {
+  /** Whether they are connected now. */
+  online: boolean;
+  /** Teacher or student. */
+  role: Role;
+  /** User id. */
+  user_id: number;
+  /** Username. */
+  username: string;
+}
+
+/**
  * The student's answer to one card. No timer is shown: the times are
  * measured silently by the page.
  */
@@ -377,6 +539,59 @@ export interface ReviewResult {
   /** Days until the card is due again (a fraction after a wrong answer). */
   interval_days: number;
 }
+
+/**
+ * The room's state as one user sees it.
+ */
+export interface RoomView {
+  /** How the room answers. */
+  answer_mode: AnswerMode;
+  /**
+   * The answers this user may see: all for the teacher and in shared
+   * mode, their own for a student in individual mode.
+   */
+  answers: AnswerView[];
+  /** The recording of the current section. */
+  audio: AudioView;
+  /**
+   * Ids of the sections already checked: their answers are revealed and
+   * can no longer change.
+   */
+  checked_sections: number[];
+  /** Who has control. */
+  control: Control;
+  /** The exam the room runs. */
+  exam_id: number;
+  /** Lesson (room) id. */
+  lesson_id: number;
+  /** The teacher and the students of the room. */
+  people: Person[];
+  /**
+   * Index of the section everyone sees.
+   * @minimum 0
+   */
+  section_index: number;
+  /** The user this view is for. */
+  you: number;
+}
+
+/**
+ * A message from the room to a client.
+ */
+export type ServerMessage =
+  | {
+      /** The room's state. */
+      room: RoomView;
+      type: "snapshot";
+    }
+  | {
+      /** Why, in words for the user. */
+      reason: string;
+      type: "refused";
+    }
+  | {
+      type: "ended";
+    };
 
 /**
  * A student account a deck can be given to.
@@ -1458,8 +1673,9 @@ export const getGetAssetUrl = (id: number, name: string) => {
 };
 
 /**
- * @summary A picture or recording of an exam. Range requests are answered, so the
-audio player can seek.
+ * @summary A picture or recording of an exam, for teachers and for the students of
+an open lesson room on it. Range requests are answered, so the audio
+player can seek.
  */
 export const getAsset = async (
   id: number,
@@ -1521,8 +1737,9 @@ export type GetAssetQueryResult = NonNullable<Awaited<ReturnType<typeof getAsset
 export type GetAssetQueryError = void;
 
 /**
- * @summary A picture or recording of an exam. Range requests are answered, so the
-audio player can seek.
+ * @summary A picture or recording of an exam, for teachers and for the students of
+an open lesson room on it. Range requests are answered, so the audio
+player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -1544,8 +1761,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam. Range requests are answered, so the
-audio player can seek.
+ * @summary A picture or recording of an exam, for teachers and for the students of
+an open lesson room on it. Range requests are answered, so the audio
+player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -1567,8 +1785,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam. Range requests are answered, so the
-audio player can seek.
+ * @summary A picture or recording of an exam, for teachers and for the students of
+an open lesson room on it. Range requests are answered, so the audio
+player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -1582,8 +1801,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam. Range requests are answered, so the
-audio player can seek.
+ * @summary A picture or recording of an exam, for teachers and for the students of
+an open lesson room on it. Range requests are answered, so the audio
+player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -1730,6 +1950,619 @@ export const usePublishExam = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getPublishExamMutationOptions(options), queryClient);
 };
+
+export type listLessonsResponse200 = {
+  data: LessonSummary[];
+  status: 200;
+};
+
+export type listLessonsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listLessonsResponseSuccess = listLessonsResponse200 & {
+  headers: Headers;
+};
+export type listLessonsResponseError = listLessonsResponse401 & {
+  headers: Headers;
+};
+
+export type listLessonsResponse = listLessonsResponseSuccess | listLessonsResponseError;
+
+export const getListLessonsUrl = () => {
+  return `/api/lessons`;
+};
+
+/**
+ * @summary The open rooms the logged-in user may join: a teacher's own, a
+student's where they were invited.
+ */
+export const listLessons = async (options?: RequestInit): Promise<listLessonsResponse> => {
+  const res = await fetch(getListLessonsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listLessonsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listLessonsResponse;
+};
+
+export const getListLessonsQueryKey = () => {
+  const queryKey = [`/api/lessons`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listLessons>>, void>;
+};
+
+export const getListLessonsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listLessons>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listLessons>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListLessonsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listLessons>>> = ({ signal }) =>
+    listLessons({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listLessons>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError> };
+};
+
+export type ListLessonsQueryResult = NonNullable<Awaited<ReturnType<typeof listLessons>>>;
+export type ListLessonsQueryError = void;
+
+/**
+ * @summary The open rooms the logged-in user may join: a teacher's own, a
+student's where they were invited.
+ */
+export function useListLessons<TData = Awaited<ReturnType<typeof listLessons>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listLessons>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLessons>>,
+          TError,
+          Awaited<ReturnType<typeof listLessons>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError>;
+};
+/**
+ * @summary The open rooms the logged-in user may join: a teacher's own, a
+student's where they were invited.
+ */
+export function useListLessons<TData = Awaited<ReturnType<typeof listLessons>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listLessons>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLessons>>,
+          TError,
+          Awaited<ReturnType<typeof listLessons>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError>;
+};
+/**
+ * @summary The open rooms the logged-in user may join: a teacher's own, a
+student's where they were invited.
+ */
+export function useListLessons<TData = Awaited<ReturnType<typeof listLessons>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listLessons>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError>;
+};
+/**
+ * @summary The open rooms the logged-in user may join: a teacher's own, a
+student's where they were invited.
+ */
+export function useListLessons<TData = Awaited<ReturnType<typeof listLessons>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listLessons>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError>;
+} {
+  const queryOptions = getListLessonsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLessons>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type openLessonResponse201 = {
+  data: OpenedLesson;
+  status: 201;
+};
+
+export type openLessonResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type openLessonResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type openLessonResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type openLessonResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type openLessonResponseSuccess = openLessonResponse201 & {
+  headers: Headers;
+};
+export type openLessonResponseError = (
+  | openLessonResponse401
+  | openLessonResponse403
+  | openLessonResponse409
+  | openLessonResponse422
+) & {
+  headers: Headers;
+};
+
+export type openLessonResponse = openLessonResponseSuccess | openLessonResponseError;
+
+export const getOpenLessonUrl = () => {
+  return `/api/lessons`;
+};
+
+/**
+ * @summary Opens a room on a published exam for the chosen students; the teacher
+then joins it over the WebSocket like everyone else.
+ */
+export const openLesson = async (
+  newLesson: NewLesson,
+  options?: RequestInit,
+): Promise<openLessonResponse> => {
+  const res = await fetch(getOpenLessonUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newLesson),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: openLessonResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as openLessonResponse;
+};
+
+export const getOpenLessonMutationKey = () => ["openLesson"] as const;
+
+export const getOpenLessonMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof openLesson>>,
+    TError,
+    OpenLessonMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof openLesson>>,
+  TError,
+  OpenLessonMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOpenLessonMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof openLesson>>,
+    OpenLessonMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return openLesson(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OpenLessonMutationResult = NonNullable<Awaited<ReturnType<typeof openLesson>>>;
+export type OpenLessonMutationBody = NewLesson;
+export type OpenLessonMutationError = void;
+export type OpenLessonMutationVariables = { data: NewLesson };
+
+/**
+ * @summary Opens a room on a published exam for the chosen students; the teacher
+then joins it over the WebSocket like everyone else.
+ */
+export const useOpenLesson = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof openLesson>>,
+      TError,
+      OpenLessonMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof openLesson>>,
+  TError,
+  OpenLessonMutationVariables,
+  TContext
+> => {
+  return useMutation(getOpenLessonMutationOptions(options), queryClient);
+};
+
+export type lessonExamResponse200 = {
+  data: Exam;
+  status: 200;
+};
+
+export type lessonExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type lessonExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type lessonExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type lessonExamResponseSuccess = lessonExamResponse200 & {
+  headers: Headers;
+};
+export type lessonExamResponseError = (
+  | lessonExamResponse401
+  | lessonExamResponse403
+  | lessonExamResponse404
+) & {
+  headers: Headers;
+};
+
+export type lessonExamResponse = lessonExamResponseSuccess | lessonExamResponseError;
+
+export const getLessonExamUrl = (id: number) => {
+  return `/api/lessons/${id}/exam`;
+};
+
+/**
+ * @summary The exam a room runs, for its members, answer key included (answers are
+revealed section by section by the room's check).
+ */
+export const lessonExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<lessonExamResponse> => {
+  const res = await fetch(getLessonExamUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: lessonExamResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as lessonExamResponse;
+};
+
+export const getLessonExamQueryKey = (id: number) => {
+  const queryKey = [`/api/lessons/${id}/exam`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof lessonExam>>, void>;
+};
+
+export const getLessonExamQueryOptions = <
+  TData = Awaited<ReturnType<typeof lessonExam>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getLessonExamQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof lessonExam>>> = ({ signal }) =>
+    lessonExam(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+  };
+};
+
+export type LessonExamQueryResult = NonNullable<Awaited<ReturnType<typeof lessonExam>>>;
+export type LessonExamQueryError = void;
+
+/**
+ * @summary The exam a room runs, for its members, answer key included (answers are
+revealed section by section by the room's check).
+ */
+export function useLessonExam<TData = Awaited<ReturnType<typeof lessonExam>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lessonExam>>,
+          TError,
+          Awaited<ReturnType<typeof lessonExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+};
+/**
+ * @summary The exam a room runs, for its members, answer key included (answers are
+revealed section by section by the room's check).
+ */
+export function useLessonExam<TData = Awaited<ReturnType<typeof lessonExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lessonExam>>,
+          TError,
+          Awaited<ReturnType<typeof lessonExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+};
+/**
+ * @summary The exam a room runs, for its members, answer key included (answers are
+revealed section by section by the room's check).
+ */
+export function useLessonExam<TData = Awaited<ReturnType<typeof lessonExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+};
+/**
+ * @summary The exam a room runs, for its members, answer key included (answers are
+revealed section by section by the room's check).
+ */
+export function useLessonExam<TData = Awaited<ReturnType<typeof lessonExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof lessonExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+} {
+  const queryOptions = getLessonExamQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lessonExam>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type connectResponse101 = {
+  data: void;
+  status: 101;
+};
+
+export type connectResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type connectResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type connectResponse404 = {
+  data: void;
+  status: 404;
+};
+export type connectResponseError = (
+  | connectResponse101
+  | connectResponse401
+  | connectResponse403
+  | connectResponse404
+) & {
+  headers: Headers;
+};
+
+export type connectResponse = connectResponseError;
+
+export const getConnectUrl = (id: number) => {
+  return `/api/lessons/${id}/ws`;
+};
+
+/**
+ * @summary Joins a lesson room. After the upgrade the server sends a
+`ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+JSON text frames.
+ */
+export const connect = async (id: number, options?: RequestInit): Promise<connectResponse> => {
+  const res = await fetch(getConnectUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: connectResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as connectResponse;
+};
+
+export const getConnectQueryKey = (id: number) => {
+  const queryKey = [`/api/lessons/${id}/ws`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof connect>>, void>;
+};
+
+export const getConnectQueryOptions = <TData = Awaited<ReturnType<typeof connect>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getConnectQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof connect>>> = ({ signal }) =>
+    connect(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+  };
+};
+
+export type ConnectQueryResult = NonNullable<Awaited<ReturnType<typeof connect>>>;
+export type ConnectQueryError = void;
+
+/**
+ * @summary Joins a lesson room. After the upgrade the server sends a
+`ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+JSON text frames.
+ */
+export function useConnect<TData = Awaited<ReturnType<typeof connect>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connect>>,
+          TError,
+          Awaited<ReturnType<typeof connect>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+};
+/**
+ * @summary Joins a lesson room. After the upgrade the server sends a
+`ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+JSON text frames.
+ */
+export function useConnect<TData = Awaited<ReturnType<typeof connect>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connect>>,
+          TError,
+          Awaited<ReturnType<typeof connect>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+};
+/**
+ * @summary Joins a lesson room. After the upgrade the server sends a
+`ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+JSON text frames.
+ */
+export function useConnect<TData = Awaited<ReturnType<typeof connect>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+};
+/**
+ * @summary Joins a lesson room. After the upgrade the server sends a
+`ServerMessage` snapshot and the client sends `ClientMessage`s, both as
+JSON text frames.
+ */
+export function useConnect<TData = Awaited<ReturnType<typeof connect>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof connect>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+} {
+  const queryOptions = getConnectQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof connect>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type loginResponse204 = {
   data: void;

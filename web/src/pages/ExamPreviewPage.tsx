@@ -10,6 +10,7 @@ import {
 } from "../api/generated/api.ts";
 import { ExamSection } from "../exam/ExamSection.tsx";
 import { LEVEL_NAMES } from "../exam/levels.ts";
+import { StartLesson } from "../lesson/StartLesson.tsx";
 import { ServerProblem } from "./ServerProblem.tsx";
 
 /**
@@ -50,7 +51,11 @@ function Preview({ exam }: { exam: Exam }) {
       <h2>
         {exam.title} ({LEVEL_NAMES[exam.level]})
       </h2>
-      {exam.status === "draft" ? <PublishButton examId={exam.id} /> : <p>Published.</p>}
+      {exam.status === "draft" ? (
+        <PublishButton examId={exam.id} />
+      ) : (
+        <StartLesson examId={exam.id} />
+      )}
       <div className="exam-layout">
         <nav aria-label="Sections">
           <ol>

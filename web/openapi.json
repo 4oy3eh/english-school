@@ -288,7 +288,7 @@
     "/api/exams/{id}/assets/{name}": {
       "get": {
         "tags": ["exams"],
-        "summary": "A picture or recording of an exam. Range requests are answered, so the\naudio player can seek.",
+        "summary": "A picture or recording of an exam, for teachers and for the students of\nan open lesson room on it. Range requests are answered, so the audio\nplayer can seek.",
         "operationId": "get_asset",
         "parameters": [
           {
@@ -334,7 +334,7 @@
             "description": "No session"
           },
           "403": {
-            "description": "Not a teacher"
+            "description": "Neither a teacher nor in a lesson on this exam"
           },
           "404": {
             "description": "No such exam or asset"
@@ -374,6 +374,143 @@
           },
           "409": {
             "description": "The exam is published already"
+          }
+        }
+      }
+    },
+    "/api/lessons": {
+      "get": {
+        "tags": ["lessons"],
+        "summary": "The open rooms the logged-in user may join: a teacher's own, a\nstudent's where they were invited.",
+        "operationId": "list_lessons",
+        "responses": {
+          "200": {
+            "description": "Open rooms, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LessonSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          }
+        }
+      },
+      "post": {
+        "tags": ["lessons"],
+        "summary": "Opens a room on a published exam for the chosen students; the teacher\nthen joins it over the WebSocket like everyone else.",
+        "operationId": "open_lesson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLesson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The room is open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedLesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "409": {
+            "description": "The exam is a draft"
+          },
+          "422": {
+            "description": "No such exam, no students, or an id that is not a student"
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/exam": {
+      "get": {
+        "tags": ["lessons"],
+        "summary": "The exam a room runs, for its members, answer key included (answers are\nrevealed section by section by the room's check).",
+        "operationId": "lesson_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Lesson (room) id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a member of the room"
+          },
+          "404": {
+            "description": "No such open room"
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/ws": {
+      "get": {
+        "tags": ["lessons"],
+        "summary": "Joins a lesson room. After the upgrade the server sends a\n`ServerMessage` snapshot and the client sends `ClientMessage`s, both as\nJSON text frames.",
+        "operationId": "connect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Lesson (room) id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "WebSocket of the room: ServerMessage from the server, ClientMessage from the client"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a member of the room, or a page of another origin"
+          },
+          "404": {
+            "description": "No such open room"
           }
         }
       }
@@ -468,6 +605,57 @@
   },
   "components": {
     "schemas": {
+      "AnswerMode": {
+        "type": "string",
+        "description": "How the room answers the questions.",
+        "enum": ["shared", "individual"]
+      },
+      "AnswerView": {
+        "type": "object",
+        "description": "One answer to one item.",
+        "required": ["item_id", "user_id", "username", "answer"],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The option key or the typed text."
+          },
+          "correct": {
+            "type": ["boolean", "null"],
+            "description": "Whether it is right; only once the item's section is checked."
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam item."
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Who set it."
+          },
+          "username": {
+            "type": "string",
+            "description": "Their username."
+          }
+        }
+      },
+      "AudioView": {
+        "type": "object",
+        "description": "Where the recording is.",
+        "required": ["playing", "position_ms"],
+        "properties": {
+          "playing": {
+            "type": "boolean",
+            "description": "Whether it is playing."
+          },
+          "position_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Position when this view was made, in milliseconds.",
+            "minimum": 0
+          }
+        }
+      },
       "ChoiceOption": {
         "oneOf": [
           {
@@ -514,6 +702,141 @@
           }
         ],
         "description": "One option of a single-choice item."
+      },
+      "ClientMessage": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Start the recording from `position_ms` for everyone.",
+            "required": ["position_ms", "type"],
+            "properties": {
+              "position_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Position in the recording, in milliseconds.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": ["play"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Stop the recording at `position_ms` for everyone.",
+            "required": ["position_ms", "type"],
+            "properties": {
+              "position_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Position in the recording, in milliseconds.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": ["pause"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Move the recording to `position_ms` for everyone.",
+            "required": ["position_ms", "type"],
+            "properties": {
+              "position_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Position in the recording, in milliseconds.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": ["seek"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Show another section to everyone.",
+            "required": ["section_index", "type"],
+            "properties": {
+              "section_index": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Index of the section in the exam, from 0.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": ["go_to"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Set the answer to an item of the current section; an empty answer\nclears it.",
+            "required": ["item_id", "answer", "type"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "description": "The option key (single choice, matching) or the typed text\n(gap fill)."
+              },
+              "item_id": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The exam item."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["answer"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Reveal the answers of the current section and record them.",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["check"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Teacher only: change who has control.",
+            "required": ["control", "type"],
+            "properties": {
+              "control": {
+                "$ref": "#/components/schemas/Control",
+                "description": "The new control mode."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["set_control"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Teacher only: close the room for everyone.",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["end"]
+              }
+            }
+          }
+        ],
+        "description": "A message from a client to the room."
+      },
+      "Control": {
+        "type": "string",
+        "description": "Who may switch sections, play, pause, seek and check.",
+        "enum": ["teacher", "everyone"]
       },
       "Created": {
         "type": "object",
@@ -633,7 +956,7 @@
       },
       "ExamItem": {
         "type": "object",
-        "description": "An item with its id (answers will refer to it).",
+        "description": "An item with its id, which answers refer to.",
         "required": ["id", "item"],
         "properties": {
           "id": {
@@ -779,6 +1102,35 @@
         ],
         "description": "A question of a section, with its answer key."
       },
+      "LessonSummary": {
+        "type": "object",
+        "description": "An open lesson room the user may join.",
+        "required": ["id", "exam_id", "exam_title", "teacher", "answer_mode"],
+        "properties": {
+          "answer_mode": {
+            "$ref": "#/components/schemas/AnswerMode",
+            "description": "How the room answers."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam it runs."
+          },
+          "exam_title": {
+            "type": "string",
+            "description": "The exam's title."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Room id."
+          },
+          "teacher": {
+            "type": "string",
+            "description": "The teacher's username."
+          }
+        }
+      },
       "Level": {
         "type": "string",
         "description": "Cambridge level of an exam (`IQ` is the old version's reasoning test).",
@@ -840,6 +1192,70 @@
           "title": {
             "type": "string",
             "description": "Topic, not empty."
+          }
+        }
+      },
+      "NewLesson": {
+        "type": "object",
+        "description": "A lesson room a teacher opens.",
+        "required": ["exam_id", "student_ids", "control", "answer_mode"],
+        "properties": {
+          "answer_mode": {
+            "$ref": "#/components/schemas/AnswerMode",
+            "description": "How the room answers."
+          },
+          "control": {
+            "$ref": "#/components/schemas/Control",
+            "description": "Who has control at the start."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "A published exam."
+          },
+          "student_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Students who may join; every id must be a student."
+          }
+        }
+      },
+      "OpenedLesson": {
+        "type": "object",
+        "description": "Id of an opened lesson room.",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The room's id."
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "description": "A member of the room.",
+        "required": ["user_id", "username", "role", "online"],
+        "properties": {
+          "online": {
+            "type": "boolean",
+            "description": "Whether they are connected now."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "Teacher or student."
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "User id."
+          },
+          "username": {
+            "type": "string",
+            "description": "Username."
           }
         }
       },
@@ -910,6 +1326,79 @@
         "description": "What a user may do.",
         "enum": ["teacher", "student"]
       },
+      "RoomView": {
+        "type": "object",
+        "description": "The room's state as one user sees it.",
+        "required": [
+          "lesson_id",
+          "exam_id",
+          "you",
+          "control",
+          "answer_mode",
+          "section_index",
+          "audio",
+          "checked_sections",
+          "answers",
+          "people"
+        ],
+        "properties": {
+          "answer_mode": {
+            "$ref": "#/components/schemas/AnswerMode",
+            "description": "How the room answers."
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnswerView"
+            },
+            "description": "The answers this user may see: all for the teacher and in shared\nmode, their own for a student in individual mode."
+          },
+          "audio": {
+            "$ref": "#/components/schemas/AudioView",
+            "description": "The recording of the current section."
+          },
+          "checked_sections": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Ids of the sections already checked: their answers are revealed and\ncan no longer change."
+          },
+          "control": {
+            "$ref": "#/components/schemas/Control",
+            "description": "Who has control."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam the room runs."
+          },
+          "lesson_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lesson (room) id."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "description": "The teacher and the students of the room."
+          },
+          "section_index": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Index of the section everyone sees.",
+            "minimum": 0
+          },
+          "you": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The user this view is for."
+          }
+        }
+      },
       "Section": {
         "type": "object",
         "description": "A part of the exam: one stimulus and its items.",
@@ -940,6 +1429,52 @@
             "description": "Title, such as \"Listening Part 2\"."
           }
         }
+      },
+      "ServerMessage": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The whole room as this client may see it; sent on connecting and\nafter every change, so a reconnecting client needs nothing else.",
+            "required": ["room", "type"],
+            "properties": {
+              "room": {
+                "$ref": "#/components/schemas/RoomView",
+                "description": "The room's state."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["snapshot"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The client's last message was not applied.",
+            "required": ["reason", "type"],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "description": "Why, in words for the user."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["refused"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The teacher ended the lesson; the server closes the connection.",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["ended"]
+              }
+            }
+          }
+        ],
+        "description": "A message from the room to a client."
       },
       "Skill": {
         "type": "string",
