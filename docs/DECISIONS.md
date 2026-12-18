@@ -138,6 +138,23 @@ the same file, and the gate's diff proves it.
 | Undocumented statuses | A 500 resolves as a value the types do not list, a page assumes success and reads `data`. | The page's status checks. | Check the status at run time (done in both pages). If it repeats: an orval `mutator` (our own `fetch` wrapper, about 30 lines) that throws on statuses the document does not list. |
 | Gate order | A new gate task reads `web/src` while orval empties `src/api/generated/`: random "file not found" failures. | Which task failed, and whether it has `wait_for`. | Give the new task `wait_for = ["api-codegen-check"]` in `mise.toml`, as the web tasks, typos and secrets have. |
 
+Compile times (2026-12-18, after trial step 3):
+
+- Only **edit + build** is measured after each step (the rebuild after one
+  small edit, median of three, `mise run compile-times`); target about 10 s.
+  Clean builds and the gate are no longer measured: they matter for CI and a
+  fresh checkout, not for the edit → build loop, took about 20 minutes per
+  step and were too noisy on the laptop to compare.
+- Why: the Rust compiler performance survey 2025 names incremental rebuilds
+  after a small edit as the main pain; the Rust project's 2026 "Fast Builds"
+  goals aim at the same case. Over the target, `cargo build --timings` finds
+  the slow crate and the Cargo guide "Optimizing Build Performance" lists
+  the usual fixes (debug info, linker).
+  <https://blog.rust-lang.org/2025/09/10/rust-compiler-performance-survey-2025-results>,
+  <https://goals.rust-lang.org/2026/roadmap-fast-builds.html>,
+  <https://doc.rust-lang.org/cargo/guide/build-performance.html>
+- Trial step 7 (a compile-time report) is replaced by this rule.
+
 Rejected: Java/Spring Boot (more runtime "magic" the compiler does not catch;
 the user prefers Rust), Loco (small: about 210k downloads/90 days, minor
 releases broke the API, SeaORM checks the schema only at runtime), PostgREST /

@@ -3,7 +3,8 @@
 Goal: prove the stack in `DECISIONS.md` on one thin end-to-end slice before the
 product is built on it. A teacher logs in, a student logs in and studies
 flashcards scheduled by FSRS, the teacher opens a lesson room, and all of it
-runs from one exe on a teacher's PC. Compile time is measured at every step.
+runs from one exe on a teacher's PC. After every step the rebuild time after
+one edit ("edit + build", `docs/compile-times.md`) is measured.
 
 Every step: its own branch and draft PR, conventional commits, `mise run check`
 green, a README in new code folders, a CHANGELOG entry. A new gate check is
@@ -19,8 +20,9 @@ Update this table in the PR that finishes a step.
 | 0 | Done (PR #2): baseline in `docs/compile-times.md`. |
 | 1 | Done (PR #4); its compile-time row measured with step 0. The gate rebuilds sqlx on every run, see `docs/compile-times.md`. |
 | 2 | Done: login with sessions in Postgres; compile-time row in `docs/compile-times.md` (edit + build 6.3 s). |
-| 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Compile-time row: incremental builds reliable (edit + build 5.6 s), clean builds to re-measure in step 7. |
-| 4–7 | Not started. |
+| 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Edit + build 5.6 s. From now on only this number is measured (`docs/compile-times.md`). |
+| 4–6 | Not started. |
+| 7 | Replaced by a rule: edit + build over about 10 s after any step is fixed in that step. |
 
 ## Step 0. Baseline compile times
 
@@ -98,10 +100,12 @@ Update this table in the PR that finishes a step.
 - Done when `english-school.exe` on a clean Windows machine starts, opens the
   browser and runs the whole slice; exe size and cold start time recorded.
 
-## Step 7. Compile-time report
+## Step 7. Compile times (a rule, not a step)
 
-- Summary table across steps and the heaviest crates from `--timings`.
-- Experiments driven by the numbers: `SQLX_OFFLINE` on and off, queries in a
-  separate crate, `debug = "line-tables-only"`, another linker.
-- Target: an incremental build after editing a handler within about 10 s. If
-  it is slower, pick a fix from the list and record it in `DECISIONS.md`.
+- Every step ends with `mise run compile-times` and its edit + build row in
+  `docs/compile-times.md`. Clean builds and the gate are not measured: they
+  matter for CI and a fresh checkout, not for the edit → build loop.
+- Target: edit + build within about 10 s. If a step goes over it, find the
+  cause with `cargo build --timings` and fix it in that step (less debug
+  info, another linker, splitting the slow crate); record the fix in
+  `DECISIONS.md`.

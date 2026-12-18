@@ -152,7 +152,7 @@ run = "agnix --strict ."
 # ---- Measurements (not part of the gate) ----------------------------------
 
 [tasks.compile-times]
-description = "Measure Rust compile times; prints a row for docs/compile-times.md"
+description = "Measure the rebuild after one edit (edit + build); prints a row for docs/compile-times.md"
 run = "bash scripts/compile-times.sh"
 
 # ---- Aggregates ------------------------------------------------------------
