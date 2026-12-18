@@ -3,6 +3,12 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-18 — ideas list
+
+- `docs/IDEAS.md`: the owner's product ideas with a status each (flashcard
+  exercise types, learning experiments, speech-to-text answers, cards made
+  during and from lessons), kept for public progress reports.
+
 ## 2026-12-18 — generated API client (trial step 3)
 
 - `server`: the `/api` routes are built with `utoipa-axum`, each handler
