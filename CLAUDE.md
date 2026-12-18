@@ -1,0 +1,96 @@
+# English School — Project Context
+
+A platform for a language school: exams, live lessons, homework, flashcards with
+spaced repetition, and per-student analytics. Built for one school first, designed
+so it can later be sold to other schools. The previous Python version lives in
+`../EnglishSchoolLiza` (reference only, not a dependency).
+
+Decisions, roadmap and their sources: `docs/DECISIONS.md`. Read it before
+proposing anything that touches scope or stack.
+
+## Stack
+
+- Backend: Rust (edition 2024), Axum, Tokio. Cargo workspace under `crates/`.
+- Frontend: React + TypeScript (strict), Vite, in `web/`.
+- Database (planned): PostgreSQL via sqlx; one database engine everywhere.
+- Runs on a teacher's PC for a test or a lesson, later on an always-on server.
+
+## Commands
+
+```bash
+mise install            # tools pinned in mise.toml
+mise run setup          # frontend dependencies (web/)
+hk install --mise       # git hooks (hk.pkl)
+mise run check          # THE quality gate — must pass before every commit and PR
+mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, typos, rumdl)
+cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change)
+cd web && pnpm dev      # frontend dev server
+```
+
+In Claude's Bash on Windows, put the mise tools on PATH first, because the hk
+hooks call bare `mise`: `export PATH="$(mise bin-paths | tr '\n' ':')$PATH"`.
+
+## Quality gates
+
+- Source of the approach: <https://github.com/mokevnin/dev-quality-gates>
+  (`docs/adopt.md`). A new check is proven to fail once before it is trusted.
+- `mise run check` must pass before every commit and every PR; CI runs the same
+  command. Tool versions are pinned in `mise.toml`.
+- Linter rules are never disabled to get green: no `#[allow(...)]` or
+  `oxlint-disable` without the rule name and a reason comment, no rule dropped
+  from `Cargo.toml`, `clippy.toml` or the oxlint config to pass.
+- Every exception in `deny.toml`, `.betterleaks.toml` or `_typos.toml` carries
+  its reason. A real secret is rotated, never allowlisted.
+- Generated files are never edited by hand: change the generator, regenerate.
+
+## Research rules (MANDATORY)
+
+- Before recommending a stack, library, tool or practice: search the web for how
+  it is done now (current year, popular, maintained) and cite sources. Do not
+  answer from model memory.
+- Before adopting open source: check its quality (recent activity, contributor
+  spread, downloads, licence). If it is weak, we build it ourselves.
+- For learning-effect questions (timers, repetition, feedback, any pedagogical
+  "experiment"): find scientific papers (meta-analyses first), report results
+  with numbers, and give a separate verdict on whether they really transfer to
+  our case or are a stretch.
+
+## Domain rules (NEVER violate)
+
+1. **Content is published only after a human approved it**: draft → preview →
+   published. This includes AI-generated tasks. The preview renders the same
+   components the student sees, plus answers and explanations.
+2. **The timer depends on the mode.** Exam: server-authoritative timer. Lesson
+   running a mock exam: same as an exam. Lesson as a discussion: no timer.
+   Flashcards: never a timer.
+3. **Every student answer is recorded as an event**: who, which item or word,
+   correct or not, response time, in which mode. Analytics and spaced
+   repetition are built on these events; response time affects scheduling (a
+   correct but slow answer brings the word back sooner).
+4. **Every LLM call logs** model id, token usage and latency. Model names come
+   from configuration, never hardcoded in logic.
+
+## Code style
+
+- Rust: doc comments on every public item (`missing_docs`), no `unwrap`/`expect`
+  outside tests, no `unsafe` (all enforced by clippy and rustc lints).
+- TypeScript: `strict` plus `noUncheckedIndexedAccess`; oxlint and oxfmt.
+- Functions at most 50 lines (clippy `too_many_lines`). Meaningful names.
+- Comments and docs in English.
+
+## Licences
+
+The platform is proprietary and may be sold: only permissive licences in linked
+dependencies (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode). `cargo deny` enforces
+it for Rust; check npm packages by hand until a gate covers them.
+
+## Git workflow
+
+- `main` is protected by the gate; every change is a branch + **draft** PR.
+- Conventional commits: `type(scope): summary` (`feat`, `fix`, `test`, `docs`,
+  `chore`, `refactor`, `ci`). One tool or one topic per commit.
+
+## Documentation
+
+- Every folder with code has a `README.md`: its purpose and its main types.
+- `CHANGELOG.md` at the root gets an entry for every meaningful change.

@@ -1,0 +1,40 @@
+# English School
+
+A platform for a language school: exams, live lessons, homework, flashcards with
+spaced repetition and per-student analytics.
+
+Status: project skeleton. The quality gate and the toolchain are in place; the
+features are planned in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `crates/server/` | HTTP server (Rust, Axum) |
+| `web/` | Web app (React, TypeScript, Vite) |
+| `docs/` | Decisions, roadmap and their sources |
+
+## Getting started
+
+Needs [mise](https://mise.jdx.dev). On Windows also the Visual Studio Build
+Tools with the C++ workload (the Rust linker).
+
+```bash
+mise install          # Rust, Node, pnpm and every checker, pinned
+mise run setup        # frontend dependencies
+hk install --mise     # git hooks
+mise run check        # the full quality gate
+```
+
+Run it:
+
+```bash
+cargo run -p server   # http://127.0.0.1:8080/health
+cd web && pnpm dev    # http://localhost:5173
+```
+
+## Quality gate
+
+`mise run check` runs rustfmt, clippy (warnings are errors), tests, cargo-deny,
+cargo-machete, oxlint, oxfmt, tsc, knip, a production build, betterleaks,
+OSV-Scanner, typos, rumdl, jactionlint and agnix. CI runs the same command.

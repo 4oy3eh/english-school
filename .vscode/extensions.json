@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "oxc.oxc-vscode",
+    "hverlin.mise-vscode",
+    "tamasfe.even-better-toml"
+  ]
+}
