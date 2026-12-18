@@ -22,6 +22,14 @@ import type {
 } from "@tanstack/react-query";
 
 /**
+ * Id of a created deck or card.
+ */
+export interface Created {
+  /** The new row's id. */
+  id: number;
+}
+
+/**
  * Username and password from the login form.
  */
 export interface Credentials {
@@ -30,6 +38,49 @@ export interface Credentials {
   /** Login name, compared without regard to case. */
   username: string;
 }
+
+/**
+ * A deck (topic) of the logged-in teacher.
+ */
+export interface Deck {
+  /** Number of cards in the deck. */
+  cards: number;
+  /** Deck id. */
+  id: number;
+  /** Students who study the deck. */
+  student_ids: number[];
+  /** Topic, as the students see it. */
+  title: string;
+}
+
+/**
+ * A card to review. The expected answer is included: the page needs it to
+ * time the first correct letter.
+ */
+export interface DueCard {
+  /** The expected answer. */
+  back: string;
+  /** The deck (topic) the card belongs to. */
+  deck_id: number;
+  /** Title of that deck. */
+  deck_title: string;
+  /** The prompt, for example the English word. */
+  front: string;
+  /** Card id, for the review. */
+  id: number;
+}
+
+/**
+ * FSRS grade of one review.
+ */
+export type Grade = (typeof Grade)[keyof typeof Grade];
+
+export const Grade = {
+  again: "again",
+  hard: "hard",
+  good: "good",
+  easy: "easy",
+} as const;
 
 /**
  * What a user may do.
@@ -50,6 +101,74 @@ export interface Me {
   /** Login name as it was created. */
   username: string;
 }
+
+/**
+ * A new card.
+ */
+export interface NewCard {
+  /** The expected answer; not empty. */
+  back: string;
+  /** The prompt, for example the English word; not empty. */
+  front: string;
+}
+
+/**
+ * A new deck and who studies it.
+ */
+export interface NewDeck {
+  /** Students who study the deck; every id must be a student. */
+  student_ids: number[];
+  /** Topic, not empty. */
+  title: string;
+}
+
+/**
+ * The student's answer to one card. No timer is shown: the times are
+ * measured silently by the page.
+ */
+export interface ReviewRequest {
+  /** What the student typed. */
+  answer: string;
+  /**
+   * Milliseconds from showing the card to the first correct letter;
+   * absent when no typed letter was correct.
+   * @minimum 0
+   * @nullable
+   */
+  response_ms?: number | null;
+  /**
+   * Milliseconds from showing the card to sending the answer.
+   * @minimum 0
+   */
+  total_ms: number;
+}
+
+/**
+ * What the review did.
+ */
+export interface ReviewResult {
+  /** Whether the answer matched the card. */
+  correct: boolean;
+  /** The grade derived from correctness and time. */
+  grade: Grade;
+  /** Days until the card is due again (a fraction after a wrong answer). */
+  interval_days: number;
+}
+
+/**
+ * A student account a deck can be given to.
+ */
+export interface Student {
+  /** User id. */
+  id: number;
+  /** Login name. */
+  username: string;
+}
+
+export type DueCardsParams = {
+  /** Only this deck (topic); all of the student's decks when absent. */
+  deck_id?: number;
+};
 
 const getHeaders = (
   ...sources: (
@@ -99,6 +218,675 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
     });
   }
   return result;
+};
+
+export type dueCardsResponse200 = {
+  data: DueCard[];
+  status: 200;
+};
+
+export type dueCardsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type dueCardsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type dueCardsResponseSuccess = dueCardsResponse200 & {
+  headers: Headers;
+};
+export type dueCardsResponseError = (dueCardsResponse401 | dueCardsResponse403) & {
+  headers: Headers;
+};
+
+export type dueCardsResponse = dueCardsResponseSuccess | dueCardsResponseError;
+
+export const getDueCardsUrl = (params?: DueCardsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/cards/due?${stringifiedParams}` : `/api/cards/due`;
+};
+
+/**
+ * @summary Cards due now for the logged-in student: cards whose next review has
+come, oldest first, then new cards, at most [`DUE_LIMIT`].
+ */
+export const dueCards = async (
+  params?: DueCardsParams,
+  options?: RequestInit,
+): Promise<dueCardsResponse> => {
+  const res = await fetch(getDueCardsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: dueCardsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as dueCardsResponse;
+};
+
+export const getDueCardsQueryKey = (params?: DueCardsParams) => {
+  const queryKey = [`/api/cards/due`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dueCards>>, void>;
+};
+
+export const getDueCardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof dueCards>>,
+  TError = void,
+>(
+  params?: DueCardsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof dueCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getDueCardsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof dueCards>>> = ({ signal }) =>
+    dueCards(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof dueCards>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError> };
+};
+
+export type DueCardsQueryResult = NonNullable<Awaited<ReturnType<typeof dueCards>>>;
+export type DueCardsQueryError = void;
+
+/**
+ * @summary Cards due now for the logged-in student: cards whose next review has
+come, oldest first, then new cards, at most [`DUE_LIMIT`].
+ */
+export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
+  params: undefined | DueCardsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof dueCards>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dueCards>>,
+          TError,
+          Awaited<ReturnType<typeof dueCards>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError>;
+};
+/**
+ * @summary Cards due now for the logged-in student: cards whose next review has
+come, oldest first, then new cards, at most [`DUE_LIMIT`].
+ */
+export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
+  params?: DueCardsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof dueCards>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dueCards>>,
+          TError,
+          Awaited<ReturnType<typeof dueCards>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError>;
+};
+/**
+ * @summary Cards due now for the logged-in student: cards whose next review has
+come, oldest first, then new cards, at most [`DUE_LIMIT`].
+ */
+export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
+  params?: DueCardsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof dueCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError>;
+};
+/**
+ * @summary Cards due now for the logged-in student: cards whose next review has
+come, oldest first, then new cards, at most [`DUE_LIMIT`].
+ */
+export function useDueCards<TData = Awaited<ReturnType<typeof dueCards>>, TError = void>(
+  params?: DueCardsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof dueCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError>;
+} {
+  const queryOptions = getDueCardsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dueCards>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type reviewCardResponse200 = {
+  data: ReviewResult;
+  status: 200;
+};
+
+export type reviewCardResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type reviewCardResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type reviewCardResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type reviewCardResponseSuccess = reviewCardResponse200 & {
+  headers: Headers;
+};
+export type reviewCardResponseError = (
+  | reviewCardResponse401
+  | reviewCardResponse403
+  | reviewCardResponse404
+) & {
+  headers: Headers;
+};
+
+export type reviewCardResponse = reviewCardResponseSuccess | reviewCardResponseError;
+
+export const getReviewCardUrl = (id: number) => {
+  return `/api/cards/${id}/review`;
+};
+
+/**
+ * @summary Records the answer as an event, grades it and schedules the card.
+ */
+export const reviewCard = async (
+  id: number,
+  reviewRequest: ReviewRequest,
+  options?: RequestInit,
+): Promise<reviewCardResponse> => {
+  const res = await fetch(getReviewCardUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reviewRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reviewCardResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as reviewCardResponse;
+};
+
+export const getReviewCardMutationKey = () => ["reviewCard"] as const;
+
+export const getReviewCardMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewCard>>,
+    TError,
+    ReviewCardMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewCard>>,
+  TError,
+  ReviewCardMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviewCardMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewCard>>,
+    ReviewCardMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewCard(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewCardMutationResult = NonNullable<Awaited<ReturnType<typeof reviewCard>>>;
+export type ReviewCardMutationBody = ReviewRequest;
+export type ReviewCardMutationError = void;
+export type ReviewCardMutationVariables = { id: number; data: ReviewRequest };
+
+/** @summary Records the answer as an event, grades it and schedules the card. */
+export const useReviewCard = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reviewCard>>,
+      TError,
+      ReviewCardMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reviewCard>>,
+  TError,
+  ReviewCardMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviewCardMutationOptions(options), queryClient);
+};
+
+export type listDecksResponse200 = {
+  data: Deck[];
+  status: 200;
+};
+
+export type listDecksResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listDecksResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listDecksResponseSuccess = listDecksResponse200 & {
+  headers: Headers;
+};
+export type listDecksResponseError = (listDecksResponse401 | listDecksResponse403) & {
+  headers: Headers;
+};
+
+export type listDecksResponse = listDecksResponseSuccess | listDecksResponseError;
+
+export const getListDecksUrl = () => {
+  return `/api/decks`;
+};
+
+/**
+ * @summary The logged-in teacher's decks, newest first.
+ */
+export const listDecks = async (options?: RequestInit): Promise<listDecksResponse> => {
+  const res = await fetch(getListDecksUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDecksResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listDecksResponse;
+};
+
+export const getListDecksQueryKey = () => {
+  const queryKey = [`/api/decks`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listDecks>>, void>;
+};
+
+export const getListDecksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDecks>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDecksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDecks>>> = ({ signal }) =>
+    listDecks({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDecks>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError> };
+};
+
+export type ListDecksQueryResult = NonNullable<Awaited<ReturnType<typeof listDecks>>>;
+export type ListDecksQueryError = void;
+
+/** @summary The logged-in teacher's decks, newest first. */
+export function useListDecks<TData = Awaited<ReturnType<typeof listDecks>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDecks>>,
+          TError,
+          Awaited<ReturnType<typeof listDecks>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError>;
+};
+/** @summary The logged-in teacher's decks, newest first. */
+export function useListDecks<TData = Awaited<ReturnType<typeof listDecks>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDecks>>,
+          TError,
+          Awaited<ReturnType<typeof listDecks>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError>;
+};
+/** @summary The logged-in teacher's decks, newest first. */
+export function useListDecks<TData = Awaited<ReturnType<typeof listDecks>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError>;
+};
+/** @summary The logged-in teacher's decks, newest first. */
+export function useListDecks<TData = Awaited<ReturnType<typeof listDecks>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError>;
+} {
+  const queryOptions = getListDecksQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDecks>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type createDeckResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type createDeckResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type createDeckResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type createDeckResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type createDeckResponseSuccess = createDeckResponse201 & {
+  headers: Headers;
+};
+export type createDeckResponseError = (
+  | createDeckResponse401
+  | createDeckResponse403
+  | createDeckResponse422
+) & {
+  headers: Headers;
+};
+
+export type createDeckResponse = createDeckResponseSuccess | createDeckResponseError;
+
+export const getCreateDeckUrl = () => {
+  return `/api/decks`;
+};
+
+/**
+ * @summary Creates a deck of the logged-in teacher and gives it to the students.
+ */
+export const createDeck = async (
+  newDeck: NewDeck,
+  options?: RequestInit,
+): Promise<createDeckResponse> => {
+  const res = await fetch(getCreateDeckUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newDeck),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDeckResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as createDeckResponse;
+};
+
+export const getCreateDeckMutationKey = () => ["createDeck"] as const;
+
+export const getCreateDeckMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDeck>>,
+    TError,
+    CreateDeckMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDeck>>,
+  TError,
+  CreateDeckMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateDeckMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDeck>>,
+    CreateDeckMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDeck(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDeckMutationResult = NonNullable<Awaited<ReturnType<typeof createDeck>>>;
+export type CreateDeckMutationBody = NewDeck;
+export type CreateDeckMutationError = void;
+export type CreateDeckMutationVariables = { data: NewDeck };
+
+/** @summary Creates a deck of the logged-in teacher and gives it to the students. */
+export const useCreateDeck = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createDeck>>,
+      TError,
+      CreateDeckMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createDeck>>,
+  TError,
+  CreateDeckMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateDeckMutationOptions(options), queryClient);
+};
+
+export type addCardResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type addCardResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type addCardResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type addCardResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type addCardResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type addCardResponseSuccess = addCardResponse201 & {
+  headers: Headers;
+};
+export type addCardResponseError = (
+  | addCardResponse401
+  | addCardResponse403
+  | addCardResponse404
+  | addCardResponse422
+) & {
+  headers: Headers;
+};
+
+export type addCardResponse = addCardResponseSuccess | addCardResponseError;
+
+export const getAddCardUrl = (id: number) => {
+  return `/api/decks/${id}/cards`;
+};
+
+/**
+ * @summary Adds a card to one of the logged-in teacher's decks.
+ */
+export const addCard = async (
+  id: number,
+  newCard: NewCard,
+  options?: RequestInit,
+): Promise<addCardResponse> => {
+  const res = await fetch(getAddCardUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newCard),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addCardResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as addCardResponse;
+};
+
+export const getAddCardMutationKey = () => ["addCard"] as const;
+
+export const getAddCardMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addCard>>,
+    TError,
+    AddCardMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addCard>>,
+  TError,
+  AddCardMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddCardMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addCard>>,
+    AddCardMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addCard(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddCardMutationResult = NonNullable<Awaited<ReturnType<typeof addCard>>>;
+export type AddCardMutationBody = NewCard;
+export type AddCardMutationError = void;
+export type AddCardMutationVariables = { id: number; data: NewCard };
+
+/** @summary Adds a card to one of the logged-in teacher's decks. */
+export const useAddCard = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addCard>>,
+      TError,
+      AddCardMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addCard>>,
+  TError,
+  AddCardMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddCardMutationOptions(options), queryClient);
 };
 
 export type loginResponse204 = {
@@ -397,6 +1185,143 @@ export function useMe<TData = Awaited<ReturnType<typeof me>>, TError = void>(
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof me>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type listStudentsResponse200 = {
+  data: Student[];
+  status: 200;
+};
+
+export type listStudentsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listStudentsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listStudentsResponseSuccess = listStudentsResponse200 & {
+  headers: Headers;
+};
+export type listStudentsResponseError = (listStudentsResponse401 | listStudentsResponse403) & {
+  headers: Headers;
+};
+
+export type listStudentsResponse = listStudentsResponseSuccess | listStudentsResponseError;
+
+export const getListStudentsUrl = () => {
+  return `/api/students`;
+};
+
+/**
+ * @summary Every student, by username.
+ */
+export const listStudents = async (options?: RequestInit): Promise<listStudentsResponse> => {
+  const res = await fetch(getListStudentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listStudentsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listStudentsResponse;
+};
+
+export const getListStudentsQueryKey = () => {
+  const queryKey = [`/api/students`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listStudents>>, void>;
+};
+
+export const getListStudentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStudents>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListStudentsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStudents>>> = ({ signal }) =>
+    listStudents({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStudents>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> };
+};
+
+export type ListStudentsQueryResult = NonNullable<Awaited<ReturnType<typeof listStudents>>>;
+export type ListStudentsQueryError = void;
+
+/** @summary Every student, by username. */
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStudents>>,
+          TError,
+          Awaited<ReturnType<typeof listStudents>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError>;
+};
+/** @summary Every student, by username. */
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStudents>>,
+          TError,
+          Awaited<ReturnType<typeof listStudents>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError>;
+};
+/** @summary Every student, by username. */
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError>;
+};
+/** @summary Every student, by username. */
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError>;
+} {
+  const queryOptions = getListStudentsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);

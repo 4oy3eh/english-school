@@ -5,7 +5,10 @@
 
 pub mod auth;
 pub mod db;
+pub mod flashcards;
 pub mod login;
+
+use std::sync::Arc;
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
 use sqlx::PgPool;
@@ -17,6 +20,22 @@ use utoipa_axum::router::OpenApiRouter;
 pub struct AppState {
     /// Connection pool of the application database.
     pub pool: PgPool,
+    /// FSRS model and grading factors of the flashcards.
+    pub scheduler: Arc<flashcards::Scheduler>,
+}
+
+impl AppState {
+    /// State over `pool` with the flashcard factors in `config`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the FSRS model cannot be built.
+    pub fn new(pool: PgPool, config: flashcards::Config) -> Result<Self, db::Error> {
+        Ok(Self {
+            pool,
+            scheduler: Arc::new(flashcards::Scheduler::new(config)?),
+        })
+    }
 }
 
 /// Root of the OpenAPI document; the operations come from the routes.
@@ -29,6 +48,7 @@ struct ApiDoc;
 fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .merge(login::routes())
+        .merge(flashcards::routes())
         .split_for_parts()
 }
 
@@ -70,7 +90,7 @@ async fn health(State(state): State<AppState>) -> (StatusCode, &'static str) {
 mod tests {
     use std::time::Duration;
 
-    use super::{AppState, router};
+    use super::{AppState, flashcards::Config, router};
     use axum::{
         body::Body,
         http::{Request, StatusCode},
@@ -79,13 +99,13 @@ mod tests {
     use tower::ServiceExt;
 
     #[tokio::test]
-    async fn health_is_unavailable_without_a_database() -> Result<(), Box<dyn std::error::Error>> {
+    async fn health_is_unavailable_without_a_database() -> Result<(), crate::db::Error> {
         // Port 1 is closed: every connection attempt is refused at once.
         let pool = PgPoolOptions::new()
             .acquire_timeout(Duration::from_secs(2))
             .connect_lazy("postgres://127.0.0.1:1/none")?;
 
-        let response = router(AppState { pool })
+        let response = router(AppState::new(pool, Config::default())?)
             .oneshot(Request::get("/health").body(Body::empty())?)
             .await?;
 
@@ -94,9 +114,21 @@ mod tests {
     }
 
     #[test]
-    fn openapi_lists_the_login_routes() {
+    fn openapi_lists_every_api_route() {
         let document = super::openapi();
         let paths: Vec<&str> = document.paths.paths.keys().map(String::as_str).collect();
-        assert_eq!(paths, ["/api/login", "/api/logout", "/api/me"]);
+        assert_eq!(
+            paths,
+            [
+                "/api/cards/due",
+                "/api/cards/{id}/review",
+                "/api/decks",
+                "/api/decks/{id}/cards",
+                "/api/login",
+                "/api/logout",
+                "/api/me",
+                "/api/students",
+            ]
+        );
     }
 }

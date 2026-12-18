@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.title,\n                  ARRAY(SELECT student_id FROM deck_students WHERE deck_id = d.id\n                        ORDER BY student_id) AS \"student_ids!\",\n                  (SELECT count(*) FROM cards WHERE deck_id = d.id) AS \"cards!\"\n           FROM decks d\n           WHERE d.teacher_id = $1\n           ORDER BY d.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "decks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decks",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "student_ids!",
+        "type_info": "Int8Array",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "cards!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "362fa355a0cdbee1d3cbf314c1727d42b21ac189453ed51371af61acbf360ccc"
+}

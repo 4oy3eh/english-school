@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"answers!\",\n                  percentile_cont(0.5) WITHIN GROUP (ORDER BY response_ms) AS median\n           FROM answer_events\n           WHERE student_id = $1 AND mode = 'flashcards' AND correct AND response_ms <= $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "answers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "median",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "1ccbfac6177eb2aa5307df500fd1b66235c07892a32a48acf29a602fa4e8a57a"
+}
