@@ -30,6 +30,10 @@ cd web && pnpm dev      # frontend dev server
 In Claude's Bash on Windows, put the mise tools on PATH first, because the hk
 hooks call bare `mise`: `export PATH="$(mise bin-paths | tr '\n' ':')$PATH"`.
 
+If `cargo deny` fails with "failed to reset advisory-db", an aborted gate run
+left `~/.cargo/advisory-dbs/*/.git/index.lock` behind (mise stops sibling tasks
+when one fails). Delete that lock file when no git process is running.
+
 ## Quality gates
 
 - Source of the approach: <https://github.com/mokevnin/dev-quality-gates>
