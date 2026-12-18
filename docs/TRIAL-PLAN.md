@@ -22,7 +22,9 @@ Update this table in the PR that finishes a step.
 | 2 | Done: login with sessions in Postgres; compile-time row in `docs/compile-times.md` (edit + build 6.3 s). |
 | 3 | Done: OpenAPI from the handlers, orval hooks, login page, gate check `api-codegen-check`; orval read utoipa's OpenAPI 3.1 without problems. Edit + build 5.6 s. From now on only this number is measured (`docs/compile-times.md`). |
 | 4 | Done: decks per topic, typed answers timed to the first correct letter, grades from `DECISIONS.md`, FSRS-7 (`fsrs` 7 has no burn any more). Edit + build 3.5 s. |
-| 5–6 | Not started. |
+| 5a | Done: Cambridge exams imported from the old version as drafts, the teacher's preview with answers and Publish; files served with Range requests. Tagged Rust enums come out of utoipa and orval as discriminated unions. Edit + build 4.1 s. |
+| 5b | Not started. |
+| 6 | Not started. |
 | 7 | Replaced by a rule: edit + build over about 10 s after any step is fixed in that step. |
 
 ## Step 0. Baseline compile times
@@ -75,16 +77,38 @@ Update this table in the PR that finishes a step.
   compile-time row of this step shows the cost and whether features can trim
   it.
 
-## Step 5. Lesson room over WebSocket
+## Step 5a. Cambridge exams as content
 
+Added when step 5 was planned: the owner's lessons run on Cambridge exams
+(the teacher jumps between parts), so the room needs real content first.
+
+- Tables `exams` → `exam_sections` (one stimulus each) → `exam_items`, and
+  `exam_assets`; content kept as imported JSON, read through Rust enums
+  that also describe the API.
+- `server import-exam <file.json>` loads the old version's export (A2 Key,
+  B1 Preliminary, Movers) as a **draft** with its pictures and recordings;
+  the Cambridge papers are never committed (public repository).
+- Teacher: list, preview of every section with the answers (the same
+  component students will get), Publish. First item types: single choice,
+  gap fill, matching; writing and colouring show a placeholder.
+- Files served with Range support (`tower-http`), so the audio can seek.
+- Done when tests cover import, preview, files with a Range request,
+  publishing once, roles, and an import that fails without leaving
+  anything behind.
+
+## Step 5b. Lesson room over WebSocket
+
+- The room runs a **published exam**: the teacher jumps between sections;
+  play, pause and seek drive the section's recording for everyone.
 - Axum WebSocket, authenticated by the session cookie; room state in memory,
   fan-out with `tokio::sync::broadcast`.
 - Two control modes: teacher only, or everyone. Messages: play, pause, seek,
   pick an option, check. A reconnecting client gets a full state snapshot.
 - Message types are one Rust enum registered as an OpenAPI component, so orval
   generates their TypeScript types too.
-- Every answer is an event with `mode = 'lesson'`. Discussion mode only, no
-  timer; the mock exam with a server timer is a later stage.
+- Every answer is an event with `mode = 'lesson'` and the exam item it
+  answers. Discussion mode only, no timer; the mock exam with a server
+  timer is a later stage.
 - Done when an integration test with two clients shows that the teacher's
   pause reaches the student and that a student cannot control a teacher-only
   room.

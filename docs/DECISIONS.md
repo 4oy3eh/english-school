@@ -22,11 +22,18 @@ edited here, not left standing.
 
 ## Roadmap (not built yet)
 
-- **Live lessons.** The teacher picks a task (for example a listening for
-  B2/C1/C2) and opens an interactive session in two modes: teacher-only control,
-  or everyone can play/pause, pick an option and check. Explanations are
-  generated once by AI and approved by the teacher.
-- **"Make a similar task"**: generate a new task of the same type and level.
+- **Live lessons.** The main lesson is a Cambridge exam: the teacher picks
+  it and jumps between its parts, in two modes: teacher-only control, or
+  everyone can play/pause, pick an option and check. No timer, unlike the
+  real exam. Explanations are generated once by AI and approved by the
+  teacher.
+- **"Make a similar task"**: generate a new task of the same type and level,
+  on a topic the teacher picks, modelled on a real exam task; it runs in a
+  lesson like a real exam part, without a timer.
+- **Homework** is the umbrella for grammar, Cambridge exams and flashcards,
+  each separate. Mistakes in a lesson become suggested homework cards
+  (approved by the teacher, then scheduled by FSRS), and the teacher sees
+  what troubles each student: words or grammar rules.
 - **Hotkey in the web UI** to flag a bug, a text problem or something unclear.
 - **Student accounts**, online homework, statistics.
 - **Own flashcards** (instead of paying for Quizlet): per-student spaced
@@ -134,7 +141,7 @@ the same file, and the gate's diff proves it.
 | Part | How it breaks | Where to look | Way out |
 |---|---|---|---|
 | `utoipa` (one main maintainer) | Abandoned, or a release breaks the derives. | `cargo update -p utoipa` diff of `web/openapi.json`. | Pin the last good version; the derives keep working on a fixed Rust edition. If it must go: build the document with our own small builder over `serde_json` (only paths, schemas, statuses: what `web/openapi.json` shows), checked by the same gate diff. |
-| 3.1 schemas the trial has not used yet | `Option<T>` (`type: [T, "null"]`, step 4) or a Rust enum with data (`oneOf`, the lesson messages of step 5) comes out as `unknown` or a loose type. | The new type in `generated/api.ts`, right after the first such field. | Check the generated type when such a field first appears; fix with `#[schema(...)]` attributes on the Rust side, never by editing the generated file. |
+| 3.1 schemas the trial has not used yet | `Option<T>` (`type: [T, "null"]`, step 4) or a Rust enum with data (`oneOf`, step 5a) comes out as `unknown` or a loose type. Both checked and fine; a new kind of schema can still fail. | The new type in `generated/api.ts`, right after the first such field. | Check the generated type when such a field first appears; fix with `#[schema(...)]` attributes on the Rust side, never by editing the generated file. |
 | Undocumented statuses | A 500 resolves as a value the types do not list, a page assumes success and reads `data`. | The page's status checks. | Check the status at run time (done in both pages). If it repeats: an orval `mutator` (our own `fetch` wrapper, about 30 lines) that throws on statuses the document does not list. |
 | Gate order | A new gate task reads `web/src` while orval empties `src/api/generated/`: random "file not found" failures. | Which task failed, and whether it has `wait_for`. | Give the new task `wait_for = ["api-codegen-check"]` in `mise.toml`, as the web tasks, typos and secrets have. |
 
@@ -164,6 +171,36 @@ Flashcards (trial step 4):
   go through draft → preview → published.
 - Further ideas (speech input, typo tolerance, other exercise types,
   experiments on what helps) are in `docs/IDEAS.md`.
+
+Cambridge exams (trial step 5a, 2026-12-19):
+
+- The owner's lessons run on Cambridge exams, so step 5 was split: 5a puts
+  the exams in as content, 5b builds the lesson room on them.
+- Content comes from the previous version's export (`deploy/fixtures` there:
+  A2 Key 2022, B1 Preliminary 2022, Movers; 179 items, 113 of them single
+  choice). Each section and item is stored as the imported JSON and read
+  through Rust enums; fields not used yet stay in the database. Supported
+  first: single choice, gap fill, matching; writing and colouring show a
+  placeholder.
+- An import is a draft; a teacher previews it with the answers and
+  publishes it (domain rule 1). Exams belong to the school, so any teacher
+  may publish one; who and when is recorded.
+- The Cambridge papers are copyrighted and the repository is public: they
+  are imported from outside the repository and never committed; tests use
+  a made-up exam.
+- Pictures and recordings are files in `.data/assets/`, named by their row
+  id, not bytes in Postgres: a browser seeks in audio only when the server
+  answers Range requests, and serving a file gives that.
+- `tower-http` 0.6.11 (MIT) for `ServeFile`: 287M downloads/90 days, 100
+  contributors, 8 with 10+ commits, the top one has 25 % of commits, last
+  commit 2026-12-14. `ServeFile` answers single-range requests. Taken at
+  0.6, the version `reqwest` already pulls in, so the tree keeps one copy;
+  0.7.x (adds `If-Range`) when `reqwest` moves.
+- Risk from step 3 checked: a Rust enum with data, tagged by serde
+  (`#[serde(tag = "kind")]`), comes out of utoipa as `oneOf` and orval
+  types it as a discriminated union. A variant with
+  `#[serde(skip_deserializing)]` is dropped from the document, so the
+  placeholder variant is plain and only made by `Item::parse`.
 
 Compile times (2026-12-18, after trial step 3):
 

@@ -3,6 +3,21 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-19 — Cambridge exams as content (trial step 5a)
+
+- `server`: tables for exams, sections, items and their files;
+  `server import-exam <file.json>` imports the previous version's export as
+  a draft (answer keys and files checked, all or nothing). Teacher routes:
+  list, one exam with its answers, publish (once, the approver recorded),
+  and the pictures and recordings with Range support (`tower-http`).
+- `web`: `/teacher/exams` and the preview `/teacher/exams/$examId`, section
+  by section with the answers and a Publish button; the shared
+  `ExamSection` component students will see in the lesson room.
+- Tests share one start-up helper (`tests/common/`).
+- `docs`: step 5 split into 5a and 5b in `TRIAL-PLAN.md`; decisions and the
+  `tower-http` quality check in `DECISIONS.md`; lessons and homework ideas
+  in `IDEAS.md`; edit + build 4.1 s.
+
 ## 2026-12-18 — flashcards on FSRS (trial step 4)
 
 - `server`: decks (one per topic) given to students, cards typed by the
