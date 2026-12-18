@@ -1,8 +1,6 @@
 //! Teacher routes: the exams, one exam with its answer key (the preview),
 //! publishing a draft, and the exam's pictures and recordings.
 
-use std::collections::HashMap;
-
 use axum::{
     Json,
     extract::{Path, Request, State},
@@ -17,7 +15,8 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG,
-    content::{Item, Level, Skill, Status, Stimulus, from_text},
+    content::{Level, Status, from_text},
+    exam::{Exam, load_exam},
     internal_error,
 };
 use crate::{
@@ -90,45 +89,6 @@ async fn list_exams(
         .map_err(|error| internal_error("list exams", &error))
 }
 
-/// An exam with every section and item, answer key included.
-#[derive(Serialize, ToSchema)]
-struct Exam {
-    /// Exam id.
-    id: i64,
-    /// Title, as imported.
-    title: String,
-    /// Cambridge level.
-    level: Level,
-    /// Draft or published.
-    status: Status,
-    /// The sections in exam order.
-    sections: Vec<Section>,
-}
-
-/// A part of the exam: one stimulus and its items.
-#[derive(Serialize, ToSchema)]
-struct Section {
-    /// Section id.
-    id: i64,
-    /// Title, such as "Listening Part 2".
-    title: String,
-    /// The paper it belongs to.
-    skill: Skill,
-    /// What the items refer to.
-    stimulus: Stimulus,
-    /// The items in order.
-    items: Vec<ExamItem>,
-}
-
-/// An item with its id (answers will refer to it).
-#[derive(Serialize, ToSchema)]
-struct ExamItem {
-    /// Item id.
-    id: i64,
-    /// The question and its answer key.
-    item: Item,
-}
-
 /// One exam for the teacher's preview: what students will see, plus the
 /// answers.
 #[utoipa::path(
@@ -149,65 +109,11 @@ async fn get_exam(
     Path(id): Path<i64>,
 ) -> Result<Json<Exam>, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
-    let row = sqlx::query!("SELECT title, level, status FROM exams WHERE id = $1", id)
-        .fetch_optional(&state.pool)
+    load_exam(&state.pool, id)
         .await
         .map_err(|error| internal_error("get exam", &error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-    let sections = load_sections(&state, id).await?;
-    let (level, status) = from_text(&row.level)
-        .and_then(|level| Ok((level, from_text(&row.status)?)))
-        .map_err(|error| internal_error("get exam", &error))?;
-    Ok(Json(Exam {
-        id,
-        title: row.title,
-        level,
-        status,
-        sections,
-    }))
-}
-
-/// The sections of exam `id` with their items, in order.
-async fn load_sections(state: &AppState, id: i64) -> Result<Vec<Section>, StatusCode> {
-    let failed = |error: &dyn std::fmt::Display| internal_error("get exam sections", error);
-    let sections = sqlx::query!(
-        "SELECT id, title, skill, stimulus FROM exam_sections WHERE exam_id = $1 ORDER BY position",
-        id
-    )
-    .fetch_all(&state.pool)
-    .await
-    .map_err(|error| failed(&error))?;
-    let items = sqlx::query!(
-        "SELECT i.id, i.section_id, i.content
-         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id
-         WHERE s.exam_id = $1
-         ORDER BY i.section_id, i.position",
-        id
-    )
-    .fetch_all(&state.pool)
-    .await
-    .map_err(|error| failed(&error))?;
-    let mut by_section: HashMap<i64, Vec<ExamItem>> = HashMap::new();
-    for row in items {
-        let item = Item::parse(&row.content).map_err(|error| failed(&error))?;
-        by_section
-            .entry(row.section_id)
-            .or_default()
-            .push(ExamItem { id: row.id, item });
-    }
-    sections
-        .into_iter()
-        .map(|row| {
-            Ok(Section {
-                id: row.id,
-                title: row.title,
-                skill: from_text(&row.skill)?,
-                stimulus: serde_json::from_value(row.stimulus)?,
-                items: by_section.remove(&row.id).unwrap_or_default(),
-            })
-        })
-        .collect::<Result<_, serde_json::Error>>()
-        .map_err(|error| failed(&error))
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 /// Publishes a draft after the teacher's preview: from now on students can
@@ -257,8 +163,9 @@ async fn publish_exam(
     })
 }
 
-/// A picture or recording of an exam. Range requests are answered, so the
-/// audio player can seek.
+/// A picture or recording of an exam, for teachers and for the students of
+/// an open lesson room on it. Range requests are answered, so the audio
+/// player can seek.
 #[utoipa::path(
     get,
     path = "/api/exams/{id}/assets/{name}",
@@ -271,7 +178,7 @@ async fn publish_exam(
         (status = OK, description = "The file", content_type = "application/octet-stream", body = Vec<u8>),
         (status = PARTIAL_CONTENT, description = "The requested range of the file"),
         (status = UNAUTHORIZED, description = "No session"),
-        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = FORBIDDEN, description = "Neither a teacher nor in a lesson on this exam"),
         (status = NOT_FOUND, description = "No such exam or asset"),
     ),
 )]
@@ -281,7 +188,11 @@ async fn get_asset(
     Path((id, name)): Path<(i64, String)>,
     request: Request,
 ) -> Result<Response, StatusCode> {
-    login::require(&auth, Role::Teacher).await?;
+    // A teacher, or a student in an open lesson room on this exam.
+    let user = auth.user().await.ok_or(StatusCode::UNAUTHORIZED)?;
+    if user.role != Role::Teacher && !state.lessons.student_sees_exam(user.id, id) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     let asset = sqlx::query!(
         "SELECT id, extension FROM exam_assets WHERE exam_id = $1 AND name = $2",
         id,

@@ -6,3 +6,8 @@ extend-exclude = [
   "Cargo.lock",
   "web/pnpm-lock.yaml",
 ]
+
+[default.extend-words]
+# "seeked" is the HTML media event (`onSeeked` in React), not a misspelling
+# of "sought"; the autofix would rename it and break the build.
+seeked = "seeked"

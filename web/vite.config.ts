@@ -8,6 +8,7 @@ export default defineConfig({
     // The dev server forwards the API to `cargo run -p server`, so the page
     // and the API share one origin and the session cookie is sent as in
     // production.
-    proxy: { "/api": "http://127.0.0.1:8080" },
+    // `ws` forwards the lesson rooms' WebSockets too.
+    proxy: { "/api": { target: "http://127.0.0.1:8080", ws: true } },
   },
 });

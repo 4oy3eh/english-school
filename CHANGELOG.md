@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-19 — lesson rooms over WebSocket (trial step 5b)
+
+- `server`: `POST /api/lessons` opens a room on a published exam for
+  chosen students, with an answer mode (shared or individual) and a
+  control mode (teacher or everyone); `GET /api/lessons`,
+  `GET /api/lessons/{id}/exam` and the WebSocket
+  `GET /api/lessons/{id}/ws` (session, origin and membership checked).
+  Rooms in memory send each member a snapshot after every change; a check
+  records each student's answers in `answer_events` (`mode = 'lesson'`,
+  `exam_item_id`, migration 0005). Students in a room may load the exam's
+  files.
+- `web`: start a lesson from a published exam's preview, `/lessons` and
+  the room `/lessons/$lessonId` with sections, a recording that follows
+  the room, answers, Check, and the teacher's controls. The WebSocket
+  message types come from orval. The dev proxy forwards WebSockets.
+- `docs`: decisions and the `tokio-tungstenite` check in `DECISIONS.md`,
+  `TRIAL-PLAN.md` status, lesson ideas in `IDEAS.md`; edit + build 4.3 s.
+
 ## 2026-12-19 — Cambridge exams as content (trial step 5a)
 
 - `server`: tables for exams, sections, items and their files;

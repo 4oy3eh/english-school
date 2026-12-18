@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT student_id, answer, correct, grade, total_ms, response_ms FROM answer_events\n         WHERE mode = 'lesson' AND exam_item_id = $1 ORDER BY student_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "answer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "answer"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "correct",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "correct"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "grade",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "grade"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "total_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "total_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "response_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "response_ms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "b05e84a102acdd5a12d01ed2b55d15647ec8ea7acbfc2c2975d794d74bae2174"
+}

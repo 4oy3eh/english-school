@@ -49,7 +49,8 @@ export function HomePage() {
           </>
         ) : (
           <Link to="/cards">Study flashcards</Link>
-        )}
+        )}{" "}
+        · <Link to="/lessons">Lessons</Link>
       </p>
       <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
         Log out

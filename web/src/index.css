@@ -41,3 +41,9 @@ main {
   color: green;
   font-weight: bold;
 }
+
+/* Lesson room (src/pages/LessonPage.tsx): the teacher's view of the answers. */
+.lesson-answers {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9em;
+}

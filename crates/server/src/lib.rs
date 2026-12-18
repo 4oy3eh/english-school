@@ -7,6 +7,7 @@ pub mod auth;
 pub mod db;
 pub mod exams;
 pub mod flashcards;
+pub mod lessons;
 pub mod login;
 
 use std::{path::PathBuf, sync::Arc};
@@ -26,6 +27,8 @@ pub struct AppState {
     /// Directory of the exams' pictures and recordings ([`exams::ASSETS_DIR`]
     /// when the server runs).
     pub assets_dir: PathBuf,
+    /// The open lesson rooms (in memory).
+    pub lessons: Arc<lessons::Rooms>,
 }
 
 impl AppState {
@@ -44,13 +47,19 @@ impl AppState {
             pool,
             scheduler: Arc::new(flashcards::Scheduler::new(config)?),
             assets_dir,
+            lessons: Arc::default(),
         })
     }
 }
 
 /// Root of the OpenAPI document; the operations come from the routes.
 #[derive(OpenApi)]
-#[openapi(info(title = "English School API"))]
+#[openapi(
+    info(title = "English School API"),
+    // The WebSocket messages are no request or response body of an HTTP
+    // operation, so they are listed by hand for the frontend's generator.
+    components(schemas(lessons::messages::ClientMessage, lessons::messages::ServerMessage))
+)]
 struct ApiDoc;
 
 /// The `/api` routes and the OpenAPI document built from the same handlers,
@@ -60,6 +69,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(login::routes())
         .merge(flashcards::routes())
         .merge(exams::routes())
+        .merge(lessons::routes())
         .split_for_parts()
 }
 
@@ -139,6 +149,9 @@ mod tests {
                 "/api/exams/{id}",
                 "/api/exams/{id}/assets/{name}",
                 "/api/exams/{id}/publish",
+                "/api/lessons",
+                "/api/lessons/{id}/exam",
+                "/api/lessons/{id}/ws",
                 "/api/login",
                 "/api/logout",
                 "/api/me",

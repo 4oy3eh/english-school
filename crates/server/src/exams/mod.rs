@@ -3,16 +3,19 @@
 //!
 //! - [`content`]: the stimulus and item types, shared by the importer and
 //!   the API.
+//! - [`exam`]: one exam read back with its sections and items.
 //! - [`import`]: `server import-exam`, the file check and the transaction.
 //! - `teacher`: the `/api/exams` routes.
 
 pub mod content;
+pub mod exam;
 pub mod import;
 mod teacher;
 
 use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;
 
+pub use exam::{Exam, ExamItem, Section, load_exam};
 pub use import::{ImportError, Imported, import_exam};
 
 use crate::AppState;
