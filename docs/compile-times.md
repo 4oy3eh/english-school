@@ -53,6 +53,7 @@ Seconds, median of three runs.
 | 6 one exe | 6.2 |
 | 1.1 design system | 8.4 |
 | 1.2 app shell | 4.2 |
+| 1.3 card entry | 6.9 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -70,6 +71,9 @@ Seconds, median of three runs.
   `main` (step 5b) measured the same hour in a worktree took 7.3, 6.9,
   6.8 s, so the machine was slower that day. Only `server` rebuilds after
   the edit; the exe's crates (`bundle` feature) are not built by it.
+- Step 1.3: runs 7.0, 6.8, 6.9 s, under the 10 s line. The step adds one
+  module of four handlers to `server` (`flashcards/deck_cards.rs`) and no
+  dependency.
 
 ## Earlier full measurements (steps 0 to 3)
 

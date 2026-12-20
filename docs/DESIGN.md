@@ -90,7 +90,7 @@ appear in the navigation; the rest arrive with their step.
 | Teacher | Exams: the bank (first section) | `/teacher/exams` | done |
 | | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done; Edit step 2.4, Students 3.1, Results 3.3 |
 | | Lessons | `/lessons` | done |
-| | Flashcards | `/teacher/cards` | card entry done; every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
+| | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |

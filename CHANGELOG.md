@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — card entry like Quizlet (step 1.3)
+
+- `web`: a deck's cards show as blocks, the word above the translation,
+  each with a small label under its field, the same on a phone and a
+  desktop; before, only the cards added in this visit showed, as text. A
+  changed word is saved when focus leaves the field ("Saved"); removing a
+  card asks first ("Keep the card" / "Remove the card").
+- `web`: under the last card, the empty new card keeps the keyboard flow:
+  word, Enter or Tab, translation, Enter or "Add card"; the phone keyboard's
+  Enter key says "next", then "done". Nothing is pinned to the keyboard.
+- `web`: "Add cards from a file…" reads a `.txt`, `.tsv` or `.csv` file
+  (one card per line, a tab between word and translation, as Quizlet
+  exports) in the browser; a preview shows the new cards and the lines it
+  could not read, and nothing is added before "Add N cards".
+- `server`: `GET /api/decks/{id}/cards`; `POST` of the same path takes 1 to
+  1000 cards at once, all or none (it took one card); `PUT` and `DELETE
+  /api/decks/{id}/cards/{card_id}`. A removed card nobody answered is
+  deleted; an answered one is hidden (migration `0006`, `cards.hidden_at`)
+  and left out of the deck, the due cards and reviews, its answers kept.
+
 ## 2026-12-20 — UI review of step 1.2
 
 - `web`: the sidebar's colour and border run the whole page down; before,
