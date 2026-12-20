@@ -43,18 +43,18 @@ on port 8080, so the session cookie works as on one origin.
 
 Scripts (`pnpm run <name>`; the gate calls them through `mise run web-*`):
 
-| Script              | What it does                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `dev`               | Dev server on <http://localhost:5173>                                                                                        |
-| `build`             | Type check and production build into `dist/`                                                                                 |
-| `lint` / `lint:fix` | oxlint, warnings fail / safe fixes; includes `lingui/no-unlocalized-strings` (a JS plugin) for interface text outside Lingui |
-| `fmt` / `fmt:check` | oxfmt format / check                                                                                                         |
-| `typecheck`         | `tsc -b` with `strict` and `noUncheckedIndexedAccess`                                                                        |
-| `knip`              | Unused files, exports and dependencies (`knip.jsonc`: unused exports of the generated client are not reported)               |
-| `api:generate`      | orval, then oxfmt on its output; `mise run api-generate` first writes `openapi.json` and then calls it                       |
-| `i18n:extract`      | Write the interface strings of `src/` into the PO catalogs, dropping obsolete ones; run it after changing a string           |
-| `i18n:sync`         | Fail when the catalogs differ from what `i18n:extract` would write (`mise run i18n-sync`)                                    |
-| `i18n:missing`      | Fail when a Ukrainian or Russian translation is empty (`mise run i18n-missing`)                                              |
+| Script              | What it does                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`               | Dev server on <http://localhost:5173>                                                                                                                                                     |
+| `build`             | Type check and production build into `dist/`                                                                                                                                              |
+| `lint` / `lint:fix` | oxlint, warnings fail / safe fixes; includes `lingui/no-unlocalized-strings` (a JS plugin) for interface text outside Lingui, and `jsx-a11y` with our components mapped to their elements |
+| `fmt` / `fmt:check` | oxfmt format / check                                                                                                                                                                      |
+| `typecheck`         | `tsc -b` with `strict` and `noUncheckedIndexedAccess`                                                                                                                                     |
+| `knip`              | Unused files, exports and dependencies (`knip.jsonc`: unused exports of the generated client are not reported)                                                                            |
+| `api:generate`      | orval, then oxfmt on its output; `mise run api-generate` first writes `openapi.json` and then calls it                                                                                    |
+| `i18n:extract`      | Write the interface strings of `src/` into the PO catalogs, dropping obsolete ones; run it after changing a string                                                                        |
+| `i18n:sync`         | Fail when the catalogs differ from what `i18n:extract` would write (`mise run i18n-sync`)                                                                                                 |
+| `i18n:missing`      | Fail when a Ukrainian or Russian translation is empty (`mise run i18n-missing`)                                                                                                           |
 
 `pnpm-workspace.yaml` records what dependencies may do during install
 (pnpm 12 asks): the esbuild build script and the agent skills of

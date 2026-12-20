@@ -254,6 +254,7 @@ function QuickAdd({ deckId }: { deckId: number }) {
           ref={frontInput}
           value={front}
           onChange={(event) => setFront(event.target.value)}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- keyboard flow of card entry: word, Tab, translation, Enter, and the word again
           autoFocus
           required
         />

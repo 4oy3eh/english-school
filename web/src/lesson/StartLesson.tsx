@@ -114,10 +114,10 @@ function StudentChoice({
   onToggle: (id: number) => void;
 }) {
   return (
-    <div role="group" aria-labelledby="lesson-students" className="flex flex-col gap-2">
-      <p id="lesson-students" className="text-muted-foreground">
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-muted-foreground">
         <Trans>Students</Trans>
-      </p>
+      </legend>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {students.map((student) => (
           <Label key={student.id} className="font-normal">
@@ -129,7 +129,7 @@ function StudentChoice({
           </Label>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }
 

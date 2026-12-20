@@ -39,6 +39,12 @@ followed by bullet points.
 - `web`: oxlint fails on interface text not wrapped in Lingui
   (`lingui/no-unlocalized-strings` of `eslint-plugin-lingui` as an oxlint
   JS plugin), in JSX text and in attributes a person reads.
+- `web`: oxlint's `jsx-a11y` rules, with our components mapped to the
+  elements they render. The result of a card is an `<output>`, the
+  lesson's student list a `fieldset`; the recordings of listening tests
+  carry no captions (they would give the answers away) and the card
+  fields keep `autofocus` for the keyboard flows, each a named exception
+  with its reason.
 
 ## 2026-12-20 — plan for porting the old version
 

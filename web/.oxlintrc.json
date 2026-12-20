@@ -1,6 +1,25 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+  "settings": {
+    "jsx-a11y": {
+      // Our components and the shadcn ones, checked as the element they
+      // render, so a Button without a name or an Input without a label
+      // fails like a native one.
+      "components": {
+        "Button": "button",
+        "Input": "input",
+        "TextField": "input",
+        "Label": "label",
+        "Checkbox": "input",
+        "RadioGroupItem": "input",
+        "Table": "table",
+        "TableRow": "tr",
+        "TableHead": "th",
+        "TableCell": "td"
+      }
+    }
+  },
   // ESLint plugins run by oxlint's JS plugin support (alpha):
   // https://oxc.rs/docs/guide/usage/linter/js-plugins
   "jsPlugins": ["eslint-plugin-lingui"],
@@ -75,7 +94,13 @@
       // shadcn/ui components, kept as the CLI writes them: classes and slot
       // names only, no interface text of their own.
       "files": ["src/components/ui/**"],
-      "rules": { "lingui/no-unlocalized-strings": "off" }
+      "rules": {
+        "lingui/no-unlocalized-strings": "off",
+        // `Label` passes `htmlFor` and children through its props; the
+        // rule checks each use instead (`Label` is mapped to `label` in
+        // the settings above).
+        "jsx-a11y/label-has-associated-control": "off"
+      }
     },
     {
       // shadcn/ui components (generated, kept as the CLI writes them) export

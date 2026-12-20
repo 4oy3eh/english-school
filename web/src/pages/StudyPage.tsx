@@ -183,6 +183,7 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
           id="card-answer"
           value={answer}
           onChange={(event) => type(event.target.value)}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the card's only field: the student types at once, and the time to the first letter is measured
           autoFocus
           autoComplete="off"
         />
@@ -194,7 +195,10 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
   );
 }
 
-/** The words of the outcome, with an icon: saved or not, right or wrong. */
+/**
+ * The words of the outcome, with an icon: saved or not, right or wrong.
+ * Spans, because it sits in an `<output>` (phrasing content only).
+ */
 function OutcomeMessage({
   card,
   review,
@@ -206,30 +210,30 @@ function OutcomeMessage({
   const { back } = card;
   if (!response || response.status !== 200) {
     return (
-      <p className="flex items-center gap-2">
+      <span className="flex items-center gap-2">
         <CircleAlert aria-hidden className="shrink-0 text-destructive" />
         {response ? (
           <Trans>The server failed. The answer was not saved.</Trans>
         ) : (
           <Trans>The server cannot be reached. The answer was not saved.</Trans>
         )}
-      </p>
+      </span>
     );
   }
   return response.data.correct ? (
-    <p className="flex items-center gap-2 font-medium">
+    <span className="flex items-center gap-2 font-medium">
       <CircleCheck aria-hidden className="shrink-0 text-success" />
       <Trans>Correct.</Trans>
-    </p>
+    </span>
   ) : (
-    <p className="flex items-center gap-2">
+    <span className="flex items-center gap-2">
       <CircleX aria-hidden className="shrink-0 text-destructive" />
       <span>
         <Trans>
           The answer is: <strong className="font-semibold">{back}</strong>
         </Trans>
       </span>
-    </p>
+    </span>
   );
 }
 
@@ -246,10 +250,16 @@ function ReviewOutcome({
   return (
     <section className="flex flex-col gap-4">
       <CardFront card={card} />
-      <div role="status">
+      <output className="block">
         <OutcomeMessage card={card} review={review} />
-      </div>
-      <Button type="button" size="lg" onClick={onNext} autoFocus>
+      </output>
+      <Button
+        type="button"
+        size="lg"
+        onClick={onNext}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- keyboard flow: Enter checks, Enter again goes to the next card
+        autoFocus
+      >
         <Trans>Next</Trans>
       </Button>
     </section>

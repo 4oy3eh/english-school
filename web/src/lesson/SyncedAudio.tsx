@@ -85,6 +85,7 @@ export function SyncedAudio({
 
   return (
     <div className="flex flex-col items-start gap-2">
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a listening test: captions would give the answers away */}
       <audio
         ref={ref}
         className="w-full"

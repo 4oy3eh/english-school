@@ -125,6 +125,7 @@ function AudioStimulus({
           <p className="text-muted-foreground">
             <Trans>Instructions</Trans>
           </p>
+          {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a listening test: captions would give the answers away */}
           <audio
             controls
             preload="none"
@@ -136,6 +137,7 @@ function AudioStimulus({
       {renderAudio ? (
         renderAudio(src)
       ) : (
+        // oxlint-disable-next-line jsx-a11y/media-has-caption -- a listening test: captions would give the answers away
         <audio controls preload="metadata" src={src} className="w-full" />
       )}
     </>
