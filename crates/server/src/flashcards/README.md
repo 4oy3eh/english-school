@@ -13,7 +13,7 @@ and response time (`docs/DECISIONS.md`, "Flashcard grades").
 | `Grade`, `grade()` | `grade.rs` | The FSRS grade (Again, Hard, Good, Easy) of one answer; a pure function. |
 | `is_correct()` | `grade.rs` | Compares the typed answer with the card, ignoring case and extra whitespace. |
 | `Scheduler` | `schedule.rs` | FSRS-7 with default parameters (`fsrs` crate) plus the `Config`; gives the next memory state and interval. Shared through `AppState`. |
-| due cards, review | `student.rs` | `GET /api/cards/due`, `POST /api/cards/{id}/review`; the review writes the event and the new state in one transaction. |
+| due cards, review | `student.rs` | `GET /api/cards/due` (with each deck's title and creation time), `POST /api/cards/{id}/review`; the review writes the event and the new state in one transaction. |
 | students, decks, cards | `teacher.rs` | `GET /api/students`, `GET /api/decks`, `POST /api/decks`, `POST /api/decks/{id}/cards`. |
 
 How a review is graded:

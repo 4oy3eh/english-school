@@ -347,6 +347,237 @@ The plan and its sources are in `PLAN.md`; the owner's decisions:
 - Exams from PDF stay a manual Claude Code task, later a skill. The report
   button for students comes when real students use the platform.
 
+## Design system (step 1.1, 2026-12-20)
+
+The rules for screens are in `DESIGN.md`; how they are built:
+
+- **shadcn/ui on Base UI with Tailwind v4**, style `base-nova`, base colour
+  neutral, one teal accent. The shadcn CLI copies the components into
+  `web/src/components/ui/`; the code is ours from then on.
+- Libraries, checked on 2026-12-20 (npm, GitHub), versions as installed:
+  - `@base-ui/react` 1.10.0 (2026-12-18, MIT), 36.0M downloads/week,
+    29 people with 10+ commits (the top one has 30 %). Taken.
+  - `tailwindcss` and `@tailwindcss/vite` 4.3.5 (2026-11-06, MIT),
+    202M and 78.6M downloads/week, 16 people with 10+ commits (top 52 %).
+    Taken.
+  - `tw-animate-css` 1.5.0 (MIT), 54.5M downloads/week, 2 people with 10+
+    commits (top 73 %). Taken; risk: a small team, but it is CSS only.
+  - `class-variance-authority` 0.7.1 (2024-11-26, Apache-2.0),
+    93.1M downloads/week. Taken; risk: one maintainer (89 % of commits)
+    and no release in two years, but it is tiny and stable.
+  - `cn` 0.5.2 (MIT), 30.0M downloads/week, shadcn's package that replaces
+    `clsx` + `tailwind-merge`. Taken with a risk: one maintainer (78 %),
+    still 0.x, backed by shadcn.
+  - `lucide-react` 1.94.0 (ISC per npm), 151.9M downloads/week, 13 people
+    with 10+ commits (top 28 %). Taken: the icon library of the components.
+  - `shadcn` CLI 4.24.1 (MIT), 19.1M downloads/week. Its `tailwind.css`
+    (custom variants, animations) is imported by `index.css`, so it is a
+    dependency, not a dev one.
+  - `@fontsource-variable/geist` 5.3.1 (OFL-1.1). A font licence: bundling
+    the font in sold software is allowed as long as its notice ships with
+    it and the font is not sold on its own. Geist has full Cyrillic,
+    Ukrainian і ї є ґ included; 76 KB in five subsets, of which a page
+    downloads only those its text needs (Latin and Cyrillic: 69 KB). The notice
+    ships in `/licenses/frontend.txt`: the font is imported from
+    `main.tsx`, because Vite's `build.license` lists only packages in the
+    JS bundle, not those pulled in by CSS `@import`.
+  - The packages imported only from `index.css` (`tailwindcss`,
+    `tw-animate-css`, `shadcn`) get their notices into the same file from
+    a small Vite plugin (`web/cssLicenses.ts`) that reads each package's
+    LICENSE from `node_modules` during the build.
+  - Rejected: `next-themes` (made for Next.js, only for a dark mode); a
+    small module of ours sets `data-theme` (`web/src/theme/`).
+- **Interface languages with Lingui 6** (the owner's choice): English as
+  the source text in the code, no keys; Ukrainian and Russian in PO
+  catalogs (`web/src/locales/`); ICU plurals through `Intl.PluralRules`,
+  so Ukrainian and Russian get one, few, many and other. About 4.3 KB of
+  runtime. Checked on 2026-12-20, versions as installed:
+  - `@lingui/core`, `@lingui/react`, `@lingui/cli`, `@lingui/vite-plugin`
+    and `@lingui/format-po` 6.13.0 (2026-12-11, MIT); `@lingui/core`
+    3.5M downloads/week, 13 people with 10+ commits (the top one has 62 %
+    over the project's history).
+  - `@lingui/native-tools` 0.2.1 (2026-12-09, MIT, same repository),
+    1.2M downloads/week: the SWC (Rust) transform of the macros inside the
+    Vite plugin (`macroTransform`) and the extractor, so the app has no
+    Babel config. Still 0.x; `@lingui/cli` keeps Babel in the dev
+    dependency tree for `compile` until Lingui's next major.
+  - The language: the saved choice (`localStorage`), else the first of the
+    browser's languages we have, else English; `<html lang>` follows it.
+  - Two gates: `i18n-sync` (`lingui check sync --clean`: the catalogs are
+    what `lingui extract --clean` would write) and `i18n-missing`
+    (`lingui check missing`: no Ukrainian or Russian string left empty).
+    The PO origins carry no line numbers, so moving a line does not
+    change the catalogs.
+- **A lint for untranslated interface text**: `no-unlocalized-strings` of
+  `eslint-plugin-lingui`, run by oxlint as a JS plugin (`jsPlugins` in
+  `web/.oxlintrc.json`, oxlint's alpha support), so `mise run web-lint`
+  covers it and no ESLint is needed: it worked on the first attempt. Only
+  in `src/**/*.tsx`, off for the shadcn components; the ignores name
+  technical strings (class names, ids, routes, the lesson room's message
+  types, the languages' own names), each with its reason in the config.
+  Checked on 2026-12-20: `eslint-plugin-lingui` 0.17.1 (2026-12-18, MIT,
+  the Lingui organisation's repository), 628k downloads/week, 34 stars,
+  9 open issues; 4 people with 5+ commits, the top one 48 of the human
+  commits (dependabot has 25). Its dependencies `@typescript-eslint/utils`
+  and `micromatch` are MIT. A dev dependency, never shipped. Risk: its
+  peer range is TypeScript 5-6 and we have 7 (`pnpm peers check` reports
+  it); the rule we use is the non-type-aware one, and the plugin already
+  reads TypeScript's flags lazily for TypeScript 7.
+- **Two themes from one token set.** The teacher theme is the base
+  (compact, `base-nova` as it comes); `[data-theme="student"]` overrides
+  `--spacing`, `--text-*`, `--radius` and the muted text colour. Tailwind
+  v4 compiles `p-2` to `calc(var(--spacing) * 2)`, so the same class is
+  larger for a student on purpose. shadcn ships compact and large looks as
+  separate styles instead; one class set for both keeps the preview the
+  student's view. The 44 px touch floor is a fixed `rem` in `index.css`,
+  because `min-h-11` scales with the student spacing.
+- **Light only.** The `.dark` tokens were removed; the `dark` variant stays
+  bound to a `.dark` class that is never set, so the `dark:` classes in
+  the components never follow the system setting.
+- **Minimum browsers:** Chrome 111, Safari 16.4 (iOS 16.4), Firefox 128,
+  what Tailwind v4 needs (oklch colours, `@property`, cascade layers);
+  older phones get broken styling. The owner accepted this on 2026-12-20.
+- **Playwright + axe on the main pages** (`mise run web-e2e`, in the
+  gate; `web/e2e/README.md`). Every main page for the roles that use it,
+  at 375 and 1440 px: its `h1` in the role's theme, no sideways scroll, no
+  axe violation of WCAG 2.0, 2.1 and 2.2 A and AA. A failure lists each
+  rule with the elements it hit (`color-contrast: h1`). No rule is
+  excluded.
+  - What runs: the real server, not `page.route` mocks. The debug
+    `server` binary on a throwaway database: the whole Playwright run is a
+    command of `dev-db`, which owns Postgres and forwards the exit code.
+    Under Windows, Playwright's kill of a web server would orphan a
+    Postgres the server had started itself; the config refuses to load
+    without `DATABASE_URL`. The app is the production build (`dist/`)
+    under `vite preview`, which forwards `/api` (WebSockets too) to the
+    server through the dev server's proxy, its target read from
+    `API_TARGET`. Ports 18080 (server) and 14173 (web), so a developer's
+    `cargo run -p server` (8080) and `pnpm dev` (5173) keep running.
+  - Seed in a setup project: the accounts and the made-up exam of the
+    Rust tests through `server create-user` and `server import-exam`, the
+    rest (publish, a deck with cards, an open lesson) through the API; one
+    login through the page per role, saved as `storageState`.
+  - Browser: Chromium's headless shell only (`--only-shell`), not cached
+    in CI (Playwright's CI guide: restoring takes about as long as the
+    download). About 40 s for `mise run web-e2e` on a warm Windows PC,
+    the production build included.
+  - Libraries, checked on 2026-12-20 (npm, GitHub), pinned exactly: the
+    browser build belongs to the Playwright version.
+    - `@playwright/test` 1.66.1 (2026-12-17, Apache-2.0, Microsoft),
+      132M downloads/week. Taken.
+    - `axe-core` 4.14.1 (2026-11-16, MPL-2.0, Deque), 128M downloads/week,
+      32 people with 10+ commits (the top one has 26 %), a release every
+      one to two months. `@axe-core/playwright` 4.14.1 (MPL-2.0, same
+      team), 31M downloads/week. Taken, with the licence exception below.
+  - **Licence exception: axe-core is MPL-2.0**, outside our permissive
+    list. Accepted because it is a dev dependency of the tests only: it
+    is injected into the page under test by Playwright, never imported by
+    `web/src`, so it is in neither the bundle nor the exe, and
+    `/licenses/frontend.txt` (Vite's `build.license` and
+    `web/cssLicenses.ts`) does not list it (checked on the build). MPL is
+    a file-level copyleft triggered by distributing its files, and we
+    distribute none of them. `cargo deny` checks Rust only.
+
+<https://ui.shadcn.com/docs/installation/vite>,
+<https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default>,
+<https://ui.shadcn.com/docs/theming>,
+<https://tailwindcss.com/docs/compatibility>,
+<https://openfontlicense.org/ofl-faq/>,
+<https://lingui.dev/ref/vite-plugin>,
+<https://lingui.dev/guides/custom-extractor#native-extractor>,
+<https://playwright.dev/docs/ci#caching-browsers>,
+<https://playwright.dev/docs/browsers#chromium-headless-shell>,
+<https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright>
+
+## Agent tooling for UI (step 1.1, 2026-12-20)
+
+Project MCP servers in `.mcp.json`, started through `mise` so they use the
+pinned Node and pnpm on every OS (and Windows needs no `cmd /c` wrapper
+for `npx`):
+
+- **Playwright MCP** (`@playwright/mcp` 0.0.88, Microsoft, Apache-2.0):
+  the browser for the `ui-review` skill. Checked on 2026-12-20: 41.2k
+  stars, 13.6M downloads/week, a release every one to four weeks (30 in
+  2026) plus daily alpha builds, 5 people with 10+ commits (the top one has
+  40 %). Taken. Run headed (the owner may watch), `--isolated` (no saved
+  profile, so roles do not leak into each other and parallel sessions do
+  not clash), screenshots in the gitignored `.playwright-mcp/`. Renovate
+  does not read `.mcp.json`: the version is bumped by hand.
+  Not adopted yet: `@playwright/cli` (0.1.27, Apache-2.0, 2.2M
+  downloads/week), which Microsoft's README suggests to coding agents as
+  lighter than MCP (fewer tokens per step); worth a trial if screenshots
+  through MCP fill the context.
+- **shadcn MCP** (part of the `shadcn` CLI, MIT, shadcn-ui/ui with 131k
+  stars): searches and views registry items. It looks for `components.json`
+  in its working directory only, so it runs in `web/` as
+  `pnpm exec shadcn mcp`: the version is the one locked in `web/` (4.24.1), and Renovate keeps
+  it current with the rest. `shadcn mcp init` writes `npx shadcn@latest mcp`
+  from the repository root, which would neither be pinned nor find the
+  project.
+- **shadcn skill** (`skills/shadcn/` of shadcn-ui/ui, MIT): copied verbatim
+  into `.claude/skills/shadcn/` with the licence and the upstream commit in
+  its `README.md`. Two scoped lint exceptions keep it verbatim: agnix AS-021
+  (its body is about 5,400 tokens, the spec recommends under 5,000) and
+  rumdl (upstream's Markdown style).
+- **`ui-review` skill** (ours): screenshots per role at 375 and 1440 px, in
+  English and in Russian or Ukrainian, checked against `DESIGN.md`, then
+  `mise run web-e2e` (Playwright + axe) and oxlint `jsx-a11y`.
+
+## Impeccable (trial and adoption, 2026-12-20)
+
+- **The trial.** `PLAN.md` step 1.1 left the choice between Impeccable
+  (<https://github.com/pbakaus/impeccable>) and Anthropic's
+  `frontend-design` skill to a short trial on one page. Both got the same
+  brief (the student's flashcards page) and the same budget, each in its
+  own worktree from one commit. The owner compared 11 screenshots per arm
+  without knowing which was which and chose Impeccable's design, with two
+  changes (the topic's name outside the card; the date a topic was given
+  in the list).
+- **Quality**, checked on 2026-12-20 (GitHub API, npm): 128.7k stars,
+  403k downloads/week, Apache-2.0. One main author with 78 % of the
+  commits (4,541 of 5,804); 7 accounts with 10+ commits, two of them bots.
+  Very high churn: 14 releases of 4.13.x between 2026-12-09 and
+  2026-12-16, `latest` is 4.13.16 and 4.13.17–4.13.19 are `beta`.
+  Telemetry is on by default. **Risk:** a single author and fast churn.
+  Hence an exact pin (`impeccable` 4.13.16, engine 0.1.51 from its
+  per-platform optional packages), bumped by hand after reading its
+  changelog, never by a range.
+- **The detector is a gate on rendered pages**: inside `mise run web-e2e`
+  (`web/e2e/impeccable.ts`), each main page at 375 and 1440 px, logged in
+  as its role, is scanned through Chromium's DevTools port
+  (`impeccable detect --cdp`), as the trial did. Exit 0 passes, 2 fails
+  with `rule: element (what it saw)`, anything else fails as a scan that
+  could not run. About 20 s more for the Playwright run on a warm Windows
+  PC (25 tests on 8 workers). Proved to fail once: gradient text on the
+  flashcards `h1` failed the four flashcards tests with
+  `gradient-text: h1… (background-clip: text + gradient)`. Waivers only
+  with a reason (`ignores add-value … --reason`); none so far.
+- **The source scan is rejected**: on `.tsx` files the detector runs only
+  regex rules (its own help: "Non-HTML files: Regex pattern matching"), so
+  it cannot see the rendered size, colour or layout a class produces.
+- **Telemetry off**: `DO_NOT_TRACK=1` in the mise task and in the call,
+  and `"telemetry": false` in `.impeccable/config.json` (the project
+  opt-out its source reads; `crates/context/src/telemetry.rs`). A `--cdp`
+  scan never uploads (`docs/RUNTIME-ENV.md` upstream: uploads need a
+  signed-in local directory scan). Checked once: with the HTTP(S) proxy
+  and its API and account URLs pointed at a local listener, a scan made
+  no connection. The launcher runs the engine from `node_modules`
+  (`IMPECCABLE_NO_ENGINE_CONSOLIDATION`), so nothing goes to
+  `~/.impeccable`. pnpm 12 asked for no install permission: neither
+  package has an install script. Its Claude Code hooks are not installed.
+- **Its skill is not vendored yet.** The plan was to copy the Claude
+  build of its skill (`.claude/skills/impeccable/` at the tag
+  `skill-v4.13.16`, commit `df119e7`) as agents' design method. That
+  folder is 62 files, 2.2 MB: a 570 KB bundled `live-browser.js`, a
+  1.1 MB font index, and two 32 KB launchers (`scripts/impeccable`,
+  `impeccable.cmd`) that download the engine from GitHub releases into
+  `~/.impeccable`. Its `SKILL.md` starts every session with
+  `scripts/impeccable context`, which can call `impeccable.style/api`
+  (`concept-seed`) when telemetry is on. It cannot be read in full before
+  we redistribute it, and neutralising the launchers would mean editing
+  it well beyond what agnix requires, so it waits for the owner's
+  decision (`PLAN.md` step 1.1).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

@@ -1,8 +1,119 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+  "settings": {
+    "jsx-a11y": {
+      // Our components and the shadcn ones, checked as the element they
+      // render, so a Button without a name or an Input without a label
+      // fails like a native one.
+      "components": {
+        "Button": "button",
+        "Input": "input",
+        "TextField": "input",
+        "Label": "label",
+        "Checkbox": "input",
+        "RadioGroupItem": "input",
+        "Table": "table",
+        "TableRow": "tr",
+        "TableHead": "th",
+        "TableCell": "td"
+      }
+    }
+  },
+  // ESLint plugins run by oxlint's JS plugin support (alpha):
+  // https://oxc.rs/docs/guide/usage/linter/js-plugins
+  "jsPlugins": ["eslint-plugin-lingui"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      // Interface text must go through Lingui (docs/DESIGN.md): a string in
+      // JSX text or in an attribute a person reads (aria-label, title, alt,
+      // placeholder) fails. The rule also reads plain code, so the ignores
+      // below name the technical strings, each with its reason. Exam
+      // content never needs one: it comes from the API, not literals.
+      // `.ts` files hold no interface text (the Cambridge level names in
+      // src/exam/levels.ts are names, never translated).
+      "files": ["src/**/*.tsx"],
+      "rules": {
+        "lingui/no-unlocalized-strings": [
+          "error",
+          {
+            "ignore": [
+              // Each language's own name in the language picker: shown as
+              // written, so anyone can find theirs.
+              "^(English|Українська|Русский)$"
+            ],
+            "ignoreNames": [
+              // Attributes and props that take classes, ids, names, routes
+              // or values from a fixed set, never words a person reads.
+              "className",
+              "id",
+              "htmlFor",
+              "key",
+              "type",
+              "variant",
+              "size",
+              "autoComplete",
+              "aria-labelledby",
+              "aria-current",
+              "value",
+              "to",
+              "from",
+              "path",
+              "forRole",
+              // `name` of a form field (`item-<id>`).
+              "name",
+              // Module constants of class strings (HOME_LINK, IMAGE).
+              { "regex": { "pattern": "^[A-Z][A-Z_]+$" } }
+            ],
+            "ignoreFunctions": [
+              // Class helpers, React state and router calls, the lesson
+              // room's messages (`send({ type: "go_to" })`), callbacks that
+              // take an option's value, and errors for developers.
+              "cn",
+              "buttonVariants",
+              "useState",
+              "useParams",
+              "navigate",
+              "send",
+              "onPick",
+              "onAnswerMode",
+              "onControl",
+              "document.getElementById",
+              "Error",
+              "console.error"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // shadcn/ui components, kept as the CLI writes them: classes and slot
+      // names only, no interface text of their own.
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "lingui/no-unlocalized-strings": "off",
+        // `Label` passes `htmlFor` and children through its props; the
+        // rule checks each use instead (`Label` is mapped to `label` in
+        // the settings above).
+        "jsx-a11y/label-has-associated-control": "off"
+      }
+    },
+    {
+      // shadcn/ui components (generated, kept as the CLI writes them) export
+      // their class-variance-authority helpers next to the component, so
+      // other components can style a link as a button. Only these names are
+      // allowed; anything else still fails the rule.
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "react/only-export-components": [
+          "warn",
+          { "allowConstantExport": true, "allowExportNames": ["buttonVariants", "badgeVariants"] }
+        ]
+      }
+    }
+  ]
 }

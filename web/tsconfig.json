@@ -1,4 +1,11 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.e2e.json" }
+  ],
+  // The shadcn CLI reads the `@/` alias from this file; tsc reads it from
+  // tsconfig.app.json.
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } }
 }

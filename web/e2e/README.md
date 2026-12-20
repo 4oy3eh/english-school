@@ -1,0 +1,48 @@
+# web/e2e
+
+End-to-end tests with Playwright, axe and Impeccable's detector: every
+main page for the roles that use it, at 375 × 812 and 1440 × 900. Each
+page must show its `h1` in the role's theme, have no sideways scroll, pass
+axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules, and get no finding from
+the detector on the rendered page. Why it is built this way:
+`docs/DECISIONS.md`, "Design system" and "Impeccable".
+
+Run it with `mise run web-e2e` (part of `mise run check`); once per machine
+`mise run web-e2e-setup` installs Chromium's headless shell. The task
+builds `dist/` and the debug `server`, then runs
+`dev-db -- pnpm run e2e`, so the tests get a throwaway Postgres in
+`DATABASE_URL`. Playwright then starts:
+
+| Process  | Address           | What it is                                                                                  |
+| -------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `server` | `127.0.0.1:18080` | `target/debug/server` on that database, working directory `e2e/.server/` (the exams' files) |
+| `web`    | `127.0.0.1:14173` | `vite preview` of `dist/`, `/api` forwarded to the server (`API_TARGET`)                    |
+
+Other ports than `cargo run -p server` (8080) and `pnpm dev` (5173), so
+both may keep running. The config refuses to load without `DATABASE_URL`.
+
+| File                   | What it does                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `playwright.config.ts` | The two processes, a `seed` setup project and one project per viewport (`phone`, `desktop`) depending on it.                                                                                                                                                                                                 |
+| `env.ts`               | Ports, paths, `storageStateOf(role)`, `readSeed()`: what the config, the seed and the tests share.                                                                                                                                                                                                           |
+| `exam.ts`              | The made-up exam of the Rust tests (`crates/server/tests/exam_fixture`) and `writeExam`, which writes it with its pictures and recording.                                                                                                                                                                    |
+| `seed.setup.ts`        | Creates `teacher` and `student` (`server create-user`), imports the exam (`server import-exam`), logs each role in through the page and saves its session in `.auth/`; as the teacher publishes the exam, makes a deck with cards for the student and opens a lesson; writes their ids to `.auth/seed.json`. |
+| `impeccable.ts`        | `test` with each worker's Chromium on a free DevTools port (`cdpPort`), and `impeccableFindings`, which runs `impeccable detect --cdp <port> --target <url> --json` on the test's page as it is shown (logged in, at the viewport). Exit 2 gives the findings, any other code but 0 throws.                  |
+| `pages.spec.ts`        | The table of pages (`PAGES`) and the one test each gets per viewport. An axe failure lists `rule: elements`, for example `color-contrast: h1`; a detector failure `rule: element (what it saw)`, for example `gradient-text: h1 (background-clip: text + gradient)`.                                         |
+
+A page that needs data or a click to reach its state gets a `reach`
+step in `PAGES` (opening a card, joining the lesson room). An axe or
+detector rule is never excluded to get green: fix the page, or name the
+exception and its reason in `docs/DECISIONS.md` (for the detector, a
+waiver with `npx impeccable ignores add-value <rule> <value> --reason`
+in `.impeccable/config.json`).
+
+The detector's telemetry is off three ways: `DO_NOT_TRACK=1` in the mise
+task and in the call, and `"telemetry": false` in `.impeccable/config.json`
+at the repository root, where the call runs. The launcher runs the engine
+from `node_modules` (`IMPECCABLE_NO_ENGINE_CONSOLIDATION`), so nothing is
+written to `~/.impeccable`.
+
+After a failure, `test-results/` holds a trace per failed test:
+`pnpm exec playwright show-trace <path>/trace.zip`. `.auth/`, `.server/`
+and `test-results/` are gitignored.

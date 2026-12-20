@@ -21,7 +21,7 @@ Update this table in the PR that finishes a step.
 
 | Step | State | Needs | Can run in parallel with |
 |---|---|---|---|
-| 1.1 | Not started | — | 6.1 |
+| 1.1 | Done (design system, UI gates) | — | 6.1 |
 | 1.2 | Not started | 1.1 | 6.1 |
 | 2.1 | Not started | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
@@ -127,8 +127,9 @@ Every later screen is built on this, so it comes first and alone.
   Apache-2.0, one main author) or Anthropic's `frontend-design` after a
   short trial on one page.
   <https://github.com/pbakaus/impeccable>
-- New gates: oxlint `jsx-a11y` (built in, now off); the Impeccable detector
-  on `web/src` if adopted; Playwright + axe on the main pages at 375 and
+- New gates: oxlint `jsx-a11y` (built in, now off); Impeccable's detector
+  on the rendered pages inside the Playwright run (adopted after the trial;
+  a scan of `web/src` is regex only, `DECISIONS.md`); Playwright + axe on the main pages at 375 and
   1440 px. axe-core is MPL-2.0 but a test-only tool that is not shipped; the
   exception and its reason go to `DECISIONS.md`. Screenshot comparison
   later, CI-only (fonts differ between Windows and Linux).

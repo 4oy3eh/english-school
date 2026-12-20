@@ -1,0 +1,8 @@
+# agnix (agent config lint) settings; `mise run agent-config` runs it strict.
+
+# The shadcn skill is third-party (shadcn-ui/ui, MIT) and kept verbatim, so
+# an update stays a plain copy. Its SKILL.md is about 5,400 tokens, over the
+# 5,000 the Agent Skills spec recommends (a SHOULD, not a MUST).
+[[overrides]]
+paths = [".claude/skills/shadcn/SKILL.md"]
+disabled_rules = ["AS-021"]

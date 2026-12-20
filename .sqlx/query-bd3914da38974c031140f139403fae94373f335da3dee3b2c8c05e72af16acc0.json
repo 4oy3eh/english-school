@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, d.id AS deck_id, d.title AS deck_title, c.front, c.back\n           FROM cards c\n           JOIN decks d ON d.id = c.deck_id\n           JOIN deck_students ds ON ds.deck_id = d.id AND ds.student_id = $1\n           LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1\n           WHERE ($2::bigint IS NULL OR d.id = $2) AND (s.due IS NULL OR s.due <= now())\n           ORDER BY s.due NULLS LAST, c.id\n           LIMIT $3",
+  "query": "SELECT c.id, d.id AS deck_id, d.title AS deck_title,\n                  to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')\n                      AS \"deck_created_at!\",\n                  c.front, c.back\n           FROM cards c\n           JOIN decks d ON d.id = c.deck_id\n           JOIN deck_students ds ON ds.deck_id = d.id AND ds.student_id = $1\n           LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1\n           WHERE ($2::bigint IS NULL OR d.id = $2) AND (s.due IS NULL OR s.due <= now())\n           ORDER BY s.due NULLS LAST, c.id\n           LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,12 @@
       },
       {
         "ordinal": 3,
+        "name": "deck_created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
         "name": "front",
         "type_info": "Text",
         "origin": {
@@ -48,7 +54,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "back",
         "type_info": "Text",
         "origin": {
@@ -70,9 +76,10 @@
       false,
       false,
       false,
+      null,
       false,
       false
     ]
   },
-  "hash": "591f0fe9261e15817185208c9d01d092355fab56b1a23532f5f3a2dc9dda7e52"
+  "hash": "bd3914da38974c031140f139403fae94373f335da3dee3b2c8c05e72af16acc0"
 }

@@ -51,6 +51,7 @@ Seconds, median of three runs.
 | 5a cambridge exams | 4.1 |
 | 5b lesson room | 4.3 |
 | 6 one exe | 6.2 |
+| 1.1 design system | 8.4 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.

@@ -3,6 +3,82 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — design system and UI gates (step 1.1)
+
+- `web`: Tailwind v4 and shadcn/ui on Base UI (`base-nova`, neutral with a
+  teal accent); components button, input, label, card, alert and badge;
+  the Geist font, its OFL notice in `/licenses/frontend.txt`. Tokens in
+  `src/index.css`, light only, with `success` and `warning`; two themes,
+  teacher (compact, the base) and student (larger spacing and text, body
+  text at least 7:1, controls at least 44 px), set on `<html>` by the
+  user's role (`src/theme/`). The library checks are in `DECISIONS.md`.
+- `web`: interface languages with Lingui 6 (English source text,
+  Ukrainian and Russian PO catalogs in `src/locales/`), macros compiled by
+  its native SWC transform; the language is the saved choice, else the
+  browser's, else English, and sets `<html lang>`. A language picker in
+  the root layout. New gates `i18n-sync` (catalogs match the code) and
+  `i18n-missing` (no empty Ukrainian or Russian translation).
+- `web`: every text and background token pair at least 4.5:1 (the
+  teacher's muted text was 4.3:1 on muted); `destructive` moved inside
+  sRGB. The last theme is kept in `localStorage` and set before the first
+  render (`student` when nothing is saved), so a student's phone no longer
+  shows the compact theme until the role arrives. `data-theme="student"`
+  also works on an inner element.
+- `web`: the licence notices of `tailwindcss`, `tw-animate-css` and
+  `shadcn`, which reach the app only through CSS, are added to
+  `/licenses/frontend.txt` by a Vite plugin (`web/cssLicenses.ts`).
+- `web`: every page on the design system: shadcn components (new:
+  checkbox, radio group, table) and tokens instead of the old CSS, one
+  `h1` per page, labels on every control, correct and wrong shown with an
+  icon and a word, from 375 to 1440 px. Every interface string in English,
+  Ukrainian and Russian (98 messages, card counts as ICU plurals); exam
+  content stays as written. The exam preview shows the section in a
+  student-themed frame. Same routes, requests and keyboard flows.
+- `web`: the borders of fields, checkboxes and radios (`--input`) at
+  3.4:1 instead of 1.3:1, so an empty radio can be seen (WCAG 1.4.11).
+- `web`: oxlint fails on interface text not wrapped in Lingui
+  (`lingui/no-unlocalized-strings` of `eslint-plugin-lingui` as an oxlint
+  JS plugin), in JSX text and in attributes a person reads.
+- `web`: oxlint's `jsx-a11y` rules, with our components mapped to the
+  elements they render. The result of a card is an `<output>`, the
+  lesson's student list a `fieldset`; the recordings of listening tests
+  carry no captions (they would give the answers away) and the card
+  fields keep `autofocus` for the keyboard flows, each a named exception
+  with its reason.
+- New gate `web-e2e` (`web/e2e/`): Playwright 1.66 with axe-core 4.14 on
+  every main page (login, home, cards, exams, exam preview, study topics
+  and a card, lessons, the lesson room) for the roles that use it, at 375
+  and 1440 px: the page shows its `h1` in the role's theme, has no
+  sideways scroll, and axe finds no WCAG 2.2 AA violation. It runs the
+  production build under `vite preview` (ports 14173 and 18080, so a dev
+  server on 5173 or 8080 keeps running) against the real server on a
+  throwaway database of `dev-db`, seeded with two accounts, the made-up
+  exam, a deck and a lesson. `mise run web-e2e-setup` installs the browser;
+  CI installs it with its Linux libraries. `vite.config.ts` reads the API
+  address from `API_TARGET` (8080 by default).
+- `web`: the student's flashcards page redesigned (Impeccable's design,
+  chosen in a blind trial): a row per topic with its due cards and the date
+  it was given ("Given 12 Dec", the year only when not this year's), the
+  list scrolling with the page; during a review the topic (the current
+  card's own with "All topics") and "Card N of M" above a bar, the card
+  holding only the word and the result. `GET /api/cards/due` sends the
+  deck's creation time (`deck_created_at`, RFC 3339). Review, timing and
+  keyboard flow unchanged.
+- `web-e2e` also runs Impeccable's detector (`impeccable` 4.13.16,
+  Apache-2.0, pinned exactly) on every main page as rendered, logged in
+  as its role, at 375 and 1440 px: each worker's Chromium opens a DevTools
+  port and `impeccable detect --cdp` scans the test's page; a finding
+  fails as `rule: element (what it saw)`, a scan that cannot run fails
+  too. Telemetry off (`DO_NOT_TRACK=1`, `.impeccable/config.json`). The
+  blind design trial, the quality check and why its skill is not vendored
+  yet are in `DECISIONS.md`.
+- Agent tooling: Playwright MCP 0.0.88 and the shadcn MCP (from the CLI
+  locked in `web/`) in `.mcp.json`; the official shadcn skill (MIT, with
+  its licence, pinned to that CLI instead of `npx shadcn@latest`) and our
+  `ui-review` skill (screenshots per role at 375 and 1440 px in English and
+  Russian or Ukrainian, checked against `DESIGN.md`, then `web-e2e` and
+  `jsx-a11y`); screenshots go to the gitignored `.playwright-mcp/`.
+
 ## 2026-12-20 — plan for porting the old version
 
 - `docs/PLAN.md`: the next plan in seven stages (UI foundation, admin with
