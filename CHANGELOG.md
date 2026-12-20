@@ -45,6 +45,12 @@ followed by bullet points.
   carry no captions (they would give the answers away) and the card
   fields keep `autofocus` for the keyboard flows, each a named exception
   with its reason.
+- Agent tooling: Playwright MCP 0.0.88 and the shadcn MCP (from the CLI
+  locked in `web/`) in `.mcp.json`; the official shadcn skill (MIT, with
+  its licence, pinned to that CLI instead of `npx shadcn@latest`) and our
+  `ui-review` skill (screenshots per role at 375 and 1440 px in English and
+  Russian or Ukrainian, checked against `DESIGN.md`, then `web-e2e` and
+  `jsx-a11y`); screenshots go to the gitignored `.playwright-mcp/`.
 
 ## 2026-12-20 — plan for porting the old version
 

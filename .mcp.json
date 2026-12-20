@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "mise",
+      "args": ["--cd", "web", "exec", "--", "pnpm", "exec", "shadcn", "mcp"]
+    },
+    "playwright": {
+      "command": "mise",
+      "args": [
+        "exec",
+        "--",
+        "npx",
+        "@playwright/mcp@0.0.88",
+        "--isolated",
+        "--output-dir",
+        ".playwright-mcp"
+      ]
+    }
+  }
+}

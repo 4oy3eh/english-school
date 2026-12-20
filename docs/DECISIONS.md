@@ -446,6 +446,40 @@ The rules for screens are in `DESIGN.md`; how they are built:
 <https://lingui.dev/ref/vite-plugin>,
 <https://lingui.dev/guides/custom-extractor#native-extractor>
 
+## Agent tooling for UI (step 1.1, 2026-12-20)
+
+Project MCP servers in `.mcp.json`, started through `mise` so they use the
+pinned Node and pnpm on every OS (and Windows needs no `cmd /c` wrapper
+for `npx`):
+
+- **Playwright MCP** (`@playwright/mcp` 0.0.88, Microsoft, Apache-2.0):
+  the browser for the `ui-review` skill. Checked on 2026-12-20: 41.2k
+  stars, 13.6M downloads/week, a release every one to four weeks (30 in
+  2026) plus daily alpha builds, 5 people with 10+ commits (the top one has
+  40 %). Taken. Run headed (the owner may watch), `--isolated` (no saved
+  profile, so roles do not leak into each other and parallel sessions do
+  not clash), screenshots in the gitignored `.playwright-mcp/`. Renovate
+  does not read `.mcp.json`: the version is bumped by hand.
+  Not adopted yet: `@playwright/cli` (0.1.27, Apache-2.0, 2.2M
+  downloads/week), which Microsoft's README suggests to coding agents as
+  lighter than MCP (fewer tokens per step); worth a trial if screenshots
+  through MCP fill the context.
+- **shadcn MCP** (part of the `shadcn` CLI, MIT, shadcn-ui/ui with 131k
+  stars): searches and views registry items. It looks for `components.json`
+  in its working directory only, so it runs in `web/` as
+  `pnpm exec shadcn mcp`: the version is the one locked in `web/` (4.24.1), and Renovate keeps
+  it current with the rest. `shadcn mcp init` writes `npx shadcn@latest mcp`
+  from the repository root, which would neither be pinned nor find the
+  project.
+- **shadcn skill** (`skills/shadcn/` of shadcn-ui/ui, MIT): copied verbatim
+  into `.claude/skills/shadcn/` with the licence and the upstream commit in
+  its `README.md`. Two scoped lint exceptions keep it verbatim: agnix AS-021
+  (its body is about 5,400 tokens, the spec recommends under 5,000) and
+  rumdl (upstream's Markdown style).
+- **`ui-review` skill** (ours): screenshots per role at 375 and 1440 px, in
+  English and in Russian or Ukrainian, checked against `DESIGN.md`, then
+  `mise run web-e2e` (Playwright + axe) and oxlint `jsx-a11y`.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

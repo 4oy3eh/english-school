@@ -26,3 +26,6 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Screenshots and snapshots of the Playwright MCP server (.mcp.json)
+/.playwright-mcp/

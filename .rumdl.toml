@@ -3,4 +3,6 @@
 [global]
 # Long lines are fine in prose and tables.
 disable = ["MD013"]
-exclude = ["target", "web/node_modules", "web/dist"]
+# The shadcn skill is third-party (shadcn-ui/ui) and kept verbatim, so an
+# update stays a plain copy; its Markdown follows upstream's style.
+exclude = ["target", "web/node_modules", "web/dist", ".claude/skills/shadcn"]
