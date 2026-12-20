@@ -88,22 +88,24 @@ pub fn papers_of(level: Level, skills: impl IntoIterator<Item = Skill>) -> Vec<P
 /// is used. `None` for the reasoning test, which has no official time.
 #[must_use]
 pub const fn official_minutes(level: Level, paper: Paper) -> Option<u16> {
-    let minutes = match (level, paper) {
-        (Level::Iq, _) | (_, Paper::Iq) => return None,
-        (Level::PreA1Starters, _) => 20,
-        (Level::A1Movers | Level::A2Flyers, Paper::Listening) => 25,
-        (Level::A1Movers, _) => 30,
-        (Level::A2Flyers, _) => 40,
-        (Level::A2Key, Paper::Listening) => 35,
-        (Level::A2Key, _) => 60,
-        (Level::B1Preliminary, Paper::Listening) => 36,
-        (Level::B1Preliminary, _) => 45,
-        (_, Paper::Listening) => 40,
-        (Level::B2First, Paper::ReadingUseOfEnglish) => 75,
-        (Level::B2First, _) => 80,
-        (Level::C1Advanced | Level::C2Proficiency, _) => 90,
+    // Listening, the reading paper (with Writing up to A2 Key, with Use of
+    // English from B2), and Writing.
+    let (listening, reading, writing) = match level {
+        Level::Iq => return None,
+        Level::PreA1Starters => (20, 20, 20),
+        Level::A1Movers => (25, 30, 30),
+        Level::A2Flyers => (25, 40, 40),
+        Level::A2Key => (35, 60, 60),
+        Level::B1Preliminary => (36, 45, 45),
+        Level::B2First => (40, 75, 80),
+        Level::C1Advanced | Level::C2Proficiency => (40, 90, 90),
     };
-    Some(minutes)
+    match paper {
+        Paper::Listening => Some(listening),
+        Paper::ReadingWriting | Paper::Reading | Paper::ReadingUseOfEnglish => Some(reading),
+        Paper::Writing => Some(writing),
+        Paper::Iq => None,
+    }
 }
 
 /// Why the minutes of an exam cannot be set.
