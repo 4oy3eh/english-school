@@ -1,6 +1,7 @@
-import { Trans } from "@lingui/react/macro";
 import type { ExamItem } from "../../api/generated/api.ts";
 import { ChoiceItem } from "./ChoiceItem.tsx";
+import { ColourItem } from "./ColourItem.tsx";
+import { DrawingItem } from "./DrawingItem.tsx";
 import { GapItem } from "./GapItem.tsx";
 import { KeyWordItem } from "./KeyWordItem.tsx";
 import { MarkRowItem } from "./MarkRowItem.tsx";
@@ -14,7 +15,7 @@ export interface ItemContext {
   examId: number;
   /** Whether to show the answer key and the marks. */
   showAnswers: boolean;
-  /** Whether items a person marks (writing) take an answer here. */
+  /** Whether items a person marks (writing, colouring, drawing) take an answer here. */
   openTasks: boolean;
   /** Letters of the section's matching pool. */
   poolKeys: string[];
@@ -63,16 +64,24 @@ export function ItemView({
     case "mark_toggle":
       return <MarkRowItem examId={examId} item={item} showAnswers={showAnswers} {...field} />;
     case "colour_task":
+      return (
+        <ColourItem
+          examId={examId}
+          item={item}
+          showAnswers={showAnswers}
+          takesAnswer={context.openTasks}
+          {...field}
+        />
+      );
     case "drawing":
-      return <NotShownYet questionType={item.item_type} />;
+      return (
+        <DrawingItem
+          examId={examId}
+          item={item}
+          showAnswers={showAnswers}
+          takesAnswer={context.openTasks}
+          {...field}
+        />
+      );
   }
-}
-
-/** A question drawn on a canvas, which comes with step 2.1b. */
-function NotShownYet({ questionType }: { questionType: string }) {
-  return (
-    <p className="text-muted-foreground">
-      <Trans>This question type ({questionType}) cannot be shown yet.</Trans>
-    </p>
-  );
 }

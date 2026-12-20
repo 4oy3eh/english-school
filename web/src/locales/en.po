@@ -119,6 +119,14 @@ msgstr "Card {number}"
 msgid "Cards"
 msgstr "Cards"
 
+#: src/exam/items/PictureAnswer.tsx
+msgid "Change your colouring"
+msgstr "Change your colouring"
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Change your drawing"
+msgstr "Change your drawing"
+
 #: src/pages/StudyPage.tsx
 msgid "Check"
 msgstr "Check"
@@ -142,6 +150,30 @@ msgstr "Choose a topic."
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Choose one of the tasks in this part."
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Clear"
+msgstr "Clear"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close without them"
+msgstr "Close without them"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close without your changes?"
+msgstr "Close without your changes?"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Colour {place}"
+msgstr "Colour {place}"
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Colour the picture"
+msgstr "Colour the picture"
 
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
@@ -168,6 +200,10 @@ msgstr "Deck"
 msgid "Don’t add"
 msgstr "Don’t add"
 
+#: src/exam/items/DrawDialog.tsx
+msgid "Done"
+msgstr "Done"
+
 #: src/pages/StudyPage.tsx
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Done for now. Cards you missed come back in a few minutes."
@@ -179,6 +215,10 @@ msgstr "Draft"
 #: src/pages/ExamPreviewPage.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Draft: students cannot get it yet. Check every section, then publish it."
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Draw on the picture"
+msgstr "Draw on the picture"
 
 #: src/cards/CardImport.tsx
 msgid "Each line needs the word, a tab and the translation. These are left out."
@@ -200,6 +240,10 @@ msgstr "End the lesson for everyone?"
 #: src/shell/frames.tsx
 msgid "English School"
 msgstr "English School"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Eraser"
+msgstr "Eraser"
 
 #: src/pages/LessonPage.tsx
 msgid "Everyone answers for themselves."
@@ -245,6 +289,10 @@ msgstr "Home"
 msgid "Import one with <0>server import-exam</0>."
 msgstr "Import one with <0>server import-exam</0>."
 
+#: src/exam/items/DrawingItem.tsx
+msgid "ink in the marked areas"
+msgstr "ink in the marked areas"
+
 #: src/exam/Stimulus.tsx
 msgid "Instructions"
 msgstr "Instructions"
@@ -252,6 +300,10 @@ msgstr "Instructions"
 #: src/pages/LessonPage.tsx
 msgid "Joining the lesson…"
 msgstr "Joining the lesson…"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Keep drawing"
+msgstr "Keep drawing"
 
 #: src/cards/DeckCards.tsx
 msgid "Keep the card"
@@ -330,6 +382,8 @@ msgstr "mark it"
 msgid "marked by AI, checked by the teacher"
 msgstr "marked by AI, checked by the teacher"
 
+#: src/exam/items/ColourItem.tsx
+#: src/exam/items/DrawingItem.tsx
 #: src/exam/items/WritingItem.tsx
 msgid "marked by the teacher"
 msgstr "marked by the teacher"
@@ -486,6 +540,10 @@ msgstr "Students stop seeing it. Their answers to it are kept."
 msgid "Take control back"
 msgstr "Take control back"
 
+#: src/exam/items/DrawingItem.tsx
+msgid "The answer drawn on the picture"
+msgstr "The answer drawn on the picture"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "The card was not added. Try again."
@@ -521,6 +579,14 @@ msgstr "The lesson could not be started."
 #: src/pages/LessonPage.tsx
 msgid "The lesson has ended."
 msgstr "The lesson has ended."
+
+#: src/exam/items/DrawingItem.tsx
+msgid "the lines shown"
+msgstr "the lines shown"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "The picture did not load. Close this window and try again."
+msgstr "The picture did not load. Close this window and try again."
 
 #: src/pages/LessonPage.tsx
 msgid "The room closes for every student. It cannot be opened again."
@@ -586,9 +652,9 @@ msgstr "This page is for teachers."
 msgid "This page is for users."
 msgstr "This page is for users."
 
-#: src/exam/items/ItemView.tsx
-msgid "This question type ({questionType}) cannot be shown yet."
-msgstr "This question type ({questionType}) cannot be shown yet."
+#: src/exam/items/usePen.ts
+msgid "Too many lines. Undo some or clear the picture."
+msgstr "Too many lines. Undo some or clear the picture."
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
@@ -602,6 +668,10 @@ msgstr "Translation"
 #: src/lesson/SyncedAudio.tsx
 msgid "Turn on the sound"
 msgstr "Turn on the sound"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Undo"
+msgstr "Undo"
 
 #: src/exam/items/KeyWordItem.tsx
 msgid "Use between {fewest} and {most} words, including the word given."
@@ -622,6 +692,10 @@ msgstr "Username"
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
 msgstr "What the student sees"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "What you drew since you opened the picture is lost."
+msgstr "What you drew since you opened the picture is lost."
 
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
