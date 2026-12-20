@@ -1,7 +1,8 @@
 // The teacher's exam preview shows every item type as students see it,
 // with the answer key: each section of the made-up exam renders, fits the
 // width and passes axe and Impeccable; the new fields work (a word count,
-// a pool letter that fits once, the key word's limits, marking a row).
+// a pool letter that fits once, the key word's limits, marking a row); a
+// picture is coloured and drawn on in its window.
 import { type Page, expect } from "@playwright/test";
 import { axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
@@ -9,20 +10,16 @@ import { impeccableFindings, test } from "./impeccable.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
 
-/**
- * The sections of the made-up exam, and how many of their items still show
- * the "cannot be shown yet" placeholder (colouring and drawing, until
- * their canvas arrives).
- */
-const SECTIONS: [title: string, placeholders: number][] = [
-  ["Reading Part 1", 0],
-  ["Reading Part 2", 0],
-  ["Listening Part 1", 0],
-  ["Writing Part 1", 0],
-  ["Reading Part 5", 0],
-  ["Listening Part 4", 0],
-  ["Listening Part 5", 1],
-  ["Reasoning", 1],
+/** The sections of the made-up exam. */
+const SECTIONS = [
+  "Reading Part 1",
+  "Reading Part 2",
+  "Listening Part 1",
+  "Writing Part 1",
+  "Reading Part 5",
+  "Listening Part 4",
+  "Listening Part 5",
+  "Reasoning",
 ];
 
 /** Opens the preview of the seeded exam. */
@@ -45,9 +42,8 @@ test("every section renders, fits the width, passes axe and Impeccable", async (
   // Eight sections, each scanned by axe and the detector: about 4 s each.
   test.setTimeout(120_000);
   await openPreview(page);
-  for (const [title, placeholders] of SECTIONS) {
+  for (const title of SECTIONS) {
     await openSection(page, title);
-    await expect(page.getByText(/cannot be shown yet/u), title).toHaveCount(placeholders);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -98,4 +94,66 @@ test("a row is marked and unmarked", async ({ page }) => {
   await row.click();
   await expect(row).not.toBeChecked();
   await expect(page.getByText("mark it", { exact: true })).toBeVisible();
+});
+
+/** Draws a stroke across the middle of the picture in the open window. */
+async function drawStroke(page: Page): Promise<void> {
+  const box = await page.getByRole("dialog").locator("img").boundingBox();
+  if (!box) {
+    throw new Error("the picture of the drawing window has no box");
+  }
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x - 40, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 20, { steps: 5 });
+  await page.mouse.move(x + 40, y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test("a picture is coloured, and closing with changes asks first", async ({ page, cdpPort }) => {
+  test.setTimeout(60_000);
+  await openPreview(page);
+  await openSection(page, "Listening Part 5");
+  await page.getByRole("button", { name: "Colour the picture" }).click();
+  const window = page.getByRole("dialog", { name: "Colour the ball." });
+  await expect(window.getByRole("button", { name: "blue" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await window.getByRole("button", { name: "red" }).click();
+  await expect(window.getByRole("button", { name: "red" })).toHaveAttribute("aria-pressed", "true");
+  expect(await axeViolations(page), "drawing window: axe violations").toEqual([]);
+  expect(await impeccableFindings(page, cdpPort), "drawing window: Impeccable").toEqual([]);
+  await drawStroke(page);
+  await window.getByRole("button", { name: "Done" }).click();
+  await expect(window).toBeHidden();
+  const picture = page.getByRole("button", { name: "Change your colouring" });
+  await expect(picture.locator("[data-strokes] path")).toHaveCount(1);
+
+  await picture.click();
+  await window.getByRole("button", { name: "Undo" }).click();
+  await window.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Keep drawing" }).click();
+  await expect(window).toBeVisible();
+  await window.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close without them" }).click();
+  await expect(window).toBeHidden();
+  await expect(picture.locator("[data-strokes] path")).toHaveCount(1);
+  await expect(page.getByText("Answer: The ball is red.")).toBeVisible();
+});
+
+test("a drawing is drawn with a pen, and the key shows on the picture", async ({ page }) => {
+  await openPreview(page);
+  await openSection(page, "Reasoning");
+  await expect(page.getByRole("img", { name: "The answer drawn on the picture" })).toBeVisible();
+  await expect(page.getByText("Answer: ink in the marked areas")).toBeVisible();
+  await page.getByRole("button", { name: "Draw on the picture" }).click();
+  const window = page.getByRole("dialog", { name: "Draw what is missing." });
+  await expect(window.getByRole("button", { name: "Eraser" })).toHaveCount(0);
+  await drawStroke(page);
+  await window.getByRole("button", { name: "Done" }).click();
+  await expect(window).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Change your drawing" }).locator("[data-strokes] path"),
+  ).toHaveCount(1);
 });
