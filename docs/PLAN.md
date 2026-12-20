@@ -24,7 +24,7 @@ Update this table in the PR that finishes a step.
 | 1.1 | Done (design system, UI gates) | — | 6.1 |
 | 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
 | 1.3 | Done (card entry, cards from a file, hidden cards) | 1.2 | 2.x, 6.1 |
-| 2.1 | Not started | 1.2 | 2.3 |
+| 2.1 | 2.1a done (every type but colouring and drawing on screen); 2.1b: their canvas | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Not started | 1.2 | 2.1 |
 | 2.4 | Not started | 2.1 | 2.2 |
@@ -194,6 +194,9 @@ data for them is made by hand or by Claude when needed.
   once, reported skill (Use of English), partial gap fill.
 - Done when every imported exam renders every item in preview, and a test
   covers each type's JSON round trip.
+- Split in two PRs (owner, 2026-12-20): 2.1a reads and checks every type
+  and field on the server and shows all but colouring and drawing; 2.1b
+  draws those two on a canvas (pointer events, no library).
 
 ### Step 2.2. All levels imported
 

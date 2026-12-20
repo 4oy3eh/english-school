@@ -606,6 +606,34 @@ for `npx`):
 - **The deck as an editable text file** waits for the admin role (owner,
   2026-12-20).
 
+## Item types (step 2.1, 2026-12-20)
+
+- Every item type of the old format is a Rust enum variant, checked on
+  import; an unknown type is refused instead of kept as a placeholder.
+  All 179 items of the three exports on hand are of known types (113
+  single choice, 39 gap fill, 21 matching, 5 writing, 1 colouring). Key
+  word transformation, mark the rows and drawing occur only in the B2–C2
+  and reasoning-test files, which are not here yet; they are built from
+  the old version's contract (`contracts/content.py`) and tested on
+  made-up items.
+- What depends on the exam is computed once, on the server, when an item
+  is read: a key word transformation's word limits from the level (B2
+  2–5, C1 3–6, C2 3–8, Cambridge handbooks) and its sentence split at the
+  gap. The page never repeats the rule (the old version had the gap
+  pattern in Python and JavaScript).
+- A lesson takes no answer to items a person marks (writing, colouring,
+  drawing): it would record an answer event as wrong that nobody checked
+  (owner, 2026-12-20). They are shown with a note; the exam runner (step
+  3.2) takes them.
+- Option shuffle is read and shown in the preview, but a lesson keeps the
+  printed order, so a class discusses the same letters. Shuffling per
+  student comes with the exam runner.
+- A colour of a colouring task reaches the page's styles, so the importer
+  accepts only a CSS colour name or `#` with 3 or 6 hex digits.
+- Answers stay strings in the old version's formats: the text for writing
+  and a key word transformation, `1` or `0` for a row, a PNG data URL for
+  colouring and `{"w", "h", "strokes"}` for a drawing (step 2.1b).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.
