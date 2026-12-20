@@ -182,7 +182,7 @@ async fn receive(
         match field.name() {
             Some(EXAM_FIELD) if exam.is_none() => exam = Some(read_exam(field).await?),
             Some(ASSETS_FIELD) => {
-                let name = field.file_name().unwrap_or_default().to_owned();
+                let name = base_name(field.file_name().unwrap_or_default());
                 check_name(&name, &files)?;
                 let path = dir.join(files.len().to_string());
                 save(field, &name, &path).await?;
@@ -197,6 +197,15 @@ async fn receive(
     }
     let exam = exam.ok_or_else(|| unprocessable("no exam file was sent"))?;
     Ok((exam, files))
+}
+
+/// The last part of a sent file name: a browser sends the files of a
+/// chosen folder with their path inside it (`assets/sign.png`).
+fn base_name(sent: &str) -> String {
+    sent.rsplit(['/', '\\'])
+        .next()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// Refuses a file without a name and a second file with the same name.
@@ -298,4 +307,17 @@ fn unprocessable(reason: &str) -> Response {
 /// `status` with the reason as JSON.
 fn refused(status: StatusCode, reason: String) -> Response {
     (status, Json(ImportRefused { reason })).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::base_name;
+
+    #[test]
+    fn a_file_name_loses_its_folders() {
+        assert_eq!(base_name("sign.png"), "sign.png");
+        assert_eq!(base_name("assets/sign.png"), "sign.png");
+        assert_eq!(base_name("C:\\exams\\assets\\talk.mp3"), "talk.mp3");
+        assert_eq!(base_name("assets/"), "");
+    }
 }

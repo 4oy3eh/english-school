@@ -29,9 +29,10 @@ const BOUNDARY: &str = "exam-transfer-boundary";
 /// A part of a form: the field, the file name and the bytes.
 type Part<'a> = (&'a str, &'a str, &'a [u8]);
 
-/// The made-up exam's files under the names it uses.
+/// The made-up exam's files under the names it uses; one is sent with its
+/// folder, as a browser sends the files of a chosen folder.
 const ASSETS: [Part<'static>; 4] = [
-    ("assets", "sign.png", b"a sign"),
+    ("assets", "assets/sign.png", b"a sign"),
     ("assets", "scene.png", b"a scene"),
     ("assets", "part4.mp3", RECORDING),
     ("assets", "talk.mp3", RECORDING),
