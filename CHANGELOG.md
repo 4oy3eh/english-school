@@ -36,6 +36,9 @@ followed by bullet points.
   student-themed frame. Same routes, requests and keyboard flows.
 - `web`: the borders of fields, checkboxes and radios (`--input`) at
   3.4:1 instead of 1.3:1, so an empty radio can be seen (WCAG 1.4.11).
+- `web`: oxlint fails on interface text not wrapped in Lingui
+  (`lingui/no-unlocalized-strings` of `eslint-plugin-lingui` as an oxlint
+  JS plugin), in JSX text and in attributes a person reads.
 
 ## 2026-12-20 — plan for porting the old version
 

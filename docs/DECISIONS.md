@@ -408,6 +408,21 @@ The rules for screens are in `DESIGN.md`; how they are built:
     (`lingui check missing`: no Ukrainian or Russian string left empty).
     The PO origins carry no line numbers, so moving a line does not
     change the catalogs.
+- **A lint for untranslated interface text**: `no-unlocalized-strings` of
+  `eslint-plugin-lingui`, run by oxlint as a JS plugin (`jsPlugins` in
+  `web/.oxlintrc.json`, oxlint's alpha support), so `mise run web-lint`
+  covers it and no ESLint is needed: it worked on the first attempt. Only
+  in `src/**/*.tsx`, off for the shadcn components; the ignores name
+  technical strings (class names, ids, routes, the lesson room's message
+  types, the languages' own names), each with its reason in the config.
+  Checked on 2026-12-20: `eslint-plugin-lingui` 0.17.1 (2026-12-18, MIT,
+  the Lingui organisation's repository), 628k downloads/week, 34 stars,
+  9 open issues; 4 people with 5+ commits, the top one 48 of the human
+  commits (dependabot has 25). Its dependencies `@typescript-eslint/utils`
+  and `micromatch` are MIT. A dev dependency, never shipped. Risk: its
+  peer range is TypeScript 5-6 and we have 7 (`pnpm peers check` reports
+  it); the rule we use is the non-type-aware one, and the plugin already
+  reads TypeScript's flags lazily for TypeScript 7.
 - **Two themes from one token set.** The teacher theme is the base
   (compact, `base-nova` as it comes); `[data-theme="student"]` overrides
   `--spacing`, `--text-*`, `--radius` and the muted text colour. Tailwind

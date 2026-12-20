@@ -219,15 +219,17 @@ function TeacherControls({
   room: RoomView;
   send: (message: ClientMessage) => void;
 }) {
-  const next = room.control === "teacher" ? "everyone" : "teacher";
+  const teacherHasControl = room.control === "teacher";
   return (
     <div className="flex flex-wrap gap-2">
       <Button
         type="button"
         variant="outline"
-        onClick={() => send({ type: "set_control", control: next })}
+        onClick={() =>
+          send({ type: "set_control", control: teacherHasControl ? "everyone" : "teacher" })
+        }
       >
-        {next === "everyone" ? (
+        {teacherHasControl ? (
           <Trans>Give control to everyone</Trans>
         ) : (
           <Trans>Take control back</Trans>
