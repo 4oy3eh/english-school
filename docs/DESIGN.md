@@ -87,7 +87,7 @@ appear in the navigation; the rest arrive with their step.
 
 | Role | Section | Route | Screen |
 |---|---|---|---|
-| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row |
+| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row, import in a dialog, export as `.zip` |
 | | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit step 2.4, Students 3.1, Results 3.3 |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
@@ -128,6 +128,13 @@ A list's search, filters and sort live in the page address, so the back
 button and a shared link show the same list; each filter is a labelled
 select that offers only values the list has, and a list the filters empty
 says so with "Clear the filters".
+
+Files are chosen with a button that opens the browser's file control,
+which stays hidden: its words follow the browser's language, not the
+app's. The page names the file chosen (or "No exam file chosen"), checks
+sizes before anything is sent, and shows the server's refusal inside the
+dialog that sent it. A form in a dialog (an import) uses `dialog`, not
+`alert-dialog`: nothing is lost by closing it.
 
 Drawing or colouring a picture happens in a window over the whole screen
 (`dialog`), never on the page: a finger on a picture in the page would

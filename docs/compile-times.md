@@ -57,6 +57,7 @@ Seconds, median of three runs.
 | 2.1a item types | 5.0 |
 | 2.1b drawing canvas | 4.6 |
 | 2.3a exam bank | 6.8 |
+| 2.3b exam import | 4.7 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -85,6 +86,10 @@ Seconds, median of three runs.
   modules in `server` (`exams/papers.rs`, `exams/manage.rs`) and no
   dependency; the rise from 4.6 s is within what the machine varies day
   to day (step 6, 1.3).
+- Step 2.3b: runs 4.7, 4.7, 4.8 s. Two modules in `server`
+  (`exams/upload.rs`, `exams/export.rs`) and three dependencies: axum's
+  `multipart` (multer), `zip` without its compression features, and
+  `tempfile`.
 
 ## Earlier full measurements (steps 0 to 3)
 
