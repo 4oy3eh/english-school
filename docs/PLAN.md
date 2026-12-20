@@ -26,7 +26,7 @@ Update this table in the PR that finishes a step.
 | 1.3 | Done (card entry, cards from a file, hidden cards) | 1.2 | 2.x, 6.1 |
 | 2.1 | Done (every item type and field; colouring and drawing in a full-screen window) | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
-| 2.3 | 2.3a done (year, papers and minutes, search, filters, sort, unpublish, guarded delete); 2.3b next (import and export in the browser) | 1.2 | 2.1 |
+| 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Not started | 2.1 | 2.2 |
 | 3.1 | Not started | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |

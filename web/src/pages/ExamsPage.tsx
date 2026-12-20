@@ -15,6 +15,7 @@ import {
 import { type ExamSummary, useListExams } from "../api/generated/api.ts";
 import { BankFilters } from "../bank/BankFilters.tsx";
 import { ExamActions } from "../bank/ExamActions.tsx";
+import { ImportButton } from "../bank/ImportDialog.tsx";
 import { type BankSearch, applyBankSearch } from "../bank/bankSearch.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
 import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
@@ -149,8 +150,8 @@ function Bank({ exams }: { exams: ExamSummary[] }) {
 
 /**
  * The exam bank for a teacher: every exam of the school, searched,
- * filtered and sorted, each with its papers and minutes. Exams are
- * imported with `server import-exam`.
+ * filtered and sorted, each with its papers and minutes, and the import of
+ * a new one.
  */
 export function ExamsPage() {
   const exams = useListExams();
@@ -165,20 +166,20 @@ export function ExamsPage() {
   if (exams.data.status !== 200) {
     return <ServerProblem status={status} forRole="teacher" />;
   }
+  const empty = exams.data.data.length === 0;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">
-        <Trans>Exams</Trans>
-      </h1>
-      {exams.data.data.length === 0 ? (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">
+          <Trans>Exams</Trans>
+        </h1>
+        {empty ? null : <ImportButton />}
+      </div>
+      {empty ? (
         <EmptyState
           icon={GraduationCap}
           title={<Trans>No exams yet.</Trans>}
-          next={
-            <Trans>
-              Import one with <code>server import-exam</code>.
-            </Trans>
-          }
+          next={<ImportButton />}
         />
       ) : (
         <Bank exams={exams.data.data} />

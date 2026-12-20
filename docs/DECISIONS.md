@@ -694,6 +694,36 @@ for `npx`):
   the JSON and the chosen files, not a zip, so the old exports load as
   they are and the server never unpacks an archive (zip bombs, paths
   leaving the folder).
+- 2.3b libraries (quality checked 2026-12-20, GitHub and crates.io data):
+  - axum's `multipart` feature, built on `multer` (MIT; 45 M downloads in
+    90 days, pushed 2026-11-24, 4.0.0-rc.1 out). Taken with a named risk:
+    only 2 people have 10+ commits; it is axum's own extractor, so a
+    replacement would come from axum's maintainers.
+  - `zip` (zip-rs/zip2; MIT; 134 M downloads in 90 days, 19 people with
+    10+ commits, weekly releases). Taken with `default-features = false`:
+    no bzip2, zstd, lzma or AES in the tree; pictures and recordings are
+    compressed already, so the archive stores them as they are. Risk:
+    frequent major versions (9.x), so the version is pinned.
+    `ZipWriter::new_stream` writes without seeking, so the export streams
+    from a blocking thread through a bounded channel.
+  - `async_zip` refused: 0.0.x, about one release a year, its maintainer
+    calls spec compliance too much for one person, and uv keeps a fork.
+    A zip writer of our own was not needed.
+  - `tempfile` (MIT/Apache-2.0; 326 M downloads in 90 days): the folder of
+    an upload's files is removed whatever the outcome.
+- Import limits: 50 MB per file (the old version's) and 300 MB per request
+  (the old exports take 70 MB with every level's files), checked in the
+  browser first. The upload's files go to a temporary folder inside the
+  assets directory, on the disk the copies go to.
+- Import of a known source id is refused (409), with no "replace" or "new
+  id" as in the old version: the teacher deletes the exam first, and an
+  exam students answered stays (owner, 2026-12-20).
+- A refusal shows a translated sentence plus the server's reason in
+  English ("asset x.png: the file was not chosen"): a detail for whoever
+  prepared the file. No progress bar: on the teacher's PC the upload goes
+  to localhost and takes seconds (owner, 2026-12-20).
+- A browser sends a chosen folder's files with their path inside it; the
+  server matches by the last part of the name.
 
 ## Domain rules
 

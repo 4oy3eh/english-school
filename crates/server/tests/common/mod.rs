@@ -37,6 +37,10 @@ pub struct App {
     /// The application router.
     pub router: Router,
     /// Id of `teacher`.
+    #[allow(
+        dead_code,
+        reason = "read by the flashcard, lesson and exam tests, not by every test binary"
+    )]
     pub teacher_id: i64,
     /// Id of `student`.
     // Every test binary compiles this module; some never read it.

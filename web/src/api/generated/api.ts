@@ -780,6 +780,49 @@ export const Grade = {
 } as const;
 
 /**
+ * The form of an import, as the OpenAPI document describes it.
+ */
+export interface ImportForm {
+  /** The pictures and recordings, each under the file name the exam uses. */
+  assets: (Blob | File)[];
+  /** The exam file (JSON). */
+  exam: Blob | File;
+}
+
+/**
+ * Why an import was refused, for the teacher who prepared the file.
+ */
+export interface ImportRefused {
+  /** What is wrong, in English, such as a missing picture's name. */
+  reason: string;
+}
+
+/**
+ * What an import stored.
+ */
+export interface ImportedExam {
+  /**
+   * Number of stored pictures and recordings.
+   * @minimum 0
+   */
+  assets: number;
+  /** Id of the new draft. */
+  id: number;
+  /**
+   * Number of items.
+   * @minimum 0
+   */
+  items: number;
+  /**
+   * Number of sections.
+   * @minimum 0
+   */
+  sections: number;
+  /** Names of the uploaded files the exam does not refer to. */
+  unused: string[];
+}
+
+/**
  * An open lesson room the user may join.
  */
 export interface LessonSummary {
@@ -2252,6 +2295,146 @@ export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TErr
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type importUploadResponse201 = {
+  data: ImportedExam;
+  status: 201;
+};
+
+export type importUploadResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type importUploadResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type importUploadResponse409 = {
+  data: ImportRefused;
+  status: 409;
+};
+
+export type importUploadResponse413 = {
+  data: ImportRefused;
+  status: 413;
+};
+
+export type importUploadResponse422 = {
+  data: ImportRefused;
+  status: 422;
+};
+
+export type importUploadResponseSuccess = importUploadResponse201 & {
+  headers: Headers;
+};
+export type importUploadResponseError = (
+  | importUploadResponse401
+  | importUploadResponse403
+  | importUploadResponse409
+  | importUploadResponse413
+  | importUploadResponse422
+) & {
+  headers: Headers;
+};
+
+export type importUploadResponse = importUploadResponseSuccess | importUploadResponseError;
+
+export const getImportUploadUrl = () => {
+  return `/api/exams/import`;
+};
+
+/**
+ * @summary Imports an exam as a draft from its JSON file and the pictures and
+recordings it refers to, matched by file name.
+ */
+export const importUpload = async (
+  importForm: ImportForm,
+  options?: RequestInit,
+): Promise<importUploadResponse> => {
+  const formData = new FormData();
+  importForm.assets.forEach((value) => formData.append(`assets`, value));
+  formData.append(`exam`, importForm.exam);
+
+  const res = await fetch(getImportUploadUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: importUploadResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as importUploadResponse;
+};
+
+export const getImportUploadMutationKey = () => ["importUpload"] as const;
+
+export const getImportUploadMutationOptions = <
+  TError = void | ImportRefused,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importUpload>>,
+    TError,
+    ImportUploadMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importUpload>>,
+  TError,
+  ImportUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getImportUploadMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importUpload>>,
+    ImportUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importUpload(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportUploadMutationResult = NonNullable<Awaited<ReturnType<typeof importUpload>>>;
+export type ImportUploadMutationBody = ImportForm;
+export type ImportUploadMutationError = void | ImportRefused;
+export type ImportUploadMutationVariables = { data: ImportForm };
+
+/**
+ * @summary Imports an exam as a draft from its JSON file and the pictures and
+recordings it refers to, matched by file name.
+ */
+export const useImportUpload = <TError = void | ImportRefused, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof importUpload>>,
+      TError,
+      ImportUploadMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof importUpload>>,
+  TError,
+  ImportUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(getImportUploadMutationOptions(options), queryClient);
+};
+
 export type getExamResponse200 = {
   data: Exam;
   status: 200;
@@ -2736,6 +2919,177 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type exportExamResponse200 = {
+  data: Blob;
+  status: 200;
+};
+
+export type exportExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type exportExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type exportExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type exportExamResponseSuccess = exportExamResponse200 & {
+  headers: Headers;
+};
+export type exportExamResponseError = (
+  | exportExamResponse401
+  | exportExamResponse403
+  | exportExamResponse404
+) & {
+  headers: Headers;
+};
+
+export type exportExamResponse = exportExamResponseSuccess | exportExamResponseError;
+
+export const getExportExamUrl = (id: number) => {
+  return `/api/exams/${id}/export`;
+};
+
+/**
+ * @summary Downloads an exam as a `.zip` of its JSON file and its pictures and
+recordings, answer key included; the browser import takes it back.
+ */
+export const exportExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<exportExamResponse> => {
+  const res = await fetch(getExportExamUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+  const data: exportExamResponse["data"] = body as exportExamResponse["data"];
+  return { data, status: res.status, headers: res.headers } as exportExamResponse;
+};
+
+export const getExportExamQueryKey = (id: number) => {
+  const queryKey = [`/api/exams/${id}/export`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportExam>>, void>;
+};
+
+export const getExportExamQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportExam>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportExamQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportExam>>> = ({ signal }) =>
+    exportExam(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
+  };
+};
+
+export type ExportExamQueryResult = NonNullable<Awaited<ReturnType<typeof exportExam>>>;
+export type ExportExamQueryError = void;
+
+/**
+ * @summary Downloads an exam as a `.zip` of its JSON file and its pictures and
+recordings, answer key included; the browser import takes it back.
+ */
+export function useExportExam<TData = Awaited<ReturnType<typeof exportExam>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportExam>>,
+          TError,
+          Awaited<ReturnType<typeof exportExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
+};
+/**
+ * @summary Downloads an exam as a `.zip` of its JSON file and its pictures and
+recordings, answer key included; the browser import takes it back.
+ */
+export function useExportExam<TData = Awaited<ReturnType<typeof exportExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportExam>>,
+          TError,
+          Awaited<ReturnType<typeof exportExam>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
+};
+/**
+ * @summary Downloads an exam as a `.zip` of its JSON file and its pictures and
+recordings, answer key included; the browser import takes it back.
+ */
+export function useExportExam<TData = Awaited<ReturnType<typeof exportExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
+};
+/**
+ * @summary Downloads an exam as a `.zip` of its JSON file and its pictures and
+recordings, answer key included; the browser import takes it back.
+ */
+export function useExportExam<TData = Awaited<ReturnType<typeof exportExam>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportExam>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
+} {
+  const queryOptions = getExportExamQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportExam>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);

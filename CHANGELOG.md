@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — exam import and export in the browser (step 2.3b)
+
+- `server`: `POST /api/exams/import` takes the exam JSON and its files as
+  a multipart form, matched by file name (a folder's path is dropped).
+  Each file is streamed to a temporary folder that is removed afterwards;
+  50 MB per file, 300 MB per request. The answer lists the files the exam
+  does not use; a known exam is refused with `409`, a broken one with
+  `422` and its reason.
+- `server`: `GET /api/exams/{id}/export` streams a `.zip` of `<id>.json`
+  and `assets/`, the layout `server import-exam` reads; the JSON carries
+  the year and the minutes of each paper. An export imports back into the
+  same exam (tested).
+- `web`: "Import an exam" in the bank: the exam file, then single files
+  or a whole folder, sizes checked first; a `.zip` chosen as the exam
+  file is caught with a hint to unpack it. The new draft opens in the
+  preview, or the dialog first lists the files it did not use. The row
+  menu has "Export (.zip)" and says the answer key is inside. The empty
+  bank offers the import instead of the command line.
+- New dependencies: axum's `multipart`, `zip` (no compression features),
+  `tempfile`; checked in `docs/DECISIONS.md`.
+
 ## 2026-12-20 — the exam bank (step 2.3a)
 
 - `server`: an exam has a year (migration `0008`): the file's `year`,

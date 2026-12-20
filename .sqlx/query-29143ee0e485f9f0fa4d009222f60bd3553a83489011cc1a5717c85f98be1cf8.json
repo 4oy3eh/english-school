@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT paper, minutes FROM exam_papers WHERE exam_id = $1 ORDER BY paper",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "paper",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_papers",
+            "name": "paper"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exam_papers",
+            "name": "minutes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "29143ee0e485f9f0fa4d009222f60bd3553a83489011cc1a5717c85f98be1cf8"
+}

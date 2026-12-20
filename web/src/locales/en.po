@@ -31,6 +31,14 @@ msgstr "{0, plural, one {Use no more than # word.} other {Use no more than # wor
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 
+#: src/bank/ImportDialog.tsx
+msgid "{count, plural, one {# chosen file is not used by the exam and was left out:} other {# chosen files are not used by the exam and were left out:}}"
+msgstr "{count, plural, one {# chosen file is not used by the exam and was left out:} other {# chosen files are not used by the exam and were left out:}}"
+
+#: src/bank/ImportDialog.tsx
+msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
+msgstr "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# card} other {# cards}}"
@@ -62,6 +70,10 @@ msgstr "A card needs a word and a translation. It is not saved yet."
 #: src/cards/CardImport.tsx
 msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
 msgstr "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
+
+#: src/bank/ImportDialog.tsx
+msgid "A file is too large."
+msgstr "A file is too large."
 
 #: src/bank/ExamDialogs.tsx
 msgid "A lesson on this exam is open. End the lesson first."
@@ -127,6 +139,10 @@ msgstr "Answers"
 msgid "Any status"
 msgstr "Any status"
 
+#: src/bank/ImportDialog.tsx
+msgid "Back to the bank"
+msgstr "Back to the bank"
+
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
 msgstr "Back to topics"
@@ -171,6 +187,10 @@ msgstr "Check this section"
 msgid "checked"
 msgstr "checked"
 
+#: src/bank/ImportDialog.tsx
+msgid "Choose a folder…"
+msgstr "Choose a folder…"
+
 #: src/pages/StudyPage.tsx
 msgid "Choose a topic."
 msgstr "Choose a topic."
@@ -178,6 +198,18 @@ msgstr "Choose a topic."
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Choose one of the tasks in this part."
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose pictures and recordings…"
+msgstr "Choose pictures and recordings…"
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose the exam file (.json) and the pictures and recordings it uses, each up to 50 MB, 300 MB in all. An export (.zip) is unpacked first. The exam comes in as a draft: preview it before you publish it."
+msgstr "Choose the exam file (.json) and the pictures and recordings it uses, each up to 50 MB, 300 MB in all. An export (.zip) is unpacked first. The exam comes in as a draft: preview it before you publish it."
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose the exam file…"
+msgstr "Choose the exam file…"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
@@ -187,6 +219,7 @@ msgstr "Clear"
 msgid "Clear the filters"
 msgstr "Clear the filters"
 
+#: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Close"
 msgstr "Close"
@@ -316,6 +349,10 @@ msgstr "Exam"
 msgid "Exams"
 msgstr "Exams"
 
+#: src/bank/ExamActions.tsx
+msgid "Export (.zip)"
+msgstr "Export (.zip)"
+
 #: src/pages/StudyPage.tsx
 #: src/pages/TeacherCardsPage.tsx
 #: src/shell/sections.tsx
@@ -338,9 +375,21 @@ msgstr "Go to the start page"
 msgid "Home"
 msgstr "Home"
 
-#: src/pages/ExamsPage.tsx
-msgid "Import one with <0>server import-exam</0>."
-msgstr "Import one with <0>server import-exam</0>."
+#: src/bank/ImportDialog.tsx
+msgid "Import an exam"
+msgstr "Import an exam"
+
+#: src/bank/ImportDialog.tsx
+msgid "Import the exam"
+msgstr "Import the exam"
+
+#: src/bank/ImportDialog.tsx
+msgid "Importing failed. Reload the page and try again."
+msgstr "Importing failed. Reload the page and try again."
+
+#: src/bank/ImportDialog.tsx
+msgid "Importing…"
+msgstr "Importing…"
 
 #: src/exam/items/DrawingItem.tsx
 msgid "ink in the marked areas"
@@ -479,6 +528,10 @@ msgstr "New deck…"
 msgid "Next"
 msgstr "Next"
 
+#: src/bank/ImportDialog.tsx
+msgid "No exam file chosen"
+msgstr "No exam file chosen"
+
 #: src/pages/ExamsPage.tsx
 msgid "No exam matches the filters."
 msgstr "No exam matches the filters."
@@ -519,6 +572,10 @@ msgstr "OK"
 msgid "online"
 msgstr "online"
 
+#: src/bank/ImportDialog.tsx
+msgid "Open the preview"
+msgstr "Open the preview"
+
 #: src/exam/items/ChoiceItem.tsx
 msgid "options shuffled for each student"
 msgstr "options shuffled for each student"
@@ -526,6 +583,10 @@ msgstr "options shuffled for each student"
 #: src/exam/items/KeyWordItem.tsx
 msgid "or"
 msgstr "or"
+
+#: src/bank/ImportDialog.tsx
+msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
+msgstr "Over 50 MB: {names}. Make these files smaller or leave them out."
 
 #: src/shell/frames.tsx
 msgid "Page not found"
@@ -660,6 +721,10 @@ msgstr "Take control back"
 msgid "The answer drawn on the picture"
 msgstr "The answer drawn on the picture"
 
+#: src/bank/ExamActions.tsx
+msgid "The answer key is inside"
+msgstr "The answer key is inside"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "The card was not added. Try again."
@@ -680,6 +745,14 @@ msgstr "The change was not saved. Edit the field again."
 msgid "The deck was not created. Try again."
 msgstr "The deck was not created. Try again."
 
+#: src/bank/ImportDialog.tsx
+msgid "The exam cannot be imported. Fix the file and try again."
+msgstr "The exam cannot be imported. Fix the file and try again."
+
+#: src/bank/ImportDialog.tsx
+msgid "The exam is in the bank as a draft"
+msgstr "The exam is in the bank as a draft"
+
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
@@ -691,6 +764,10 @@ msgstr "The file could not be read. Choose it again."
 #: src/cards/CardImport.tsx
 msgid "The file has no cards."
 msgstr "The file has no cards."
+
+#: src/bank/ImportDialog.tsx
+msgid "The files take over 300 MB together. Choose only the ones this exam uses."
+msgstr "The files take over 300 MB together. Choose only the ones this exam uses."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -751,6 +828,14 @@ msgstr "There is no such exam."
 #: src/shell/frames.tsx
 msgid "This address leads nowhere."
 msgstr "This address leads nowhere."
+
+#: src/bank/ImportDialog.tsx
+msgid "This exam is in the bank already. Delete it first to import it again."
+msgstr "This exam is in the bank already. Delete it first to import it again."
+
+#: src/bank/ImportDialog.tsx
+msgid "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
+msgstr "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
 
 #: src/pages/LessonPage.tsx
 msgid "This lesson is over or does not exist."
