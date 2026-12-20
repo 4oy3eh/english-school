@@ -24,6 +24,9 @@ followed by bullet points.
   render (`student` when nothing is saved), so a student's phone no longer
   shows the compact theme until the role arrives. `data-theme="student"`
   also works on an inner element.
+- `web`: the licence notices of `tailwindcss`, `tw-animate-css` and
+  `shadcn`, which reach the app only through CSS, are added to
+  `/licenses/frontend.txt` by a Vite plugin (`web/cssLicenses.ts`).
 
 ## 2026-12-20 — plan for porting the old version
 

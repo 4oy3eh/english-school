@@ -381,6 +381,10 @@ The rules for screens are in `DESIGN.md`; how they are built:
     ships in `/licenses/frontend.txt`: the font is imported from
     `main.tsx`, because Vite's `build.license` lists only packages in the
     JS bundle, not those pulled in by CSS `@import`.
+  - The packages imported only from `index.css` (`tailwindcss`,
+    `tw-animate-css`, `shadcn`) get their notices into the same file from
+    a small Vite plugin (`web/cssLicenses.ts`) that reads each package's
+    LICENSE from `node_modules` during the build.
   - Rejected: `next-themes` (made for Next.js, only for a dark mode); a
     small module of ours sets `data-theme` (`web/src/theme/`).
 - **Interface languages with Lingui 6** (the owner's choice): English as
