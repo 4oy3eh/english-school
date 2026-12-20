@@ -93,8 +93,8 @@ msgid "Correct."
 msgstr "Correct."
 
 #: src/pages/TeacherCardsPage.tsx
-msgid "Create deck"
-msgstr "Create deck"
+msgid "Create deck and add words"
+msgstr "Create deck and add words"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Deck"

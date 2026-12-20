@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — UI review of step 1.2
+
+- `web`: the sidebar's colour and border run the whole page down; before,
+  they stopped after the first screen on a long page. Its content still
+  stays on screen while the page scrolls.
+- `web`: the teacher's deck list shows "New deck…" first and then the
+  decks newest first; it showed the decks oldest first and "New deck…"
+  last. The new deck's button says "Create deck and add words", so the
+  teacher knows the words come next.
+- `docs`: starting a lesson picks a level, then a group, then its
+  students (`PLAN.md` step 5.1, after the groups of step 3.1).
+
 ## 2026-12-20 — app shell and navigation (step 1.2)
 
 - `web`: every page of a logged-in user sits in one shell: the role's

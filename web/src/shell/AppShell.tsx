@@ -18,41 +18,45 @@ function AppName() {
 /**
  * The sections as a column on the left, from the `md` width up, with the
  * language and the account at its foot. It never collapses: three to six
- * sections fit, and phones get the bottom bar instead.
+ * sections fit, and phones get the bottom bar instead. The column's colour
+ * and border run the whole page down; its content stays on screen while the
+ * page scrolls.
  */
 function SideNav({ me, sections }: { me: Me; sections: Section[] }) {
   const { t } = useLingui();
   const { pathname } = useLocation();
   return (
-    <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-4 border-r bg-sidebar p-3 text-sidebar-foreground md:flex">
-      <div className="px-2 py-1">
-        <AppName />
-      </div>
-      <nav aria-label={t`Main`} className="flex-1">
-        <ul className="flex flex-col gap-1">
-          {sections.map((section) => {
-            const active = isInSection(pathname, section);
-            return (
-              <li key={section.to}>
-                <Link
-                  to={section.to}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-2 rounded-md px-2 py-2 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
-                  )}
-                >
-                  <section.icon aria-hidden className="size-4 shrink-0" />
-                  {section.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      <div className="flex flex-col gap-2">
-        <LanguagePicker />
-        <AccountMenu me={me} />
+    <aside className="hidden w-64 shrink-0 border-r bg-sidebar text-sidebar-foreground md:block">
+      <div className="sticky top-0 flex h-svh flex-col gap-4 p-3">
+        <div className="px-2 py-1">
+          <AppName />
+        </div>
+        <nav aria-label={t`Main`} className="flex-1">
+          <ul className="flex flex-col gap-1">
+            {sections.map((section) => {
+              const active = isInSection(pathname, section);
+              return (
+                <li key={section.to}>
+                  <Link
+                    to={section.to}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-2 rounded-md px-2 py-2 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
+                    )}
+                  >
+                    <section.icon aria-hidden className="size-4 shrink-0" />
+                    {section.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="flex flex-col gap-2">
+          <LanguagePicker />
+          <AccountMenu me={me} />
+        </div>
       </div>
     </aside>
   );
