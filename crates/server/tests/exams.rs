@@ -50,7 +50,7 @@ async fn a_teacher_previews_an_imported_draft_with_its_answers() -> Result<(), d
     assert_eq!(
         exams,
         json!([{ "id": id, "title": "Made-up A2 test", "level": "A2_KEY",
-                 "status": "draft", "sections": 4 }])
+                 "status": "draft", "sections": 8 }])
     );
 
     let (status, exam, _) = app
@@ -66,10 +66,52 @@ async fn a_teacher_previews_an_imported_draft_with_its_answers() -> Result<(), d
         sections[2]["items"][0]["item"]["accepted"],
         json!(["Tuesday"])
     );
+    assert_eq!(sections[3]["items"][0]["item"]["item_type"], "open_writing");
+    app.stop().await
+}
+
+#[tokio::test]
+async fn every_item_type_reaches_the_preview_read_for_the_level() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let teacher = app.login("teacher").await?;
+    let (status, exam, _) = app
+        .call("GET", &format!("/api/exams/{id}"), Some(&teacher), None)
+        .await?;
+    assert_eq!(status, StatusCode::OK, "{exam}");
+    let sections = &exam["sections"];
+    assert_eq!(sections[4]["reported_skill"], "use_of_english");
+    assert_eq!(sections[0]["reported_skill"], json!(null));
+    // Read for the A2 level: B2's word limits, the sentence split at the gap.
+    let kwt = &sections[4]["items"][0]["item"];
     assert_eq!(
-        sections[3]["items"][0]["item"],
-        json!({ "item_type": "unsupported", "name": "open_writing" })
+        (&kwt["min_words"], &kwt["max_words"]),
+        (&json!(2), &json!(5))
     );
+    assert_eq!(
+        (&kwt["before_gap"], &kwt["after_gap"]),
+        (&json!("I think "), &json!(" plan."))
+    );
+    assert_eq!(sections[5]["stimulus"]["audio"]["asset_id"], "part4.mp3");
+    let types: Vec<&str> = (sections.as_array().into_iter().flatten())
+        .flat_map(|section| section["items"].as_array().into_iter().flatten())
+        .filter_map(|item| item["item"]["item_type"].as_str())
+        .collect();
+    for expected in [
+        "single_choice",
+        "matching",
+        "gap_fill",
+        "open_writing",
+        "key_word_transformation",
+        "colour_task",
+        "mark_toggle",
+        "drawing",
+    ] {
+        assert!(
+            types.contains(&expected),
+            "{expected} missing from {types:?}"
+        );
+    }
     app.stop().await
 }
 
@@ -167,7 +209,7 @@ async fn a_broken_import_stores_nothing() -> Result<(), db::Error> {
         matches!(&again, Err(ImportError::AlreadyImported(id)) if id == "made-up-a2"),
         "{again:?}"
     );
-    assert_eq!(copied_files(&app.assets_dir)?, 2);
+    assert_eq!(copied_files(&app.assets_dir)?, 4);
     app.stop().await
 }
 

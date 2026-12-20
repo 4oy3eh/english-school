@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, title, skill, stimulus FROM exam_sections WHERE exam_id = $1 ORDER BY position",
+  "query": "SELECT id, title, skill, reported_skill, stimulus\n         FROM exam_sections WHERE exam_id = $1 ORDER BY position",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "reported_skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "reported_skill"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "stimulus",
         "type_info": "Jsonb",
         "origin": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
+      true,
       false
     ]
   },
-  "hash": "5aa78668089158b8cfb9714f00d7b0999eb9dc06cb91eae910cc1dcce07ac993"
+  "hash": "b9310bd1a99cb16bf5c35305da3fc7a6dd1218f2fee0e543771dd6f1aad41b22"
 }

@@ -17,7 +17,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
 
-use super::content::{Item, Level, Skill, Stimulus, to_text};
+use super::{
+    content::{Level, ReportedSkill, Skill, Stimulus, to_text},
+    item::Item,
+};
 
 /// File extensions an asset may have. SVG is left out: it can carry script
 /// and the assets are served from the application's own origin.
@@ -42,6 +45,8 @@ struct SourceSection {
     #[serde(default)]
     title: String,
     skill: Skill,
+    #[serde(default)]
+    reported_skill: Option<ReportedSkill>,
     stimulus: Value,
     items: Vec<Value>,
 }
@@ -158,97 +163,19 @@ fn check_exam(exam: &SourceExam) -> Result<BTreeSet<String>, ImportError> {
         let place = format!("section {} ({})", index + 1, section.title);
         let stimulus = Stimulus::deserialize(&section.stimulus)
             .map_err(|error| ImportError::Invalid(format!("{place}: {error}")))?;
-        names.extend(stimulus_assets(&stimulus));
-        let pool = match &stimulus {
-            Stimulus::MatchingPool { options, .. } => {
-                options.iter().map(|option| option.key.as_str()).collect()
-            }
-            _ => Vec::new(),
-        };
+        names.extend(stimulus.assets().into_iter().map(str::to_owned));
+        let pool = stimulus.pool_keys();
         for (number, content) in section.items.iter().enumerate() {
-            let item = Item::parse(content).map_err(|error| {
-                ImportError::Invalid(format!("{place}, item {}: {error}", number + 1))
-            })?;
-            check_item(&item, &pool).map_err(|reason| {
+            let invalid = |reason: &dyn fmt::Display| {
                 ImportError::Invalid(format!("{place}, item {}: {reason}", number + 1))
-            })?;
-            names.extend(item_assets(&item));
+            };
+            let mut item = Item::deserialize(content).map_err(|error| invalid(&error))?;
+            item.for_level(exam.level);
+            item.check(&pool).map_err(|reason| invalid(&reason))?;
+            names.extend(item.assets().into_iter().map(str::to_owned));
         }
     }
     Ok(names)
-}
-
-/// Checks the answer key of one item against its options; `pool` holds
-/// the keys of the section's matching pool.
-fn check_item(item: &Item, pool: &[&str]) -> Result<(), String> {
-    match item {
-        Item::SingleChoice {
-            options, correct, ..
-        } => {
-            if options.len() < 2 {
-                return Err("a single-choice item needs at least two options".into());
-            }
-            if !options.iter().any(|option| option.key() == correct) {
-                return Err(format!("the answer key {correct} names no option"));
-            }
-        }
-        Item::GapFill { accepted, .. } => {
-            if accepted.iter().all(|answer| answer.trim().is_empty()) {
-                return Err("a gap-fill item needs an accepted answer".into());
-            }
-        }
-        Item::Matching { correct, .. } => {
-            if !pool.contains(&correct.as_str()) {
-                return Err(format!(
-                    "the answer key {correct} is not an option of the section's matching pool"
-                ));
-            }
-        }
-        Item::Unsupported { .. } => {}
-    }
-    Ok(())
-}
-
-/// Asset names a stimulus refers to.
-fn stimulus_assets(stimulus: &Stimulus) -> Vec<String> {
-    match stimulus {
-        Stimulus::PassageText { images, .. } | Stimulus::GappedText { images, .. } => {
-            images.clone()
-        }
-        Stimulus::AudioAsset {
-            asset_id,
-            preview_asset_id,
-            images,
-        } => images
-            .iter()
-            .chain([asset_id])
-            .chain(preview_asset_id)
-            .cloned()
-            .collect(),
-        Stimulus::ImageSet { asset_ids } => asset_ids.clone(),
-        Stimulus::MatchingPool {
-            options, images, ..
-        } => images
-            .iter()
-            .chain(options.iter().filter_map(|option| option.image.as_ref()))
-            .cloned()
-            .collect(),
-    }
-}
-
-/// Asset names an item refers to.
-fn item_assets(item: &Item) -> Vec<String> {
-    match item {
-        Item::SingleChoice { image, options, .. } => image
-            .iter()
-            .cloned()
-            .chain(options.iter().filter_map(|option| match option {
-                super::content::ChoiceOption::Image { asset_id, .. } => Some(asset_id.clone()),
-                super::content::ChoiceOption::Text { .. } => None,
-            }))
-            .collect(),
-        Item::GapFill { .. } | Item::Matching { .. } | Item::Unsupported { .. } => Vec::new(),
-    }
 }
 
 /// An asset of the imported exam: its name, extension and source file.
@@ -324,13 +251,18 @@ async fn insert_sections(
     let mut items = 0;
     for (position, section) in (0_i32..).zip(sections) {
         let skill = to_text(&section.skill).map_err(ImportError::Format)?;
+        let reported_skill = (section.reported_skill.as_ref())
+            .map(to_text)
+            .transpose()
+            .map_err(ImportError::Format)?;
         let section_id = sqlx::query_scalar!(
-            "INSERT INTO exam_sections (exam_id, position, title, skill, stimulus)
-             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+            "INSERT INTO exam_sections (exam_id, position, title, skill, reported_skill, stimulus)
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
             exam_id,
             position,
             section.title.trim(),
             skill,
+            reported_skill,
             section.stimulus
         )
         .fetch_one(&mut **transaction)
@@ -452,6 +384,30 @@ mod tests {
         }]);
         let stimulus = json!({ "kind": "passage_text", "text": "Read." });
         assert!(check_exam(&exam(&items, &stimulus)?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn refuses_an_unknown_item_type() -> Result<(), serde_json::Error> {
+        let items = json!([{ "item_type": "essay", "prompt": "Write." }]);
+        let stimulus = json!({ "kind": "passage_text", "text": "Read." });
+        assert!(check_exam(&exam(&items, &stimulus)?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn collects_the_pictures_of_every_item_type() -> Result<(), serde_json::Error> {
+        let items = json!([
+            { "item_type": "colour_task", "prompt": "Colour.", "asset_id": "scene.png" },
+            { "item_type": "mark_toggle", "prompt": "1 - 1", "image": "row.png", "correct": true },
+            { "item_type": "gap_fill", "prompt": "It is ___.", "image": "cat.png", "accepted": ["a cat"] }
+        ]);
+        let stimulus = json!({ "kind": "passage_text", "text": "Read." });
+        let names = check_exam(&exam(&items, &stimulus)?).map_err(serde::de::Error::custom)?;
+        assert_eq!(
+            names.into_iter().collect::<Vec<_>>(),
+            ["cat.png", "row.png", "scene.png"]
+        );
         Ok(())
     }
 

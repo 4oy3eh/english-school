@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO exam_sections (exam_id, position, title, skill, stimulus)\n             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+  "query": "INSERT INTO exam_sections (exam_id, position, title, skill, reported_skill, stimulus)\n             VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -21,6 +21,7 @@
         "Int4",
         "Text",
         "Text",
+        "Text",
         "Jsonb"
       ]
     },
@@ -28,5 +29,5 @@
       false
     ]
   },
-  "hash": "0a9c948f7754905587836efe11245212b15b78c54fd0738a092c3cb7bbf5f699"
+  "hash": "5c661ce0a473196c4aa976db46fcd51868440f20c197b3e3de5f86edc044d102"
 }

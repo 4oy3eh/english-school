@@ -288,8 +288,8 @@ function ItemView({
         </PromptedField>
       );
     }
-    case "unsupported":
-      return <UnsupportedItem questionType={item.name} />;
+    default:
+      return <UnsupportedItem questionType={item.item_type} />;
   }
 }
 

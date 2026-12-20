@@ -218,6 +218,92 @@ export interface Deck {
 }
 
 /**
+ * What a drawing asks for.
+ */
+export type DrawingMode = (typeof DrawingMode)[keyof typeof DrawingMode];
+
+export const DrawingMode = {
+  region: "region",
+  lines: "lines",
+} as const;
+
+/**
+ * A zone of a picture the ink should fall into.
+ */
+export type Zone =
+  | {
+      /** Height. */
+      h: number;
+      kind: "rect";
+      /** Width. */
+      w: number;
+      /** Left edge. */
+      x: number;
+      /** Top edge. */
+      y: number;
+    }
+  | {
+      kind: "polygon";
+      /** The corners in order. */
+      points: number[][];
+    };
+
+/**
+ * A straight line inside the square, in the square's own fractions.
+ */
+export interface Segment {
+  /** One end. */
+  a: number[];
+  /** The other end. */
+  b: number[];
+}
+
+/**
+ * Where the square of a "divide the square" item sits on the picture.
+ */
+export interface SquareBox {
+  /** Height. */
+  h: number;
+  /** Width. */
+  w: number;
+  /** Left edge. */
+  x: number;
+  /** Top edge. */
+  y: number;
+}
+
+/**
+ * The answer key of a drawing, with the tolerances of its marking.
+ */
+export type DrawingTarget =
+  | {
+      /** How far the zones are widened, in picture widths. */
+      margin: number;
+      /** Least ink, in picture widths. */
+      min_ink: number;
+      /** Least share of the ink inside the zones. */
+      min_inside_ratio: number;
+      mode: "region";
+      /** Every zone must get some ink. */
+      require_all_zones: boolean;
+      /** The zones, 1 to 20. */
+      zones: Zone[];
+    }
+  | {
+      /** A turned or mirrored answer counts too. */
+      allow_transforms: boolean;
+      /** Ink on the printed border is ignored. */
+      ignore_border: boolean;
+      mode: "lines";
+      /** The lines to draw, 1 to 50. */
+      segments: Segment[];
+      /** Where the square is on the picture. */
+      square: SquareBox;
+      /** Allowed distance, in sides of the square. */
+      tolerance: number;
+    };
+
+/**
  * A card to review. The expected answer is included: the page needs it to
  * time the first correct letter.
  */
@@ -257,7 +343,30 @@ export const Level = {
 } as const;
 
 /**
- * A question of a section, with its answer key.
+ * One accepted answer of a key word transformation, in the two halves
+ * Cambridge marks separately (a mark each). Alternatives of a half are
+ * listed side by side.
+ */
+export interface KwtAnswer {
+  /** Accepted texts of the first half. */
+  part_a: string[];
+  /** Accepted texts of the second half. */
+  part_b: string[];
+}
+
+/**
+ * Who marks a piece of writing.
+ */
+export type GradeMode = (typeof GradeMode)[keyof typeof GradeMode];
+
+export const GradeMode = {
+  llm: "llm",
+  manual: "manual",
+} as const;
+
+/**
+ * A question of a section, with its answer key. `points` is what a fully
+ * right answer earns; a file without it gets the old version's default.
  */
 export type Item =
   | {
@@ -271,29 +380,164 @@ export type Item =
       item_type: "single_choice";
       /** The options in their authored order. */
       options: ChoiceOption[];
+      /**
+       * Marks for a right answer.
+       * @minimum 0
+       */
+      points: number;
       /** The question. */
       prompt: string;
+      /**
+       * Each student gets the options in their own order; `false` keeps
+       * the printed order (yes / no, pictures in a row).
+       */
+      shuffle_options: boolean;
     }
   | {
       /** Answers that are correct. */
       accepted: string[];
       /** Misspellings Cambridge also accepts. */
-      accepted_variants?: string[];
+      accepted_variants: string[];
+      /**
+       * Asset id of a picture shown with the gap.
+       * @nullable
+       */
+      image?: string | null;
       item_type: "gap_fill";
+      /**
+       * Most words the answer may have; shown to the student.
+       * @minimum 0
+       * @nullable
+       */
+      max_words?: number | null;
+      /** The answer is a number: phones open the number keyboard. */
+      numeric: boolean;
+      /** Answers that earn `partial_points` (incomplete but close). */
+      partial: string[];
+      /**
+       * Marks of a partial answer; none means half of `points`.
+       * @nullable
+       */
+      partial_points?: number | null;
+      /**
+       * Marks for a right answer.
+       * @minimum 0
+       */
+      points: number;
       /** The sentence or note with the gap. */
       prompt: string;
+      /**
+       * Word formation: the word the answer is made from, such as
+       * `COMPETE`.
+       * @nullable
+       */
+      stem_word?: string | null;
     }
   | {
       /** Key of the correct pool option. */
       correct: string;
       item_type: "matching";
+      /**
+       * Marks for a right answer.
+       * @minimum 0
+       */
+      points: number;
       /** The question. */
       prompt: string;
     }
   | {
-      item_type: "unsupported";
-      /** The item type in the imported file, such as `open_writing`. */
-      name: string;
+      /** Accepted answers. */
+      answers: KwtAnswer[];
+      /** The second sentence with one gap marker (`____`). */
+      gapped_sentence: string;
+      item_type: "key_word_transformation";
+      /** The word the answer must use unchanged, such as `IDEA`. */
+      key_word: string;
+      /**
+       * Most words of the answer, key word included; as `min_words`.
+       * @minimum 0
+       */
+      max_words: number;
+      /**
+       * Fewest words of the answer, key word included; a file without it
+       * gets the level's Cambridge limit when read.
+       * @minimum 0
+       */
+      min_words: number;
+      /**
+       * Marks for a right answer (one per half).
+       * @minimum 0
+       */
+      points: number;
+      /** The sentence to transform. */
+      prompt: string;
+    }
+  | {
+      /** What the text must cover. */
+      bullet_points: string[];
+      /** Who marks it. */
+      grade_mode: GradeMode;
+      item_type: "open_writing";
+      /** One of a "choose one task" group: left blank, it is not marked. */
+      optional: boolean;
+      /**
+       * Marks of a perfect text.
+       * @minimum 0
+       */
+      points: number;
+      /** The task. */
+      prompt: string;
+      /** Guidance for marking; never shown to students. */
+      rubric: string;
+      /**
+       * Fewest words asked for.
+       * @minimum 0
+       */
+      word_min: number;
+    }
+  | {
+      /** Asset id of the line art to colour. */
+      asset_id: string;
+      item_type: "colour_task";
+      /** What should be coloured how; guidance for the teacher. */
+      key: string;
+      /** The colours offered: CSS colour names or `#` hex. */
+      palette: string[];
+      /**
+       * Marks of a fully right picture.
+       * @minimum 0
+       */
+      points: number;
+      /** The task. */
+      prompt: string;
+    }
+  | {
+      /** The row should be marked. */
+      correct: boolean;
+      /**
+       * Asset id of a picture of the row.
+       * @nullable
+       */
+      image?: string | null;
+      item_type: "mark_toggle";
+      /** The row, such as `3874 — 3847`. */
+      prompt: string;
+    }
+  | {
+      /** Asset id of the picture under the drawing. */
+      asset_id: string;
+      item_type: "drawing";
+      /** What the drawing asks for. */
+      mode: DrawingMode;
+      /**
+       * Marks for a right drawing.
+       * @minimum 0
+       */
+      points: number;
+      /** The task. */
+      prompt: string;
+      /** The answer key; its mode is `mode`. */
+      target: DrawingTarget;
     };
 
 /**
@@ -307,6 +551,20 @@ export interface ExamItem {
 }
 
 /**
+ * The skill a section's marks are reported under, when it is not its
+ * paper: B2–C2 Reading and Use of English parts 2–4 are in the Reading
+ * paper but reported as Use of English.
+ */
+export type ReportedSkill = (typeof ReportedSkill)[keyof typeof ReportedSkill];
+
+export const ReportedSkill = {
+  reading: "reading",
+  use_of_english: "use_of_english",
+  listening: "listening",
+  writing: "writing",
+} as const;
+
+/**
  * The paper a section belongs to.
  */
 export type Skill = (typeof Skill)[keyof typeof Skill];
@@ -316,6 +574,23 @@ export const Skill = {
   listening: "listening",
   writing: "writing",
 } as const;
+
+/**
+ * The recording of a listening matching part (C1 and C2 Listening Part
+ * 4: two tasks over one recording).
+ */
+export interface Recording {
+  /**
+   * Asset id of the recording. Consecutive sections with the same one
+   * share it.
+   */
+  asset_id: string;
+  /**
+   * Asset id of the instructions clip played before it.
+   * @nullable
+   */
+  preview_asset_id?: string | null;
+}
 
 /**
  * One option of a matching pool (A–H), shared by the section's items.
@@ -369,8 +644,9 @@ export type Stimulus =
       text: string;
     }
   | {
+      audio?: Recording | null;
       /** Each option fits at most one item (one option is left over). */
-      each_option_once?: boolean;
+      each_option_once: boolean;
       /** Asset ids of pictures shown with it. */
       images?: string[];
       kind: "matching_pool";
@@ -388,6 +664,7 @@ export interface Section {
   id: number;
   /** The items in order. */
   items: ExamItem[];
+  reported_skill?: ReportedSkill | null;
   /** The paper it belongs to. */
   skill: Skill;
   /** What the items refer to. */

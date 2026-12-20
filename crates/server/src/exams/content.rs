@@ -1,10 +1,11 @@
-//! The content of an exam as the server reads it: levels, the stimulus of a
-//! section and the item types. The same types check an imported file and
-//! describe the API, so the page and the importer cannot disagree.
+//! The content of an exam as the server reads it: levels, papers and the
+//! stimulus of a section; the items are in [`super::item`]. The same types
+//! check an imported file and describe the API, so the page and the
+//! importer cannot disagree.
 //!
 //! The file format is the export of the previous Python version
 //! (`contracts/content.py` there). Fields the server does not use yet are
-//! ignored here but kept in the database (`exam_items.content`).
+//! ignored here but kept in the database (`exam_sections.stimulus`).
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
@@ -46,6 +47,22 @@ pub enum Skill {
     Writing,
 }
 
+/// The skill a section's marks are reported under, when it is not its
+/// paper: B2–C2 Reading and Use of English parts 2–4 are in the Reading
+/// paper but reported as Use of English.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReportedSkill {
+    /// Reading.
+    Reading,
+    /// Use of English.
+    UseOfEnglish,
+    /// Listening.
+    Listening,
+    /// Writing.
+    Writing,
+}
+
 /// Whether students can get the exam.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -66,6 +83,18 @@ pub struct PoolOption {
     /// Asset id of a picture shown with the option.
     #[serde(default)]
     pub image: Option<String>,
+}
+
+/// The recording of a listening matching part (C1 and C2 Listening Part
+/// 4: two tasks over one recording).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct Recording {
+    /// Asset id of the recording. Consecutive sections with the same one
+    /// share it.
+    pub asset_id: String,
+    /// Asset id of the instructions clip played before it.
+    #[serde(default)]
+    pub preview_asset_id: Option<String>,
 }
 
 /// What every item of a section refers to: a text, a recording, pictures or
@@ -114,111 +143,73 @@ pub enum Stimulus {
         options: Vec<PoolOption>,
         /// Each option fits at most one item (one option is left over).
         #[serde(default)]
+        #[schema(required = true)]
         each_option_once: bool,
         /// Asset ids of pictures shown with it.
         #[serde(default)]
         images: Vec<String>,
-    },
-}
-
-/// One option of a single-choice item.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum ChoiceOption {
-    /// A text option.
-    Text {
-        /// The letter the answer key names.
-        key: String,
-        /// The option's text.
-        text: String,
-    },
-    /// A picture option.
-    Image {
-        /// The letter the answer key names.
-        key: String,
-        /// Asset id of the picture.
-        asset_id: String,
-        /// Text for screen readers.
+        /// The recording a listening matching part plays; none continues
+        /// the recording of the section before.
         #[serde(default)]
-        alt: Option<String>,
+        audio: Option<Recording>,
     },
 }
 
-impl ChoiceOption {
-    /// The letter the answer key names.
+impl Stimulus {
+    /// Asset ids of the pictures and recordings it shows.
     #[must_use]
-    pub fn key(&self) -> &str {
+    pub fn assets(&self) -> Vec<&str> {
+        let names: Vec<&String> =
+            match self {
+                Self::PassageText { images, .. } | Self::GappedText { images, .. } => {
+                    images.iter().collect()
+                }
+                Self::AudioAsset {
+                    asset_id,
+                    preview_asset_id,
+                    images,
+                } => images
+                    .iter()
+                    .chain([asset_id])
+                    .chain(preview_asset_id)
+                    .collect(),
+                Self::ImageSet { asset_ids } => asset_ids.iter().collect(),
+                Self::MatchingPool {
+                    options,
+                    images,
+                    audio,
+                    ..
+                } => images
+                    .iter()
+                    .chain(options.iter().filter_map(|option| option.image.as_ref()))
+                    .chain(audio.iter().flat_map(|audio| {
+                        [&audio.asset_id].into_iter().chain(&audio.preview_asset_id)
+                    }))
+                    .collect(),
+            };
+        names.into_iter().map(String::as_str).collect()
+    }
+
+    /// The recording the section plays, if any.
+    #[must_use]
+    pub fn recording(&self) -> Option<&str> {
         match self {
-            Self::Text { key, .. } | Self::Image { key, .. } => key,
+            Self::AudioAsset { asset_id, .. } => Some(asset_id),
+            Self::MatchingPool {
+                audio: Some(audio), ..
+            } => Some(&audio.asset_id),
+            _ => None,
         }
     }
-}
 
-/// A question of a section, with its answer key.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-#[serde(tag = "item_type", rename_all = "snake_case")]
-pub enum Item {
-    /// Choose one of the options.
-    SingleChoice {
-        /// The question.
-        prompt: String,
-        /// Asset id of a picture shown with the question.
-        #[serde(default)]
-        image: Option<String>,
-        /// The options in their authored order.
-        options: Vec<ChoiceOption>,
-        /// Key of the correct option.
-        correct: String,
-    },
-    /// Type the missing word or words.
-    GapFill {
-        /// The sentence or note with the gap.
-        prompt: String,
-        /// Answers that are correct.
-        accepted: Vec<String>,
-        /// Misspellings Cambridge also accepts.
-        #[serde(default)]
-        accepted_variants: Vec<String>,
-    },
-    /// Choose an option of the section's matching pool.
-    Matching {
-        /// The question.
-        prompt: String,
-        /// Key of the correct pool option.
-        correct: String,
-    },
-    /// An item type the platform cannot show yet (writing, colouring and
-    /// others); it is kept and shown as a placeholder. Only
-    /// [`Item::parse`] makes it, never a file.
-    Unsupported {
-        /// The item type in the imported file, such as `open_writing`.
-        name: String,
-    },
-}
-
-/// Item types [`Item::parse`] reads; others become [`Item::Unsupported`].
-const SUPPORTED_ITEMS: [&str; 3] = ["single_choice", "gap_fill", "matching"];
-
-impl Item {
-    /// Reads an item as imported (`exam_items.content`): a supported type is
-    /// checked field by field, any other type becomes
-    /// [`Item::Unsupported`].
-    ///
-    /// # Errors
-    ///
-    /// Fails when the item has no `item_type`, or a supported item lacks a
-    /// field or has one of the wrong type.
-    pub fn parse(content: &Value) -> Result<Self, serde_json::Error> {
-        let name = content
-            .get("item_type")
-            .and_then(Value::as_str)
-            .ok_or_else(|| serde::de::Error::missing_field("item_type"))?;
-        if SUPPORTED_ITEMS.contains(&name) {
-            Self::deserialize(content)
-        } else {
-            Ok(Self::Unsupported {
-                name: name.to_owned(),
-            })
+    /// Keys of the matching pool's options; empty for other stimuli.
+    #[must_use]
+    pub fn pool_keys(&self) -> Vec<&str> {
+        match self {
+            Self::MatchingPool { options, .. } => {
+                options.iter().map(|option| option.key.as_str()).collect()
+            }
+            _ => Vec::new(),
         }
     }
 }
@@ -249,7 +240,7 @@ pub fn to_text<T: Serialize>(value: &T) -> Result<String, serde_json::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Item, Level, Status, from_text, to_text};
+    use super::{Level, Status, Stimulus, from_text, to_text};
     use serde_json::json;
 
     #[test]
@@ -263,28 +254,16 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_item_type_is_kept_as_unsupported() -> Result<(), serde_json::Error> {
-        let writing = json!({ "item_type": "open_writing", "prompt": "Write.", "rubric": "…" });
-        assert!(
-            matches!(Item::parse(&writing)?, Item::Unsupported { name } if name == "open_writing")
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn a_supported_item_is_checked() {
-        let broken = json!({ "item_type": "matching", "prompt": "Who?" });
-        assert!(Item::parse(&broken).is_err());
-        assert!(Item::parse(&json!({ "prompt": "No type" })).is_err());
-    }
-
-    #[test]
-    fn extra_fields_of_the_file_are_ignored() -> Result<(), serde_json::Error> {
-        let item = json!({
-            "item_type": "gap_fill", "id": "q1", "prompt": "I ___ here.",
-            "accepted": ["live"], "spelling": "exact", "points": 2
-        });
-        assert!(matches!(Item::parse(&item)?, Item::GapFill { .. }));
+    fn a_pool_with_a_recording_plays_it() -> Result<(), serde_json::Error> {
+        let pool: Stimulus = serde_json::from_value(json!({
+            "kind": "matching_pool",
+            "options": [{ "key": "A", "text": "a", "image": "a.png" }, { "key": "B", "text": "b" }],
+            "audio": { "kind": "audio_asset", "asset_id": "part4.mp3", "plays": 1,
+                       "preview_asset_id": "intro.mp3" }
+        }))?;
+        assert_eq!(pool.recording(), Some("part4.mp3"));
+        assert_eq!(pool.assets(), ["a.png", "part4.mp3", "intro.mp3"]);
+        assert_eq!(pool.pool_keys(), ["A", "B"]);
         Ok(())
     }
 }

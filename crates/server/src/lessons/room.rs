@@ -21,8 +21,7 @@ use super::messages::{
 };
 use crate::{
     auth::Role,
-    exams::{Exam, Section, content::Item, content::Stimulus},
-    flashcards::grade::is_correct,
+    exams::{Exam, Section, item::Item},
 };
 
 /// Views a slow connection may fall behind before it skips to the newest.
@@ -376,8 +375,8 @@ impl Room {
             .iter()
             .find(|each| each.id == item_id)
             .ok_or("This question is not in the current section.")?;
-        if matches!(item.item, Item::Unsupported { .. }) {
-            return Err("This question type cannot be answered yet.".into());
+        if item.item.check_answer("").is_none() {
+            return Err("This question is marked by a person, not in a lesson.".into());
         }
         if state.checked.contains(&section.id) {
             return Err("This section is checked already.".into());
@@ -531,27 +530,13 @@ impl Room {
 
 /// Asset id of the recording a section plays, if any.
 fn track_of(section: &Section) -> Option<String> {
-    match &section.stimulus {
-        Stimulus::AudioAsset { asset_id, .. } => Some(asset_id.clone()),
-        _ => None,
-    }
+    section.stimulus.recording().map(str::to_owned)
 }
 
-/// Whether `answer` is right for `item`: the option key, or for a gap one
-/// of the accepted answers (case and extra spaces ignored).
+/// Whether `answer` is right for `item`. Items a person marks take no
+/// answers in a lesson (`answer` refuses them), so they are never right.
 fn is_right(item: &Item, answer: &str) -> bool {
-    match item {
-        Item::SingleChoice { correct, .. } | Item::Matching { correct, .. } => answer == correct,
-        Item::GapFill {
-            accepted,
-            accepted_variants,
-            ..
-        } => accepted
-            .iter()
-            .chain(accepted_variants)
-            .any(|expected| is_correct(answer, expected)),
-        Item::Unsupported { .. } => false,
-    }
+    item.check_answer(answer) == Some(true)
 }
 
 /// Milliseconds as stored (`integer`), saturating.

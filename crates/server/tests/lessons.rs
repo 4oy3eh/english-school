@@ -380,6 +380,35 @@ async fn a_shared_answer_is_the_rooms() -> Result<(), db::Error> {
     served.app.stop().await
 }
 
+#[tokio::test]
+async fn a_lesson_takes_no_answer_to_writing() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let lesson = served
+        .open(&[served.app.student_id], "teacher", "individual")
+        .await?;
+    let student_cookie = served.app.login("student").await?;
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = served
+        .app
+        .call("GET", &uri, Some(&student_cookie), None)
+        .await?;
+    // Section 4 is the writing task of the made-up exam.
+    let writing = exam["sections"][3]["items"][0]["id"]
+        .as_i64()
+        .ok_or("no item id")?;
+    let mut teacher = served.join(lesson, "teacher").await?;
+    let mut student = served.join(lesson, "student").await?;
+
+    send(&mut teacher, json!({ "type": "go_to", "section_index": 3 })).await?;
+    room_where(&mut student, |room| room["section_index"] == 3).await?;
+    answer(&mut student, writing, "Dear Ann, see you on Tuesday.").await?;
+    assert_eq!(
+        refusal(&mut student).await?,
+        "This question is marked by a person, not in a lesson."
+    );
+    served.app.stop().await
+}
+
 /// Status of a `GET` of `uri` with the cookie of `username`.
 async fn get_status(app: &App, uri: &str, username: &str) -> Result<StatusCode, db::Error> {
     let cookie = app.login(username).await?;
