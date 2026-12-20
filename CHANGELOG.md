@@ -3,6 +3,17 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — a long translation grows its field
+
+- `web`: on the card page a long translation wraps and its field grows
+  with it, instead of being cut off in a one-line field on a phone (CSS
+  `field-sizing: content` of shadcn's `Textarea`; browsers without it,
+  about 12 %, keep one scrolling line). It stays one line of text: Enter
+  adds or saves the card, pasted line breaks become spaces.
+- `docs`: `DESIGN.md` "Browsers" tells a feature whose absence breaks a
+  page (avoided) from a progressive enhancement whose absence keeps the
+  old behaviour (allowed), with `field-sizing` as the example.
+
 ## 2026-12-20 — card entry like Quizlet (step 1.3)
 
 - `web`: a deck's cards show as blocks, the word above the translation,
