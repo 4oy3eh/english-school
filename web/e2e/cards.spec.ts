@@ -99,6 +99,26 @@ test("fixes a word in a deck and removes a card", async ({ page }, testInfo) => 
   await expect(field(page, "Card 2", "Word")).toHaveCount(0);
 });
 
+test("a long translation grows its field and stays one line", async ({ page }, testInfo) => {
+  await openNewDeck(page, deckTitle(testInfo), [{ front: "to drizzle", back: "мрячити" }]);
+  const word = field(page, "Card 1", "Word");
+  const translation = field(page, "Card 1", "Translation");
+  const wordBox = await word.boundingBox();
+  expect(Math.round((await translation.boundingBox())?.height ?? 0)).toBe(
+    Math.round(wordBox?.height ?? -1),
+  );
+
+  // On a phone and on a desktop alike, this wraps to more than one line.
+  const long = "мрячити, накрапати (про дрібний дощ, що ледь падає рано вранці над рікою)".repeat(
+    2,
+  );
+  await translation.fill(`${long}\nсіяти`);
+  await expect(translation).toHaveValue(`${long} сіяти`);
+  expect((await translation.boundingBox())?.height ?? 0).toBeGreaterThan(
+    (wordBox?.height ?? 0) * 1.5,
+  );
+});
+
 test("adds cards from a file only after the preview", async ({ page }, testInfo) => {
   await openNewDeck(page, deckTitle(testInfo));
   const file = {

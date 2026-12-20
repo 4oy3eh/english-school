@@ -106,7 +106,7 @@ function useCardEdit(deckId: number, card: Card) {
 function SavedCard({ deckId, card, number }: { deckId: number; card: Card; number: number }) {
   const { t } = useLingui();
   const edit = useCardEdit(deckId, card);
-  const backInput = useRef<HTMLInputElement>(null);
+  const backInput = useRef<HTMLTextAreaElement>(null);
   const refresh = useRefreshDeck(deckId);
   const remove = useRemoveCard({
     mutation: {
@@ -216,7 +216,7 @@ function NewCard({ deckId }: { deckId: number }) {
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const frontInput = useRef<HTMLInputElement>(null);
-  const backInput = useRef<HTMLInputElement>(null);
+  const backInput = useRef<HTMLTextAreaElement>(null);
   const refresh = useRefreshDeck(deckId);
   const add = useAddCards({
     mutation: {
@@ -231,6 +231,7 @@ function NewCard({ deckId }: { deckId: number }) {
       },
     },
   });
+  const form = useRef<HTMLFormElement>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!front.trim()) {
@@ -242,7 +243,7 @@ function NewCard({ deckId }: { deckId: number }) {
     }
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
       <div className="flex items-start gap-2">
         <CardFields
           idPrefix="new-card"
@@ -254,6 +255,7 @@ function NewCard({ deckId }: { deckId: number }) {
           frontRef={frontInput}
           backRef={backInput}
           onFrontEnter={() => backInput.current?.focus()}
+          onBackEnter={() => form.current?.requestSubmit()}
           focusWord
         />
         {/* The saved cards' remove column, so the fields line up. */}

@@ -30,6 +30,7 @@ rather than an empty button here.
 | RadioGroup   | `radio-group.tsx`   | `RadioGroup`, `RadioGroupItem` (`disabled` on the group: a native `fieldset` does not disable them)                                                                                                                                                  |
 | Select       | `select.tsx`        | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`                                                                                                                             |
 | Table        | `table.tsx`         | `Table` (scrolls sideways inside its own box), `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                                      |
+| Textarea     | `textarea.tsx`      | `Textarea` (grows with its text: `field-sizing: content`, a progressive enhancement, `docs/DESIGN.md` "Browsers")                                                                                                                                    |
 
 knip counts every file here as an entry (`knip.jsonc`): a component no page
 uses yet is not dead code. oxlint allows `buttonVariants` and
