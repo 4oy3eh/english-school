@@ -64,6 +64,14 @@ followed by bullet points.
   holding only the word and the result. `GET /api/cards/due` sends the
   deck's creation time (`deck_created_at`, RFC 3339). Review, timing and
   keyboard flow unchanged.
+- `web-e2e` also runs Impeccable's detector (`impeccable` 4.13.16,
+  Apache-2.0, pinned exactly) on every main page as rendered, logged in
+  as its role, at 375 and 1440 px: each worker's Chromium opens a DevTools
+  port and `impeccable detect --cdp` scans the test's page; a finding
+  fails as `rule: element (what it saw)`, a scan that cannot run fails
+  too. Telemetry off (`DO_NOT_TRACK=1`, `.impeccable/config.json`). The
+  blind design trial, the quality check and why its skill is not vendored
+  yet are in `DECISIONS.md`.
 - Agent tooling: Playwright MCP 0.0.88 and the shadcn MCP (from the CLI
   locked in `web/`) in `.mcp.json`; the official shadcn skill (MIT, with
   its licence, pinned to that CLI instead of `npx shadcn@latest`) and our

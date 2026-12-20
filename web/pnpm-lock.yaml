@@ -87,6 +87,9 @@ importers:
       eslint-plugin-lingui:
         specifier: 0.17.1
         version: 0.17.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+      impeccable:
+        specifier: 4.13.16
+        version: 4.13.16
       knip:
         specifier: ^6.56.2
         version: 6.56.2
@@ -526,6 +529,36 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@impeccable/cli-darwin-arm64@0.1.51':
+    resolution: {integrity: sha512-ZSCy/B8QEwHeCdkNiBQPhFwZu+KlPX2jOJtgx+PggYQdwHNr8PocEaGtWv0u+Ip1kMGPwh6/hvTTxODxPAFHMQ==}
+    cpu: [arm64]
+    os: [darwin]
+    hasBin: true
+
+  '@impeccable/cli-darwin-x64@0.1.51':
+    resolution: {integrity: sha512-np+Nxligl5q0vVgq1U81CUoL50HEF/Esnt760EVzf1khqUnhpGLyJ9fAjK4vRuziIj4EKmnJeB/Hju7vcRxJFw==}
+    cpu: [x64]
+    os: [darwin]
+    hasBin: true
+
+  '@impeccable/cli-linux-arm64@0.1.51':
+    resolution: {integrity: sha512-kTgc2ZX7A6nmIFsn6hVgvCb8/G8B4JJN3YGJo5ksv0Dt5W9GNvf+61SXO6fqEA+KQDkpgBldknvQm2LLi+smsA==}
+    cpu: [arm64]
+    os: [linux]
+    hasBin: true
+
+  '@impeccable/cli-linux-x64@0.1.51':
+    resolution: {integrity: sha512-W3nRLR1RVpAtTdFNPbfbwBPzy5mCdDuZ5epPcSnAWlVtNM5zXmfXq1QAvYe2OPK9At7HegDOvGBHcMOsDyFdGQ==}
+    cpu: [x64]
+    os: [linux]
+    hasBin: true
+
+  '@impeccable/cli-windows-x64@0.1.51':
+    resolution: {integrity: sha512-2Jv3FRDaigyCrF4NlBsC1D0mdmTZil/lb5ckYAikGEuYw0NNZvTVNUKk60Wbn3pDj4f6nlgVDekZgLSWOyQMIw==}
+    cpu: [x64]
+    os: [win32]
+    hasBin: true
 
   '@isaacs/nonrecursive-glob-match@1.1.9':
     resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
@@ -2482,6 +2515,11 @@ packages:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
     engines: {node: '>= 4'}
 
+  impeccable@4.13.16:
+    resolution: {integrity: sha512-jD/mdT/Hzchu2KQ3pkK6eRi+qTGVC2NwpgpvlhP9RZe7D4dVRu7IaHVSNewv++y1TgyNG9AuaXfnvv/I+FM2ww==}
+    engines: {node: '>=18.19.0'}
+    hasBin: true
+
   imurmurhash@0.1.4:
     resolution: {integrity: sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==}
     engines: {node: '>=0.8.19'}
@@ -3843,6 +3881,21 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@impeccable/cli-darwin-arm64@0.1.51':
+    optional: true
+
+  '@impeccable/cli-darwin-x64@0.1.51':
+    optional: true
+
+  '@impeccable/cli-linux-arm64@0.1.51':
+    optional: true
+
+  '@impeccable/cli-linux-x64@0.1.51':
+    optional: true
+
+  '@impeccable/cli-windows-x64@0.1.51':
+    optional: true
 
   '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
@@ -5392,6 +5445,14 @@ snapshots:
   human-signals@8.0.1: {}
 
   ignore@5.3.2: {}
+
+  impeccable@4.13.16:
+    optionalDependencies:
+      '@impeccable/cli-darwin-arm64': 0.1.51
+      '@impeccable/cli-darwin-x64': 0.1.51
+      '@impeccable/cli-linux-arm64': 0.1.51
+      '@impeccable/cli-linux-x64': 0.1.51
+      '@impeccable/cli-windows-x64': 0.1.51
 
   imurmurhash@0.1.4: {}
 

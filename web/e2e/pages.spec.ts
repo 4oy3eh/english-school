@@ -1,10 +1,11 @@
 // Every main page for the roles that use it, at each viewport of the config:
-// it renders its `h1` in the role's theme, has no sideways scroll, and axe
-// finds no WCAG 2.2 AA violation.
+// it renders its `h1` in the role's theme, has no sideways scroll, axe
+// finds no WCAG 2.2 AA violation and Impeccable's detector finds nothing.
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { type Role, type Seed, readSeed, storageStateOf } from "./env.ts";
 import { EXAM_TITLE } from "./exam.ts";
+import { impeccableFindings, test } from "./impeccable.ts";
 
 /** The WCAG levels axe checks: A and AA of 2.0, 2.1 and 2.2. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -87,7 +88,7 @@ for (const check of PAGES) {
       storageState: check.role ? storageStateOf(check.role) : { cookies: [], origins: [] },
     });
 
-    test("renders, fits the width and passes axe", async ({ page }) => {
+    test("renders, fits the width, passes axe and Impeccable", async ({ page, cdpPort }) => {
       await page.goto(check.path(readSeed()));
       await expect(page.getByRole("heading", { level: 1, name: check.heading })).toBeVisible();
       await check.reach?.(page);
@@ -101,6 +102,10 @@ for (const check of PAGES) {
       );
       expect(overflow, "pixels of sideways scroll").toBe(0);
       expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
+      expect(
+        await impeccableFindings(page, cdpPort),
+        "Impeccable findings (rule: element (what it saw))",
+      ).toEqual([]);
     });
   });
 }

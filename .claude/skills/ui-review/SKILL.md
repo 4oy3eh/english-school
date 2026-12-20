@@ -81,8 +81,10 @@ For each screenshot and the page snapshot (`browser_snapshot`):
 
 ## 5. Automated gates
 
-- `mise run web-e2e`: Playwright with axe on the main pages at 375 and
-  1440 px.
+- `mise run web-e2e`: Playwright with axe and Impeccable's detector (on
+  the rendered, logged-in pages) on the main pages at 375 and 1440 px. A
+  new screen gets a row in `PAGES` of `web/e2e/pages.spec.ts`, so the
+  detector scans it too.
 - `cd web && pnpm run lint`: oxlint with `jsx-a11y`.
 
 A failure is a finding with the gate's own message.

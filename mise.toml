@@ -111,15 +111,18 @@ description = "Production build of the frontend"
 dir = "web"
 run = "pnpm exec vite build"
 
-# Playwright + axe on the main pages (web/e2e/README.md): the debug server
-# on a throwaway database of dev-db, the build in dist/ under `vite preview`.
+# Playwright + axe + Impeccable's detector on the main pages
+# (web/e2e/README.md): the debug server on a throwaway database of dev-db,
+# the build in dist/ under `vite preview`.
 # Ports 18080 and 14173, so a running `cargo run -p server` (8080) or
 # `pnpm dev` (5173) is left alone.
 [tasks.web-e2e]
 depends = ["web-build"]
 wait_for = ["api-codegen-check"]
-description = "Playwright + axe: every main page at 375 and 1440 px against the real server"
+description = "Playwright + axe + Impeccable's detector: every main page at 375 and 1440 px against the real server"
 dir = "web"
+# Impeccable's telemetry off (also in .impeccable/config.json and the test).
+env = { DO_NOT_TRACK = "1" }
 run = [
   "cargo build -q -p server",
   "cargo run -q -p dev-db -- pnpm run e2e",

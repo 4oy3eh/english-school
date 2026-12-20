@@ -82,7 +82,9 @@ The usual signs of a generated UI, and of an unfriendly one:
 WCAG 2.2 AA everywhere, AAA contrast for students' body text. Every
 control has a label, focus is always visible, everything works by keyboard.
 Checked by oxlint `jsx-a11y` and by Playwright with axe at 375 and 1440 px
-(`mise run check`), and by the `ui-review` skill.
+(`mise run check`), and by the `ui-review` skill. The same Playwright run
+scans each rendered page with Impeccable's detector (the banned defaults
+above, tiny text, cramped padding, small touch targets).
 
 ## Browsers
 

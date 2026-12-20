@@ -9,6 +9,9 @@
   // outside `mise run web-e2e` (no DATABASE_URL).
   "entry": ["src/components/ui/*.tsx", "e2e/*.spec.ts", "e2e/*.setup.ts"],
   "playwright": false,
+  // e2e/impeccable.ts runs the detector's launcher by its path
+  // (`require.resolve`), which knip does not follow.
+  "ignoreDependencies": ["impeccable"],
   // orval generates the whole API; the app uses only part of it. Unused
   // files and dependencies are still reported there, and everything else
   // keeps every check.

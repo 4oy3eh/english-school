@@ -523,6 +523,61 @@ for `npx`):
   English and in Russian or Ukrainian, checked against `DESIGN.md`, then
   `mise run web-e2e` (Playwright + axe) and oxlint `jsx-a11y`.
 
+## Impeccable (trial and adoption, 2026-12-20)
+
+- **The trial.** `PLAN.md` step 1.1 left the choice between Impeccable
+  (<https://github.com/pbakaus/impeccable>) and Anthropic's
+  `frontend-design` skill to a short trial on one page. Both got the same
+  brief (the student's flashcards page) and the same budget, each in its
+  own worktree from one commit. The owner compared 11 screenshots per arm
+  without knowing which was which and chose Impeccable's design, with two
+  changes (the topic's name outside the card; the date a topic was given
+  in the list).
+- **Quality**, checked on 2026-12-20 (GitHub API, npm): 128.7k stars,
+  403k downloads/week, Apache-2.0. One main author with 78 % of the
+  commits (4,541 of 5,804); 7 accounts with 10+ commits, two of them bots.
+  Very high churn: 14 releases of 4.13.x between 2026-12-09 and
+  2026-12-16, `latest` is 4.13.16 and 4.13.17–4.13.19 are `beta`.
+  Telemetry is on by default. **Risk:** a single author and fast churn.
+  Hence an exact pin (`impeccable` 4.13.16, engine 0.1.51 from its
+  per-platform optional packages), bumped by hand after reading its
+  changelog, never by a range.
+- **The detector is a gate on rendered pages**: inside `mise run web-e2e`
+  (`web/e2e/impeccable.ts`), each main page at 375 and 1440 px, logged in
+  as its role, is scanned through Chromium's DevTools port
+  (`impeccable detect --cdp`), as the trial did. Exit 0 passes, 2 fails
+  with `rule: element (what it saw)`, anything else fails as a scan that
+  could not run. About 20 s more for the Playwright run on a warm Windows
+  PC (25 tests on 8 workers). Proved to fail once: gradient text on the
+  flashcards `h1` failed the four flashcards tests with
+  `gradient-text: h1… (background-clip: text + gradient)`. Waivers only
+  with a reason (`ignores add-value … --reason`); none so far.
+- **The source scan is rejected**: on `.tsx` files the detector runs only
+  regex rules (its own help: "Non-HTML files: Regex pattern matching"), so
+  it cannot see the rendered size, colour or layout a class produces.
+- **Telemetry off**: `DO_NOT_TRACK=1` in the mise task and in the call,
+  and `"telemetry": false` in `.impeccable/config.json` (the project
+  opt-out its source reads; `crates/context/src/telemetry.rs`). A `--cdp`
+  scan never uploads (`docs/RUNTIME-ENV.md` upstream: uploads need a
+  signed-in local directory scan). Checked once: with the HTTP(S) proxy
+  and its API and account URLs pointed at a local listener, a scan made
+  no connection. The launcher runs the engine from `node_modules`
+  (`IMPECCABLE_NO_ENGINE_CONSOLIDATION`), so nothing goes to
+  `~/.impeccable`. pnpm 12 asked for no install permission: neither
+  package has an install script. Its Claude Code hooks are not installed.
+- **Its skill is not vendored yet.** The plan was to copy the Claude
+  build of its skill (`.claude/skills/impeccable/` at the tag
+  `skill-v4.13.16`, commit `df119e7`) as agents' design method. That
+  folder is 62 files, 2.2 MB: a 570 KB bundled `live-browser.js`, a
+  1.1 MB font index, and two 32 KB launchers (`scripts/impeccable`,
+  `impeccable.cmd`) that download the engine from GitHub releases into
+  `~/.impeccable`. Its `SKILL.md` starts every session with
+  `scripts/impeccable context`, which can call `impeccable.style/api`
+  (`concept-seed`) when telemetry is on. It cannot be read in full before
+  we redistribute it, and neutralising the launchers would mean editing
+  it well beyond what agnix requires, so it waits for the owner's
+  decision (`PLAN.md` step 1.1).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.
