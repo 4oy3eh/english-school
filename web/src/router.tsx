@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
@@ -7,15 +7,9 @@ import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
+import { RootLayout } from "./RootLayout.tsx";
 
-const rootRoute = createRootRoute({
-  component: () => (
-    <main>
-      <h1>English School</h1>
-      <Outlet />
-    </main>
-  ),
-});
+const rootRoute = createRootRoute({ component: RootLayout });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,

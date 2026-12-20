@@ -23,8 +23,9 @@ One token set, two themes, chosen by `data-theme` on `<html>`:
   controls 32–36 px high.
 - **`student`**: everything larger through the same tokens: `--spacing`,
   `--text-*` and `--radius` are overridden, so `p-2` or `text-sm` scales
-  with the theme. Body text 18 px; every control at least 44 px high
-  (`min-h-11`), at least 8 px apart. Contrast at least 7:1 for body text
+  with the theme. Body text 18 px; every control at least 44 px high (a
+  floor in `index.css`; `min-h-11` would be 55 px there), at least 8 px
+  apart. Contrast at least 7:1 for body text
   (WCAG AAA), 4.5:1 for the rest.
 
 A page never picks sizes per theme itself; it uses the tokens and lets the

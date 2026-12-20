@@ -1,9 +1,15 @@
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    // `@/` is `src/`, as in tsconfig.app.json (shadcn/ui imports use it).
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
   build: {
     // The licences of the packages bundled into the app, shipped with the
     // exe and served at /licenses/frontend.txt (Markdown inside; `.txt` so a

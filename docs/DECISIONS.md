@@ -347,6 +347,63 @@ The plan and its sources are in `PLAN.md`; the owner's decisions:
 - Exams from PDF stay a manual Claude Code task, later a skill. The report
   button for students comes when real students use the platform.
 
+## Design system (step 1.1, 2026-12-20)
+
+The rules for screens are in `DESIGN.md`; how they are built:
+
+- **shadcn/ui on Base UI with Tailwind v4**, style `base-nova`, base colour
+  neutral, one teal accent. The shadcn CLI copies the components into
+  `web/src/components/ui/`; the code is ours from then on.
+- Libraries, checked on 2026-12-20 (npm, GitHub), versions as installed:
+  - `@base-ui/react` 1.10.0 (2026-12-18, MIT), 36.0M downloads/week,
+    29 people with 10+ commits (the top one has 30 %). Taken.
+  - `tailwindcss` and `@tailwindcss/vite` 4.3.5 (2026-11-06, MIT),
+    202M and 78.6M downloads/week, 16 people with 10+ commits (top 52 %).
+    Taken.
+  - `tw-animate-css` 1.5.0 (MIT), 54.5M downloads/week, 2 people with 10+
+    commits (top 73 %). Taken; risk: a small team, but it is CSS only.
+  - `class-variance-authority` 0.7.1 (2024-11-26, Apache-2.0),
+    93.1M downloads/week. Taken; risk: one maintainer (89 % of commits)
+    and no release in two years, but it is tiny and stable.
+  - `cn` 0.5.2 (MIT), 30.0M downloads/week, shadcn's package that replaces
+    `clsx` + `tailwind-merge`. Taken with a risk: one maintainer (78 %),
+    still 0.x, backed by shadcn.
+  - `lucide-react` 1.94.0 (ISC per npm), 151.9M downloads/week, 13 people
+    with 10+ commits (top 28 %). Taken: the icon library of the components.
+  - `shadcn` CLI 4.24.1 (MIT), 19.1M downloads/week. Its `tailwind.css`
+    (custom variants, animations) is imported by `index.css`, so it is a
+    dependency, not a dev one.
+  - `@fontsource-variable/geist` 5.3.1 (OFL-1.1). A font licence: bundling
+    the font in sold software is allowed as long as its notice ships with
+    it and the font is not sold on its own. Geist has full Cyrillic,
+    Ukrainian і ї є ґ included; 76 KB in five subsets, of which a page
+    downloads only those its text needs (Latin and Cyrillic: 69 KB). The notice
+    ships in `/licenses/frontend.txt`: the font is imported from
+    `main.tsx`, because Vite's `build.license` lists only packages in the
+    JS bundle, not those pulled in by CSS `@import`.
+  - Rejected: `next-themes` (made for Next.js, only for a dark mode); a
+    small module of ours sets `data-theme` (`web/src/theme/`).
+- **Two themes from one token set.** The teacher theme is the base
+  (compact, `base-nova` as it comes); `[data-theme="student"]` overrides
+  `--spacing`, `--text-*`, `--radius` and the muted text colour. Tailwind
+  v4 compiles `p-2` to `calc(var(--spacing) * 2)`, so the same class is
+  larger for a student on purpose. shadcn ships compact and large looks as
+  separate styles instead; one class set for both keeps the preview the
+  student's view. The 44 px touch floor is a fixed `rem` in `index.css`,
+  because `min-h-11` scales with the student spacing.
+- **Light only.** The `.dark` tokens were removed; the `dark` variant stays
+  bound to a `.dark` class that is never set, so the `dark:` classes in
+  the components never follow the system setting.
+- **Minimum browsers:** Chrome 111, Safari 16.4 (iOS 16.4), Firefox 128,
+  what Tailwind v4 needs (oklch colours, `@property`, cascade layers);
+  older phones get broken styling. The owner accepted this on 2026-12-20.
+
+<https://ui.shadcn.com/docs/installation/vite>,
+<https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default>,
+<https://ui.shadcn.com/docs/theming>,
+<https://tailwindcss.com/docs/compatibility>,
+<https://openfontlicense.org/ofl-faq/>
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

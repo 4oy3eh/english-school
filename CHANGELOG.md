@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — design system and UI gates (step 1.1)
+
+- `web`: Tailwind v4 and shadcn/ui on Base UI (`base-nova`, neutral with a
+  teal accent); components button, input, label, card, alert and badge;
+  the Geist font, its OFL notice in `/licenses/frontend.txt`. Tokens in
+  `src/index.css`, light only, with `success` and `warning`; two themes,
+  teacher (compact, the base) and student (larger spacing and text, body
+  text at least 7:1, controls at least 44 px), set on `<html>` by the
+  user's role (`src/theme/`). The library checks are in `DECISIONS.md`.
+
 ## 2026-12-20 — plan for porting the old version
 
 - `docs/PLAN.md`: the next plan in seven stages (UI foundation, admin with

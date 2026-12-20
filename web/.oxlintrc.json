@@ -4,5 +4,20 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      // shadcn/ui components (generated, kept as the CLI writes them) export
+      // their class-variance-authority helpers next to the component, so
+      // other components can style a link as a button. Only these names are
+      // allowed; anything else still fails the rule.
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "react/only-export-components": [
+          "warn",
+          { "allowConstantExport": true, "allowExportNames": ["buttonVariants", "badgeVariants"] }
+        ]
+      }
+    }
+  ]
 }
