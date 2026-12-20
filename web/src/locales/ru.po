@@ -11,6 +11,11 @@ msgstr ""
 msgid "(teacher)"
 msgstr "(учитель)"
 
+#. placeholder {0}: cards.length
+#: src/cards/CardImport.tsx
+msgid "{0, plural, one {Add # card} other {Add # cards}}"
+msgstr "{0, plural, one {Добавить # карточку} few {Добавить # карточки} many {Добавить # карточек} other {Добавить # карточки}}"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
@@ -19,9 +24,25 @@ msgstr "{due, plural, one {# карточка} few {# карточки} many {# 
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}})"
 
-#: src/pages/TeacherCardsPage.tsx
-msgid "Add"
-msgstr "Добавить"
+#: src/cards/CardImport.tsx
+msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
+msgstr "Файл .txt, .tsv или .csv, одна карточка в строке: слово, табуляция, перевод. Так экспортирует Quizlet."
+
+#: src/cards/DeckCards.tsx
+msgid "A card needs a word and a translation. It is not saved yet."
+msgstr "Карточке нужны слово и перевод. Она ещё не сохранена."
+
+#: src/cards/CardImport.tsx
+msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
+msgstr "Из файла можно добавить не больше {MAX_FILE_CARDS} карточек. Разделите его на файлы поменьше."
+
+#: src/cards/DeckCards.tsx
+msgid "Add card"
+msgstr "Добавить карточку"
+
+#: src/cards/CardImport.tsx
+msgid "Add cards from a file…"
+msgstr "Добавить карточки из файла…"
 
 #: src/pages/StudyPage.tsx
 msgid "All topics"
@@ -58,6 +79,14 @@ msgstr "Путь"
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Карточка {current} из {total}"
+
+#: src/cards/DeckCards.tsx
+msgid "Card {number}"
+msgstr "Карточка {number}"
+
+#: src/cards/DeckCards.tsx
+msgid "Cards"
+msgstr "Карточки"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"
@@ -100,6 +129,10 @@ msgstr "Создать колоду и добавить слова"
 msgid "Deck"
 msgstr "Колода"
 
+#: src/cards/CardImport.tsx
+msgid "Don’t add"
+msgstr "Не добавлять"
+
 #: src/pages/StudyPage.tsx
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Пока всё. Карточки с ошибками вернутся через несколько минут."
@@ -111,6 +144,10 @@ msgstr "Черновик"
 #: src/pages/ExamPreviewPage.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Черновик: ученики пока не могут его получить. Проверьте каждый раздел, затем опубликуйте."
+
+#: src/cards/CardImport.tsx
+msgid "Each line needs the word, a tab and the translation. These are left out."
+msgstr "В каждой строке нужны слово, табуляция и перевод. Эти строки пропущены."
 
 #: src/lesson/StartLesson.tsx
 msgid "Each student answers alone, then check together"
@@ -181,6 +218,10 @@ msgstr "Инструкции"
 msgid "Joining the lesson…"
 msgstr "Подключаемся к уроку…"
 
+#: src/cards/DeckCards.tsx
+msgid "Keep the card"
+msgstr "Оставить карточку"
+
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
 msgstr "Продолжить урок"
@@ -201,6 +242,14 @@ msgstr "Уроки"
 #: src/pages/ExamsPage.tsx
 msgid "Level"
 msgstr "Уровень"
+
+#: src/cards/CardImport.tsx
+msgid "Line {line}: {text}"
+msgstr "Строка {line}: {text}"
+
+#: src/cards/CardImport.tsx
+msgid "Lines not read"
+msgstr "Непрочитанные строки"
 
 #: src/lesson/StartLesson.tsx
 msgid "Loading the students…"
@@ -229,6 +278,15 @@ msgstr "Вы вошли как учитель."
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Разделы"
+
+#: src/cards/DeckCards.tsx
+msgid "New card"
+msgstr "Новая карточка"
+
+#. placeholder {0}: file.name
+#: src/cards/CardImport.tsx
+msgid "New cards from “{0}”"
+msgstr "Новые карточки из “{0}”"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "New deck…"
@@ -298,6 +356,22 @@ msgstr "Не удалось опубликовать. Обновите стра�
 msgid "Reconnecting…"
 msgstr "Переподключаемся…"
 
+#: src/cards/DeckCards.tsx
+msgid "Remove the card"
+msgstr "Удалить карточку"
+
+#: src/cards/DeckCards.tsx
+msgid "Remove the card “{front}”"
+msgstr "Удалить карточку “{front}”"
+
+#: src/cards/DeckCards.tsx
+msgid "Remove the card “{front}”?"
+msgstr "Удалить карточку “{front}”?"
+
+#: src/cards/DeckCards.tsx
+msgid "Saved"
+msgstr "Сохранено"
+
 #: src/pages/ExamPreviewPage.tsx
 #: src/pages/ExamsPage.tsx
 #: src/pages/LessonPage.tsx
@@ -329,17 +403,41 @@ msgstr "Ученики"
 msgid "Students may also switch sections, play and check"
 msgstr "Ученики тоже могут переключать разделы, включать запись и проверять"
 
+#: src/cards/DeckCards.tsx
+msgid "Students stop seeing it. Their answers to it are kept."
+msgstr "Ученики больше её не увидят. Их ответы на неё сохранятся."
+
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
 msgstr "Забрать управление"
 
-#: src/pages/TeacherCardsPage.tsx
+#: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "Карточка не добавлена. Попробуйте ещё раз."
+
+#: src/cards/DeckCards.tsx
+msgid "The card was not removed. Try again."
+msgstr "Карточка не удалена. Попробуйте ещё раз."
+
+#: src/cards/CardImport.tsx
+msgid "The cards were not added. Try again."
+msgstr "Карточки не добавлены. Попробуйте ещё раз."
+
+#: src/cards/DeckCards.tsx
+msgid "The change was not saved. Edit the field again."
+msgstr "Изменение не сохранено. Отредактируйте поле ещё раз."
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "The deck was not created. Try again."
 msgstr "Колода не создана. Попробуйте ещё раз."
+
+#: src/cards/CardImport.tsx
+msgid "The file could not be read. Choose it again."
+msgstr "Файл не удалось прочитать. Выберите его ещё раз."
+
+#: src/cards/CardImport.tsx
+msgid "The file has no cards."
+msgstr "В файле нет карточек."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -421,8 +519,8 @@ msgstr "Этот тип вопроса ({questionType}) пока нельзя п
 msgid "Topic"
 msgstr "Тема"
 
+#: src/cards/CardFields.tsx
 #: src/pages/StudyPage.tsx
-#: src/pages/TeacherCardsPage.tsx
 msgid "Translation"
 msgstr "Перевод"
 
@@ -450,7 +548,7 @@ msgstr "Учитель: {teacher}."
 msgid "With {teacher}. Everyone answers for themselves."
 msgstr "Учитель: {teacher}. Каждый отвечает за себя."
 
-#: src/pages/TeacherCardsPage.tsx
+#: src/cards/CardFields.tsx
 msgid "Word"
 msgstr "Слово"
 

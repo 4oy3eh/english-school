@@ -5,9 +5,11 @@
 //! - [`grade`]: the FSRS grade from correctness and response time.
 //! - [`schedule`]: the next memory state and interval.
 //! - [`config`]: the factors of both, from the environment.
-//! - `student` and `teacher`: the `/api` routes of each role.
+//! - `student` and `teacher`: the `/api` routes of each role; `deck_cards`:
+//!   the teacher's routes of one deck's cards.
 
 pub mod config;
+mod deck_cards;
 pub mod grade;
 pub mod schedule;
 mod student;
@@ -32,6 +34,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .merge(student::routes())
         .merge(teacher::routes())
+        .merge(deck_cards::routes())
 }
 
 /// Logs a failed database call of `operation` and answers `500`.

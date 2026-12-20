@@ -23,7 +23,7 @@ Update this table in the PR that finishes a step.
 |---|---|---|---|
 | 1.1 | Done (design system, UI gates) | — | 6.1 |
 | 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
-| 1.3 | Not started | 1.2 | 2.x, 6.1 |
+| 1.3 | Done (card entry, cards from a file, hidden cards) | 1.2 | 2.x, 6.1 |
 | 2.1 | Not started | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Not started | 1.2 | 2.1 |

@@ -67,12 +67,12 @@ async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
     title: "Animals",
     student_ids: [studentId],
   })) as { id: number };
-  for (const [front, back] of [
-    ["cat", "кіт"],
-    ["dog", "пес"],
-  ]) {
-    await call(api, "POST", `/api/decks/${deck.id}/cards`, { front, back });
-  }
+  await call(api, "POST", `/api/decks/${deck.id}/cards`, {
+    cards: [
+      { front: "cat", back: "кіт" },
+      { front: "dog", back: "пес" },
+    ],
+  });
   const lesson = (await call(api, "POST", "/api/lessons", {
     exam_id: examId,
     student_ids: [studentId],

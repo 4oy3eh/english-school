@@ -61,6 +61,13 @@
               "size",
               "autoComplete",
               "aria-labelledby",
+              "aria-describedby",
+              // The keyboard's Enter key label and a file input's types:
+              // fixed sets the browser reads.
+              "enterKeyHint",
+              "accept",
+              // Start of a card block's input ids (`card-<id>`).
+              "idPrefix",
               "aria-current",
               "value",
               "to",
@@ -79,6 +86,8 @@
               "cn",
               "buttonVariants",
               "useState",
+              // A card's save state, a fixed set (`"saved"`, `"failed"`).
+              "setSaveState",
               "useParams",
               "navigate",
               "send",

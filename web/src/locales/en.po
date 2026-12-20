@@ -11,6 +11,11 @@ msgstr ""
 msgid "(teacher)"
 msgstr "(teacher)"
 
+#. placeholder {0}: cards.length
+#: src/cards/CardImport.tsx
+msgid "{0, plural, one {Add # card} other {Add # cards}}"
+msgstr "{0, plural, one {Add # card} other {Add # cards}}"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# card} other {# cards}}"
@@ -19,9 +24,25 @@ msgstr "{due, plural, one {# card} other {# cards}}"
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# card} other {# cards}})"
 
-#: src/pages/TeacherCardsPage.tsx
-msgid "Add"
-msgstr "Add"
+#: src/cards/CardImport.tsx
+msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
+msgstr "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
+
+#: src/cards/DeckCards.tsx
+msgid "A card needs a word and a translation. It is not saved yet."
+msgstr "A card needs a word and a translation. It is not saved yet."
+
+#: src/cards/CardImport.tsx
+msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
+msgstr "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
+
+#: src/cards/DeckCards.tsx
+msgid "Add card"
+msgstr "Add card"
+
+#: src/cards/CardImport.tsx
+msgid "Add cards from a file…"
+msgstr "Add cards from a file…"
 
 #: src/pages/StudyPage.tsx
 msgid "All topics"
@@ -58,6 +79,14 @@ msgstr "Breadcrumb"
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Card {current} of {total}"
+
+#: src/cards/DeckCards.tsx
+msgid "Card {number}"
+msgstr "Card {number}"
+
+#: src/cards/DeckCards.tsx
+msgid "Cards"
+msgstr "Cards"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"
@@ -100,6 +129,10 @@ msgstr "Create deck and add words"
 msgid "Deck"
 msgstr "Deck"
 
+#: src/cards/CardImport.tsx
+msgid "Don’t add"
+msgstr "Don’t add"
+
 #: src/pages/StudyPage.tsx
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Done for now. Cards you missed come back in a few minutes."
@@ -111,6 +144,10 @@ msgstr "Draft"
 #: src/pages/ExamPreviewPage.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Draft: students cannot get it yet. Check every section, then publish it."
+
+#: src/cards/CardImport.tsx
+msgid "Each line needs the word, a tab and the translation. These are left out."
+msgstr "Each line needs the word, a tab and the translation. These are left out."
 
 #: src/lesson/StartLesson.tsx
 msgid "Each student answers alone, then check together"
@@ -181,6 +218,10 @@ msgstr "Instructions"
 msgid "Joining the lesson…"
 msgstr "Joining the lesson…"
 
+#: src/cards/DeckCards.tsx
+msgid "Keep the card"
+msgstr "Keep the card"
+
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
 msgstr "Keep the lesson"
@@ -201,6 +242,14 @@ msgstr "Lessons"
 #: src/pages/ExamsPage.tsx
 msgid "Level"
 msgstr "Level"
+
+#: src/cards/CardImport.tsx
+msgid "Line {line}: {text}"
+msgstr "Line {line}: {text}"
+
+#: src/cards/CardImport.tsx
+msgid "Lines not read"
+msgstr "Lines not read"
 
 #: src/lesson/StartLesson.tsx
 msgid "Loading the students…"
@@ -229,6 +278,15 @@ msgstr "Logged in as a teacher."
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Main"
+
+#: src/cards/DeckCards.tsx
+msgid "New card"
+msgstr "New card"
+
+#. placeholder {0}: file.name
+#: src/cards/CardImport.tsx
+msgid "New cards from “{0}”"
+msgstr "New cards from “{0}”"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "New deck…"
@@ -298,6 +356,22 @@ msgstr "Publishing failed. Reload the page."
 msgid "Reconnecting…"
 msgstr "Reconnecting…"
 
+#: src/cards/DeckCards.tsx
+msgid "Remove the card"
+msgstr "Remove the card"
+
+#: src/cards/DeckCards.tsx
+msgid "Remove the card “{front}”"
+msgstr "Remove the card “{front}”"
+
+#: src/cards/DeckCards.tsx
+msgid "Remove the card “{front}”?"
+msgstr "Remove the card “{front}”?"
+
+#: src/cards/DeckCards.tsx
+msgid "Saved"
+msgstr "Saved"
+
 #: src/pages/ExamPreviewPage.tsx
 #: src/pages/ExamsPage.tsx
 #: src/pages/LessonPage.tsx
@@ -329,17 +403,41 @@ msgstr "Students"
 msgid "Students may also switch sections, play and check"
 msgstr "Students may also switch sections, play and check"
 
+#: src/cards/DeckCards.tsx
+msgid "Students stop seeing it. Their answers to it are kept."
+msgstr "Students stop seeing it. Their answers to it are kept."
+
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
 msgstr "Take control back"
 
-#: src/pages/TeacherCardsPage.tsx
+#: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "The card was not added. Try again."
+
+#: src/cards/DeckCards.tsx
+msgid "The card was not removed. Try again."
+msgstr "The card was not removed. Try again."
+
+#: src/cards/CardImport.tsx
+msgid "The cards were not added. Try again."
+msgstr "The cards were not added. Try again."
+
+#: src/cards/DeckCards.tsx
+msgid "The change was not saved. Edit the field again."
+msgstr "The change was not saved. Edit the field again."
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "The deck was not created. Try again."
 msgstr "The deck was not created. Try again."
+
+#: src/cards/CardImport.tsx
+msgid "The file could not be read. Choose it again."
+msgstr "The file could not be read. Choose it again."
+
+#: src/cards/CardImport.tsx
+msgid "The file has no cards."
+msgstr "The file has no cards."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -421,8 +519,8 @@ msgstr "This question type ({questionType}) cannot be shown yet."
 msgid "Topic"
 msgstr "Topic"
 
+#: src/cards/CardFields.tsx
 #: src/pages/StudyPage.tsx
-#: src/pages/TeacherCardsPage.tsx
 msgid "Translation"
 msgstr "Translation"
 
@@ -450,7 +548,7 @@ msgstr "With {teacher}."
 msgid "With {teacher}. Everyone answers for themselves."
 msgstr "With {teacher}. Everyone answers for themselves."
 
-#: src/pages/TeacherCardsPage.tsx
+#: src/cards/CardFields.tsx
 msgid "Word"
 msgstr "Word"
 

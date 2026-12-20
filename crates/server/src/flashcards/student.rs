@@ -89,7 +89,8 @@ async fn due_cards(
            JOIN decks d ON d.id = c.deck_id
            JOIN deck_students ds ON ds.deck_id = d.id AND ds.student_id = $1
            LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1
-           WHERE ($2::bigint IS NULL OR d.id = $2) AND (s.due IS NULL OR s.due <= now())
+           WHERE c.hidden_at IS NULL
+             AND ($2::bigint IS NULL OR d.id = $2) AND (s.due IS NULL OR s.due <= now())
            ORDER BY s.due NULLS LAST, c.id
            LIMIT $3"#,
         student.id,
@@ -226,7 +227,7 @@ fn saturating_i32(value: u32) -> i32 {
 }
 
 /// The card and the student's state of it; `None` when the card is not in
-/// one of the student's decks.
+/// one of the student's decks or was removed from it.
 async fn load_before(
     transaction: &mut sqlx::PgTransaction<'_>,
     student_id: i64,
@@ -239,7 +240,7 @@ async fn load_before(
            FROM cards c
            JOIN deck_students ds ON ds.deck_id = c.deck_id AND ds.student_id = $1
            LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1
-           WHERE c.id = $2"#,
+           WHERE c.id = $2 AND c.hidden_at IS NULL"#,
         student_id,
         card_id
     )

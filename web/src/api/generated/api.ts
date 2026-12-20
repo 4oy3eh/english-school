@@ -22,6 +22,14 @@ import type {
 } from "@tanstack/react-query";
 
 /**
+ * Ids of the added cards, in the order they were sent.
+ */
+export interface AddedCards {
+  /** The new cards' ids. */
+  ids: number[];
+}
+
+/**
  * How the room answers the questions.
  */
 export type AnswerMode = (typeof AnswerMode)[keyof typeof AnswerMode];
@@ -61,6 +69,28 @@ export interface AudioView {
    * @minimum 0
    */
   position_ms: number;
+}
+
+/**
+ * A card in a deck.
+ */
+export interface Card {
+  /** The expected answer. */
+  back: string;
+  /** The prompt, for example the English word. */
+  front: string;
+  /** Card id. */
+  id: number;
+}
+
+/**
+ * The two sides of a card, for a new card or a change.
+ */
+export interface CardText {
+  /** The expected answer; not empty. */
+  back: string;
+  /** The prompt, for example the English word; not empty. */
+  front: string;
 }
 
 /**
@@ -156,7 +186,7 @@ export type ClientMessage =
     };
 
 /**
- * Id of a created deck or card.
+ * Id of a created deck.
  */
 export interface Created {
   /** The new row's id. */
@@ -457,13 +487,11 @@ export interface Me {
 }
 
 /**
- * A new card.
+ * Cards to add, in order.
  */
-export interface NewCard {
-  /** The expected answer; not empty. */
-  back: string;
-  /** The prompt, for example the English word; not empty. */
-  front: string;
+export interface NewCards {
+  /** From 1 to 1000 cards, each with both sides. */
+  cards: CardText[];
 }
 
 /**
@@ -1207,87 +1235,257 @@ export const useCreateDeck = <TError = void, TContext = unknown>(
   return useMutation(getCreateDeckMutationOptions(options), queryClient);
 };
 
-export type addCardResponse201 = {
-  data: Created;
-  status: 201;
+export type listCardsResponse200 = {
+  data: Card[];
+  status: 200;
 };
 
-export type addCardResponse401 = {
+export type listCardsResponse401 = {
   data: void;
   status: 401;
 };
 
-export type addCardResponse403 = {
+export type listCardsResponse403 = {
   data: void;
   status: 403;
 };
 
-export type addCardResponse404 = {
+export type listCardsResponse404 = {
   data: void;
   status: 404;
 };
 
-export type addCardResponse422 = {
-  data: void;
-  status: 422;
-};
-
-export type addCardResponseSuccess = addCardResponse201 & {
+export type listCardsResponseSuccess = listCardsResponse200 & {
   headers: Headers;
 };
-export type addCardResponseError = (
-  | addCardResponse401
-  | addCardResponse403
-  | addCardResponse404
-  | addCardResponse422
+export type listCardsResponseError = (
+  | listCardsResponse401
+  | listCardsResponse403
+  | listCardsResponse404
 ) & {
   headers: Headers;
 };
 
-export type addCardResponse = addCardResponseSuccess | addCardResponseError;
+export type listCardsResponse = listCardsResponseSuccess | listCardsResponseError;
 
-export const getAddCardUrl = (id: number) => {
+export const getListCardsUrl = (id: number) => {
   return `/api/decks/${id}/cards`;
 };
 
 /**
- * @summary Adds a card to one of the logged-in teacher's decks.
+ * @summary The cards of one of the logged-in teacher's decks, oldest first; removed
+cards are left out.
  */
-export const addCard = async (
-  id: number,
-  newCard: NewCard,
-  options?: RequestInit,
-): Promise<addCardResponse> => {
-  const res = await fetch(getAddCardUrl(id), {
+export const listCards = async (id: number, options?: RequestInit): Promise<listCardsResponse> => {
+  const res = await fetch(getListCardsUrl(id), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(newCard),
+    method: "GET",
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: addCardResponse["data"] = body ? JSON.parse(body) : {};
-  return { data, status: res.status, headers: res.headers } as addCardResponse;
+  const data: listCardsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listCardsResponse;
 };
 
-export const getAddCardMutationKey = () => ["addCard"] as const;
+export const getListCardsQueryKey = (id: number) => {
+  const queryKey = [`/api/decks/${id}/cards`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCards>>, void>;
+};
 
-export const getAddCardMutationOptions = <TError = void, TContext = unknown>(options?: {
+export const getListCardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCards>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCardsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCards>>> = ({ signal }) =>
+    listCards(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+  };
+};
+
+export type ListCardsQueryResult = NonNullable<Awaited<ReturnType<typeof listCards>>>;
+export type ListCardsQueryError = void;
+
+/**
+ * @summary The cards of one of the logged-in teacher's decks, oldest first; removed
+cards are left out.
+ */
+export function useListCards<TData = Awaited<ReturnType<typeof listCards>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCards>>,
+          TError,
+          Awaited<ReturnType<typeof listCards>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+};
+/**
+ * @summary The cards of one of the logged-in teacher's decks, oldest first; removed
+cards are left out.
+ */
+export function useListCards<TData = Awaited<ReturnType<typeof listCards>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCards>>,
+          TError,
+          Awaited<ReturnType<typeof listCards>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+};
+/**
+ * @summary The cards of one of the logged-in teacher's decks, oldest first; removed
+cards are left out.
+ */
+export function useListCards<TData = Awaited<ReturnType<typeof listCards>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+};
+/**
+ * @summary The cards of one of the logged-in teacher's decks, oldest first; removed
+cards are left out.
+ */
+export function useListCards<TData = Awaited<ReturnType<typeof listCards>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+} {
+  const queryOptions = getListCardsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCards>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type addCardsResponse201 = {
+  data: AddedCards;
+  status: 201;
+};
+
+export type addCardsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type addCardsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type addCardsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type addCardsResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type addCardsResponseSuccess = addCardsResponse201 & {
+  headers: Headers;
+};
+export type addCardsResponseError = (
+  | addCardsResponse401
+  | addCardsResponse403
+  | addCardsResponse404
+  | addCardsResponse422
+) & {
+  headers: Headers;
+};
+
+export type addCardsResponse = addCardsResponseSuccess | addCardsResponseError;
+
+export const getAddCardsUrl = (id: number) => {
+  return `/api/decks/${id}/cards`;
+};
+
+/**
+ * @summary Adds cards to one of the logged-in teacher's decks: all of them, in
+order, or none.
+ */
+export const addCards = async (
+  id: number,
+  newCards: NewCards,
+  options?: RequestInit,
+): Promise<addCardsResponse> => {
+  const res = await fetch(getAddCardsUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newCards),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addCardsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as addCardsResponse;
+};
+
+export const getAddCardsMutationKey = () => ["addCards"] as const;
+
+export const getAddCardsMutationOptions = <TError = void, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof addCard>>,
+    Awaited<ReturnType<typeof addCards>>,
     TError,
-    AddCardMutationVariables,
+    AddCardsMutationVariables,
     TContext
   >;
   fetch?: RequestInit;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof addCard>>,
+  Awaited<ReturnType<typeof addCards>>,
   TError,
-  AddCardMutationVariables,
+  AddCardsMutationVariables,
   TContext
 > => {
-  const mutationKey = getAddCardMutationKey();
+  const mutationKey = getAddCardsMutationKey();
   const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
@@ -1295,41 +1493,297 @@ export const getAddCardMutationOptions = <TError = void, TContext = unknown>(opt
     : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof addCard>>,
-    AddCardMutationVariables
+    Awaited<ReturnType<typeof addCards>>,
+    AddCardsMutationVariables
   > = (props) => {
     const { id, data } = props ?? {};
 
-    return addCard(id, data, fetchOptions);
+    return addCards(id, data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type AddCardMutationResult = NonNullable<Awaited<ReturnType<typeof addCard>>>;
-export type AddCardMutationBody = NewCard;
-export type AddCardMutationError = void;
-export type AddCardMutationVariables = { id: number; data: NewCard };
+export type AddCardsMutationResult = NonNullable<Awaited<ReturnType<typeof addCards>>>;
+export type AddCardsMutationBody = NewCards;
+export type AddCardsMutationError = void;
+export type AddCardsMutationVariables = { id: number; data: NewCards };
 
-/** @summary Adds a card to one of the logged-in teacher's decks. */
-export const useAddCard = <TError = void, TContext = unknown>(
+/**
+ * @summary Adds cards to one of the logged-in teacher's decks: all of them, in
+order, or none.
+ */
+export const useAddCards = <TError = void, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof addCard>>,
+      Awaited<ReturnType<typeof addCards>>,
       TError,
-      AddCardMutationVariables,
+      AddCardsMutationVariables,
       TContext
     >;
     fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof addCard>>,
+  Awaited<ReturnType<typeof addCards>>,
   TError,
-  AddCardMutationVariables,
+  AddCardsMutationVariables,
   TContext
 > => {
-  return useMutation(getAddCardMutationOptions(options), queryClient);
+  return useMutation(getAddCardsMutationOptions(options), queryClient);
+};
+
+export type changeCardResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type changeCardResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type changeCardResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type changeCardResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type changeCardResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type changeCardResponseSuccess = changeCardResponse204 & {
+  headers: Headers;
+};
+export type changeCardResponseError = (
+  | changeCardResponse401
+  | changeCardResponse403
+  | changeCardResponse404
+  | changeCardResponse422
+) & {
+  headers: Headers;
+};
+
+export type changeCardResponse = changeCardResponseSuccess | changeCardResponseError;
+
+export const getChangeCardUrl = (id: number, cardId: number) => {
+  return `/api/decks/${id}/cards/${cardId}`;
+};
+
+/**
+ * @summary Changes the word and the translation of a card in one of the logged-in
+teacher's decks. Students' memory of the card is kept.
+ */
+export const changeCard = async (
+  id: number,
+  cardId: number,
+  cardText: CardText,
+  options?: RequestInit,
+): Promise<changeCardResponse> => {
+  const res = await fetch(getChangeCardUrl(id, cardId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(cardText),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: changeCardResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as changeCardResponse;
+};
+
+export const getChangeCardMutationKey = () => ["changeCard"] as const;
+
+export const getChangeCardMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeCard>>,
+    TError,
+    ChangeCardMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changeCard>>,
+  TError,
+  ChangeCardMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangeCardMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changeCard>>,
+    ChangeCardMutationVariables
+  > = (props) => {
+    const { id, cardId, data } = props ?? {};
+
+    return changeCard(id, cardId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangeCardMutationResult = NonNullable<Awaited<ReturnType<typeof changeCard>>>;
+export type ChangeCardMutationBody = CardText;
+export type ChangeCardMutationError = void;
+export type ChangeCardMutationVariables = { id: number; cardId: number; data: CardText };
+
+/**
+ * @summary Changes the word and the translation of a card in one of the logged-in
+teacher's decks. Students' memory of the card is kept.
+ */
+export const useChangeCard = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changeCard>>,
+      TError,
+      ChangeCardMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changeCard>>,
+  TError,
+  ChangeCardMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangeCardMutationOptions(options), queryClient);
+};
+
+export type removeCardResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type removeCardResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type removeCardResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type removeCardResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type removeCardResponseSuccess = removeCardResponse204 & {
+  headers: Headers;
+};
+export type removeCardResponseError = (
+  | removeCardResponse401
+  | removeCardResponse403
+  | removeCardResponse404
+) & {
+  headers: Headers;
+};
+
+export type removeCardResponse = removeCardResponseSuccess | removeCardResponseError;
+
+export const getRemoveCardUrl = (id: number, cardId: number) => {
+  return `/api/decks/${id}/cards/${cardId}`;
+};
+
+/**
+ * @summary Removes a card from one of the logged-in teacher's decks. A card nobody
+answered is deleted; an answered one is hidden, so its answer events
+keep pointing at it.
+ */
+export const removeCard = async (
+  id: number,
+  cardId: number,
+  options?: RequestInit,
+): Promise<removeCardResponse> => {
+  const res = await fetch(getRemoveCardUrl(id, cardId), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeCardResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as removeCardResponse;
+};
+
+export const getRemoveCardMutationKey = () => ["removeCard"] as const;
+
+export const getRemoveCardMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeCard>>,
+    TError,
+    RemoveCardMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeCard>>,
+  TError,
+  RemoveCardMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemoveCardMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeCard>>,
+    RemoveCardMutationVariables
+  > = (props) => {
+    const { id, cardId } = props ?? {};
+
+    return removeCard(id, cardId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveCardMutationResult = NonNullable<Awaited<ReturnType<typeof removeCard>>>;
+
+export type RemoveCardMutationError = void;
+export type RemoveCardMutationVariables = { id: number; cardId: number };
+
+/**
+ * @summary Removes a card from one of the logged-in teacher's decks. A card nobody
+answered is deleted; an answered one is hidden, so its answer events
+keep pointing at it.
+ */
+export const useRemoveCard = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof removeCard>>,
+      TError,
+      RemoveCardMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof removeCard>>,
+  TError,
+  RemoveCardMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemoveCardMutationOptions(options), queryClient);
 };
 
 export type listExamsResponse200 = {

@@ -14,7 +14,8 @@ and response time (`docs/DECISIONS.md`, "Flashcard grades").
 | `is_correct()` | `grade.rs` | Compares the typed answer with the card, ignoring case and extra whitespace. |
 | `Scheduler` | `schedule.rs` | FSRS-7 with default parameters (`fsrs` crate) plus the `Config`; gives the next memory state and interval. Shared through `AppState`. |
 | due cards, review | `student.rs` | `GET /api/cards/due` (with each deck's title and creation time), `POST /api/cards/{id}/review`; the review writes the event and the new state in one transaction. |
-| students, decks, cards | `teacher.rs` | `GET /api/students`, `GET /api/decks`, `POST /api/decks`, `POST /api/decks/{id}/cards`. |
+| students, decks | `teacher.rs` | `GET /api/students`, `GET /api/decks` (card counts leave hidden cards out), `POST /api/decks`. |
+| a deck's cards | `deck_cards.rs` | `GET`/`POST /api/decks/{id}/cards` (list oldest first; add 1 to 1000 cards at once, all or none), `PUT`/`DELETE /api/decks/{id}/cards/{card_id}` (change; remove). Only the deck's own teacher reaches them; anyone else gets `404`. |
 
 How a review is graded:
 
@@ -27,3 +28,9 @@ How a review is graded:
   card, so the server's time zone does not matter.
 - Times are computed in Postgres (`now()` of the transaction): elapsed days
   since the last review and the next due date.
+
+How a card is removed: a card nobody answered is deleted; an answered one
+gets `hidden_at` (migration `0006`), so its `answer_events` and memory
+states stay. A hidden card is left out of the deck, of its card count, of
+the due cards and of reviews (`404`). `docs/DECISIONS.md`, "Deck file
+format".

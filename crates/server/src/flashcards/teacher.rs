@@ -1,11 +1,7 @@
-//! Teacher routes: the students, the teacher's decks, a new deck and a new
-//! card. Cards are typed by the teacher, so they need no approval step.
+//! Teacher routes: the students, the teacher's decks and a new deck. The
+//! cards of a deck are in `deck_cards`.
 
-use axum::{
-    Json,
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{Json, extract::State, http::StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use utoipa::ToSchema;
@@ -23,7 +19,6 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_students))
         .routes(routes!(list_decks, create_deck))
-        .routes(routes!(add_card))
 }
 
 /// A student account a deck can be given to.
@@ -95,7 +90,8 @@ async fn list_decks(
         r#"SELECT d.id, d.title,
                   ARRAY(SELECT student_id FROM deck_students WHERE deck_id = d.id
                         ORDER BY student_id) AS "student_ids!",
-                  (SELECT count(*) FROM cards WHERE deck_id = d.id) AS "cards!"
+                  (SELECT count(*) FROM cards
+                   WHERE deck_id = d.id AND hidden_at IS NULL) AS "cards!"
            FROM decks d
            WHERE d.teacher_id = $1
            ORDER BY d.id DESC"#,
@@ -116,7 +112,7 @@ struct NewDeck {
     student_ids: Vec<i64>,
 }
 
-/// Id of a created deck or card.
+/// Id of a created deck.
 #[derive(Serialize, ToSchema)]
 struct Created {
     /// The new row's id.
@@ -187,55 +183,4 @@ async fn insert_deck(
     }
     transaction.commit().await?;
     Ok(Some(id))
-}
-
-/// A new card.
-#[derive(Deserialize, ToSchema)]
-struct NewCard {
-    /// The prompt, for example the English word; not empty.
-    front: String,
-    /// The expected answer; not empty.
-    back: String,
-}
-
-/// Adds a card to one of the logged-in teacher's decks.
-#[utoipa::path(
-    post,
-    path = "/api/decks/{id}/cards",
-    tag = TAG,
-    params(("id" = i64, Path, description = "Deck id")),
-    request_body = NewCard,
-    responses(
-        (status = CREATED, description = "The card is added", body = Created),
-        (status = UNAUTHORIZED, description = "No session"),
-        (status = FORBIDDEN, description = "Not a teacher"),
-        (status = NOT_FOUND, description = "No such deck of this teacher"),
-        (status = UNPROCESSABLE_ENTITY, description = "Empty front or back"),
-    ),
-)]
-async fn add_card(
-    auth: AuthSession,
-    State(state): State<AppState>,
-    Path(deck_id): Path<i64>,
-    Json(card): Json<NewCard>,
-) -> Result<(StatusCode, Json<Created>), StatusCode> {
-    let teacher = login::require(&auth, Role::Teacher).await?;
-    let (front, back) = (card.front.trim(), card.back.trim());
-    if front.is_empty() || back.is_empty() {
-        return Err(StatusCode::UNPROCESSABLE_ENTITY);
-    }
-    let id = sqlx::query_scalar!(
-        "INSERT INTO cards (deck_id, front, back)
-         SELECT id, $3, $4 FROM decks WHERE id = $1 AND teacher_id = $2
-         RETURNING id",
-        deck_id,
-        teacher.id,
-        front,
-        back
-    )
-    .fetch_optional(&state.pool)
-    .await
-    .map_err(|error| internal_error("add card", &error))?;
-    let id = id.ok_or(StatusCode::NOT_FOUND)?;
-    Ok((StatusCode::CREATED, Json(Created { id })))
 }
