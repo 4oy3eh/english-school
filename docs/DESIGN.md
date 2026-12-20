@@ -87,8 +87,8 @@ appear in the navigation; the rest arrive with their step.
 
 | Role | Section | Route | Screen |
 |---|---|---|---|
-| Teacher | Exams: the bank (first section) | `/teacher/exams` | done |
-| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done; Edit step 2.4, Students 3.1, Results 3.3 |
+| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row |
+| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit step 2.4, Students 3.1, Results 3.3 |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
@@ -120,7 +120,14 @@ an in-app dialog (`alert-dialog`): the title is the question ("End the
 lesson for everyone?"), the text says what happens, and the two buttons
 name the outcomes ("Keep the lesson", "End the lesson"), never "OK" and
 "Cancel". oxlint's `no-alert` fails on `alert()`, `confirm()` and
-`prompt()`.
+`prompt()`. When the server refuses the step, the reason and what to do
+instead show inside the dialog ("A lesson on this exam is open. End the
+lesson first."); the dialog stays open.
+
+A list's search, filters and sort live in the page address, so the back
+button and a shared link show the same list; each filter is a labelled
+select that offers only values the list has, and a list the filters empty
+says so with "Clear the filters".
 
 Drawing or colouring a picture happens in a window over the whole screen
 (`dialog`), never on the page: a finger on a picture in the page would

@@ -16,8 +16,9 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{
     TAG,
     content::{Level, Status, from_text},
-    exam::{Exam, load_exam},
+    exam::{Exam, load_exam, load_papers},
     internal_error,
+    papers::PaperMinutes,
 };
 use crate::{
     AppState,
@@ -45,8 +46,15 @@ struct ExamSummary {
     level: Level,
     /// Draft or published.
     status: Status,
+    /// The year of the paper, when known.
+    year: Option<i16>,
+    /// The papers with their minutes, in Cambridge order.
+    papers: Vec<PaperMinutes>,
     /// Number of sections.
     sections: i64,
+    /// Whether a student answered any of its items; such an exam is never
+    /// deleted.
+    answered: bool,
 }
 
 /// Every exam of the school, newest first.
@@ -66,14 +74,21 @@ async fn list_exams(
 ) -> Result<Json<Vec<ExamSummary>>, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
     let rows = sqlx::query!(
-        r#"SELECT e.id, e.title, e.level, e.status,
-                  (SELECT count(*) FROM exam_sections WHERE exam_id = e.id) AS "sections!"
+        r#"SELECT e.id, e.title, e.level, e.status, e.year,
+                  (SELECT count(*) FROM exam_sections WHERE exam_id = e.id) AS "sections!",
+                  EXISTS (SELECT 1 FROM answer_events a
+                          JOIN exam_items i ON i.id = a.exam_item_id
+                          JOIN exam_sections s ON s.id = i.section_id
+                          WHERE s.exam_id = e.id) AS "answered!"
            FROM exams e
            ORDER BY e.id DESC"#
     )
     .fetch_all(&state.pool)
     .await
     .map_err(|error| internal_error("list exams", &error))?;
+    let mut papers = load_papers(&state.pool, None)
+        .await
+        .map_err(|error| internal_error("list exams", &*error))?;
     rows.into_iter()
         .map(|row| {
             Ok(ExamSummary {
@@ -81,7 +96,10 @@ async fn list_exams(
                 title: row.title,
                 level: from_text(&row.level)?,
                 status: from_text(&row.status)?,
+                year: row.year,
+                papers: papers.remove(&row.id).unwrap_or_default(),
                 sections: row.sections,
+                answered: row.answered,
             })
         })
         .collect::<Result<_, serde_json::Error>>()

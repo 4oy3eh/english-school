@@ -56,6 +56,7 @@ Seconds, median of three runs.
 | 1.3 card entry | 6.9 |
 | 2.1a item types | 5.0 |
 | 2.1b drawing canvas | 4.6 |
+| 2.3a exam bank | 6.8 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -80,6 +81,10 @@ Seconds, median of three runs.
   (`exams/item.rs`, `exams/drawing.rs`), no dependency.
 - Step 2.1b: runs 4.6, 4.8, 4.5 s. Frontend only; the Rust code did not
   change.
+- Step 2.3a: runs 6.9, 6.8, 6.7 s, under the 10 s line. Two small
+  modules in `server` (`exams/papers.rs`, `exams/manage.rs`) and no
+  dependency; the rise from 4.6 s is within what the machine varies day
+  to day (step 6, 1.3).
 
 ## Earlier full measurements (steps 0 to 3)
 

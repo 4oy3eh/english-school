@@ -7,6 +7,12 @@ import { crc32, deflateSync } from "node:zlib";
 /** The exam's title: the `h1` of its preview and of a lesson on it. */
 export const EXAM_TITLE = "Made-up A2 test";
 
+/**
+ * A second exam, left a draft for the bank's tests (filters, minutes,
+ * delete): the same sections at B1, with a year in its title.
+ */
+export const DRAFT_TITLE = "Made-up B1 test 2021";
+
 /** A 1×1 grey PNG, so the picture of the sign is a real image. */
 const SIGN_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==",
@@ -218,15 +224,21 @@ const EXAM = {
   ],
 };
 
-/** Writes the exam and its `assets` folder into `dir`; returns the JSON file. */
-export function writeExam(dir: string): string {
+/**
+ * Writes the exam and its `assets` folder into `dir`; returns the JSON
+ * file. With `draft`, the B1 exam of {@link DRAFT_TITLE} instead.
+ */
+export function writeExam(dir: string, draft = false): string {
   const assets = path.join(dir, "assets");
   mkdirSync(assets, { recursive: true });
   writeFileSync(path.join(assets, "sign.png"), SIGN_PNG);
   writeFileSync(path.join(assets, "scene.png"), scenePng());
   writeFileSync(path.join(assets, "talk.mp3"), RECORDING);
   writeFileSync(path.join(assets, "part4.mp3"), RECORDING);
-  const file = path.join(dir, "exam.json");
-  writeFileSync(file, JSON.stringify(EXAM));
+  const file = path.join(dir, draft ? "draft.json" : "exam.json");
+  const exam = draft
+    ? { ...EXAM, id: "made-up-b1", title: DRAFT_TITLE, level: "B1_PRELIMINARY" }
+    : EXAM;
+  writeFileSync(file, JSON.stringify(exam));
   return file;
 }

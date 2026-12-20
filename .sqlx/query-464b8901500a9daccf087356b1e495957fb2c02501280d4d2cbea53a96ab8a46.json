@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM exams e WHERE id = $1 AND NOT EXISTS (\n             SELECT 1 FROM answer_events a\n             JOIN exam_items i ON i.id = a.exam_item_id\n             JOIN exam_sections s ON s.id = i.section_id\n             WHERE s.exam_id = e.id)\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exams",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "464b8901500a9daccf087356b1e495957fb2c02501280d4d2cbea53a96ab8a46"
+}

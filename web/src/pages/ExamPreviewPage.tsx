@@ -15,6 +15,9 @@ import {
 import { ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { LEVEL_NAMES } from "../exam/levels.ts";
+import { PaperMinutesForm } from "../exam/PaperMinutesForm.tsx";
+import { PAPER_NAMES } from "../exam/papers.ts";
+import { UnpublishDialog } from "../bank/ExamDialogs.tsx";
 import { StartLesson } from "../lesson/StartLesson.tsx";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
@@ -79,18 +82,29 @@ function Preview({ exam }: { exam: Exam }) {
       <div className="flex flex-col gap-2">
         <ExamBreadcrumb title={exam.title} />
         <h1 className="text-2xl font-semibold">{exam.title}</h1>
-        <Badge variant="outline">{LEVEL_NAMES[exam.level]}</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline">{LEVEL_NAMES[exam.level]}</Badge>
+          {exam.year == null ? null : <Badge variant="outline">{exam.year}</Badge>}
+        </div>
       </div>
       {exam.status === "draft" ? (
         <PublishButton examId={exam.id} />
       ) : (
-        <StartLesson examId={exam.id} />
+        <>
+          <StartLesson examId={exam.id} />
+          <UnpublishButton exam={exam} />
+        </>
       )}
+      <PaperMinutesForm examId={exam.id} papers={exam.papers} />
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-56 md:shrink-0">
           <SectionNav
             label={t`Sections`}
-            titles={exam.sections.map((each) => ({ id: each.id, title: each.title }))}
+            titles={exam.sections.map((each) => ({
+              id: each.id,
+              title: each.title,
+              group: PAPER_NAMES[each.paper],
+            }))}
             current={index}
             onPick={setIndex}
           />
@@ -107,6 +121,22 @@ function Preview({ exam }: { exam: Exam }) {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Takes the published exam back to the drafts, after asking. */
+function UnpublishButton({ exam }: { exam: Exam }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        <Trans>Published: lessons can start on it.</Trans>
+      </p>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <Trans>Unpublish</Trans>
+      </Button>
+      <UnpublishDialog exam={exam} open={open} onOpenChange={setOpen} />
     </div>
   );
 }

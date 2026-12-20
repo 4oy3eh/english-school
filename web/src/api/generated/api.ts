@@ -343,6 +343,33 @@ export const Level = {
 } as const;
 
 /**
+ * A paper of an exam, sat in one go.
+ */
+export type Paper = (typeof Paper)[keyof typeof Paper];
+
+export const Paper = {
+  reading_writing: "reading_writing",
+  reading: "reading",
+  reading_use_of_english: "reading_use_of_english",
+  writing: "writing",
+  listening: "listening",
+  iq: "iq",
+} as const;
+
+/**
+ * A paper with its minutes.
+ */
+export interface PaperMinutes {
+  /**
+   * Minutes for it, from 1 to [`MAX_MINUTES`].
+   * @minimum 0
+   */
+  minutes: number;
+  /** The paper. */
+  paper: Paper;
+}
+
+/**
  * One accepted answer of a key word transformation, in the two halves
  * Cambridge marks separately (a mark each). Alternatives of a half are
  * listed side by side.
@@ -668,8 +695,10 @@ export interface Section {
   id: number;
   /** The items in order. */
   items: ExamItem[];
+  /** The paper it is sat in. */
+  paper: Paper;
   reported_skill?: ReportedSkill | null;
-  /** The paper it belongs to. */
+  /** The skill of the paper it belongs to. */
   skill: Skill;
   /** What the items refer to. */
   stimulus: Stimulus;
@@ -695,28 +724,47 @@ export interface Exam {
   id: number;
   /** Cambridge level. */
   level: Level;
+  /** The papers with their minutes, in Cambridge order. */
+  papers: PaperMinutes[];
   /** The sections in exam order. */
   sections: Section[];
   /** Draft or published. */
   status: Status;
   /** Title, as imported. */
   title: string;
+  /**
+   * The year of the paper, when known.
+   * @nullable
+   */
+  year?: number | null;
 }
 
 /**
  * An exam in the list.
  */
 export interface ExamSummary {
+  /**
+   * Whether a student answered any of its items; such an exam is never
+   * deleted.
+   */
+  answered: boolean;
   /** Exam id. */
   id: number;
   /** Cambridge level. */
   level: Level;
+  /** The papers with their minutes, in Cambridge order. */
+  papers: PaperMinutes[];
   /** Number of sections. */
   sections: number;
   /** Draft or published. */
   status: Status;
   /** Title, as imported. */
   title: string;
+  /**
+   * The year of the paper, when known.
+   * @nullable
+   */
+  year?: number | null;
 }
 
 /**
@@ -2370,6 +2418,134 @@ export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError =
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type deleteExamResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type deleteExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type deleteExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type deleteExamResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type deleteExamResponseSuccess = deleteExamResponse204 & {
+  headers: Headers;
+};
+export type deleteExamResponseError = (
+  | deleteExamResponse401
+  | deleteExamResponse403
+  | deleteExamResponse404
+  | deleteExamResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteExamResponse = deleteExamResponseSuccess | deleteExamResponseError;
+
+export const getDeleteExamUrl = (id: number) => {
+  return `/api/exams/${id}`;
+};
+
+/**
+ * @summary Deletes an exam with its sections, items, pictures and recordings.
+Refused once a student answered any of its items: answers are events
+that analytics and history are built on (domain rule 3).
+ */
+export const deleteExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<deleteExamResponse> => {
+  const res = await fetch(getDeleteExamUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteExamResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as deleteExamResponse;
+};
+
+export const getDeleteExamMutationKey = () => ["deleteExam"] as const;
+
+export const getDeleteExamMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExam>>,
+    TError,
+    DeleteExamMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExam>>,
+  TError,
+  DeleteExamMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExamMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExam>>,
+    DeleteExamMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteExam(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteExamMutationResult = NonNullable<Awaited<ReturnType<typeof deleteExam>>>;
+
+export type DeleteExamMutationError = void;
+export type DeleteExamMutationVariables = { id: number };
+
+/**
+ * @summary Deletes an exam with its sections, items, pictures and recordings.
+Refused once a student answered any of its items: answers are events
+that analytics and history are built on (domain rule 3).
+ */
+export const useDeleteExam = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExam>>,
+      TError,
+      DeleteExamMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExam>>,
+  TError,
+  DeleteExamMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteExamMutationOptions(options), queryClient);
+};
+
 export type getAssetResponse200 = {
   data: Blob;
   status: 200;
@@ -2565,6 +2741,139 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type setPaperMinutesResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type setPaperMinutesResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setPaperMinutesResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setPaperMinutesResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setPaperMinutesResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setPaperMinutesResponseSuccess = setPaperMinutesResponse204 & {
+  headers: Headers;
+};
+export type setPaperMinutesResponseError = (
+  | setPaperMinutesResponse401
+  | setPaperMinutesResponse403
+  | setPaperMinutesResponse404
+  | setPaperMinutesResponse422
+) & {
+  headers: Headers;
+};
+
+export type setPaperMinutesResponse = setPaperMinutesResponseSuccess | setPaperMinutesResponseError;
+
+export const getSetPaperMinutesUrl = (id: number) => {
+  return `/api/exams/${id}/papers`;
+};
+
+/**
+ * @summary Sets the minutes of every paper of an exam; the whole test takes their
+sum. A published exam may change too: the minutes are how it is run,
+not its content.
+ */
+export const setPaperMinutes = async (
+  id: number,
+  paperMinutes: PaperMinutes[],
+  options?: RequestInit,
+): Promise<setPaperMinutesResponse> => {
+  const res = await fetch(getSetPaperMinutesUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(paperMinutes),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPaperMinutesResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as setPaperMinutesResponse;
+};
+
+export const getSetPaperMinutesMutationKey = () => ["setPaperMinutes"] as const;
+
+export const getSetPaperMinutesMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPaperMinutes>>,
+    TError,
+    SetPaperMinutesMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPaperMinutes>>,
+  TError,
+  SetPaperMinutesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetPaperMinutesMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPaperMinutes>>,
+    SetPaperMinutesMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setPaperMinutes(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPaperMinutesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setPaperMinutes>>
+>;
+export type SetPaperMinutesMutationBody = PaperMinutes[];
+export type SetPaperMinutesMutationError = void;
+export type SetPaperMinutesMutationVariables = { id: number; data: PaperMinutes[] };
+
+/**
+ * @summary Sets the minutes of every paper of an exam; the whole test takes their
+sum. A published exam may change too: the minutes are how it is run,
+not its content.
+ */
+export const useSetPaperMinutes = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setPaperMinutes>>,
+      TError,
+      SetPaperMinutesMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setPaperMinutes>>,
+  TError,
+  SetPaperMinutesMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetPaperMinutesMutationOptions(options), queryClient);
+};
+
 export type publishExamResponse204 = {
   data: void;
   status: 204;
@@ -2689,6 +2998,132 @@ export const usePublishExam = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getPublishExamMutationOptions(options), queryClient);
+};
+
+export type unpublishExamResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type unpublishExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type unpublishExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type unpublishExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type unpublishExamResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type unpublishExamResponseSuccess = unpublishExamResponse204 & {
+  headers: Headers;
+};
+export type unpublishExamResponseError = (
+  | unpublishExamResponse401
+  | unpublishExamResponse403
+  | unpublishExamResponse404
+  | unpublishExamResponse409
+) & {
+  headers: Headers;
+};
+
+export type unpublishExamResponse = unpublishExamResponseSuccess | unpublishExamResponseError;
+
+export const getUnpublishExamUrl = (id: number) => {
+  return `/api/exams/${id}/unpublish`;
+};
+
+/**
+ * @summary Takes a published exam back to the drafts: students can no longer get
+it until a teacher publishes it again. A draft stays a draft.
+ */
+export const unpublishExam = async (
+  id: number,
+  options?: RequestInit,
+): Promise<unpublishExamResponse> => {
+  const res = await fetch(getUnpublishExamUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: unpublishExamResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as unpublishExamResponse;
+};
+
+export const getUnpublishExamMutationKey = () => ["unpublishExam"] as const;
+
+export const getUnpublishExamMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unpublishExam>>,
+    TError,
+    UnpublishExamMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unpublishExam>>,
+  TError,
+  UnpublishExamMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnpublishExamMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unpublishExam>>,
+    UnpublishExamMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return unpublishExam(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnpublishExamMutationResult = NonNullable<Awaited<ReturnType<typeof unpublishExam>>>;
+
+export type UnpublishExamMutationError = void;
+export type UnpublishExamMutationVariables = { id: number };
+
+/**
+ * @summary Takes a published exam back to the drafts: students can no longer get
+it until a teacher publishes it again. A draft stays a draft.
+ */
+export const useUnpublishExam = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unpublishExam>>,
+      TError,
+      UnpublishExamMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof unpublishExam>>,
+  TError,
+  UnpublishExamMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnpublishExamMutationOptions(options), queryClient);
 };
 
 export type listLessonsResponse200 = {

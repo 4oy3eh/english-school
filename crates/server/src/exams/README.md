@@ -17,12 +17,18 @@ Exams belong to the school: every teacher sees and may publish them.
 | `Stimulus`, `PoolOption`, `Recording` | `content.rs` | Passage, gapped text, recording, pictures or matching pool (with its own recording in C1/C2 Listening Part 4); `assets`, `recording`, `pool_keys`. |
 | `Item`, `ChoiceOption`, `KwtAnswer`, `GradeMode` | `item.rs` | Every item type of the old format with its key and points: single choice, gap fill, matching, key word transformation, open writing, colouring, mark the rows, drawing. `for_level` fills the key word transformation's word limits and splits its sentence at the gap; `check` refuses a broken key or limit; `check_answer` says whether an answer is right (`None` for what a person marks); `assets` lists its pictures. Tests: `item_tests.rs`. |
 | `DrawingTarget`, `Zone`, `SquareBox`, `Segment` | `drawing.rs` | The key of a drawing: zones for the ink, or the lines dividing a square, in fractions of the picture; `check` keeps them on it. |
+| `Paper`, `PaperMinutes`, `paper_for`, `papers_of`, `official_minutes`, `initial_minutes`, `check_minutes`, `split_minutes` | `papers.rs` | The paper a section is sat in (from the level and the section's skill, as in the old version), the official Cambridge minutes per paper, and the minutes an import gets: the file's `paper_minutes`, else its `duration_minutes` split by the official times (the parts add up exactly), else the official times. |
 | `import_exam()` | `import.rs` | Checks a file (every item through `Item::check` at the exam's level, every asset of every item type exists with an allowed extension) and stores it in one transaction with each section's reported skill; copies the assets, removing them again if the import fails. |
 | `ImportError` | `import.rs` | Why an import was refused: unreadable file, wrong format, invalid content, imported before, database. |
-| exams, preview, publish, files | `teacher.rs` | `GET /api/exams`, `GET /api/exams/{id}`, `POST /api/exams/{id}/publish`, `GET /api/exams/{id}/assets/{name}`. |
+| exams, preview, publish, files | `teacher.rs` | `GET /api/exams` (with year, papers and minutes, and whether students answered it), `GET /api/exams/{id}`, `POST /api/exams/{id}/publish`, `GET /api/exams/{id}/assets/{name}`. |
+| unpublish, delete, minutes | `manage.rs` | `POST /api/exams/{id}/unpublish` and `DELETE /api/exams/{id}` (both refused with `409` while a lesson on the exam is open; delete also once a student answered any item, and it removes the files), `PUT /api/exams/{id}/papers` (every paper once, 1–600 minutes; a published exam too). |
 
 How content is stored:
 
+- `exams.year` is the year of the paper: the file's `year`, else the
+  first 19xx or 20xx standing alone in the title, else in the id (as the
+  old version did). `exam_papers` has the minutes of each paper; the whole
+  test takes their sum.
 - `exam_items.content` and `exam_sections.stimulus` keep the JSON exactly
   as imported, answer key included. The server reads only the fields it
   uses; the rest (spelling rules, rejected forms, replay limits) stays for

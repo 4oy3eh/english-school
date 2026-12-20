@@ -661,6 +661,40 @@ for `npx`):
   so colour shows through the white of a line drawing whether its
   background is white or transparent, and its lines stay on top.
 
+## Exam bank (step 2.3, 2026-12-20)
+
+- Split in two PRs (owner, 2026-12-20): 2.3a is the bank itself (year,
+  papers and minutes, search, filters and sort, unpublish, a guarded
+  delete); 2.3b imports and exports an exam through the browser.
+- The paper of a section follows from the level and the section's skill,
+  as in the old version (`contracts/papers.py` there), never stored per
+  section. The minutes of each paper are stored; an import takes the
+  file's `paper_minutes`, else its `duration_minutes` split by the
+  official Cambridge times, else the official times. The old exports
+  carry a total that is not always the official one (B1 2022: 90 minutes
+  against 126), so the split can be short; the teacher corrects it in the
+  preview.
+- Minutes may change on a published exam too: they are how the exam is
+  run, not content a teacher approves (owner, 2026-12-20).
+- The year is a column, filled at import from the file, the title or the
+  id (the old version read it from the title each time); the editor of
+  step 2.4 corrects it.
+- Delete has no "delete anyway": an exam a student answered is refused,
+  and the teacher unpublishes it instead. Answers are events that
+  analytics and history are built on (domain rule 3); the old version's
+  forced delete wiped them (owner, 2026-12-20). The foreign key from
+  `answer_events` stays without a cascade, so an answer saved during the
+  delete makes it fail rather than vanish. Unpublish and delete are both
+  refused while a lesson room on the exam is open.
+- The filters live in the page address and run in the browser: a school
+  has tens of exams, and the address keeps the list when the teacher comes
+  back from a preview.
+- For 2.3b (owner, 2026-12-20): export is a `.zip` of `<id>.json` and its
+  `assets/` folder, the layout `server import-exam` reads; import takes
+  the JSON and the chosen files, not a zip, so the old exports load as
+  they are and the server never unpacks an archive (zip bombs, paths
+  leaving the folder).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

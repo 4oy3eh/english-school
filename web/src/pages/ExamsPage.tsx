@@ -1,8 +1,9 @@
-import { Trans } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
-import { GraduationCap } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { GraduationCap, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -12,12 +13,76 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type ExamSummary, useListExams } from "../api/generated/api.ts";
+import { BankFilters } from "../bank/BankFilters.tsx";
+import { ExamActions } from "../bank/ExamActions.tsx";
+import { type BankSearch, applyBankSearch } from "../bank/bankSearch.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
+import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
 import { Loading } from "@/components/states/Loading";
 import { ServerProblem, Unreachable } from "@/components/states/Problem";
 
-/** The exams as a table, each title a link to its preview. */
+/** Each paper of an exam with its minutes, one per line. */
+function PaperList({ exam }: { exam: ExamSummary }) {
+  const { i18n } = useLingui();
+  return (
+    <ul className="flex flex-col">
+      {exam.papers.map((each) => (
+        <li key={each.paper} className="whitespace-nowrap">
+          {PAPER_NAMES[each.paper]}{" "}
+          <span className="text-muted-foreground tabular-nums">
+            {minutesText(each.minutes, i18n.locale)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One exam in the table: its title a link to its preview, then its menu. */
+function ExamRow({ exam }: { exam: ExamSummary }) {
+  return (
+    <TableRow>
+      <TableCell className="whitespace-normal">
+        <Link
+          to="/teacher/exams/$examId"
+          params={{ examId: String(exam.id) }}
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {exam.title}
+        </Link>
+      </TableCell>
+      <TableCell>{LEVEL_NAMES[exam.level]}</TableCell>
+      <TableCell className="tabular-nums">
+        {exam.year ?? (
+          <span className="text-muted-foreground">
+            <Trans>no year</Trans>
+          </span>
+        )}
+      </TableCell>
+      <TableCell>
+        <PaperList exam={exam} />
+      </TableCell>
+      <TableCell>
+        {exam.status === "draft" ? (
+          <Badge variant="outline">
+            <Trans>Draft</Trans>
+          </Badge>
+        ) : (
+          <Badge variant="secondary">
+            <Trans>Published</Trans>
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="text-right">
+        <ExamActions exam={exam} />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+/** The exams as a table. */
 function ExamTable({ exams }: { exams: ExamSummary[] }) {
+  const { t } = useLingui();
   return (
     <Table>
       <TableHeader>
@@ -28,49 +93,64 @@ function ExamTable({ exams }: { exams: ExamSummary[] }) {
           <TableHead>
             <Trans>Level</Trans>
           </TableHead>
-          <TableHead className="text-right">
-            <Trans>Sections</Trans>
+          <TableHead>
+            <Trans>Year</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>Papers</Trans>
           </TableHead>
           <TableHead>
             <Trans>Status</Trans>
           </TableHead>
+          <TableHead aria-label={t`Actions`} />
         </TableRow>
       </TableHeader>
       <TableBody>
         {exams.map((exam) => (
-          <TableRow key={exam.id}>
-            <TableCell className="whitespace-normal">
-              <Link
-                to="/teacher/exams/$examId"
-                params={{ examId: String(exam.id) }}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {exam.title}
-              </Link>
-            </TableCell>
-            <TableCell>{LEVEL_NAMES[exam.level]}</TableCell>
-            <TableCell className="text-right tabular-nums">{exam.sections}</TableCell>
-            <TableCell>
-              {exam.status === "draft" ? (
-                <Badge variant="outline">
-                  <Trans>Draft</Trans>
-                </Badge>
-              ) : (
-                <Badge variant="secondary">
-                  <Trans>Published</Trans>
-                </Badge>
-              )}
-            </TableCell>
-          </TableRow>
+          <ExamRow key={exam.id} exam={exam} />
         ))}
       </TableBody>
     </Table>
   );
 }
 
+/** The search and filters, how many exams they show, and those exams. */
+function Bank({ exams }: { exams: ExamSummary[] }) {
+  const search = useSearch({ from: "/app/teacher/exams" });
+  const navigate = useNavigate({ from: "/teacher/exams" });
+  const show = (next: BankSearch) => navigate({ search: next, replace: true });
+  const shown = applyBankSearch(exams, search);
+  const shownCount = shown.length;
+  const totalCount = exams.length;
+  return (
+    <>
+      <BankFilters exams={exams} search={search} onChange={show} />
+      <p className="text-muted-foreground" aria-live="polite">
+        <Trans>
+          Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it.
+        </Trans>
+      </p>
+      {shown.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={<Trans>No exam matches the filters.</Trans>}
+          next={
+            <Button type="button" variant="outline" onClick={() => show({})}>
+              <Trans>Clear the filters</Trans>
+            </Button>
+          }
+        />
+      ) : (
+        <ExamTable exams={shown} />
+      )}
+    </>
+  );
+}
+
 /**
- * The school's exams for a teacher: drafts waiting for a preview and the
- * published ones. Exams are imported with `server import-exam`.
+ * The exam bank for a teacher: every exam of the school, searched,
+ * filtered and sorted, each with its papers and minutes. Exams are
+ * imported with `server import-exam`.
  */
 export function ExamsPage() {
   const exams = useListExams();
@@ -101,12 +181,7 @@ export function ExamsPage() {
           }
         />
       ) : (
-        <>
-          <p className="text-muted-foreground">
-            <Trans>Open a draft to preview it and publish it.</Trans>
-          </p>
-          <ExamTable exams={exams.data.data} />
-        </>
+        <Bank exams={exams.data.data} />
       )}
     </div>
   );

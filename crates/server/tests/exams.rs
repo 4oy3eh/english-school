@@ -1,6 +1,8 @@
 //! Integration tests of exams: an exam file is imported as a draft, a
-//! teacher previews it with the answers, gets its files and publishes it;
-//! students cannot reach any of it, and a broken import stores nothing.
+//! teacher previews it with the answers, gets its files, publishes and
+//! unpublishes it, sets the minutes of its papers and deletes it while no
+//! student answered it; students cannot reach any of it, and a broken
+//! import stores nothing.
 //!
 //! The exam is made up and written at run time: the Cambridge papers are
 //! never committed to the public repository.
@@ -50,7 +52,9 @@ async fn a_teacher_previews_an_imported_draft_with_its_answers() -> Result<(), d
     assert_eq!(
         exams,
         json!([{ "id": id, "title": "Made-up A2 test", "level": "A2_KEY",
-                 "status": "draft", "sections": 8 }])
+                 "status": "draft", "year": null, "sections": 8, "answered": false,
+                 "papers": [{ "paper": "reading_writing", "minutes": 60 },
+                            { "paper": "listening", "minutes": 35 }] }])
     );
 
     let (status, exam, _) = app
@@ -62,6 +66,10 @@ async fn a_teacher_previews_an_imported_draft_with_its_answers() -> Result<(), d
     assert_eq!(sections[0]["items"][0]["item"]["correct"], "B");
     assert_eq!(sections[1]["stimulus"]["options"][1]["text"], "Ben");
     assert_eq!(sections[2]["skill"], "listening");
+    assert_eq!(
+        (&sections[2]["paper"], &sections[3]["paper"]),
+        (&json!("listening"), &json!("reading_writing"))
+    );
     assert_eq!(
         sections[2]["items"][0]["item"]["accepted"],
         json!(["Tuesday"])
@@ -162,6 +170,187 @@ async fn a_teacher_publishes_a_draft_once() -> Result<(), db::Error> {
 }
 
 #[tokio::test]
+async fn the_year_and_the_minutes_come_from_the_file() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let mut exam = exam_file();
+    exam["title"] = json!("Made-up A2 test 2019");
+    exam["duration_minutes"] = json!(90);
+    let file = write_exam(&app, &exam, true)?;
+    import_exam(app.database.pool(), &file, &app.assets_dir).await?;
+    let teacher = app.login("teacher").await?;
+    let (_, exams, _) = app.call("GET", "/api/exams", Some(&teacher), None).await?;
+    assert_eq!(exams[0]["year"], 2019);
+    // 90 minutes split as the official 60 and 35.
+    assert_eq!(
+        exams[0]["papers"],
+        json!([{ "paper": "reading_writing", "minutes": 57 },
+               { "paper": "listening", "minutes": 33 }])
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_teacher_sets_the_minutes_of_every_paper() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let teacher = app.login("teacher").await?;
+    let uri = format!("/api/exams/{id}/papers");
+    let minutes = json!([{ "paper": "listening", "minutes": 40 },
+                         { "paper": "reading_writing", "minutes": 70 }]);
+
+    let (status, _, _) = app.call("PUT", &uri, Some(&teacher), Some(minutes)).await?;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, exam, _) = app
+        .call("GET", &format!("/api/exams/{id}"), Some(&teacher), None)
+        .await?;
+    assert_eq!(
+        exam["papers"],
+        json!([{ "paper": "reading_writing", "minutes": 70 },
+               { "paper": "listening", "minutes": 40 }])
+    );
+
+    for wrong in [
+        json!([{ "paper": "listening", "minutes": 40 }]),
+        json!([{ "paper": "listening", "minutes": 40 }, { "paper": "reading_writing", "minutes": 0 }]),
+        json!([{ "paper": "listening", "minutes": 40 }, { "paper": "writing", "minutes": 40 }]),
+    ] {
+        let (status, _, _) = app
+            .call("PUT", &uri, Some(&teacher), Some(wrong.clone()))
+            .await?;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{wrong}");
+    }
+    let (status, _, _) = app
+        .call(
+            "PUT",
+            "/api/exams/999/papers",
+            Some(&teacher),
+            Some(json!([])),
+        )
+        .await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn an_unpublished_exam_is_a_draft_again() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let teacher = app.login("teacher").await?;
+    app.call(
+        "POST",
+        &format!("/api/exams/{id}/publish"),
+        Some(&teacher),
+        None,
+    )
+    .await?;
+
+    let unpublish = format!("/api/exams/{id}/unpublish");
+    for _ in 0..2 {
+        let (status, _, _) = app.call("POST", &unpublish, Some(&teacher), None).await?;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
+    let row = sqlx::query!("SELECT status, published_by FROM exams WHERE id = $1", id)
+        .fetch_one(app.database.pool())
+        .await?;
+    assert_eq!((row.status.as_str(), row.published_by), ("draft", None));
+    let (status, _, _) = app
+        .call("POST", "/api/exams/999/unpublish", Some(&teacher), None)
+        .await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn an_exam_in_an_open_lesson_stays() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let teacher = app.login("teacher").await?;
+    app.call(
+        "POST",
+        &format!("/api/exams/{id}/publish"),
+        Some(&teacher),
+        None,
+    )
+    .await?;
+    let lesson = json!({ "exam_id": id, "student_ids": [app.student_id],
+                         "control": "teacher", "answer_mode": "shared" });
+    let (status, _, _) = app
+        .call("POST", "/api/lessons", Some(&teacher), Some(lesson))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED);
+
+    let (status, _, _) = app
+        .call(
+            "POST",
+            &format!("/api/exams/{id}/unpublish"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _, _) = app
+        .call("DELETE", &format!("/api/exams/{id}"), Some(&teacher), None)
+        .await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn an_exam_is_deleted_with_its_files_until_a_student_answers() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let pool = app.database.pool();
+    let answered = import(&app).await?;
+    let teacher = app.login("teacher").await?;
+    sqlx::query!(
+        "INSERT INTO answer_events (student_id, exam_item_id, mode, answer, correct, total_ms)
+         SELECT $1, i.id, 'lesson', 'B', true, 1000
+         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id
+         WHERE s.exam_id = $2 LIMIT 1",
+        app.student_id,
+        answered
+    )
+    .execute(pool)
+    .await?;
+    let (_, exams, _) = app.call("GET", "/api/exams", Some(&teacher), None).await?;
+    assert_eq!(exams[0]["answered"], true);
+    let (status, _, _) = app
+        .call(
+            "DELETE",
+            &format!("/api/exams/{answered}"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let mut other = exam_file();
+    other["id"] = json!("made-up-a2-copy");
+    let file = write_exam(&app, &other, true)?;
+    let unused = import_exam(pool, &file, &app.assets_dir).await?.id;
+    assert_eq!(copied_files(&app.assets_dir)?, 8);
+    let (status, _, _) = app
+        .call(
+            "DELETE",
+            &format!("/api/exams/{unused}"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(copied_files(&app.assets_dir)?, 4);
+    let (status, _, _) = app
+        .call(
+            "DELETE",
+            &format!("/api/exams/{unused}"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    app.stop().await
+}
+
+#[tokio::test]
 async fn students_and_strangers_cannot_reach_exams() -> Result<(), db::Error> {
     let app = App::start().await?;
     let id = import(&app).await?;
@@ -171,11 +360,16 @@ async fn students_and_strangers_cannot_reach_exams() -> Result<(), db::Error> {
         ("GET", format!("/api/exams/{id}")),
         ("GET", format!("/api/exams/{id}/assets/sign.png")),
         ("POST", format!("/api/exams/{id}/publish")),
+        ("POST", format!("/api/exams/{id}/unpublish")),
+        ("PUT", format!("/api/exams/{id}/papers")),
+        ("DELETE", format!("/api/exams/{id}")),
     ];
     for (method, uri) in &uris {
-        let (status, _, _) = app.call(method, uri, Some(&student), None).await?;
+        // A body the route reads, so the refusal is about who asks.
+        let body = (*method == "PUT").then(|| json!([]));
+        let (status, _, _) = app.call(method, uri, Some(&student), body.clone()).await?;
         assert_eq!(status, StatusCode::FORBIDDEN, "{method} {uri}");
-        let (status, _, _) = app.call(method, uri, None, None).await?;
+        let (status, _, _) = app.call(method, uri, None, body).await?;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
     }
     app.stop().await
