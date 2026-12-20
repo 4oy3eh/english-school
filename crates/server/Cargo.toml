@@ -17,9 +17,11 @@ workspace = true
 bundle = ["postgresql_embedded/bundled", "dep:rust-embed", "dep:webbrowser"]
 
 [dependencies]
-axum = { version = "0.8.9", features = ["ws"] }
+axum = { version = "0.8.9", features = ["ws", "multipart"] }
 axum-login = "0.19.0"
 fsrs = "7.0.0"
+# Turns the export's file reads into the stream of the response body.
+futures-util = { version = "0.3", default-features = false }
 password-auth = "2.0.0"
 # The exe's web app; `mime-guess` gives each file its content type.
 rust-embed = { version = "8.14.0", features = ["mime-guess"], optional = true }
@@ -27,6 +29,8 @@ postgresql_embedded = { version = "0.22.0", default-features = false, features =
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json"] }
+# The uploads of an exam import, removed whatever the outcome.
+tempfile = "3.27.0"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs"] }
 tower = { version = "0.5.3", features = ["util"] }
 # 0.6, the version reqwest already pulls in: one copy in the tree.
@@ -38,6 +42,9 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
 webbrowser = { version = "1.2.8", optional = true }
+# The exam export. No compression: pictures and recordings are compressed
+# already, and the default features pull in bzip2, zstd, lzma and AES.
+zip = { version = "9.10.0", default-features = false }
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }

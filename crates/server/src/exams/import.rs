@@ -1,11 +1,13 @@
-//! `server import-exam <file.json>`: reads an exam exported by the previous
-//! Python version, checks it, and stores it as a draft with its pictures and
-//! recordings.
+//! Imports an exam exported by the previous Python version (or by
+//! [`super::export`]): checks it and stores it as a draft with its pictures
+//! and recordings.
 //!
-//! The files the exam refers to are read from the `assets` folder next to the
-//! JSON file and copied to the assets directory as `<id>.<extension>`. The
-//! exam is stored in one transaction; if a copy or the commit fails, the
-//! copied files are removed again.
+//! `server import-exam <file.json>` reads the files the exam refers to from
+//! the `assets` folder next to the JSON file; an upload through the browser
+//! ([`super::upload`]) gives them by name. Either way they are copied to the
+//! assets directory as `<id>.<extension>`. The exam is stored in one
+//! transaction; if a copy or the commit fails, the copied files are removed
+//! again.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -62,6 +64,15 @@ struct SourceSection {
     items: Vec<Value>,
 }
 
+/// Where the files an exam refers to are found.
+#[derive(Debug, Clone, Copy)]
+pub enum AssetFiles<'a> {
+    /// A folder holding them under their names (`server import-exam`).
+    Folder(&'a Path),
+    /// Uploaded files: the name the exam uses, and where the file is.
+    Named(&'a BTreeMap<String, PathBuf>),
+}
+
 /// What an import stored.
 #[derive(Debug)]
 pub struct Imported {
@@ -73,6 +84,9 @@ pub struct Imported {
     pub items: usize,
     /// Number of copied pictures and recordings.
     pub assets: usize,
+    /// Uploaded files the exam does not refer to, by name; always empty for
+    /// a folder, which may hold the files of several exams.
+    pub unused: Vec<String>,
 }
 
 /// Why an import was refused or failed.
@@ -120,14 +134,13 @@ impl From<sqlx::Error> for ImportError {
     }
 }
 
-/// Imports the exam in `file` as a draft and copies its assets into
+/// Imports the exam in `file` as a draft, with the files the exam refers
+/// to from the `assets` folder next to it, and copies them into
 /// `assets_dir`.
 ///
 /// # Errors
 ///
-/// Refuses a file that is not a valid exam, an asset that is missing or has
-/// an extension outside [`ASSET_EXTENSIONS`], and an exam imported before;
-/// fails when a file cannot be read or copied, or the database fails.
+/// Fails when `file` cannot be read, and as [`import_text`] does.
 pub async fn import_exam(
     pool: &PgPool,
     file: &Path,
@@ -136,11 +149,28 @@ pub async fn import_exam(
     let text = tokio::fs::read_to_string(file)
         .await
         .map_err(|error| ImportError::File(file.to_owned(), error))?;
-    let exam: SourceExam = serde_json::from_str(&text).map_err(ImportError::Format)?;
+    let folder = file.parent().unwrap_or(Path::new(".")).join("assets");
+    import_text(pool, &text, AssetFiles::Folder(&folder), assets_dir).await
+}
+
+/// Imports the exam in `text` as a draft and copies the files it refers to
+/// from `files` into `assets_dir`.
+///
+/// # Errors
+///
+/// Refuses a text that is not a valid exam, an asset that is missing or has
+/// an extension outside [`ASSET_EXTENSIONS`], and an exam imported before;
+/// fails when a file cannot be copied or the database fails.
+pub async fn import_text(
+    pool: &PgPool,
+    text: &str,
+    files: AssetFiles<'_>,
+    assets_dir: &Path,
+) -> Result<Imported, ImportError> {
+    let exam: SourceExam = serde_json::from_str(text).map_err(ImportError::Format)?;
     let names = check_exam(&exam)?;
     let minutes = exam_minutes(&exam)?;
-    let source_dir = file.parent().unwrap_or(Path::new(".")).join("assets");
-    let assets = locate_assets(&source_dir, &names)?;
+    let assets = locate_assets(files, &names)?;
 
     let mut transaction = pool.begin().await?;
     let id = insert_exam(&mut transaction, &exam).await?;
@@ -157,7 +187,19 @@ pub async fn import_exam(
         sections: exam.sections.len(),
         items,
         assets: copies.len(),
+        unused: unused_files(files, &names),
     })
+}
+
+/// The uploaded files whose names `names` does not hold.
+fn unused_files(files: AssetFiles<'_>, names: &BTreeSet<String>) -> Vec<String> {
+    match files {
+        AssetFiles::Folder(_) => Vec::new(),
+        AssetFiles::Named(uploaded) => (uploaded.keys())
+            .filter(|name| !names.contains(*name))
+            .cloned()
+            .collect(),
+    }
 }
 
 /// Checks every stimulus and item of `exam`; returns the asset names they
@@ -249,9 +291,12 @@ struct SourceAsset {
     path: PathBuf,
 }
 
-/// Finds each named asset in `dir`. A name must be a plain file name (no
+/// Finds each named asset in `files`. A name must be a plain file name (no
 /// folders) with an allowed extension, and the file must exist.
-fn locate_assets(dir: &Path, names: &BTreeSet<String>) -> Result<Vec<SourceAsset>, ImportError> {
+fn locate_assets(
+    files: AssetFiles<'_>,
+    names: &BTreeSet<String>,
+) -> Result<Vec<SourceAsset>, ImportError> {
     names
         .iter()
         .map(|name| {
@@ -266,13 +311,18 @@ fn locate_assets(dir: &Path, names: &BTreeSet<String>) -> Result<Vec<SourceAsset
                     "asset {name}: not an allowed file name"
                 )));
             };
-            let path = dir.join(name);
-            if !path.is_file() {
-                return Err(ImportError::Invalid(format!(
-                    "asset {name}: no such file in {}",
-                    dir.display()
-                )));
-            }
+            let path = match files {
+                AssetFiles::Folder(dir) => Some(dir.join(name)).filter(|path| path.is_file()),
+                AssetFiles::Named(uploaded) => uploaded.get(name).cloned(),
+            };
+            let Some(path) = path else {
+                return Err(ImportError::Invalid(match files {
+                    AssetFiles::Folder(dir) => {
+                        format!("asset {name}: no such file in {}", dir.display())
+                    }
+                    AssetFiles::Named(_) => format!("asset {name}: the file was not chosen"),
+                }));
+            };
             Ok(SourceAsset {
                 name: name.clone(),
                 extension,

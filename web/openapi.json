@@ -383,6 +383,71 @@
         }
       }
     },
+    "/api/exams/import": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Imports an exam as a draft from its JSON file and the pictures and\nrecordings it refers to, matched by file name.",
+        "operationId": "import_upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The exam is a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedExam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "409": {
+            "description": "An exam with this id is imported already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRefused"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A file over 50 MB or a request over 300 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a valid exam, or a file it refers to is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/exams/{id}": {
       "get": {
         "tags": ["exams"],
@@ -510,6 +575,51 @@
           },
           "404": {
             "description": "No such exam or asset"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/export": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "Downloads an exam as a `.zip` of its JSON file and its pictures and\nrecordings, answer key included; the browser import takes it back.",
+        "operationId": "export_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archive",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
           }
         }
       }
@@ -1444,6 +1554,71 @@
         "type": "string",
         "description": "Who marks a piece of writing.",
         "enum": ["llm", "manual"]
+      },
+      "ImportForm": {
+        "type": "object",
+        "description": "The form of an import, as the OpenAPI document describes it.",
+        "required": ["exam", "assets"],
+        "properties": {
+          "assets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            },
+            "description": "The pictures and recordings, each under the file name the exam uses."
+          },
+          "exam": {
+            "type": "string",
+            "format": "binary",
+            "description": "The exam file (JSON)."
+          }
+        }
+      },
+      "ImportRefused": {
+        "type": "object",
+        "description": "Why an import was refused, for the teacher who prepared the file.",
+        "required": ["reason"],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "What is wrong, in English, such as a missing picture's name."
+          }
+        }
+      },
+      "ImportedExam": {
+        "type": "object",
+        "description": "What an import stored.",
+        "required": ["id", "sections", "items", "assets", "unused"],
+        "properties": {
+          "assets": {
+            "type": "integer",
+            "description": "Number of stored pictures and recordings.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id of the new draft."
+          },
+          "items": {
+            "type": "integer",
+            "description": "Number of items.",
+            "minimum": 0
+          },
+          "sections": {
+            "type": "integer",
+            "description": "Number of sections.",
+            "minimum": 0
+          },
+          "unused": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the uploaded files the exam does not refer to."
+          }
+        }
       },
       "Item": {
         "oneOf": [
