@@ -1,6 +1,6 @@
 # Compile times
 
-One number per step of the trial project (`docs/TRIAL-PLAN.md`): **edit +
+One number per step (`docs/PLAN.md`; the trial project before it): **edit +
 build**, the rebuild after one small source edit on a warm cache. It is the
 wait in every edit → build → test loop, the agent's and a developer's.
 

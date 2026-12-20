@@ -318,6 +318,35 @@ releases broke the API, SeaORM checks the schema only at runtime), PostgREST /
 Supabase as the main backend (the value is in server logic), Quizlet clones
 Quenti and Scholarsome (stale, AGPL), H5P (its own content format).
 
+## Port of the old version (2026-12-20)
+
+The plan and its sources are in `PLAN.md`; the owner's decisions:
+
+- Everything the old version does is ported before new features, IQ tests
+  included (last). Old results are not migrated.
+- The exam (taken alone, graded) is split from the online lesson (run by a
+  teacher). A lesson has two answer modes: **each alone** (a mock exam with
+  the server timer) and **together** (answering in turn, then discussing).
+- In "together" the teacher's screen shows names, the correct answer and
+  the explanation; the class screen shows answers without names and never
+  the answer or the explanation. Students may pick an answer to discuss.
+- Content is real Cambridge exams only. Generated tasks wait for an eval
+  with a golden set and a quick satisfied / unsatisfied review; the teacher
+  prefers real texts written by people.
+- Explanations are drafted by a Claude Code skill and approved by the
+  teacher; first on random items, to learn their useful length and
+  accuracy, then at the students' breakpoints, then live.
+- AI goes through one layer with providers in a priority order the teacher
+  sets in the admin: a Claude Code skill first, then OpenAI, Claude or
+  Gemini APIs. Gemini is no longer the default (worse results for more
+  money, the owner's experience); its client is ported because the code
+  exists.
+- Integrity (anti-cheat) is ported as telemetry and deterministic rules in
+  the app; an LLM second opinion runs as a Claude Code skill, not in the
+  app. A flag never changes a score.
+- Exams from PDF stay a manual Claude Code task, later a skill. The report
+  button for students comes when real students use the platform.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.
