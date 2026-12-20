@@ -150,7 +150,18 @@ above, tiny text, cramped padding, small touch targets).
 
 Tailwind v4 needs Chrome 111+, Safari 16.4+ (iOS 16.4) and Firefox 128+;
 older phones get broken styling (the owner accepted this on 2026-12-20).
-Avoid features newer than those (`field-sizing`, `@starting-style`).
+A newer feature is judged by what its absence does:
+
+- **It breaks the page** (a layout, a control or a step stops working):
+  avoid it.
+- **The old behaviour stays** (a progressive enhancement): use it, with no
+  script to imitate it. Example: `field-sizing: content` lets a text field
+  grow with its text; without it (about 12 % of users in 2026, among them
+  every iPhone below iOS 26.2) the field keeps one line and scrolls.
+  Google's guide recommends exactly this unless the sizing is critical
+  (owner, 2026-12-20).
+  <https://caniuse.com/wf-field-sizing>,
+  <https://developer.chrome.com/docs/modern-web-guidance/guides/forms/form-fields-automatically-fit-contents>
 
 ## Screens copied from real products
 
