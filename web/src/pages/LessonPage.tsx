@@ -1,4 +1,8 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Link, useParams } from "@tanstack/react-router";
+import { Check, Circle, CircleDot, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   type ClientMessage,
   type Exam,
@@ -6,9 +10,13 @@ import {
   useLessonExam,
 } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
+import { SectionNav } from "../exam/SectionNav.tsx";
 import { SyncedAudio } from "../lesson/SyncedAudio.tsx";
-import { useLessonRoom } from "../lesson/useLessonRoom.ts";
-import { ServerProblem } from "./ServerProblem.tsx";
+import { type LessonRoom, useLessonRoom } from "../lesson/useLessonRoom.ts";
+import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+
+/** The classes of a link back home inside a notice. */
+const HOME_LINK = "text-primary underline underline-offset-4";
 
 /**
  * A live lesson on an exam, for the teacher and the students: everyone
@@ -20,22 +28,65 @@ export function LessonPage() {
   const exam = useLessonExam(Number(lessonId));
 
   if (exam.isPending) {
-    return <p>Loading…</p>;
+    return <Loading />;
   }
   if (exam.isError) {
-    return <p role="alert">The server cannot be reached. Reload the page.</p>;
+    return <Unreachable />;
   }
   const status: number = exam.data.status;
   if (exam.data.status !== 200) {
     return status === 404 ? (
-      <p role="alert">
-        This lesson is over or does not exist. <Link to="/">Home</Link>
-      </p>
+      <Problem>
+        <Trans>This lesson is over or does not exist.</Trans>{" "}
+        <Link to="/" className={HOME_LINK}>
+          <Trans>Home</Trans>
+        </Link>
+      </Problem>
     ) : (
-      <ServerProblem status={status} forRole="member of this lesson" />
+      <ServerProblem status={status} forRole="lesson" />
     );
   }
   return <Room lessonId={Number(lessonId)} exam={exam.data.data} />;
+}
+
+/** The lesson's title and how it runs: who answers, who has control. */
+function RoomHeader({ exam, room, live }: { exam: Exam; room: RoomView; live: LessonRoom }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h1 className="text-2xl font-semibold">{exam.title}</h1>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+        {room.answer_mode === "shared" ? (
+          <Trans>Answering together.</Trans>
+        ) : (
+          <Trans>Everyone answers for themselves.</Trans>
+        )}{" "}
+        {room.control === "teacher" ? (
+          <Trans>The teacher has control.</Trans>
+        ) : (
+          <Trans>Everyone has control.</Trans>
+        )}
+        {live.status === "reconnecting" ? (
+          <Badge variant="outline" className="text-foreground">
+            <Trans>Reconnecting…</Trans>
+          </Badge>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** Why the room refused the last message (the server's words), until cleared. */
+function Refusal({ reason, onClear }: { reason: string; onClear: () => void }) {
+  return (
+    <Problem>
+      <span className="flex flex-wrap items-center gap-2">
+        {reason}
+        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+          <Trans>OK</Trans>
+        </Button>
+      </span>
+    </Problem>
+  );
 }
 
 /** The connected room: controls, the current section and the people. */
@@ -45,69 +96,95 @@ function Room({ lessonId, exam }: { lessonId: number; exam: Exam }) {
   if (live.status === "ended") {
     return (
       <p>
-        The lesson has ended. <Link to="/">Home</Link>
+        <Trans>The lesson has ended.</Trans>{" "}
+        <Link to="/" className={HOME_LINK}>
+          <Trans>Home</Trans>
+        </Link>
       </p>
     );
   }
   if (!room) {
-    return <p>Joining the lesson…</p>;
+    return (
+      <p className="text-muted-foreground">
+        <Trans>Joining the lesson…</Trans>
+      </p>
+    );
   }
   const isTeacher = room.people.some(
     (person) => person.user_id === room.you && person.role === "teacher",
   );
   const canControl = isTeacher || room.control === "everyone";
-  const section = exam.sections[room.section_index];
-  const checked = section !== undefined && room.checked_sections.includes(section.id);
   return (
-    <section>
-      <h2>{exam.title}</h2>
-      <p>
-        {room.answer_mode === "shared" ? "Answering together." : "Everyone answers for themselves."}{" "}
-        {room.control === "teacher" ? "The teacher has control." : "Everyone has control."}
-        {live.status === "reconnecting" ? <strong> Reconnecting…</strong> : null}
-      </p>
+    <div className="flex flex-col gap-6">
+      <RoomHeader exam={exam} room={room} live={live} />
       {isTeacher ? <TeacherControls room={room} send={send} /> : null}
-      {live.refusal ? (
-        <p role="alert">
-          {live.refusal}{" "}
-          <button type="button" onClick={live.clearRefusal}>
-            OK
-          </button>
-        </p>
-      ) : null}
-      <div className="exam-layout">
-        <SectionList exam={exam} room={room} canControl={canControl} send={send} />
-        {section ? (
-          <div>
-            <ExamSection
-              key={section.id}
-              examId={exam.id}
-              section={section}
-              showAnswers={checked}
-              answering={answering(room, isTeacher, canControl, checked, send)}
-              itemExtra={
-                isTeacher ? (itemId) => <TheirAnswers room={room} itemId={itemId} /> : undefined
-              }
-              renderAudio={(src) => (
-                <SyncedAudio
-                  src={src}
-                  audio={room.audio}
-                  receivedAt={live.receivedAt}
-                  canControl={canControl}
-                  send={send}
-                />
-              )}
-            />
-            {canControl && !checked ? (
-              <button type="button" onClick={() => send({ type: "check" })}>
-                Check this section
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        <People room={room} />
+      {live.refusal ? <Refusal reason={live.refusal} onClear={live.clearRefusal} /> : null}
+      <div className="flex flex-col gap-6 md:flex-row md:flex-wrap md:items-start lg:flex-nowrap">
+        <div className="md:w-56 md:shrink-0">
+          <RoomSections exam={exam} room={room} canControl={canControl} send={send} />
+        </div>
+        <CurrentSection
+          exam={exam}
+          room={room}
+          live={live}
+          isTeacher={isTeacher}
+          canControl={canControl}
+        />
+        <div className="lg:w-48 lg:shrink-0">
+          <People room={room} />
+        </div>
       </div>
-    </section>
+    </div>
+  );
+}
+
+/** The section everyone is on, with its synced recording and the Check button. */
+function CurrentSection({
+  exam,
+  room,
+  live,
+  isTeacher,
+  canControl,
+}: {
+  exam: Exam;
+  room: RoomView;
+  live: LessonRoom;
+  isTeacher: boolean;
+  canControl: boolean;
+}) {
+  const { send } = live;
+  const section = exam.sections[room.section_index];
+  if (!section) {
+    return null;
+  }
+  const checked = room.checked_sections.includes(section.id);
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <ExamSection
+        key={section.id}
+        examId={exam.id}
+        section={section}
+        showAnswers={checked}
+        answering={answering(room, isTeacher, canControl, checked, send)}
+        itemExtra={isTeacher ? (itemId) => <TheirAnswers room={room} itemId={itemId} /> : undefined}
+        renderAudio={(src) => (
+          <SyncedAudio
+            src={src}
+            audio={room.audio}
+            receivedAt={live.receivedAt}
+            canControl={canControl}
+            send={send}
+          />
+        )}
+      />
+      {canControl && !checked ? (
+        <div>
+          <Button type="button" onClick={() => send({ type: "check" })}>
+            <Trans>Check this section</Trans>
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -144,19 +221,27 @@ function TeacherControls({
 }) {
   const next = room.control === "teacher" ? "everyone" : "teacher";
   return (
-    <p>
-      <button type="button" onClick={() => send({ type: "set_control", control: next })}>
-        {next === "everyone" ? "Give control to everyone" : "Take control back"}
-      </button>{" "}
-      <button type="button" onClick={() => send({ type: "end" })}>
-        End the lesson
-      </button>
-    </p>
+    <div className="flex flex-wrap gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => send({ type: "set_control", control: next })}
+      >
+        {next === "everyone" ? (
+          <Trans>Give control to everyone</Trans>
+        ) : (
+          <Trans>Take control back</Trans>
+        )}
+      </Button>
+      <Button type="button" variant="destructive" onClick={() => send({ type: "end" })}>
+        <Trans>End the lesson</Trans>
+      </Button>
+    </div>
   );
 }
 
 /** The sections; whoever has control jumps to one for everyone. */
-function SectionList({
+function RoomSections({
   exam,
   room,
   canControl,
@@ -167,24 +252,19 @@ function SectionList({
   canControl: boolean;
   send: (message: ClientMessage) => void;
 }) {
+  const { t } = useLingui();
   return (
-    <nav aria-label="Sections">
-      <ol>
-        {exam.sections.map((each, position) => (
-          <li key={each.id}>
-            <button
-              type="button"
-              disabled={!canControl}
-              aria-current={position === room.section_index ? "true" : undefined}
-              onClick={() => send({ type: "go_to", section_index: position })}
-            >
-              {each.title}
-              {room.checked_sections.includes(each.id) ? " ✓" : ""}
-            </button>
-          </li>
-        ))}
-      </ol>
-    </nav>
+    <SectionNav
+      label={t`Sections`}
+      titles={exam.sections.map((each) => ({
+        id: each.id,
+        title: each.title,
+        checked: room.checked_sections.includes(each.id),
+      }))}
+      current={room.section_index}
+      disabled={!canControl}
+      onPick={(position) => send({ type: "go_to", section_index: position })}
+    />
   );
 }
 
@@ -195,11 +275,24 @@ function TheirAnswers({ room, itemId }: { room: RoomView; itemId: number }) {
     return null;
   }
   return (
-    <ul className="lesson-answers">
+    <ul className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-xs">
       {given.map((answer) => (
-        <li key={answer.user_id}>
-          {answer.username}: {answer.answer}
-          {answer.correct === true ? " ✓" : answer.correct === false ? " ✗" : ""}
+        <li key={answer.user_id} className="flex items-center gap-1">
+          <span>
+            {answer.username}: {answer.answer}
+          </span>
+          {answer.correct === true ? (
+            <span className="inline-flex items-center gap-1">
+              <Check aria-hidden className="size-4 text-success" />
+              <Trans>correct</Trans>
+            </span>
+          ) : null}
+          {answer.correct === false ? (
+            <span className="inline-flex items-center gap-1">
+              <X aria-hidden className="size-4 text-destructive" />
+              <Trans>wrong</Trans>
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -208,13 +301,36 @@ function TheirAnswers({ room, itemId }: { room: RoomView; itemId: number }) {
 
 /** Who is in the room and who is connected. */
 function People({ room }: { room: RoomView }) {
+  const { t } = useLingui();
   return (
-    <aside aria-label="People">
-      <ul>
+    <aside aria-label={t`People`}>
+      <ul className="flex flex-col gap-1">
         {room.people.map((person) => (
-          <li key={person.user_id}>
-            {person.online ? "●" : "○"} {person.username}
-            {person.role === "teacher" ? " (teacher)" : ""}
+          <li key={person.user_id} className="flex items-center gap-2">
+            {person.online ? (
+              <>
+                <CircleDot aria-hidden className="size-4 shrink-0 text-success" />
+                <span className="sr-only">
+                  <Trans>online</Trans>
+                </span>
+              </>
+            ) : (
+              <>
+                <Circle aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span className="sr-only">
+                  <Trans>offline</Trans>
+                </span>
+              </>
+            )}
+            <span>
+              {person.username}
+              {person.role === "teacher" ? (
+                <span className="text-muted-foreground">
+                  {" "}
+                  <Trans>(teacher)</Trans>
+                </span>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>

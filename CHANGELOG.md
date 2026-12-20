@@ -27,6 +27,13 @@ followed by bullet points.
 - `web`: the licence notices of `tailwindcss`, `tw-animate-css` and
   `shadcn`, which reach the app only through CSS, are added to
   `/licenses/frontend.txt` by a Vite plugin (`web/cssLicenses.ts`).
+- `web`: every page on the design system: shadcn components (new:
+  checkbox, radio group, table) and tokens instead of the old CSS, one
+  `h1` per page, labels on every control, correct and wrong shown with an
+  icon and a word, from 375 to 1440 px. Every interface string in English,
+  Ukrainian and Russian (98 messages, card counts as ICU plurals); exam
+  content stays as written. The exam preview shows the section in a
+  student-themed frame. Same routes, requests and keyboard flows.
 
 ## 2026-12-20 — plan for porting the old version
 

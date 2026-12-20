@@ -7,10 +7,402 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/pages/LessonPage.tsx
+msgid "(teacher)"
+msgstr "(teacher)"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "{title} ({cards, plural, one {# card} other {# cards}})"
+msgstr "{title} ({cards, plural, one {# card} other {# cards}})"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "All exams"
+msgstr "All exams"
+
+#: src/pages/StudyPage.tsx
+msgid "All topics"
+msgstr "All topics"
+
+#: src/exam/ExamSection.tsx
+msgid "also"
+msgstr "also"
+
+#: src/lesson/StartLesson.tsx
+msgid "Answer together"
+msgstr "Answer together"
+
+#: src/exam/ExamSection.tsx
+msgid "Answer:"
+msgstr "Answer:"
+
+#: src/pages/LessonPage.tsx
+msgid "Answering together."
+msgstr "Answering together."
+
+#: src/lesson/StartLesson.tsx
+msgid "Answers"
+msgstr "Answers"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Cards"
+msgstr "Cards"
+
+#: src/pages/StudyPage.tsx
+msgid "Check"
+msgstr "Check"
+
+#: src/pages/StudyPage.tsx
+msgid "Check for more"
+msgstr "Check for more"
+
+#: src/pages/LessonPage.tsx
+msgid "Check this section"
+msgstr "Check this section"
+
+#: src/exam/SectionNav.tsx
+msgid "checked"
+msgstr "checked"
+
+#: src/exam/ExamSection.tsx
+#: src/pages/LessonPage.tsx
+msgid "correct"
+msgstr "correct"
+
+#: src/pages/StudyPage.tsx
+msgid "Correct."
+msgstr "Correct."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Create deck"
+msgstr "Create deck"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Deck"
+msgstr "Deck"
+
+#: src/pages/StudyPage.tsx
+msgid "Done for now. Cards you missed come back in a few minutes."
+msgstr "Done for now. Cards you missed come back in a few minutes."
+
+#: src/pages/ExamsPage.tsx
+msgid "Draft"
+msgstr "Draft"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Draft: students cannot get it yet. Check every section, then publish it."
+msgstr "Draft: students cannot get it yet. Check every section, then publish it."
+
+#: src/lesson/StartLesson.tsx
+msgid "Each student answers alone, then check together"
+msgstr "Each student answers alone, then check together"
+
+#: src/pages/LessonPage.tsx
+msgid "End the lesson"
+msgstr "End the lesson"
+
 #: src/RootLayout.tsx
 msgid "English School"
 msgstr "English School"
 
+#: src/pages/LessonPage.tsx
+msgid "Everyone answers for themselves."
+msgstr "Everyone answers for themselves."
+
+#: src/pages/LessonPage.tsx
+msgid "Everyone has control."
+msgstr "Everyone has control."
+
+#: src/pages/ExamsPage.tsx
+msgid "Exam"
+msgstr "Exam"
+
+#: src/pages/ExamsPage.tsx
+#: src/pages/HomePage.tsx
+msgid "Exams"
+msgstr "Exams"
+
+#: src/pages/StudyPage.tsx
+msgid "Flashcards"
+msgstr "Flashcards"
+
+#: src/pages/LessonPage.tsx
+msgid "Give control to everyone"
+msgstr "Give control to everyone"
+
+#: src/pages/HomePage.tsx
+msgid "Hello, {username}"
+msgstr "Hello, {username}"
+
+#: src/pages/LessonPage.tsx
+msgid "Home"
+msgstr "Home"
+
+#: src/exam/ExamSection.tsx
+msgid "Instructions"
+msgstr "Instructions"
+
+#: src/pages/LessonPage.tsx
+msgid "Joining the lesson…"
+msgstr "Joining the lesson…"
+
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/pages/HomePage.tsx
+#: src/pages/LessonsPage.tsx
+msgid "Lessons"
+msgstr "Lessons"
+
+#: src/pages/ExamsPage.tsx
+msgid "Level"
+msgstr "Level"
+
+#: src/lesson/StartLesson.tsx
+msgid "Loading the students…"
+msgstr "Loading the students…"
+
+#: src/pages/ServerProblem.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/pages/LoginPage.tsx
+msgid "Log in"
+msgstr "Log in"
+
+#: src/pages/HomePage.tsx
+msgid "Log out"
+msgstr "Log out"
+
+#: src/pages/HomePage.tsx
+msgid "Logged in as a student."
+msgstr "Logged in as a student."
+
+#: src/pages/HomePage.tsx
+msgid "Logged in as a teacher."
+msgstr "Logged in as a teacher."
+
+#: src/pages/HomePage.tsx
+msgid "Make flashcards"
+msgstr "Make flashcards"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "New deck…"
+msgstr "New deck…"
+
+#: src/pages/StudyPage.tsx
+msgid "Next"
+msgstr "Next"
+
+#: src/pages/ExamsPage.tsx
+msgid "No exams yet. Import one with <0>server import-exam</0>."
+msgstr "No exams yet. Import one with <0>server import-exam</0>."
+
+#: src/pages/LessonsPage.tsx
+msgid "No lesson is open for you now."
+msgstr "No lesson is open for you now."
+
+#: src/pages/StudyPage.tsx
+msgid "Nothing to review now. Come back later."
+msgstr "Nothing to review now. Come back later."
+
+#: src/pages/LessonPage.tsx
+msgid "offline"
+msgstr "offline"
+
+#: src/pages/LessonPage.tsx
+msgid "OK"
+msgstr "OK"
+
+#: src/pages/LessonPage.tsx
+msgid "online"
+msgstr "online"
+
+#: src/pages/ExamsPage.tsx
+msgid "Open a draft to preview it and publish it."
+msgstr "Open a draft to preview it and publish it."
+
+#: src/pages/LoginPage.tsx
+msgid "Password"
+msgstr "Password"
+
+#: src/pages/LessonPage.tsx
+msgid "People"
+msgstr "People"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Publish"
+msgstr "Publish"
+
+#: src/pages/ExamsPage.tsx
+msgid "Published"
+msgstr "Published"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Publishing failed. Reload the page."
+msgstr "Publishing failed. Reload the page."
+
+#: src/pages/LessonPage.tsx
+msgid "Reconnecting…"
+msgstr "Reconnecting…"
+
+#: src/pages/ExamPreviewPage.tsx
+#: src/pages/ExamsPage.tsx
+#: src/pages/LessonPage.tsx
+msgid "Sections"
+msgstr "Sections"
+
+#: src/lesson/StartLesson.tsx
+msgid "Start a lesson on this exam"
+msgstr "Start a lesson on this exam"
+
+#: src/lesson/StartLesson.tsx
+msgid "Start the lesson"
+msgstr "Start the lesson"
+
+#: src/pages/ExamsPage.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/lesson/StartLesson.tsx
+#: src/pages/TeacherCardsPage.tsx
+msgid "Students"
+msgstr "Students"
+
+#: src/lesson/StartLesson.tsx
+msgid "Students may also switch sections, play and check"
+msgstr "Students may also switch sections, play and check"
+
+#: src/pages/HomePage.tsx
+msgid "Study flashcards"
+msgstr "Study flashcards"
+
+#: src/pages/LessonPage.tsx
+msgid "Take control back"
+msgstr "Take control back"
+
+#: src/pages/StudyPage.tsx
+msgid "The answer is: <0>{back}</0>"
+msgstr "The answer is: <0>{back}</0>"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "The card was not added. Try again."
+msgstr "The card was not added. Try again."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "The deck was not created. Try again."
+msgstr "The deck was not created. Try again."
+
+#: src/lesson/StartLesson.tsx
+msgid "The lesson could not be started."
+msgstr "The lesson could not be started."
+
+#: src/pages/LessonPage.tsx
+msgid "The lesson has ended."
+msgstr "The lesson has ended."
+
+#: src/pages/ServerProblem.tsx
+msgid "The server cannot be reached. Reload the page."
+msgstr "The server cannot be reached. Reload the page."
+
+#: src/pages/StudyPage.tsx
+msgid "The server cannot be reached. The answer was not saved."
+msgstr "The server cannot be reached. The answer was not saved."
+
+#: src/pages/LoginPage.tsx
+msgid "The server cannot be reached. Try again."
+msgstr "The server cannot be reached. Try again."
+
+#: src/pages/HomePage.tsx
+#: src/pages/ServerProblem.tsx
+msgid "The server failed. Reload the page."
+msgstr "The server failed. Reload the page."
+
+#: src/pages/StudyPage.tsx
+msgid "The server failed. The answer was not saved."
+msgstr "The server failed. The answer was not saved."
+
+#: src/pages/LoginPage.tsx
+msgid "The server failed. Try again."
+msgstr "The server failed. Try again."
+
+#: src/lesson/StartLesson.tsx
+msgid "The students cannot be loaded. Reload the page."
+msgstr "The students cannot be loaded. Reload the page."
+
+#: src/pages/LessonPage.tsx
+msgid "The teacher has control."
+msgstr "The teacher has control."
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "There is no such exam."
+msgstr "There is no such exam."
+
+#: src/pages/LessonPage.tsx
+msgid "This lesson is over or does not exist."
+msgstr "This lesson is over or does not exist."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for members of this lesson."
+msgstr "This page is for members of this lesson."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for students."
+msgstr "This page is for students."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for teachers."
+msgstr "This page is for teachers."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for users."
+msgstr "This page is for users."
+
+#: src/exam/ExamSection.tsx
+msgid "This question type ({questionType}) cannot be shown yet."
+msgstr "This question type ({questionType}) cannot be shown yet."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Topic"
+msgstr "Topic"
+
+#: src/pages/StudyPage.tsx
+#: src/pages/TeacherCardsPage.tsx
+msgid "Translation"
+msgstr "Translation"
+
+#: src/lesson/SyncedAudio.tsx
+msgid "Turn on the sound"
+msgstr "Turn on the sound"
+
+#: src/pages/LoginPage.tsx
+msgid "Username"
+msgstr "Username"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "What the student sees"
+msgstr "What the student sees"
+
+#: src/pages/LessonsPage.tsx
+msgid "With {teacher}."
+msgstr "With {teacher}."
+
+#: src/pages/LessonsPage.tsx
+msgid "With {teacher}. Everyone answers for themselves."
+msgstr "With {teacher}. Everyone answers for themselves."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Word"
+msgstr "Word"
+
+#: src/pages/LessonPage.tsx
+msgid "wrong"
+msgstr "wrong"
+
+#: src/pages/LoginPage.tsx
+msgid "Wrong username or password."
+msgstr "Wrong username or password."

@@ -1,16 +1,21 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/TextField";
 import { getMeQueryKey, useLogin } from "../api/generated/api.ts";
+import { Problem } from "./ServerProblem.tsx";
 
-/** Username and password form; on success it goes to the home page. */
-export function LoginPage() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+/**
+ * Logs in; on success it refreshes the user and goes home, otherwise it
+ * passes the reason, in the user's language, to `onFailure`.
+ */
+function useLoginThenHome(onFailure: (reason: string) => void) {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const login = useLogin({
+  return useLogin({
     mutation: {
       onSuccess: async (response) => {
         // Widened on purpose: the server can also answer a status the
@@ -21,13 +26,21 @@ export function LoginPage() {
           await navigate({ to: "/" });
           return;
         }
-        setFailure(
-          status === 401 ? "Wrong username or password." : "The server failed. Try again.",
+        onFailure(
+          status === 401 ? t`Wrong username or password.` : t`The server failed. Try again.`,
         );
       },
-      onError: () => setFailure("The server cannot be reached. Try again."),
+      onError: () => onFailure(t`The server cannot be reached. Try again.`),
     },
   });
+}
+
+/** Username and password form; on success it goes to the home page. */
+export function LoginPage() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+  const login = useLoginThenHome(setFailure);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,24 +49,33 @@ export function LoginPage() {
   };
 
   return (
-    <form onSubmit={submit}>
-      <label>
-        Username
-        <input value={username} onChange={(event) => setUsername(event.target.value)} required />
-      </label>
-      <label>
-        Password
-        <input
+    <div className="mx-auto flex max-w-sm flex-col gap-6">
+      <h1 className="text-2xl font-semibold">
+        <Trans>Log in</Trans>
+      </h1>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <TextField
+          id="login-username"
+          label={<Trans>Username</Trans>}
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          autoComplete="username"
+          required
+        />
+        <TextField
+          id="login-password"
+          label={<Trans>Password</Trans>}
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          autoComplete="current-password"
           required
         />
-      </label>
-      <button type="submit" disabled={login.isPending}>
-        Log in
-      </button>
-      {failure && <p role="alert">{failure}</p>}
-    </form>
+        <Button type="submit" disabled={login.isPending}>
+          <Trans>Log in</Trans>
+        </Button>
+        {failure && <Problem>{failure}</Problem>}
+      </form>
+    </div>
   );
 }

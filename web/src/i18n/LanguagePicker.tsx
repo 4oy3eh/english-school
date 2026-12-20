@@ -31,7 +31,8 @@ export function LanguagePicker() {
 
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor="language-picker">
+      {/* Hidden on a phone to keep the header on one line; still read out. */}
+      <Label htmlFor="language-picker" className="max-sm:sr-only">
         <Trans>Language</Trans>
       </Label>
       <Select items={NAMES} value={i18n.locale} onValueChange={choose}>

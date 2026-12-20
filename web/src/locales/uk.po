@@ -7,10 +7,402 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#: src/pages/LessonPage.tsx
+msgid "(teacher)"
+msgstr "(вчитель)"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "{title} ({cards, plural, one {# card} other {# cards}})"
+msgstr "{title} ({cards, plural, one {# картка} few {# картки} many {# карток} other {# картки}})"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Add"
+msgstr "Додати"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "All exams"
+msgstr "Усі іспити"
+
+#: src/pages/StudyPage.tsx
+msgid "All topics"
+msgstr "Усі теми"
+
+#: src/exam/ExamSection.tsx
+msgid "also"
+msgstr "також"
+
+#: src/lesson/StartLesson.tsx
+msgid "Answer together"
+msgstr "Відповідати разом"
+
+#: src/exam/ExamSection.tsx
+msgid "Answer:"
+msgstr "Відповідь:"
+
+#: src/pages/LessonPage.tsx
+msgid "Answering together."
+msgstr "Відповідаємо разом."
+
+#: src/lesson/StartLesson.tsx
+msgid "Answers"
+msgstr "Відповіді"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Cards"
+msgstr "Картки"
+
+#: src/pages/StudyPage.tsx
+msgid "Check"
+msgstr "Перевірити"
+
+#: src/pages/StudyPage.tsx
+msgid "Check for more"
+msgstr "Перевірити, чи є ще"
+
+#: src/pages/LessonPage.tsx
+msgid "Check this section"
+msgstr "Перевірити цей розділ"
+
+#: src/exam/SectionNav.tsx
+msgid "checked"
+msgstr "перевірено"
+
+#: src/exam/ExamSection.tsx
+#: src/pages/LessonPage.tsx
+msgid "correct"
+msgstr "правильно"
+
+#: src/pages/StudyPage.tsx
+msgid "Correct."
+msgstr "Правильно."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Create deck"
+msgstr "Створити колоду"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Deck"
+msgstr "Колода"
+
+#: src/pages/StudyPage.tsx
+msgid "Done for now. Cards you missed come back in a few minutes."
+msgstr "Поки все. Картки з помилками повернуться за кілька хвилин."
+
+#: src/pages/ExamsPage.tsx
+msgid "Draft"
+msgstr "Чернетка"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Draft: students cannot get it yet. Check every section, then publish it."
+msgstr "Чернетка: учні ще не можуть її отримати. Перевірте кожен розділ, потім опублікуйте."
+
+#: src/lesson/StartLesson.tsx
+msgid "Each student answers alone, then check together"
+msgstr "Кожен учень відповідає сам, потім перевіряємо разом"
+
+#: src/pages/LessonPage.tsx
+msgid "End the lesson"
+msgstr "Завершити урок"
+
 #: src/RootLayout.tsx
 msgid "English School"
 msgstr "Школа англійської"
 
+#: src/pages/LessonPage.tsx
+msgid "Everyone answers for themselves."
+msgstr "Кожен відповідає за себе."
+
+#: src/pages/LessonPage.tsx
+msgid "Everyone has control."
+msgstr "Керують усі."
+
+#: src/pages/ExamsPage.tsx
+msgid "Exam"
+msgstr "Іспит"
+
+#: src/pages/ExamsPage.tsx
+#: src/pages/HomePage.tsx
+msgid "Exams"
+msgstr "Іспити"
+
+#: src/pages/StudyPage.tsx
+msgid "Flashcards"
+msgstr "Картки"
+
+#: src/pages/LessonPage.tsx
+msgid "Give control to everyone"
+msgstr "Дати керування всім"
+
+#: src/pages/HomePage.tsx
+msgid "Hello, {username}"
+msgstr "Привіт, {username}"
+
+#: src/pages/LessonPage.tsx
+msgid "Home"
+msgstr "На головну"
+
+#: src/exam/ExamSection.tsx
+msgid "Instructions"
+msgstr "Інструкції"
+
+#: src/pages/LessonPage.tsx
+msgid "Joining the lesson…"
+msgstr "Приєднуємося до уроку…"
+
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Мова"
+
+#: src/pages/HomePage.tsx
+#: src/pages/LessonsPage.tsx
+msgid "Lessons"
+msgstr "Уроки"
+
+#: src/pages/ExamsPage.tsx
+msgid "Level"
+msgstr "Рівень"
+
+#: src/lesson/StartLesson.tsx
+msgid "Loading the students…"
+msgstr "Завантажуємо учнів…"
+
+#: src/pages/ServerProblem.tsx
+msgid "Loading…"
+msgstr "Завантаження…"
+
+#: src/pages/LoginPage.tsx
+msgid "Log in"
+msgstr "Увійти"
+
+#: src/pages/HomePage.tsx
+msgid "Log out"
+msgstr "Вийти"
+
+#: src/pages/HomePage.tsx
+msgid "Logged in as a student."
+msgstr "Ви увійшли як учень."
+
+#: src/pages/HomePage.tsx
+msgid "Logged in as a teacher."
+msgstr "Ви увійшли як вчитель."
+
+#: src/pages/HomePage.tsx
+msgid "Make flashcards"
+msgstr "Створити картки"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "New deck…"
+msgstr "Нова колода…"
+
+#: src/pages/StudyPage.tsx
+msgid "Next"
+msgstr "Далі"
+
+#: src/pages/ExamsPage.tsx
+msgid "No exams yet. Import one with <0>server import-exam</0>."
+msgstr "Іспитів ще немає. Імпортуйте іспит командою <0>server import-exam</0>."
+
+#: src/pages/LessonsPage.tsx
+msgid "No lesson is open for you now."
+msgstr "Зараз для вас немає відкритих уроків."
+
+#: src/pages/StudyPage.tsx
+msgid "Nothing to review now. Come back later."
+msgstr "Зараз нічого повторювати. Поверніться пізніше."
+
+#: src/pages/LessonPage.tsx
+msgid "offline"
+msgstr "не в мережі"
+
+#: src/pages/LessonPage.tsx
+msgid "OK"
+msgstr "Зрозуміло"
+
+#: src/pages/LessonPage.tsx
+msgid "online"
+msgstr "у мережі"
+
+#: src/pages/ExamsPage.tsx
+msgid "Open a draft to preview it and publish it."
+msgstr "Відкрийте чернетку, щоб переглянути й опублікувати її."
+
+#: src/pages/LoginPage.tsx
+msgid "Password"
+msgstr "Пароль"
+
+#: src/pages/LessonPage.tsx
+msgid "People"
+msgstr "Учасники"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Publish"
+msgstr "Опублікувати"
+
+#: src/pages/ExamsPage.tsx
+msgid "Published"
+msgstr "Опубліковано"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Publishing failed. Reload the page."
+msgstr "Не вдалося опублікувати. Оновіть сторінку."
+
+#: src/pages/LessonPage.tsx
+msgid "Reconnecting…"
+msgstr "Підключаємося знову…"
+
+#: src/pages/ExamPreviewPage.tsx
+#: src/pages/ExamsPage.tsx
+#: src/pages/LessonPage.tsx
+msgid "Sections"
+msgstr "Розділи"
+
+#: src/lesson/StartLesson.tsx
+msgid "Start a lesson on this exam"
+msgstr "Почати урок за цим іспитом"
+
+#: src/lesson/StartLesson.tsx
+msgid "Start the lesson"
+msgstr "Почати урок"
+
+#: src/pages/ExamsPage.tsx
+msgid "Status"
+msgstr "Стан"
+
+#: src/lesson/StartLesson.tsx
+#: src/pages/TeacherCardsPage.tsx
+msgid "Students"
+msgstr "Учні"
+
+#: src/lesson/StartLesson.tsx
+msgid "Students may also switch sections, play and check"
+msgstr "Учні теж можуть перемикати розділи, вмикати запис і перевіряти"
+
+#: src/pages/HomePage.tsx
+msgid "Study flashcards"
+msgstr "Вчити картки"
+
+#: src/pages/LessonPage.tsx
+msgid "Take control back"
+msgstr "Забрати керування"
+
+#: src/pages/StudyPage.tsx
+msgid "The answer is: <0>{back}</0>"
+msgstr "Правильна відповідь: <0>{back}</0>"
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "The card was not added. Try again."
+msgstr "Картку не додано. Спробуйте ще раз."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "The deck was not created. Try again."
+msgstr "Колоду не створено. Спробуйте ще раз."
+
+#: src/lesson/StartLesson.tsx
+msgid "The lesson could not be started."
+msgstr "Не вдалося почати урок."
+
+#: src/pages/LessonPage.tsx
+msgid "The lesson has ended."
+msgstr "Урок завершено."
+
+#: src/pages/ServerProblem.tsx
+msgid "The server cannot be reached. Reload the page."
+msgstr "Сервер недоступний. Оновіть сторінку."
+
+#: src/pages/StudyPage.tsx
+msgid "The server cannot be reached. The answer was not saved."
+msgstr "Сервер недоступний. Відповідь не збережено."
+
+#: src/pages/LoginPage.tsx
+msgid "The server cannot be reached. Try again."
+msgstr "Сервер недоступний. Спробуйте ще раз."
+
+#: src/pages/HomePage.tsx
+#: src/pages/ServerProblem.tsx
+msgid "The server failed. Reload the page."
+msgstr "Помилка сервера. Оновіть сторінку."
+
+#: src/pages/StudyPage.tsx
+msgid "The server failed. The answer was not saved."
+msgstr "Помилка сервера. Відповідь не збережено."
+
+#: src/pages/LoginPage.tsx
+msgid "The server failed. Try again."
+msgstr "Помилка сервера. Спробуйте ще раз."
+
+#: src/lesson/StartLesson.tsx
+msgid "The students cannot be loaded. Reload the page."
+msgstr "Не вдалося завантажити учнів. Оновіть сторінку."
+
+#: src/pages/LessonPage.tsx
+msgid "The teacher has control."
+msgstr "Керує вчитель."
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "There is no such exam."
+msgstr "Такого іспиту немає."
+
+#: src/pages/LessonPage.tsx
+msgid "This lesson is over or does not exist."
+msgstr "Цей урок завершено або його не існує."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for members of this lesson."
+msgstr "Ця сторінка для учасників цього уроку."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for students."
+msgstr "Ця сторінка для учнів."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for teachers."
+msgstr "Ця сторінка для вчителів."
+
+#: src/pages/ServerProblem.tsx
+msgid "This page is for users."
+msgstr "Ця сторінка для користувачів."
+
+#: src/exam/ExamSection.tsx
+msgid "This question type ({questionType}) cannot be shown yet."
+msgstr "Цей тип питання ({questionType}) поки не можна показати."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Topic"
+msgstr "Тема"
+
+#: src/pages/StudyPage.tsx
+#: src/pages/TeacherCardsPage.tsx
+msgid "Translation"
+msgstr "Переклад"
+
+#: src/lesson/SyncedAudio.tsx
+msgid "Turn on the sound"
+msgstr "Увімкнути звук"
+
+#: src/pages/LoginPage.tsx
+msgid "Username"
+msgstr "Ім’я користувача"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "What the student sees"
+msgstr "Що бачить учень"
+
+#: src/pages/LessonsPage.tsx
+msgid "With {teacher}."
+msgstr "Вчитель: {teacher}."
+
+#: src/pages/LessonsPage.tsx
+msgid "With {teacher}. Everyone answers for themselves."
+msgstr "Вчитель: {teacher}. Кожен відповідає за себе."
+
+#: src/pages/TeacherCardsPage.tsx
+msgid "Word"
+msgstr "Слово"
+
+#: src/pages/LessonPage.tsx
+msgid "wrong"
+msgstr "неправильно"
+
+#: src/pages/LoginPage.tsx
+msgid "Wrong username or password."
+msgstr "Неправильне ім’я користувача або пароль."

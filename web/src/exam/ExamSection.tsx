@@ -1,16 +1,36 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { CircleCheck } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   type ChoiceOption,
   type ExamItem,
+  type Item,
+  type PoolOption,
   type Section,
   type Stimulus,
   getGetAssetUrl,
 } from "../api/generated/api.ts";
 
+/** A single-choice question (one variant of the generated `Item`). */
+type SingleChoice = Extract<Item, { item_type: "single_choice" }>;
+
 /** URL of a picture or recording of exam `examId`. */
 function assetUrl(examId: number, name: string): string {
   return getGetAssetUrl(examId, encodeURIComponent(name));
 }
+
+/** The classes of every picture in an exam. */
+const IMAGE = "block max-h-80 max-w-full rounded-md";
 
 /**
  * Answers held outside the section (the lesson room): the value shown for
@@ -49,20 +69,23 @@ export function ExamSection({
 }) {
   const pool = section.stimulus.kind === "matching_pool" ? section.stimulus.options : [];
   return (
-    <article>
-      <h3>{section.title}</h3>
+    <article className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-lg font-semibold">{section.title}</h2>
       <StimulusView examId={examId} stimulus={section.stimulus} renderAudio={renderAudio} />
-      <ol>
+      <ol className="flex list-decimal flex-col gap-4 pl-6">
         {section.items.map((each) => (
-          <li key={each.id}>
-            <ItemView
-              examId={examId}
-              examItem={each}
-              poolKeys={pool.map((option) => option.key)}
-              showAnswers={showAnswers}
-              answering={answering}
-            />
-            {itemExtra?.(each.id)}
+          <li key={each.id} className="pl-1">
+            {/* A flex `li` would lose its number, so the column is inside. */}
+            <div className="flex flex-col gap-2">
+              <ItemView
+                examId={examId}
+                examItem={each}
+                poolKeys={pool.map((option) => option.key)}
+                showAnswers={showAnswers}
+                answering={answering}
+              />
+              {itemExtra?.(each.id)}
+            </div>
           </li>
         ))}
       </ol>
@@ -73,8 +96,64 @@ export function ExamSection({
 /** Pictures by asset id. */
 function Images({ examId, names }: { examId: number; names: string[] | undefined }) {
   return (names ?? []).map((name) => (
-    <img key={name} src={assetUrl(examId, name)} alt="" className="exam-image" />
+    <img key={name} src={assetUrl(examId, name)} alt="" className={IMAGE} />
   ));
+}
+
+/** The text of a passage, with its line breaks. */
+function ExamText({ text }: { text: string }) {
+  return <p className="whitespace-pre-wrap">{text}</p>;
+}
+
+/** A section's recording, after the recorded instructions if there are any. */
+function AudioStimulus({
+  examId,
+  assetId,
+  previewAssetId,
+  renderAudio,
+}: {
+  examId: number;
+  assetId: string;
+  previewAssetId: string | null | undefined;
+  renderAudio: ((src: string) => ReactNode) | undefined;
+}) {
+  const src = assetUrl(examId, assetId);
+  return (
+    <>
+      {previewAssetId ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-muted-foreground">
+            <Trans>Instructions</Trans>
+          </p>
+          <audio
+            controls
+            preload="none"
+            src={assetUrl(examId, previewAssetId)}
+            className="w-full"
+          />
+        </div>
+      ) : null}
+      {renderAudio ? (
+        renderAudio(src)
+      ) : (
+        <audio controls preload="metadata" src={src} className="w-full" />
+      )}
+    </>
+  );
+}
+
+/** The lettered options of a matching pool. */
+function PoolOptions({ examId, options }: { examId: number; options: PoolOption[] }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {options.map((option) => (
+        <li key={option.key}>
+          <strong className="font-semibold">{option.key}</strong> {option.text}
+          {option.image ? <Images examId={examId} names={[option.image]} /> : null}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The text, recording, pictures or pool the section's items refer to. */
@@ -91,48 +170,73 @@ function StimulusView({
     case "passage_text":
     case "gapped_text":
       return (
-        <div>
+        <div className="flex flex-col gap-3">
           <Images examId={examId} names={stimulus.images} />
-          <p className="exam-text">{stimulus.text}</p>
+          <ExamText text={stimulus.text} />
         </div>
       );
-    case "audio_asset": {
-      const src = assetUrl(examId, stimulus.asset_id);
+    case "audio_asset":
       return (
-        <div>
-          {stimulus.preview_asset_id ? (
-            <p>
-              Instructions:{" "}
-              <audio controls preload="none" src={assetUrl(examId, stimulus.preview_asset_id)} />
-            </p>
-          ) : null}
-          {renderAudio ? renderAudio(src) : <audio controls preload="metadata" src={src} />}
+        <div className="flex flex-col gap-3">
+          <AudioStimulus
+            examId={examId}
+            assetId={stimulus.asset_id}
+            previewAssetId={stimulus.preview_asset_id}
+            renderAudio={renderAudio}
+          />
           <Images examId={examId} names={stimulus.images} />
         </div>
       );
-    }
     case "image_set":
       return (
-        <div>
+        <div className="flex flex-col gap-3">
           <Images examId={examId} names={stimulus.asset_ids} />
         </div>
       );
     case "matching_pool":
       return (
-        <div>
+        <div className="flex flex-col gap-3">
           <Images examId={examId} names={stimulus.images} />
-          {stimulus.text ? <p className="exam-text">{stimulus.text}</p> : null}
-          <ul>
-            {stimulus.options.map((option) => (
-              <li key={option.key}>
-                <strong>{option.key}</strong> {option.text}
-                {option.image ? <Images examId={examId} names={[option.image]} /> : null}
-              </li>
-            ))}
-          </ul>
+          {stimulus.text ? <ExamText text={stimulus.text} /> : null}
+          <PoolOptions examId={examId} options={stimulus.options} />
         </div>
       );
   }
+}
+
+/** A question's prompt as the label of its field, and the answer key if given. */
+function PromptedField({
+  name,
+  prompt,
+  answer,
+  children,
+}: {
+  name: string;
+  prompt: string;
+  answer: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={name} className="block leading-normal font-normal whitespace-pre-wrap">
+        {prompt}
+      </Label>
+      {children}
+      {answer === undefined ? null : <Answer text={answer} />}
+    </div>
+  );
+}
+
+/** What every answer field of an item gets: its name, value and handlers. */
+interface FieldProps {
+  /** The field's name and id (`item-<id>`). */
+  name: string;
+  /** The answer from outside (the lesson room); `undefined` keeps it on the page. */
+  value: string | undefined;
+  /** The user gave or changed the answer. */
+  onChange: (answer: string) => void;
+  /** Whether the user may change the answer now. */
+  disabled: boolean;
 }
 
 /** One question with its input and, when asked, its answer key. */
@@ -149,63 +253,129 @@ function ItemView({
   showAnswers: boolean;
   answering: Answering | undefined;
 }) {
+  const { t } = useLingui();
   const { id, item } = examItem;
-  const name = `item-${id}`;
-  const value = answering?.valueOf(id);
-  const change = (answer: string) => answering?.onAnswer(id, answer);
-  const disabled = answering?.disabled ?? false;
+  const field: FieldProps = {
+    name: `item-${id}`,
+    value: answering?.valueOf(id),
+    onChange: (answer) => answering?.onAnswer(id, answer),
+    disabled: answering?.disabled ?? false,
+  };
   switch (item.item_type) {
-    case "single_choice":
+    case "single_choice": {
+      const correct = showAnswers ? item.correct : undefined;
+      return <ChoiceItem examId={examId} item={item} correct={correct} {...field} />;
+    }
+    case "gap_fill": {
+      const key = gapAnswers(item.accepted, item.accepted_variants, t`also`);
       return (
-        <fieldset disabled={disabled}>
-          <legend className="exam-text">{item.prompt}</legend>
-          {item.image ? <Images examId={examId} names={[item.image]} /> : null}
-          {item.options.map((option) => (
-            <label key={option.key} className="exam-option">
-              <input
-                type="radio"
-                name={name}
-                value={option.key}
-                checked={value === undefined ? undefined : value === option.key}
-                onChange={() => change(option.key)}
-              />
-              <OptionContent examId={examId} option={option} />
-              {showAnswers && option.key === item.correct ? <Answer text="correct" /> : null}
-            </label>
-          ))}
-        </fieldset>
+        <PromptedField
+          name={field.name}
+          prompt={item.prompt}
+          answer={showAnswers ? key : undefined}
+        >
+          <GapInput {...field} />
+        </PromptedField>
       );
-    case "gap_fill":
+    }
+    case "matching": {
+      const key = showAnswers ? item.correct : undefined;
       return (
-        <label>
-          <span className="exam-text">{item.prompt}</span>{" "}
-          <GapInput name={name} value={value} onCommit={change} disabled={disabled} />
-          {showAnswers ? <Answer text={gapAnswers(item.accepted, item.accepted_variants)} /> : null}
-        </label>
+        <PromptedField name={field.name} prompt={item.prompt} answer={key}>
+          <MatchSelect keys={poolKeys} {...field} />
+        </PromptedField>
       );
-    case "matching":
-      return (
-        <label>
-          <span className="exam-text">{item.prompt}</span>{" "}
-          <select
-            name={name}
-            disabled={disabled}
-            {...(value === undefined ? { defaultValue: "" } : { value })}
-            onChange={(event) => change(event.target.value)}
-          >
-            <option value="">–</option>
-            {poolKeys.map((key) => (
-              <option key={key} value={key}>
-                {key}
-              </option>
-            ))}
-          </select>
-          {showAnswers ? <Answer text={item.correct} /> : null}
-        </label>
-      );
+    }
     case "unsupported":
-      return <p>This question type ({item.name}) cannot be shown yet.</p>;
+      return <UnsupportedItem questionType={item.name} />;
   }
+}
+
+/** A question of a type this app cannot show yet, named by its type. */
+function UnsupportedItem({ questionType }: { questionType: string }) {
+  return (
+    <p className="text-muted-foreground">
+      <Trans>This question type ({questionType}) cannot be shown yet.</Trans>
+    </p>
+  );
+}
+
+/**
+ * A single-choice question: its prompt and picture, then one radio per
+ * option. Controlled when `value` comes from outside (the lesson room),
+ * otherwise the choice stays on the page. `correct` marks the key.
+ */
+function ChoiceItem({
+  examId,
+  item,
+  correct,
+  name,
+  value,
+  onChange,
+  disabled,
+}: FieldProps & {
+  examId: number;
+  item: SingleChoice;
+  correct: string | undefined;
+}) {
+  const { prompt, image, options } = item;
+  const promptId = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <p id={promptId} className="whitespace-pre-wrap">
+        {prompt}
+      </p>
+      {image ? <Images examId={examId} names={[image]} /> : null}
+      <RadioGroup
+        name={name}
+        aria-labelledby={promptId}
+        disabled={disabled}
+        {...(value === undefined ? {} : { value })}
+        onValueChange={(chosen) => onChange(String(chosen))}
+      >
+        {options.map((option) => (
+          <Label key={option.key} className="items-start leading-normal font-normal">
+            <RadioGroupItem value={option.key} className="mt-1" />
+            <span className="flex flex-wrap items-center gap-x-2">
+              <OptionContent examId={examId} option={option} />
+              {option.key === correct ? <CorrectMark /> : null}
+            </span>
+          </Label>
+        ))}
+      </RadioGroup>
+    </div>
+  );
+}
+
+/**
+ * A matching question's choice of a pool key. Controlled when `value`
+ * comes from outside (the lesson room), otherwise it stays on the page.
+ */
+function MatchSelect({ name, keys, value, onChange, disabled }: FieldProps & { keys: string[] }) {
+  const items: Record<string, string> = { "": "–" };
+  for (const key of keys) {
+    items[key] = key;
+  }
+  return (
+    <Select
+      name={name}
+      items={items}
+      disabled={disabled}
+      {...(value === undefined ? { defaultValue: "" } : { value })}
+      onValueChange={(chosen) => onChange(chosen ?? "")}
+    >
+      <SelectTrigger id={name} className="w-24">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {Object.entries(items).map(([key, label]) => (
+          <SelectItem key={key} value={key}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 /**
@@ -213,17 +383,7 @@ function ItemView({
  * when the field loses focus or on Enter, and an outside change shows up
  * while the user is not typing.
  */
-function GapInput({
-  name,
-  value,
-  onCommit,
-  disabled,
-}: {
-  name: string;
-  value: string | undefined;
-  onCommit: (answer: string) => void;
-  disabled: boolean;
-}) {
+function GapInput({ name, value, onChange, disabled }: FieldProps) {
   const [draft, setDraft] = useState(value ?? "");
   const typing = useRef(false);
   useEffect(() => {
@@ -234,17 +394,19 @@ function GapInput({
   const commit = () => {
     typing.current = false;
     if (value !== undefined && draft !== value) {
-      onCommit(draft);
+      onChange(draft);
     }
   };
   return (
-    <input
+    <Input
+      id={name}
       type="text"
       name={name}
       autoComplete="off"
       spellCheck={false}
       disabled={disabled}
       value={draft}
+      className="max-w-xs"
       onChange={(event) => {
         typing.current = true;
         setDraft(event.target.value);
@@ -263,27 +425,40 @@ function GapInput({
 function OptionContent({ examId, option }: { examId: number; option: ChoiceOption }) {
   return (
     <>
-      <strong>{option.key}</strong>{" "}
+      <strong className="font-semibold">{option.key}</strong>
       {option.kind === "text" ? (
-        option.text
+        <span>{option.text}</span>
       ) : (
-        <img
-          src={assetUrl(examId, option.asset_id)}
-          alt={option.alt ?? ""}
-          className="exam-image"
-        />
+        <img src={assetUrl(examId, option.asset_id)} alt={option.alt ?? ""} className={IMAGE} />
       )}
     </>
   );
 }
 
-/** The accepted answers of a gap, with the accepted misspellings. */
-function gapAnswers(accepted: string[], variants: string[] | undefined): string {
-  const also = variants?.length ? ` (also: ${variants.join(", ")})` : "";
-  return accepted.join(" / ") + also;
+/** The accepted answers of a gap, with the accepted misspellings after `also`. */
+function gapAnswers(accepted: string[], variants: string[] | undefined, also: string): string {
+  const misspellings = variants?.length ? ` (${also}: ${variants.join(", ")})` : "";
+  return accepted.join(" / ") + misspellings;
 }
 
-/** An answer key next to an item. */
+/** The mark of the correct option in the answer key: an icon and a word. */
+function CorrectMark() {
+  return (
+    <span className="inline-flex items-center gap-1 font-medium">
+      <CircleCheck aria-hidden className="size-4 text-success" />
+      <Trans>correct</Trans>
+    </span>
+  );
+}
+
+/** An answer key under an item: an icon, the word "Answer" and the key. */
 function Answer({ text }: { text: string }) {
-  return <span className="exam-answer"> ✓ {text}</span>;
+  return (
+    <p className="flex items-center gap-1">
+      <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+      <span>
+        <Trans>Answer:</Trans> <strong className="font-semibold">{text}</strong>
+      </span>
+    </p>
+  );
 }

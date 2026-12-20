@@ -1,4 +1,7 @@
+import { Trans } from "@lingui/react/macro";
+import { Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { AudioView, ClientMessage } from "../api/generated/api.ts";
 
 /** Drift between this player and the room before the player jumps. */
@@ -81,9 +84,10 @@ export function SyncedAudio({
   };
 
   return (
-    <div>
+    <div className="flex flex-col items-start gap-2">
       <audio
         ref={ref}
+        className="w-full"
         controls
         preload="auto"
         src={src}
@@ -92,12 +96,13 @@ export function SyncedAudio({
         onSeeked={(event) => onSeeked(event.currentTarget)}
       />
       {blocked ? (
-        <button
+        <Button
           type="button"
           onClick={() => void ref.current?.play().then(() => setBlocked(false))}
         >
-          Turn on the sound
-        </button>
+          <Volume2 aria-hidden />
+          <Trans>Turn on the sound</Trans>
+        </Button>
       ) : null}
     </div>
   );

@@ -1,23 +1,27 @@
 import { Trans } from "@lingui/react/macro";
-import { Outlet } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import { LanguagePicker } from "./i18n/LanguagePicker.tsx";
 import { useRoleTheme } from "./theme/theme.ts";
 
 /**
- * What every page sits in: the app's title, the language picker and the
- * theme for the user's role.
+ * What every page sits in: the app's name (a link home), the language
+ * picker and the theme for the user's role. Each page has its own `h1`.
  */
 export function RootLayout() {
   useRoleTheme();
   return (
-    <main>
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1>
-          <Trans>English School</Trans>
-        </h1>
-        <LanguagePicker />
+    <div className="min-h-svh bg-background text-foreground">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <Link to="/" className="font-semibold">
+            <Trans>English School</Trans>
+          </Link>
+          <LanguagePicker />
+        </div>
       </header>
-      <Outlet />
-    </main>
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <Outlet />
+      </main>
+    </div>
   );
 }
