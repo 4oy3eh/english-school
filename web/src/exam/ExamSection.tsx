@@ -17,7 +17,7 @@ export interface Answering {
   onAnswer: (itemId: number, answer: string) => void;
   /** Whether the user may change answers now. */
   disabled: boolean;
-  /** Whether items a person marks (writing) take an answer: not in a lesson. */
+  /** Whether items a person marks (writing, colouring, drawing) take an answer: not in a lesson. */
   openTasks: boolean;
 }
 

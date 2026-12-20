@@ -55,6 +55,7 @@ Seconds, median of three runs.
 | 1.2 app shell | 4.2 |
 | 1.3 card entry | 6.9 |
 | 2.1a item types | 5.0 |
+| 2.1b drawing canvas | 4.6 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -77,6 +78,8 @@ Seconds, median of three runs.
   dependency.
 - Step 2.1a: runs 4.9, 5.0, 5.3 s. Two modules in `server`
   (`exams/item.rs`, `exams/drawing.rs`), no dependency.
+- Step 2.1b: runs 4.6, 4.8, 4.5 s. Frontend only; the Rust code did not
+  change.
 
 ## Earlier full measurements (steps 0 to 3)
 

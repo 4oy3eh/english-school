@@ -53,6 +53,8 @@
               // Attributes and props that take classes, ids, names, routes
               // or values from a fixed set, never words a person reads.
               "className",
+              // The classes of the picture inside `PictureStage`.
+              "imageClassName",
               "id",
               "htmlFor",
               "key",

@@ -24,7 +24,7 @@ Update this table in the PR that finishes a step.
 | 1.1 | Done (design system, UI gates) | — | 6.1 |
 | 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
 | 1.3 | Done (card entry, cards from a file, hidden cards) | 1.2 | 2.x, 6.1 |
-| 2.1 | 2.1a done (every type but colouring and drawing on screen); 2.1b: their canvas | 1.2 | 2.3 |
+| 2.1 | Done (every item type and field; colouring and drawing in a full-screen window) | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Not started | 1.2 | 2.1 |
 | 2.4 | Not started | 2.1 | 2.2 |

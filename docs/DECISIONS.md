@@ -630,9 +630,36 @@ for `npx`):
   student comes with the exam runner.
 - A colour of a colouring task reaches the page's styles, so the importer
   accepts only a CSS colour name or `#` with 3 or 6 hex digits.
-- Answers stay strings in the old version's formats: the text for writing
-  and a key word transformation, `1` or `0` for a row, a PNG data URL for
-  colouring and `{"w", "h", "strokes"}` for a drawing (step 2.1b).
+- Answers stay strings: the text for writing and a key word
+  transformation, `1` or `0` for a row, `{"w", "h", "strokes"}` for a
+  drawing in the old version's format (its grader reads it).
+- A colouring is saved as strokes with their colour,
+  `{"w", "h", "strokes": [{"colour", "points"}]}`, not as the old
+  version's PNG data URL: a few KB instead of 0.5–1.2 M characters (the
+  old server needed a 4 MB answer limit for it), and the teacher sees the
+  same strokes over the picture. Old answers are not carried over, so no
+  compatibility is needed (owner, 2026-12-20).
+
+## Drawing on a picture (step 2.1b, 2026-12-20)
+
+- Colouring and drawing open a full-screen window; the page shows the
+  picture with what is drawn as a button. The old version first drew on
+  the page and then moved to a window, because a finger on the picture
+  could not scroll the page on a phone (its CHANGELOG) (owner,
+  2026-12-20).
+- Pointer events, no library (owner, 2026-12-20): one pointer at a time,
+  coalesced events where the browser has them, `touch-action: none` only
+  inside the window. Strokes are SVG paths rather than a `<canvas>`: React
+  redraws them, they stay sharp at any size, and the teacher's view of an
+  answer will reuse them.
+- Strokes are in the picture's pixels and kept under the old grader's
+  caps (250 strokes, 4 000 points, 200 000 characters; the grader allows
+  300, 5 000 and 300 000): points closer than 1/300 of the width are
+  skipped, and the answer is simplified (Ramer–Douglas–Peucker) until it
+  fits, as the old version did.
+- The picture is multiplied over the strokes (`mix-blend-mode: multiply`),
+  so colour shows through the white of a line drawing whether its
+  background is white or transparent, and its lines stay on top.
 
 ## Domain rules
 

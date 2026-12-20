@@ -122,6 +122,15 @@ name the outcomes ("Keep the lesson", "End the lesson"), never "OK" and
 "Cancel". oxlint's `no-alert` fails on `alert()`, `confirm()` and
 `prompt()`.
 
+Drawing or colouring a picture happens in a window over the whole screen
+(`dialog`), never on the page: a finger on a picture in the page would
+either draw or scroll, and a child cannot tell which. The window has the
+tools on top (a brush per colour named in words, the chosen one framed
+and ticked), the picture as large as the screen allows, and "Close" and
+"Done" at the bottom; "Close" after changes asks first. Only students
+draw, so the window and its question carry the student theme themselves
+(they open in a portal, outside the preview's student frame).
+
 ## Banned defaults
 
 The usual signs of a generated UI, and of an unfriendly one:

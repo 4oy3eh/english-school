@@ -119,6 +119,14 @@ msgstr "Картка {number}"
 msgid "Cards"
 msgstr "Картки"
 
+#: src/exam/items/PictureAnswer.tsx
+msgid "Change your colouring"
+msgstr "Змінити розфарбування"
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Change your drawing"
+msgstr "Змінити малюнок"
+
 #: src/pages/StudyPage.tsx
 msgid "Check"
 msgstr "Перевірити"
@@ -142,6 +150,30 @@ msgstr "Обери тему."
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Виберіть одне із завдань цієї частини."
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close"
+msgstr "Закрити"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close without them"
+msgstr "Закрити без них"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Close without your changes?"
+msgstr "Закрити без ваших змін?"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Colour {place}"
+msgstr "Колір {place}"
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Colour the picture"
+msgstr "Розфарбувати малюнок"
 
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
@@ -168,6 +200,10 @@ msgstr "Колода"
 msgid "Don’t add"
 msgstr "Не додавати"
 
+#: src/exam/items/DrawDialog.tsx
+msgid "Done"
+msgstr "Готово"
+
 #: src/pages/StudyPage.tsx
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Поки все. Картки з помилками повернуться за кілька хвилин."
@@ -179,6 +215,10 @@ msgstr "Чернетка"
 #: src/pages/ExamPreviewPage.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Чернетка: учні ще не можуть її отримати. Перевірте кожен розділ, потім опублікуйте."
+
+#: src/exam/items/PictureAnswer.tsx
+msgid "Draw on the picture"
+msgstr "Малювати на малюнку"
 
 #: src/cards/CardImport.tsx
 msgid "Each line needs the word, a tab and the translation. These are left out."
@@ -200,6 +240,10 @@ msgstr "Завершити урок для всіх?"
 #: src/shell/frames.tsx
 msgid "English School"
 msgstr "Школа англійської"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Eraser"
+msgstr "Гумка"
 
 #: src/pages/LessonPage.tsx
 msgid "Everyone answers for themselves."
@@ -245,6 +289,10 @@ msgstr "На головну"
 msgid "Import one with <0>server import-exam</0>."
 msgstr "Імпортуйте іспит командою <0>server import-exam</0>."
 
+#: src/exam/items/DrawingItem.tsx
+msgid "ink in the marked areas"
+msgstr "лінії у позначених місцях"
+
 #: src/exam/Stimulus.tsx
 msgid "Instructions"
 msgstr "Інструкції"
@@ -252,6 +300,10 @@ msgstr "Інструкції"
 #: src/pages/LessonPage.tsx
 msgid "Joining the lesson…"
 msgstr "Приєднуємося до уроку…"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Keep drawing"
+msgstr "Малювати далі"
 
 #: src/cards/DeckCards.tsx
 msgid "Keep the card"
@@ -330,6 +382,8 @@ msgstr "позначити"
 msgid "marked by AI, checked by the teacher"
 msgstr "перевіряє ШІ, потім учитель"
 
+#: src/exam/items/ColourItem.tsx
+#: src/exam/items/DrawingItem.tsx
 #: src/exam/items/WritingItem.tsx
 msgid "marked by the teacher"
 msgstr "перевіряє вчитель"
@@ -486,6 +540,10 @@ msgstr "Учні більше її не побачать. Їхні відпов�
 msgid "Take control back"
 msgstr "Забрати керування"
 
+#: src/exam/items/DrawingItem.tsx
+msgid "The answer drawn on the picture"
+msgstr "Відповідь, намальована на малюнку"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "Картку не додано. Спробуйте ще раз."
@@ -521,6 +579,14 @@ msgstr "Не вдалося почати урок."
 #: src/pages/LessonPage.tsx
 msgid "The lesson has ended."
 msgstr "Урок завершено."
+
+#: src/exam/items/DrawingItem.tsx
+msgid "the lines shown"
+msgstr "показані лінії"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "The picture did not load. Close this window and try again."
+msgstr "Малюнок не завантажився. Закрийте це вікно і спробуйте ще раз."
 
 #: src/pages/LessonPage.tsx
 msgid "The room closes for every student. It cannot be opened again."
@@ -586,9 +652,9 @@ msgstr "Ця сторінка для вчителів."
 msgid "This page is for users."
 msgstr "Ця сторінка для користувачів."
 
-#: src/exam/items/ItemView.tsx
-msgid "This question type ({questionType}) cannot be shown yet."
-msgstr "Цей тип питання ({questionType}) поки не можна показати."
+#: src/exam/items/usePen.ts
+msgid "Too many lines. Undo some or clear the picture."
+msgstr "Забагато ліній. Скасуйте частину або очистьте малюнок."
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
@@ -602,6 +668,10 @@ msgstr "Переклад"
 #: src/lesson/SyncedAudio.tsx
 msgid "Turn on the sound"
 msgstr "Увімкнути звук"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "Undo"
+msgstr "Скасувати"
 
 #: src/exam/items/KeyWordItem.tsx
 msgid "Use between {fewest} and {most} words, including the word given."
@@ -622,6 +692,10 @@ msgstr "Ім’я користувача"
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
 msgstr "Що бачить учень"
+
+#: src/exam/items/DrawDialog.tsx
+msgid "What you drew since you opened the picture is lost."
+msgstr "Те, що ви намалювали після відкриття малюнка, зникне."
 
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."

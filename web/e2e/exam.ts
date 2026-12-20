@@ -2,6 +2,7 @@
 // written at run time: the Cambridge papers are never committed.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { crc32, deflateSync } from "node:zlib";
 
 /** The exam's title: the `h1` of its preview and of a lesson on it. */
 export const EXAM_TITLE = "Made-up A2 test";
@@ -11,6 +12,42 @@ const SIGN_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==",
   "base64",
 );
+
+/** A PNG chunk: length, type, data and the CRC of type and data. */
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+  const check = Buffer.alloc(4);
+  check.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, check]);
+}
+
+/**
+ * A white 320 × 240 grey PNG with a black frame: the picture to colour and
+ * to draw on, large enough to draw on (a 1 × 1 one would show as a dot).
+ */
+function scenePng(): Buffer {
+  const [width, height, frame] = [320, 240, 4];
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8); // 8-bit grey, no interlace
+  const rows = Array.from({ length: height }, (_, y) =>
+    Buffer.from([
+      0, // no filter
+      ...Array.from({ length: width }, (_, x) =>
+        x < frame || y < frame || x >= width - frame || y >= height - frame ? 0 : 255,
+      ),
+    ]),
+  );
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(Buffer.concat(rows))),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 /** Bytes of the made-up recording; any content will do. */
 const RECORDING = Buffer.from("not really an mp3, but served like one");
@@ -186,7 +223,7 @@ export function writeExam(dir: string): string {
   const assets = path.join(dir, "assets");
   mkdirSync(assets, { recursive: true });
   writeFileSync(path.join(assets, "sign.png"), SIGN_PNG);
-  writeFileSync(path.join(assets, "scene.png"), SIGN_PNG);
+  writeFileSync(path.join(assets, "scene.png"), scenePng());
   writeFileSync(path.join(assets, "talk.mp3"), RECORDING);
   writeFileSync(path.join(assets, "part4.mp3"), RECORDING);
   const file = path.join(dir, "exam.json");

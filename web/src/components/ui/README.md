@@ -10,9 +10,9 @@ oxfmt), so a newer version can be added over them; a change in look goes
 to the tokens in `src/index.css`, not here.
 
 One change of ours, kept when a newer version is added: `AlertDialogCancel`
-in `alert-dialog.tsx` takes the button's classes (`buttonVariants`) instead
-of `render={<Button />}`, so oxlint's `jsx-a11y` sees its words at each use
-rather than an empty button here.
+in `alert-dialog.tsx` and both close buttons in `dialog.tsx` take the
+button's classes (`buttonVariants`) instead of `render={<Button />}`, so
+oxlint's `jsx-a11y` sees their words rather than an empty button.
 
 | Component    | File                | Main exports                                                                                                                                                                                                                                         |
 | ------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ rather than an empty button here.
 | Badge        | `badge.tsx`         | `Badge`, `badgeVariants` (the badge's classes for another element)                                                                                                                                                                                   |
 | Button       | `button.tsx`        | `Button` (variants `default`, `outline`, `secondary`, `ghost`, `destructive`, `link`; sizes), `buttonVariants`                                                                                                                                       |
 | DropdownMenu | `dropdown-menu.tsx` | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuGroup`, `DropdownMenuLabel` (inside a group), `DropdownMenuItem`, `DropdownMenuSeparator`, and checkbox, radio and sub-menu parts                                         |
+| Dialog       | `dialog.tsx`        | `Dialog`, `DialogContent` (`showCloseButton`), `DialogTitle`, `DialogDescription`, `DialogHeader`, `DialogFooter`, `DialogClose`: a window over the page (the drawing window)                                                                        |
 | Empty        | `empty.tsx`         | `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (used through `EmptyState`)                                                                                                                                   |
 | Checkbox     | `checkbox.tsx`      | `Checkbox` (Base UI: a `span` with `role="checkbox"`; wrap it in a `Label`)                                                                                                                                                                          |
 | Card         | `card.tsx`          | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`                                                                                                                                                      |

@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — colouring and drawing on a picture (step 2.1b)
+
+- `web`: a colouring and a drawing show their picture with what is drawn
+  so far; a tap opens a full-screen window, so a finger on the picture
+  never scrolls the page. Colouring has a brush per colour of the task
+  and an eraser, drawing a pen; both have "Undo", "Clear", "Close" (asks
+  first after changes) and "Done". Mouse, finger and pen work, one at a
+  time. The window uses the student theme, also in the teacher's preview.
+- `web`: a drawing is saved in the old version's format
+  (`{"w","h","strokes"}`); a colouring as strokes with their colour, a few
+  KB instead of the old version's picture of up to 1.2 M characters.
+- `web`: the preview shows a drawing's key over its picture (the zones,
+  or the square and its lines) and a colouring's key in words; a lesson
+  shows both pictures with a note that a teacher marks them.
+- `web`: shadcn's `dialog` component, its close buttons changed like
+  `alert-dialog`'s so `jsx-a11y` sees their words.
+
 ## 2026-12-20 — every item type of the old format (step 2.1a)
 
 - `server`: the importer reads and checks every item type of the old
