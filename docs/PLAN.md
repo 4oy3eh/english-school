@@ -312,6 +312,10 @@ answer modes, as in step 5b of the trial: **each alone** and **together**.
   student solves alone at their own pace with the exam's server timer
   (domain rule 2); the teacher's screen shows progress per student live
   (WebSocket, not polling); then the class checks together.
+- Who joins is chosen in this order: a filter by language level, then a
+  group at that level, then the group's students (owner's review of step
+  1.2; needs the groups and levels of step 3.1). Today the form lists every
+  student.
 - The teacher switches between teacher-paced and student-paced during the
   lesson.
 - Done when an integration test shows two students on different parts and
