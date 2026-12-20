@@ -50,6 +50,7 @@ Seconds, median of three runs.
 | 4 flashcards + fsrs | 3.5 |
 | 5a cambridge exams | 4.1 |
 | 5b lesson room | 4.3 |
+| 6 one exe | 6.2 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -63,6 +64,10 @@ Seconds, median of three runs.
   runs 4.1, 4.1, 4.3 s.
 - Step 5b: axum's `ws` feature (tokio-tungstenite) and the lessons module;
   runs 4.3, 4.5, 4.3 s.
+- Step 6: runs 6.6, 6.3, 6.2 s and again 6.8, 6.2, 6.2 s. Not the step:
+  `main` (step 5b) measured the same hour in a worktree took 7.3, 6.9,
+  6.8 s, so the machine was slower that day. Only `server` rebuilds after
+  the edit; the exe's crates (`bundle` feature) are not built by it.
 
 ## Earlier full measurements (steps 0 to 3)
 

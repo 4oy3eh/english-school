@@ -70,7 +70,7 @@ Database details (trial step 1):
 - Licence exceptions in `deny.toml`, per crate: the PostgreSQL Licence for
   the `postgresql_*` crates, CDLA-Permissive-2.0 for the Mozilla root
   certificates (`webpki-roots`, `webpki-root-certs`). Both only ask to keep
-  the licence text, which the exe must ship (trial step 6).
+  the licence text, which the exe ships (trial step 6, see "One exe").
 
 Login details (trial step 2):
 
@@ -234,6 +234,66 @@ Lesson rooms (trial step 5b, 2026-12-19):
   commits, last commit 2026-10-24. It is what axum's `ws` feature uses, at
   the same version, so the tests' client adds nothing to the tree. Risk:
   one main maintainer; axum would have to replace it, not us.
+
+One exe (trial step 6, 2026-12-19):
+
+- `mise run exe` builds `dist/english-school.exe`: the server with the
+  Postgres archive and the built web app inside. Everything for it sits
+  behind the cargo feature `bundle` (the owner's choice), so
+  `cargo run -p server`, the tests and edit + build stay as they were.
+  The exe keeps its data in `%LOCALAPPDATA%\EnglishSchool` (Postgres,
+  its data and password, the exams' files); development keeps `.data`.
+- **Postgres is pinned to one release**, `POSTGRESQL_VERSION = "=18.7.0"`
+  in `.cargo/config.toml`, for development, tests and the exe. The
+  `bundled` build script of `postgresql_embedded` 0.22 otherwise downloads
+  the newest release, which could be a new major that cannot open our
+  data. With an exact version (and always with `bundled`) the crate
+  installs into the folder it is given without a version subfolder and
+  skips the install when that folder exists, so `db.rs` sets
+  `<root>/18.7.0` itself. The crate unpacks into a temporary folder and
+  renames it, so an interrupted first start leaves nothing half
+  installed (read in its source, 2026-12-19).
+- The Windows console window is how a teacher stops the exe: closing it
+  sends `CTRL_CLOSE_EVENT`, which the server handles like Ctrl+C. Tokio
+  keeps the process alive while it shuts down (its handler thread waits),
+  within the few seconds Windows allows; Postgres's fast stop needs about
+  one. Not tested automatically: in Windows Terminal a script cannot close
+  one console window safely.
+- First measurements (this laptop, 2026-12-19): exe **64 MB** (Postgres
+  archive 49.8 MB of it); first start on empty data **6 s** (unpack,
+  `initdb`, migrations), start after a crash with Postgres left running
+  **1 s**. CI's Windows job (below) prints the same numbers per run.
+- CI builds the exe on `windows-latest` for every PR and push to main,
+  starts it on empty data, kills it, starts it again and keeps the exe as
+  a download for 14 days (the owner's choice). A macOS build is wanted
+  later, not planned yet (`IDEAS.md`).
+- Libraries, checked on 2026-12-19 (crates.io, GitHub):
+  - `rust-embed` 8.14.0 (MIT), 25.7M downloads/90 days, releases in
+    January, July, October and November 2026. The repository moved from
+    GitHub to its author's own server, so contributors could not be
+    counted. About 40 lines of ours serve it in axum (content type, cache
+    headers, the app's start page for its own routes). Rejected:
+    `memory-serve` (37.6k downloads/90 days, one main author: 62 of 76
+    commits), `include_dir` and `axum-embed` (no release since 2024 and
+    2023).
+  - `webbrowser` 1.2.8 (MIT or Apache-2.0), 23.9M downloads/90 days,
+    releases every few weeks; risk: one maintainer (368 of 436 commits),
+    replaceable by `cmd /c start`. The `open` crate's own docs point to it
+    for URLs.
+  - `cargo-about` 0.9.3 (Embark Studios, MIT or Apache-2.0), 526k
+    downloads/90 days, 3 people with 10+ commits, Windows binaries
+    (pinned in `mise.toml`).
+- **Licence notices** (the owner chose the full set): MIT, BSD and Apache
+  ask for their notices in every copy we ship. `cargo-about`
+  (`packaging/`) writes those of the Rust crates the Windows exe links,
+  Vite's `build.license` those of the npm packages in the app; both are
+  served at `/licenses/rust.txt` and `/licenses/frontend.txt`. The
+  Postgres archive carries its own `COPYRIGHT`, `LICENSE` and
+  `dependency-notices` (OpenSSL, ICU, libxml2 and others), unpacked next
+  to Postgres. The npm notices also list the app's licences (all MIT
+  today), the first step towards an npm licence gate.
+  <https://github.com/EmbarkStudios/cargo-about>,
+  <https://vite.dev/config/build-options>
 
 Compile times (2026-12-18, after trial step 3):
 
