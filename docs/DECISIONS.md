@@ -578,6 +578,34 @@ for `npx`):
   it well beyond what agnix requires, so it waits for the owner's
   decision (`PLAN.md` step 1.1).
 
+## Deck file format (step 1.3, 2026-12-20)
+
+- **Format:** plain text, one card per line, the word and the translation
+  separated by a tab. Quizlet exports this by default (tab between term and
+  definition, new line between rows) and other card apps import it; Anki
+  imports it and reads a `#separator:tab` header line. A teacher can bring
+  Quizlet sets, and an AI can write such a file.
+  <https://help.blooket.com/hc/en-us/articles/16015183359511>,
+  <https://help.quizlet.com/hc/en-us/articles/360029977151-Creating-study-sets>,
+  <https://intercom.help/knowt/en/articles/10298079-how-to-import-flashcards-from-quizlet-to-knowt>,
+  <https://docs.ankiweb.net/importing/text-files.html>
+- **The database stays the source.** A file is read into cards and can be
+  written from them; a deck is never stored as a file, because answers
+  and review states point at card ids.
+- **Removing a card** a student has answered hides it from the deck and
+  from reviews and keeps its answers (owner, 2026-12-20).
+- **No toolbar pinned to the phone's keyboard:** in Safari on iOS 26 fixed
+  and sticky elements are misplaced after the keyboard closes
+  (`visualViewport.offsetTop` stays stale), and editors still report
+  toolbars covered by the keyboard in 2026. The keyboard's own Enter key
+  and a "+ Card" button under the last card add a card instead (owner,
+  2026-12-20).
+  <https://developer.apple.com/forums/thread/800125>,
+  <https://bugs.webkit.org/show_bug.cgi?id=297779>,
+  <https://lists.w3.org/Archives/Public/public-webapps-github/2026Aug/0162.html>
+- **The deck as an editable text file** waits for the admin role (owner,
+  2026-12-20).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

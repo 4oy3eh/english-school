@@ -23,6 +23,7 @@ Update this table in the PR that finishes a step.
 |---|---|---|---|
 | 1.1 | Done (design system, UI gates) | — | 6.1 |
 | 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
+| 1.3 | Not started | 1.2 | 2.x, 6.1 |
 | 2.1 | Not started | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Not started | 1.2 | 2.1 |
@@ -145,6 +146,37 @@ Every later screen is built on this, so it comes first and alone.
   `confirm()`.
 - Done when every existing page sits in the shell and the `ui-review` skill
   passes on each.
+
+### Step 1.3. Card entry like Quizlet
+
+The owner's review of step 1.2: a word and its translation look unrelated,
+the labels take much room, and a desktop puts the pair side by side.
+
+- A card is one block: the word, under it the translation, each with a
+  small label under its field (still a visible label, `DESIGN.md`). The
+  same on a phone and a desktop.
+- The deck's cards are listed as such blocks, its words editable; today
+  only the cards added in this visit show.
+- Under the last card a "+ Card" button adds an empty one. The keyboard
+  flow stays: word, Tab or "Next", translation, Enter or "Add"
+  (`enterkeyhint`), and the next empty card. No toolbar pinned to the
+  phone's keyboard: Safari on iOS 26 misplaces fixed elements around it
+  (`DECISIONS.md`, "Deck file format").
+- Cards from a file: `.txt`, `.tsv` or `.csv`, one card per line, the word
+  and the translation separated by a tab (Quizlet's export, Anki's import;
+  a file an AI can write). The browser reads it; a preview shows the new
+  cards and the lines it could not read; nothing is added before the
+  teacher confirms (domain rule 1).
+- A card removed from a deck after a student answered it is hidden from
+  the deck and from reviews, its answers kept (`answer_events` must keep
+  pointing at it).
+- Server: list a deck's cards, change a card, remove a card, add many
+  cards at once; a migration for the hidden cards.
+- Not in this step: the deck opened as a text file and edited line by line
+  waits for the admin role (`IDEAS.md`).
+- Done when a teacher on a phone and on a desktop adds cards one by one and
+  from a file, fixes a word in an existing deck and removes one, and the
+  `ui-review` skill passes on the page.
 
 ## Stage 2. Admin with every exam
 

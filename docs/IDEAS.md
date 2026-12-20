@@ -26,6 +26,9 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Idea | Status | Notes |
 |---|---|---|
 | Quick card entry for the teacher | done | Trial step 4: word, Tab, translation, Enter, and the next card. |
+| A card as one block, like Quizlet | planned | Word and translation one under the other in one block, small labels, on every screen width; "+ Card" under the last card (`PLAN.md` step 1.3). |
+| Cards from a file | planned | A text file, word and translation separated by a tab, one card per line; an AI can write it. Preview, then the teacher confirms (`PLAN.md` step 1.3). |
+| A deck as a text file | idea | Every deck can be opened as such a file and edited quickly line by line, one pair per line. Mostly for an admin: waits for the admin role. |
 | Creating cards during a live lesson | idea | Fits the lesson room (trial step 5). It has to be quick enough not to interrupt the lesson. |
 | Cards generated from a lesson | idea | Generated cards go through draft, preview and approval like all generated content. |
 | Generation that learns from the teacher | idea | Learns which words a teacher picks for a given level and topic, and suggests cards the same way. |

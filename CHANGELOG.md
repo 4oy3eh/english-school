@@ -14,6 +14,9 @@ followed by bullet points.
   teacher knows the words come next.
 - `docs`: starting a lesson picks a level, then a group, then its
   students (`PLAN.md` step 5.1, after the groups of step 3.1).
+- `docs`: step 1.3, card entry like Quizlet: a card as one block, cards
+  from a tab-separated file, removed cards hidden with their answers kept
+  (`PLAN.md`, `DECISIONS.md` "Deck file format", `IDEAS.md`).
 
 ## 2026-12-20 — app shell and navigation (step 1.2)
 
