@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — plan for porting the old version
+
+- `docs/PLAN.md`: the next plan in seven stages (UI foundation, admin with
+  every exam, the exam taken alone and graded, AI layer, lesson as a mock
+  exam, backups, IQ tests), built on an audit of the old version and on
+  research into current learning products and AI-built UI.
+- `docs/TRIAL-PLAN.md` removed: the trial is finished, its history is in
+  this changelog; the compile-time rule moved to `PLAN.md`.
+- `docs/DECISIONS.md`: the owner's decisions for the port; `IDEAS.md`: the
+  owner's new ideas (lesson modes, pace reader, reports from students,
+  explanations, IQ, Claude Code skills).
+
 ## 2026-12-19 — one exe (trial step 6)
 
 - `server`: feature `bundle` for the exe: the Postgres archive inside the

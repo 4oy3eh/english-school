@@ -1,0 +1,373 @@
+# Plan: porting the old version, then lessons
+
+Goal: everything the old Python version (`../EnglishSchoolLiza`) does for the
+school works here, without its mistakes, and the exam is split from the online
+lesson. New ideas (`IDEAS.md`) come after that. The trial project that proved
+the stack is finished; its history is in `CHANGELOG.md`.
+
+**Status: approved by the owner on 2026-12-20.**
+
+Every step: its own branch and draft PR, conventional commits, `mise run check`
+green, a README in new code folders, a CHANGELOG entry. A new gate check is
+proven to fail once. A library not yet in `DECISIONS.md` gets a quality check
+(the `research` skill) before it is added, and the verdict goes there. Every
+step ends with `mise run compile-times` and its edit + build row in
+`docs/compile-times.md`; over about 10 s, the cause is found with
+`cargo build --timings` and fixed in that step.
+
+## Status
+
+Update this table in the PR that finishes a step.
+
+| Step | State | Needs | Can run in parallel with |
+|---|---|---|---|
+| 1.1 | Not started | — | 6.1 |
+| 1.2 | Not started | 1.1 | 6.1 |
+| 2.1 | Not started | 1.2 | 2.3 |
+| 2.2 | Waits for the licensed files | 2.1 | 2.4 |
+| 2.3 | Not started | 1.2 | 2.1 |
+| 2.4 | Not started | 2.1 | 2.2 |
+| 3.1 | Not started | 2.3 | 4.1 |
+| 3.2 | Not started | 2.4, 3.1 | 4.1 |
+| 3.3 | Not started | 3.2 | 3.4, 4.1 |
+| 3.4 | Not started | 3.2 | 3.3, 4.1 |
+| 4.1 | Not started | 1.2 | 3.x |
+| 4.2 | Not started | 3.3, 4.1 | 4.3 |
+| 4.3 | Not started | 2.4, 4.1 | 4.2 |
+| 5.1 | Not started | 3.2 | 4.x |
+| 5.2 | Not started | 5.1 | — |
+| 6.1 | Not started | — | any step |
+| 7.1 | Not started | 3.3 | 5.x |
+
+Parallel steps share no migration number and no screen; the second to merge
+rebases, renumbers its migration and regenerates `web/openapi.json`.
+
+## What the old version taught us
+
+From an audit of the old code, its CHANGELOG and `docs/OPERATIONS.md`
+(2026-12-20). Each lesson names the step that applies it.
+
+| Problem in the old version | Evidence | Rule here |
+|---|---|---|
+| The preview was not what the student sees: three separate renderers (runner, review, editor) | `teacher.js:1074`, `editor.js:911` | One component tree for every item type; the preview is a prop (already so in `ExamSection.tsx`). Steps 2.1, 2.3. |
+| No student identity across tests: names retyped and PIN cards printed for every exam, no history, PIN lockouts | `persistence/models.py:165`, OPERATIONS §1, §3 | Accounts (done); an exam is assigned to students or groups; every attempt belongs to a student. Step 3.1. |
+| Listening reworked or fixed five times: a stuck track froze later parts, replays lost | CHANGELOG 372, 566, 580, 597, 982 | Tracks, plays and locks are a server-side state machine with tests for a failed or interrupted track, built before its UI. Step 3.2. |
+| Lost results and races: attempts stuck "grading" forever, the LLM paid twice, a commit after the response; the teacher got a "grade the rest" button | CHANGELOG 496, 739–813 | Commit before responding; grading is an idempotent job per attempt; no recovery button for the teacher. Step 3.3. |
+| Running an exam was a chore: `.env`, a tunnel window with a new URL every time, "never close with ×", manual backups | OPERATIONS §1–4 | One exe (done); students on the same network reach it; automatic backups. Steps 3.1, 6.1. |
+| Navigation patched late: one long scroll, 8 buttons per row, an 11-block detail page | CHANGELOG 642–680, `teacher.js:1827` | Routes and navigation designed first: bank → exam → students, results, preview, edit. Step 1.2. |
+| The editor lost work: per-item save buttons, re-rendering wiped other cards, no unsaved-changes guard, keys typed as `letter: text \| file.png`, 22 native `confirm()`/`prompt()` | `editor.js:47, 110, 741` | Form state per item with autosave, structured inputs for keys, in-app dialogs. Step 2.4. |
+| A "typo fix" on published content changed the key; drafts with attempts were re-keyed | CHANGELOG 609–622 | Content versions; an attempt points to the version it was taken on. Step 2.4. |
+| Vanilla JS sprawl: 140 functions and 30–40 globals per file, load-order coupling, logic written twice (Python and JS), tokens copied per page, 3 media queries | `exam.js`, `teacher.js`, CHANGELOG 671 | Typed modules and generated API types (done); a design system and i18n from the first screen. Step 1.1. |
+| Anti-cheat with an LLM verdict inside the app: false flags, prompt-injection hardening, the API key carried into logs and the dashboard through the URL | CHANGELOG 721–736 | Telemetry and deterministic rules in the app; the deeper analysis by Claude Code from outside it, no LLM key in the app for that. Step 3.4. |
+| Children typed PINs on phones; 5 wrong tries locked them, and a classmate could do it on purpose; the name list was visible to anyone with the link | OPERATIONS §3, `delivery.py:381` | A join code or QR the teacher shows; any lock is lifted by the teacher from the room. Step 3.1. |
+
+## What good products do (research, 2026-12-20)
+
+Sources are cited in the step that uses them.
+
+- **Exam runner: copy the real Cambridge digital exam screen**, not an
+  invention: timer always on top (minutes and seconds in the last 5 min), a
+  review tick per question, unanswered questions marked, free navigation
+  until time is up, highlighting in Reading, a word counter in Writing,
+  volume in Listening. Cambridge sells its practice as "the only realistic
+  experience" of exam day.
+  <https://www.cambridgeenglish.org/exams-and-tests/what-to-expect-on-exam-day/digital-exams/>,
+  <https://exams-catalunya.com/en/exams-and-tests/cambridge-english-qualifications-digital/digital-exam-features/>
+- **Live lesson: a private teacher screen and a shared class screen.** The
+  teacher sees answers with names; the class sees them anonymously; the
+  teacher picks one to show and discuss, can lock screens with a visible
+  countdown, and switches between teacher-paced and student-paced in the
+  middle of a session (Pear Deck, Nearpod). Accuracy, not speed, when the
+  class answers (Kahoot added an accuracy mode; leaderboards pressure weak
+  students).
+  <https://docs.goguardian.com/products/pear-deck/use-the-teacher-dashboard>,
+  <https://kahoot.com/blog/2025/05/06/teacher-takeover-accuracy-mode/>
+- **Teacher admin: show the student's view while setting up, fewer
+  options.** Wayground (formerly Quizizz) cut a setup from 7 to 2 minutes
+  and raised saves by 70% with no new features.
+  <https://wayground.com/blog/how-a-simple-redesign-increased-accommodation-save-rates-by-70>
+- **Lessons must feed homework and vocabulary.** Babbel closed live classes
+  for individuals in July 2025; Skyeng and Preply put lesson words into the
+  student's dictionary automatically.
+  <https://www.nerdwallet.com/finance/learn/how-much-does-babbel-cost>,
+  <https://help.preply.com/en/articles/5962669-vocabulary-flashcard-tool>
+- **Never limit practice.** Quizlet's and Duolingo's paywalls on practice
+  cost them reviews and, by Duolingo's own letter, over $50M in bookings.
+  <https://investors.duolingo.com/news-releases/news-release-details/duolingo-reports-fourth-quarter-and-full-year-2025-results>
+- **Reports from students:** the flag attaches the item, the answer and the
+  student by itself; 72% of Duolingo's reports are "my answer should be
+  accepted" and only about 15% of those are valid, so triage counts
+  duplicates; the reporter hears back personally, declines included.
+  <https://blog.duolingo.com/how-user-reports-improve-course-content>
+- **UI built by AI** drifts without a written design system; models do best
+  on React + Tailwind + shadcn/ui.
+  <https://addyosmani.com/blog/how-good-is-ai-at-coding-react-really/>
+
+## Stage 1. UI foundation
+
+Every later screen is built on this, so it comes first and alone.
+
+### Step 1.1. Design system and UI gates
+
+- `docs/DESIGN.md`: who uses which screen (a teacher at a desktop, a child
+  on a phone), tokens, density, type scale, banned defaults. `CLAUDE.md`
+  tells agents to read it before any UI work.
+- shadcn/ui on Base UI (its default since July 2026) with Tailwind v4
+  tokens; two themes from one token set: **teacher** (dense) and
+  **student** (large touch targets, high contrast, phone first). Quality
+  check of each library first (research found shadcn/ui MIT, 131k stars;
+  Base UI MIT, 31 contributors with 10+ commits).
+  <https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default>
+- i18n from the start: the interface in English, Ukrainian and Russian
+  (young learners in the old version had it), exam content stays English.
+  Library chosen after a quality check.
+- Agent tooling: the shadcn skill and MCP, Playwright MCP, and a project
+  skill `ui-review` (screenshots at 375 and 1440 px, checked against
+  `DESIGN.md`, axe). Impeccable (anti-"AI look" skill and detector,
+  Apache-2.0, one main author) or Anthropic's `frontend-design` after a
+  short trial on one page.
+  <https://github.com/pbakaus/impeccable>
+- New gates: oxlint `jsx-a11y` (built in, now off); the Impeccable detector
+  on `web/src` if adopted; Playwright + axe on the main pages at 375 and
+  1440 px. axe-core is MPL-2.0 but a test-only tool that is not shipped; the
+  exception and its reason go to `DECISIONS.md`. Screenshot comparison
+  later, CI-only (fonts differ between Windows and Linux).
+- Done when the existing pages (login, exams, flashcards, lesson) use the
+  components and both themes, and every new gate failed once.
+
+### Step 1.2. App shell and navigation
+
+- Routes and navigation for both roles, designed before the screens:
+  teacher: exams (bank → exam → preview, edit, students, results), lessons,
+  flashcards; student: my exams, lessons, flashcards.
+- Loading, empty and error states as shared components; in-app dialogs, no
+  `confirm()`.
+- Done when every existing page sits in the shell and the `ui-review` skill
+  passes on each.
+
+## Stage 2. Admin with every exam
+
+The teacher's side of the old version. Results are not needed yet; test
+data for them is made by hand or by Claude when needed.
+
+### Step 2.1. Every item type and field
+
+- Item types still missing: key word transformation, open writing, colour
+  the picture, mark the rows, drawing; writing and colouring stop being
+  placeholders. The same component renders the student's view and the
+  preview with answers.
+- Item fields kept in the JSON but not read yet: points, stem word, max
+  words, option shuffle, pictures in matching pools, pool audio, each option
+  once, reported skill (Use of English), partial gap fill.
+- Done when every imported exam renders every item in preview, and a test
+  covers each type's JSON round trip.
+
+### Step 2.2. All levels imported
+
+- Import of Starters, Flyers, B2, C1, C2 besides A2, B1 and Movers. The
+  licensed files are not in the old repository's checkout; they are on the
+  owner's PC in Germany, access comes later, or new copies are found.
+- One documented import folder outside the repository.
+- Done when every level the school uses is in the bank as a draft.
+
+### Step 2.3. Exam bank
+
+- Filters by level and year, search, sort; import and export of an exam
+  through the UI with asset upload (size limits); unpublish; delete guarded
+  when attempts exist.
+- Papers: the whole test or chosen parts, minutes per part.
+- Done when the teacher finds, previews, publishes and unpublishes any exam
+  without the command line.
+
+### Step 2.4. Content editor with versions
+
+- Edit meta, sections, items and keys with structured inputs; reorder;
+  copy as a draft. Autosave with a visible saved state; unsaved changes are
+  never lost on navigation.
+- Content versions: publishing makes a version; an attempt or a lesson
+  answer points to the version it used; a change to a published exam is a
+  new draft version.
+- Done when tests cover autosave, a published exam edited into a new
+  version, and old answers still pointing to the old one.
+
+## Stage 3. Exam: taken alone, graded
+
+The exam as students take it, split from the lesson.
+
+### Step 3.1. Assigning an exam and joining it
+
+- The teacher assigns an exam (or chosen papers) to students or a group,
+  with an open and a close time, extra minutes per student, reopen.
+- Students join with their account, or by a join code or QR the teacher
+  shows; no PIN cards. Any lock is lifted by the teacher.
+- The exe can be reached from the classroom network (today it listens on
+  `127.0.0.1` only): an option to listen on the local network, the address
+  and a QR shown to the teacher, a Windows firewall note.
+- Done when two students on other devices join an assigned exam and a
+  student not assigned is refused.
+
+### Step 3.2. Exam runner
+
+- Server timer that never pauses (domain rule 2): deadline is the earlier
+  of start + duration and the close time; warnings; submit at the deadline.
+- Screen like the Cambridge digital exam: one part per screen, question
+  navigator, review tick, unanswered marked, review screen before submit,
+  highlighting, word counter, volume.
+- Answers saved with retry and a visible saved state; a reload resumes the
+  attempt.
+- Listening as a server state machine first (tracks in order, play limits,
+  locks, a sound check, progress that survives a reload, resume or skip a
+  failed track), then its UI.
+- Done when tests cover the deadline, a reload mid-exam, a failed track,
+  and a play limit that a reload cannot reset.
+
+### Step 3.3. Grading and results
+
+- Deterministic grading ported: normalisation, Cambridge acceptable
+  misspellings, spelling tolerance by key length, numbers as digits or
+  words, key word transformation halves, the B1 "choose one" writing task.
+- Grading is an idempotent job per attempt, committed before any response;
+  an attempt never stays "grading".
+- Results per exam and per student, manual override, CSV, a printable
+  report, the Cambridge scale estimate.
+- Writing graded by AI and per-skill feedback come in step 4.2.
+- Done when tests cover each grading rule from the old version and a job
+  that runs twice grades once.
+
+### Step 3.4. Integrity: telemetry and rules
+
+The owner marks it important.
+
+- The browser records behaviour during an exam: tab switches, time away,
+  pastes, fullscreen exits, device changes. Events are append-only and
+  separate from grading: a flag never changes a score.
+- Deterministic rules turn them into flags with the attempt's own numbers
+  and links to the raw events, which the teacher sees next to the verdict.
+  Rules and thresholds from the old version, minus those that gave false
+  flags (CHANGELOG 727–736).
+- No LLM inside the app for this; the second opinion is a Claude Code skill
+  (after the port).
+- Done when tests cover each rule on recorded event sequences and a flagged
+  attempt keeps its score.
+
+## Stage 4. AI
+
+Every AI task goes through one layer with interchangeable providers, because
+the best model and its price keep changing. The main provider is Claude Code
+itself, running a skill in its context window; APIs are the alternatives.
+
+### Step 4.1. AI layer: providers and jobs
+
+- An AI task is a job stored in Postgres (kind, input, status, result), so
+  nothing is lost or paid twice, and a slow provider never blocks a request.
+- Providers behind one Rust trait, open for more: **Claude Code skill**
+  (the skill fetches pending jobs from the app, does them in the context
+  window and sends the results back), **OpenAI API**, **Claude API**,
+  **Gemini API** (the old version's client ported: the key in a header,
+  never in a URL). The Claude Code provider is built first; the API ones
+  start as stubs and become real when a task needs them.
+- The teacher sets the providers' priority in the admin; a job goes to the
+  first one that is available and falls through to the next on failure.
+- Model names from configuration (domain rule 4); every call logs provider,
+  model id, tokens and latency. A Claude Code skill may not see its own
+  token counts; what it can report, and the exception, go to `DECISIONS.md`.
+- Done when tests with fake providers show the priority order, the fall
+  through on failure, a job done once when two workers take it, and the log
+  row of every call.
+
+### Step 4.2. Writing graded by AI, feedback per skill
+
+- Writing graded against the Cambridge subscales, and per-skill strengths
+  and weaknesses for the teacher, ported from the old version as AI jobs.
+  Scores are computed in code; AI writes only the marks per subscale and
+  the prose. The teacher can override every mark.
+- Student text is fenced as data in the prompt (the old version's
+  prompt-injection hardening).
+- Done when tests with a fake provider cover a graded essay, a failed job
+  retried, and a teacher's override kept after a regrade.
+
+### Step 4.3. Explanations, first experiment
+
+- An item gets an explanation (why the answer is right), drafted by a
+  Claude Code skill and approved by the teacher before anyone sees it
+  (domain rule 1).
+- First on random items, to learn what is worth explaining, how many words
+  an explanation should have and how often it is right: the teacher marks
+  each draft satisfied or unsatisfied and corrects it; the marks are kept.
+  Explanations at the students' breakpoints and live in a lesson come
+  later.
+- Done when the teacher can review a batch of drafts in a few clicks and
+  the satisfied share and word counts are visible.
+
+## Stage 5. Lesson as a mock exam
+
+The owner's lesson: a full or partial mock exam run by the teacher. Two
+answer modes, as in step 5b of the trial: **each alone** and **together**.
+"Together" (today's shared mode) gets answering in turn and the two screens.
+
+### Step 5.1. Mock exam lesson, each student alone
+
+- The teacher starts a lesson on a whole exam or chosen papers; each
+  student solves alone at their own pace with the exam's server timer
+  (domain rule 2); the teacher's screen shows progress per student live
+  (WebSocket, not polling); then the class checks together.
+- The teacher switches between teacher-paced and student-paced during the
+  lesson.
+- Done when an integration test shows two students on different parts and
+  the timer running out for both.
+
+### Step 5.2. Together: answering in turn, two screens
+
+- The shared mode of step 5b grows turns: students answer one at a time;
+  after each answer the class discusses it.
+- Two screens: the teacher's shows names, the correct answer and the
+  approved explanation (step 4.3); the class screen shows answers without
+  names and never the correct answer or the explanation. The teacher picks
+  an answer to discuss, and so can a student when the room lets everyone
+  control; the teacher locks screens with a visible countdown.
+- No timer and no points for speed (discussion mode, domain rule 2).
+- Every answer is an event with `mode = 'lesson'` (domain rule 3).
+- Done when an integration test shows the turn passing, a student answering
+  out of turn refused, the chosen answer reaching every client, and no
+  student message ever carrying the key or the explanation.
+
+## Stage 6. Running it safely
+
+### Step 6.1. Backups
+
+- Automatic Postgres backups of the exe's data on a schedule and before
+  every migration; restore documented and tested.
+- Done when a test restores a backup into an empty data folder.
+
+## Stage 7. IQ tests
+
+A separate test family on the exam engine, after the English exams work.
+
+### Step 7.1. IQ runner and scoring
+
+- Timed subtests strictly in order, each with its own server clock; answers
+  to a closed subtest refused. Intro, worked example with practice (never
+  scored), ready screen.
+- Memory subtests: the study picture served only inside its time window.
+- Items: draw what is missing (automatic grader, low confidence goes to the
+  teacher), mark the rows (a false mark cancels a correct one).
+- Norm scoring: raw → scaled per subtest → composites → IQ by age group;
+  raw and percent when no norm table is loaded. Licensed booklets, keys and
+  norm tables never enter git. Likely split into several steps when it
+  starts.
+
+## After the port
+
+When the platform goes to production with real students, in the owner's
+order: reports from students on the page with a reply when fixed, the full
+Quizlet replacement, the pace reader and help at the breakpoints. Also:
+
+- A Claude Code skill that analyses an attempt's integrity events in the
+  context window (a second opinion next to the rules of step 3.4).
+- A Claude Code skill for PDF + answer key + audio → draft exam (today done
+  by hand with Claude Code, `../EnglishSchoolLiza/docs/INGEST_VIA_CLAUDE_CODE.md`).
+- Explanations at the breakpoints the pace reader finds, then live in a
+  lesson (after the experiment of step 4.3).
+- Generated tasks: not before an eval with a golden set and a quick
+  satisfied / unsatisfied review exist (`IDEAS.md`). Until then content is
+  real Cambridge exams only.

@@ -105,7 +105,7 @@ it for Rust; check npm packages by hand until a gate covers them.
   run, packaging a PR) go to subagents.
 - One PR per session: after a PR is opened the owner runs `/clear`, so the next
   session starts from the repo alone. State that matters lives in the repo: the
-  plan status in `docs/TRIAL-PLAN.md`, open PRs, `docs/DECISIONS.md`.
+  plan status in `docs/PLAN.md`, open PRs, `docs/DECISIONS.md`.
 
 ## Documentation
 
