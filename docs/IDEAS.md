@@ -18,7 +18,7 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Surprise cards from outside the topic | idea | While studying a topic, a random card from the student's whole pool shows up, as a small game event, to check older words. |
 | Speech-to-text answers | idea | For students who prefer to say the word instead of typing it. |
 | Accept answers with a small typo | idea | A separate option on top of exact checking. |
-| Exercise types beyond cards | researching | Matching pairs, putting the word into a sentence, choosing from options, and others familiar from Quizlet. Which types to give, in what mix and order, should follow what research says works best. |
+| Exercise types beyond cards | researching | Matching pairs, putting the word into a sentence, choosing from options, and others familiar from Quizlet. Which types to give, in what mix and order, should follow what research says works best. The owner marks a full Quizlet replacement as important on its own. |
 | Find out what helps each student remember words long term | researching | A fixed outcome measure (like a golden evaluation set) used for every comparison, randomised assignment of exercise types, and a statistical test that a difference is not luck. |
 
 ## Creating cards
@@ -36,8 +36,26 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 |---|---|---|
 | A lesson runs on a Cambridge exam | done | Trial steps 5a (exams imported, previewed, published) and 5b (the live room: the teacher jumps between parts, the recording plays for everyone, no timer). |
 | Answer together or each alone in a lesson | done | Trial step 5b: the teacher chooses when starting. Alone is a mock exam whose answers the class then checks together. |
-| Students move through a mock exam at their own pace | idea | In step 5b the whole room sees one section; a real mock exam may need each student on their own part, and the exam timer of domain rule 2. |
-| Generated tasks modelled on a real exam task | idea | On a topic the teacher picks, like a real exam part but without a timer. Needs AI and the draft, preview and approval flow. |
+| Students move through a mock exam at their own pace | planned | In step 5b the whole room sees one section; a real mock exam may need each student on their own part, and the exam timer of domain rule 2. |
+| A lesson runs a full or a partial mock exam | planned | The teacher picks the whole exam or some of its parts. |
+| Answer in turn in a live lesson | planned | Students answer one by one; after each answer the class discusses it together. Part of the "together" mode (`PLAN.md` step 5.2). |
+| Explanations of answers | planned | Drafted by a Claude Code skill, approved by the teacher; first on random items to learn their length and accuracy, then at breakpoints, then live in a lesson (`PLAN.md` step 4.3). |
+| Exam and online lesson as separate things | planned | An exam is taken alone and graded; a lesson is run by a teacher. The old version only had exams. |
+
+## Understanding each student
+
+| Idea | Status | Notes |
+|---|---|---|
+| Pace reader | idea | Watches a student's flow through a task: where they slow down, hesitate, go back or loop on the same thing, to find the "breakpoints" where it gets hard. |
+| Help at the breakpoints | idea | From the breakpoints found: hints, and flashcards for the student's spaced repetition. Generated hints and cards are approved like all generated content. |
+
+## Feedback from students
+
+| Idea | Status | Notes |
+|---|---|---|
+| Report a problem right on the page | idea | A student marks an error, something unclear or a remark about the app, a text or a task, in place and in a few clicks. It reaches the developers at once, so it is fixed quickly. Extends the bug-flag hotkey in the roadmap. |
+| Tell the student it was fixed | idea | The report remembers who sent it; when it is fixed the student gets a thank-you and sees what changed. |
+| Generated tasks modelled on a real exam task | idea | On a topic the teacher picks, like a real exam part but without a timer. Needs AI and the draft, preview and approval flow. Postponed: first an eval with a golden set, tuned generation and a quick satisfied / unsatisfied review. The teacher prefers real texts written by people; the internet fills with AI text too, so taking texts from it is no quality guarantee without the same eval. Until then only real Cambridge exams. |
 | Lesson mistakes become homework cards | idea | Suggested cards go to the teacher for approval, then into the student's spaced repetition. |
 | Feedback to the teacher on each student's problems | idea | Which words and which grammar rules cause trouble, from lessons and homework. |
 | Homework as one place | idea | Grammar, Cambridge exams and flashcards stay separate kinds of work under one "Homework" heading. |
@@ -48,5 +66,8 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 |---|---|---|
 | One exe for a teacher's Windows PC | done | Trial step 6: double-click, the browser opens, Postgres and the app are inside; closing the window stops it. |
 | The same for macOS | idea | Wanted later; how (an app bundle, signing) is not decided yet. |
+| IQ tests | planned | Ported from the old version as their own stage (`PLAN.md` stage 6). |
+| Integrity analysis by Claude Code | idea | A skill: Claude reads an attempt's behaviour events in its context window and gives a second opinion next to the app's deterministic rules. No LLM key in the app for this. |
+| Exams from PDF by Claude Code | idea | PDF + answer key + audio → a draft exam, done by hand with Claude Code today; made into a skill. |
 
-Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19.
+Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19; lesson kinds, understanding each student and feedback from students 2026-12-20.
