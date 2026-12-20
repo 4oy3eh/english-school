@@ -62,6 +62,66 @@ font.
 - Plain, short words; say what to do next ("Reload the page"), not what
   went wrong inside.
 
+## Navigation
+
+Every page of a logged-in user sits in one shell (`web/src/shell/`): the
+role's sections as a sidebar from 768 px up, as a bottom bar on a phone,
+where it stays in thumb reach (hidden menus are found less often than
+visible ones:
+<https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/>).
+The sidebar never collapses. The language and the account (name, role, "Log
+out") sit at the sidebar's foot, or in a header on a phone. A section's
+name in the navigation is the same words as its page's `h1`.
+
+A live lesson opens in a focus frame without sections, so the room gets
+the whole screen (on a phone the bottom bar would take its space); the
+exam runner (step 3.2) will use it too. The login page sits in a bare
+frame. An unknown address shows "Page not found".
+
+Routes are checked before they load: without a session a user's page
+leads to `/login`; a page of the other role leads to the user's own first
+section, which is also where `/` leads.
+
+The map, designed before the screens. Only sections that have a screen
+appear in the navigation; the rest arrive with their step.
+
+| Role | Section | Route | Screen |
+|---|---|---|---|
+| Teacher | Exams: the bank (first section) | `/teacher/exams` | done |
+| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done; Edit step 2.4, Students 3.1, Results 3.3 |
+| | Lessons | `/lessons` | done |
+| | Flashcards | `/teacher/cards` | card entry done; every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
+| | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
+| Student | Flashcards (first section) | `/cards` | done |
+| | Lessons | `/lessons` | done |
+| | My exams, an exam | `/exams`, `/exams/$attemptId` (focus frame) | steps 3.1, 3.2 |
+| Both | A live lesson | `/lessons/$lessonId` (focus frame) | done |
+
+Where a page sits under a section, a breadcrumb names the way back (Exams
+› the exam), not a lone back link.
+
+## Page states
+
+Every page shows the same components while it waits, when it has nothing
+and when it fails (`web/src/components/states/`):
+
+- **Loading:** a turning icon and "Loading…", announced once.
+- **Empty:** an icon, a short title and what to do next ("Import one
+  with …", "When your teacher starts a lesson, it appears here"), never a
+  bare "nothing here".
+- **Failure:** a notice that says what to do ("Reload the page"); no
+  session leads to the login page; the wrong role names who the page is
+  for.
+
+## Dialogs
+
+A step that cannot be undone, or that affects other people, asks first in
+an in-app dialog (`alert-dialog`): the title is the question ("End the
+lesson for everyone?"), the text says what happens, and the two buttons
+name the outcomes ("Keep the lesson", "End the lesson"), never "OK" and
+"Cancel". oxlint's `no-alert` fails on `alert()`, `confirm()` and
+`prompt()`.
+
 ## Banned defaults
 
 The usual signs of a generated UI, and of an unfriendly one:

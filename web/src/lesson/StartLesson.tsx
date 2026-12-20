@@ -12,7 +12,7 @@ import {
   useListStudents,
   useOpenLesson,
 } from "../api/generated/api.ts";
-import { Problem } from "../pages/ServerProblem.tsx";
+import { Problem } from "@/components/states/Problem";
 
 /** Opens a lesson and, once it exists, goes to its room. */
 function useOpenLessonAndJoin() {

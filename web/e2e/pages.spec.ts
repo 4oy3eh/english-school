@@ -42,9 +42,8 @@ async function waitForRoom(page: Page): Promise<void> {
 
 const PAGES: PageCheck[] = [
   { name: "login", role: null, path: () => "/login", heading: "Log in" },
-  { name: "home", role: "teacher", path: () => "/", heading: "Hello, teacher" },
-  { name: "home", role: "student", path: () => "/", heading: "Hello, student" },
-  { name: "cards", role: "teacher", path: () => "/teacher/cards", heading: "Cards" },
+  { name: "not found", role: null, path: () => "/no-such-page", heading: "Page not found" },
+  { name: "cards", role: "teacher", path: () => "/teacher/cards", heading: "Flashcards" },
   { name: "exams", role: "teacher", path: () => "/teacher/exams", heading: "Exams" },
   {
     name: "exam preview",

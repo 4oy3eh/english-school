@@ -10,7 +10,9 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "cn";
 import { type DueCard, useDueCards, useReviewCard } from "../api/generated/api.ts";
 import { shortDate } from "../i18n/dates.ts";
-import { Loading, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { EmptyState } from "@/components/states/EmptyState";
+import { Loading } from "@/components/states/Loading";
+import { ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /**
  * A topic the student can pick: its title, when the teacher gave it (RFC
@@ -144,10 +146,11 @@ function TopicPicker({
 }) {
   if (topics.size === 0) {
     return (
-      <p className="flex items-center gap-2">
-        <CircleCheck aria-hidden className="shrink-0 text-success" />
-        <Trans>Nothing to review now. Come back later.</Trans>
-      </p>
+      <EmptyState
+        icon={CircleCheck}
+        title={<Trans>Nothing to review now.</Trans>}
+        next={<Trans>Come back later.</Trans>}
+      />
     );
   }
   return (

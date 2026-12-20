@@ -26,6 +26,9 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Idea | Status | Notes |
 |---|---|---|
 | Quick card entry for the teacher | done | Trial step 4: word, Tab, translation, Enter, and the next card. |
+| A card as one block, like Quizlet | planned | Word and translation one under the other in one block, small labels, on every screen width; "+ Card" under the last card (`PLAN.md` step 1.3). |
+| Cards from a file | planned | A text file, word and translation separated by a tab, one card per line; an AI can write it. Preview, then the teacher confirms (`PLAN.md` step 1.3). |
+| A deck as a text file | idea | Every deck can be opened as such a file and edited quickly line by line, one pair per line. Mostly for an admin: waits for the admin role. |
 | Creating cards during a live lesson | idea | Fits the lesson room (trial step 5). It has to be quick enough not to interrupt the lesson. |
 | Cards generated from a lesson | idea | Generated cards go through draft, preview and approval like all generated content. |
 | Generation that learns from the teacher | idea | Learns which words a teacher picks for a given level and topic, and suggests cards the same way. |
@@ -40,12 +43,16 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | A lesson runs a full or a partial mock exam | planned | The teacher picks the whole exam or some of its parts. |
 | Answer in turn in a live lesson | planned | Students answer one by one; after each answer the class discusses it together. Part of the "together" mode (`PLAN.md` step 5.2). |
 | Explanations of answers | planned | Drafted by a Claude Code skill, approved by the teacher; first on random items to learn their length and accuracy, then at breakpoints, then live in a lesson (`PLAN.md` step 4.3). |
+| The lesson room as a shared document | idea | Like a shared Google Doc or whiteboard: everyone in the room can write, but what each person may do depends on their role. The teacher gives and takes away rights during the lesson; an admin (or a teacher) sets default rights in a panel, so it happens automatically. Needs an admin role, which does not exist yet. |
 | Exam and online lesson as separate things | planned | An exam is taken alone and graded; a lesson is run by a teacher. The old version only had exams. |
 
 ## Understanding each student
 
 | Idea | Status | Notes |
 |---|---|---|
+| Groups of students | idea | A teacher puts students into groups (several students per group); a group has a name and a level. Exams and lessons can then be given to a whole group (`PLAN.md` step 3.1 already assigns to groups). Starting a lesson: level filter → group → its students (`PLAN.md` step 5.1). |
+| A level per student and per skill | idea | Each student has an overall English level, split by skill: vocabulary, speaking, listening, reading and writing. Shown in the teacher's "Students" section. |
+| The teacher's view of flashcards | idea | For the teacher, "Flashcards" is not practice: it shows every student's words with statistics per word, and is where Quizlet sets are added. |
 | Pace reader | idea | Watches a student's flow through a task: where they slow down, hesitate, go back or loop on the same thing, to find the "breakpoints" where it gets hard. |
 | Help at the breakpoints | idea | From the breakpoints found: hints, and flashcards for the student's spaced repetition. Generated hints and cards are approved like all generated content. |
 
@@ -70,4 +77,4 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Integrity analysis by Claude Code | idea | A skill: Claude reads an attempt's behaviour events in its context window and gives a second opinion next to the app's deterministic rules. No LLM key in the app for this. |
 | Exams from PDF by Claude Code | idea | PDF + answer key + audio → a draft exam, done by hand with Claude Code today; made into a skill. |
 
-Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19; lesson kinds, understanding each student and feedback from students 2026-12-20.
+Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19; lesson kinds, understanding each student and feedback from students 2026-12-20; groups, levels per skill, the teacher's view of flashcards and the shared lesson room the same day.

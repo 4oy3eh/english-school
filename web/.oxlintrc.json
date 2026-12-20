@@ -24,6 +24,9 @@
   // https://oxc.rs/docs/guide/usage/linter/js-plugins
   "jsPlugins": ["eslint-plugin-lingui"],
   "rules": {
+    // In-app dialogs only, never the browser's alert(), confirm() or
+    // prompt() (docs/DESIGN.md, banned defaults).
+    "no-alert": "error",
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   },

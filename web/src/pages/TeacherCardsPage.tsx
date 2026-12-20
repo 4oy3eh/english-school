@@ -23,7 +23,8 @@ import {
   useListDecks,
   useListStudents,
 } from "../api/generated/api.ts";
-import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /** The select's value for "make a new deck". */
 const NEW_DECK = "";
@@ -51,7 +52,7 @@ export function TeacherCardsPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">
-        <Trans>Cards</Trans>
+        <Trans>Flashcards</Trans>
       </h1>
       <DeckPicker decks={decks.data.data} deckId={deckId} onPick={setDeckId} />
       {deck ? (
@@ -76,10 +77,12 @@ function DeckPicker({
   const { t } = useLingui();
   const deckLabel = (title: string, cards: number) =>
     t`${title} (${plural(cards, { one: "# card", other: "# cards" })})`;
-  const items: Record<string, string> = { [NEW_DECK]: t`New deck…` };
-  for (const each of decks) {
-    items[String(each.id)] = deckLabel(each.title, each.cards);
-  }
+  // An array, not an object: an object puts the numeric ids first, in
+  // ascending order, ahead of "New deck…" and against the newest-first list.
+  const items = [
+    { value: NEW_DECK, label: t`New deck…` },
+    ...decks.map((each) => ({ value: String(each.id), label: deckLabel(each.title, each.cards) })),
+  ];
   const pick = (value: string | null) => {
     onPick(value ? Number(value) : null);
   };
@@ -97,7 +100,7 @@ function DeckPicker({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {Object.entries(items).map(([value, label]) => (
+          {items.map(({ value, label }) => (
             <SelectItem key={value} value={value}>
               {label}
             </SelectItem>
@@ -183,7 +186,7 @@ function NewDeckForm({
       <StudentFieldset students={students} chosen={chosen} onToggle={toggle} />
       <div>
         <Button type="submit" disabled={createDeck.isPending}>
-          <Trans>Create deck</Trans>
+          <Trans>Create deck and add words</Trans>
         </Button>
       </div>
       {(createDeck.isError || (createDeck.data && createDeck.data.status !== 201)) && (

@@ -3,6 +3,53 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — UI review of step 1.2
+
+- `web`: the sidebar's colour and border run the whole page down; before,
+  they stopped after the first screen on a long page. Its content still
+  stays on screen while the page scrolls.
+- `web`: the teacher's deck list shows "New deck…" first and then the
+  decks newest first; it showed the decks oldest first and "New deck…"
+  last. The new deck's button says "Create deck and add words", so the
+  teacher knows the words come next.
+- `docs`: starting a lesson picks a level, then a group, then its
+  students (`PLAN.md` step 5.1, after the groups of step 3.1).
+- `docs`: step 1.3, card entry like Quizlet: a card as one block, cards
+  from a tab-separated file, removed cards hidden with their answers kept
+  (`PLAN.md`, `DECISIONS.md` "Deck file format", `IDEAS.md`).
+
+## 2026-12-20 — app shell and navigation (step 1.2)
+
+- `web`: every page of a logged-in user sits in one shell: the role's
+  sections in a sidebar from 768 px up, in a bottom bar on a phone; the
+  language and the account menu (name, role, "Log out") at the sidebar's
+  foot or in a phone header. Teacher: Exams, Lessons, Flashcards; student:
+  Flashcards, Lessons. The home page with the greeting is gone: `/` leads
+  to the role's first section (Exams, or Flashcards). The teacher's card
+  page is called "Flashcards", like its section.
+- `web`: routes are guarded before they load (`beforeLoad`): without a
+  session a user's page leads to `/login`, a page of the other role to the
+  user's own first section. The teacher's pages are nested under
+  `/teacher`. A live lesson opens in a focus frame without sections, with
+  "Leave the lesson" on top. An unknown address shows "Page not found".
+- `web`: loading, empty and failure states are shared components
+  (`src/components/states/`); the exam bank, the lessons and the student's
+  flashcards say what to do next when they have nothing. The exam preview
+  shows a breadcrumb (Exams › the exam) instead of a back link.
+- `web`: "End the lesson" asks first in an in-app dialog ("Keep the
+  lesson" / "End the lesson"); it used to end the lesson at once. oxlint's
+  `no-alert` now fails on `alert()`, `confirm()` and `prompt()`.
+- `web`: the shadcn components alert dialog, dropdown menu and empty. The
+  sidebar is our own: shadcn's turns into a sheet with English-only labels
+  on a phone. 15 new interface strings in Ukrainian and Russian.
+- `e2e`: `navigation.spec.ts` checks where each role lands, every section
+  reached through the navigation, both guards and the end-lesson dialog;
+  the not-found page joins the axe and Impeccable checks.
+- `docs`: `DESIGN.md` gains the navigation map (built and planned
+  sections), page states and dialogs. `IDEAS.md` gains groups of students,
+  a level per student and per skill, the teacher's view of flashcards and
+  the lesson room as a shared document with rights per role.
+
 ## 2026-12-20 — design system and UI gates (step 1.1)
 
 - `web`: Tailwind v4 and shadcn/ui on Base UI (`base-nova`, neutral with a
