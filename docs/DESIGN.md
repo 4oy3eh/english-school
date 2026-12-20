@@ -17,7 +17,9 @@ The login page uses the student theme: anyone may open it on a phone.
 
 ## Themes
 
-One token set, two themes, chosen by `data-theme` on `<html>`:
+One token set, two themes, chosen by `data-theme` on `<html>` (or on an
+inner element: the exam preview shows the student's view in a
+`data-theme="student"` frame):
 
 - **`teacher`**: the base, compact (`base-nova` preset). Body text 14 px,
   controls 32–36 px high.

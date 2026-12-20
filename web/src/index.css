@@ -6,7 +6,12 @@
  * The design tokens (docs/DESIGN.md). One token set, two themes chosen by
  * `data-theme` on <html> (src/theme/): the base below is the teacher's
  * (compact); `[data-theme="student"]` makes everything larger through the
- * same tokens.
+ * same tokens. It also works on an inner element (the exam preview shows
+ * the student's view inside a teacher's page): the utilities read the
+ * tokens where they are used (`calc(var(--spacing) * 2)`, `var(--text-sm)`,
+ * `@theme inline` for colours and radii), not at `:root`. Only
+ * `var(--radius-md)`, used by the smallest shadcn buttons and capped there
+ * at 10-12 px, keeps the outer theme's value.
  */
 
 /*
@@ -18,13 +23,17 @@
 
 /*
  * Teacher theme (the base). Neutral greys plus one teal accent.
- * WCAG contrast, measured from the oklch values (all inside sRGB):
+ * WCAG contrast, measured from the oklch values (all inside sRGB); every
+ * text and background pair is at least 4.5:1:
  *   foreground on background             19.8:1
+ *   secondary/accent-foreground on muted 16.4:1
  *   primary-foreground on primary         5.5:1
- *   primary text on background            5.7:1
+ *   primary text on background            5.7:1 (on muted 5.3:1)
  *   success / warning text on background  5.7:1 / 5.7:1
  *   white text on success / warning       5.4:1 / 5.5:1
- *   muted-foreground on background        4.7:1 (on muted 4.3:1)
+ *   muted-foreground on background        5.3:1 (on muted 4.8:1)
+ *   destructive text on background        6.6:1 (on its 10 % tint 5.6:1,
+ *                                          on its 20 % hover tint 4.7:1)
  */
 :root {
   --background: oklch(1 0 0);
@@ -38,10 +47,11 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.53 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* shadcn's red (0.577 0.245 27.325) lies outside sRGB; this one is inside. */
+  --destructive: oklch(0.5 0.17 27);
   /* A correct answer; never shown by colour alone (DESIGN.md). */
   --success: oklch(0.5 0.13 150);
   --success-foreground: oklch(0.985 0 0);
@@ -142,6 +152,13 @@
   }
   html {
     @apply font-sans;
+  }
+  /*
+   * A theme on an inner element sets its own body text size; <body> gets
+   * it from the rule above. Never on <html>: its font size is the rem.
+   */
+  body [data-theme] {
+    @apply text-sm;
   }
   /*
    * Students tap: every control is at least 44 px high (WCAG 2.5.5), here

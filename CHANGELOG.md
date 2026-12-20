@@ -18,6 +18,12 @@ followed by bullet points.
   browser's, else English, and sets `<html lang>`. A language picker in
   the root layout. New gates `i18n-sync` (catalogs match the code) and
   `i18n-missing` (no empty Ukrainian or Russian translation).
+- `web`: every text and background token pair at least 4.5:1 (the
+  teacher's muted text was 4.3:1 on muted); `destructive` moved inside
+  sRGB. The last theme is kept in `localStorage` and set before the first
+  render (`student` when nothing is saved), so a student's phone no longer
+  shows the compact theme until the role arrives. `data-theme="student"`
+  also works on an inner element.
 
 ## 2026-12-20 — plan for porting the old version
 

@@ -10,6 +10,10 @@ import "@fontsource-variable/geist";
 import "./index.css";
 import { activateLocale, initialLocale } from "./i18n/i18n.ts";
 import { router } from "./router.tsx";
+import { applySavedTheme } from "./theme/theme.ts";
+
+// The theme comes first: the role is known only after the server answers.
+applySavedTheme();
 
 const root = document.getElementById("root");
 if (!root) {

@@ -4,12 +4,32 @@ import { type Role, useMe } from "../api/generated/api.ts";
 /** The two looks of the app, one token set (docs/DESIGN.md, src/index.css). */
 type Theme = "teacher" | "student";
 
+/** Where the last theme is kept, so the next visit starts with it. */
+const STORAGE_KEY = "theme";
+
 /**
  * The theme for a role: compact for teachers, large for students and for
  * anyone not logged in (the login page may be opened on a phone).
  */
 function themeForRole(role: Role | undefined): Theme {
   return role === "teacher" ? "teacher" : "student";
+}
+
+/** Sets the theme on `<html>` and remembers it for the next visit. */
+function applyTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(STORAGE_KEY, theme);
+}
+
+/**
+ * Sets `data-theme` on `<html>` before the first render: the theme of the
+ * last visit, else `student` (the larger one is the safer guess for an
+ * unknown visitor, and the login page is student-themed). Without it, a
+ * student's phone would show the compact theme until the role arrives.
+ */
+export function applySavedTheme(): void {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  document.documentElement.dataset.theme = saved === "teacher" ? "teacher" : "student";
 }
 
 /**
@@ -23,7 +43,7 @@ export function useRoleTheme(): void {
 
   useEffect(() => {
     if (settled) {
-      document.documentElement.dataset.theme = themeForRole(role);
+      applyTheme(themeForRole(role));
     }
   }, [settled, role]);
 }
