@@ -34,6 +34,8 @@ followed by bullet points.
   Ukrainian and Russian (98 messages, card counts as ICU plurals); exam
   content stays as written. The exam preview shows the section in a
   student-themed frame. Same routes, requests and keyboard flows.
+- `web`: the borders of fields, checkboxes and radios (`--input`) at
+  3.4:1 instead of 1.3:1, so an empty radio can be seen (WCAG 1.4.11).
 
 ## 2026-12-20 — plan for porting the old version
 
