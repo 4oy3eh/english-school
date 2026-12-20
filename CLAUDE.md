@@ -21,6 +21,7 @@ proposing anything that touches scope or stack.
 ```bash
 mise install            # tools pinned in mise.toml
 mise run setup          # frontend dependencies (web/)
+mise run web-e2e-setup  # browser of the end-to-end tests (once; the gate needs it)
 hk install --mise       # git hooks (hk.pkl)
 mise run check          # THE quality gate — must pass before every commit and PR
 mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, typos, rumdl)
