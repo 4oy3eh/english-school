@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/TextField";
 import { getMeQueryKey, useLogin } from "../api/generated/api.ts";
-import { Problem } from "./ServerProblem.tsx";
+import { Problem } from "@/components/states/Problem";
 
 /**
  * Logs in; on success it refreshes the user and goes home, otherwise it

@@ -1,0 +1,38 @@
+import { Trans } from "@lingui/react/macro";
+import { BookOpen, GraduationCap, Layers, type LucideIcon, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import type { Role } from "../api/generated/api.ts";
+
+/** One entry of the main navigation. */
+export interface Section {
+  /** The section's first page; its pages are the paths under it. */
+  to: "/teacher/exams" | "/teacher/cards" | "/cards" | "/lessons";
+  /** The section's name, the same words as its page's `h1`. */
+  label: ReactNode;
+  /** Its icon, next to the name. */
+  icon: LucideIcon;
+}
+
+/**
+ * The sections a role sees, in order; the first is the role's home. Only
+ * sections that have a screen are listed (the full map is in
+ * docs/DESIGN.md, "Navigation").
+ */
+export function sectionsOf(role: Role): Section[] {
+  if (role === "teacher") {
+    return [
+      { to: "/teacher/exams", label: <Trans>Exams</Trans>, icon: GraduationCap },
+      { to: "/lessons", label: <Trans>Lessons</Trans>, icon: Users },
+      { to: "/teacher/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
+    ];
+  }
+  return [
+    { to: "/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
+    { to: "/lessons", label: <Trans>Lessons</Trans>, icon: BookOpen },
+  ];
+}
+
+/** Whether a path is the section's page or one under it. */
+export function isInSection(pathname: string, section: Section): boolean {
+  return pathname === section.to || pathname.startsWith(`${section.to}/`);
+}

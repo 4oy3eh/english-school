@@ -23,10 +23,6 @@ msgstr "{title} ({cards, plural, one {# card} other {# cards}})"
 msgid "Add"
 msgstr "Add"
 
-#: src/pages/ExamPreviewPage.tsx
-msgid "All exams"
-msgstr "All exams"
-
 #: src/pages/StudyPage.tsx
 msgid "All topics"
 msgstr "All topics"
@@ -55,13 +51,13 @@ msgstr "Answers"
 msgid "Back to topics"
 msgstr "Back to topics"
 
+#: src/pages/ExamPreviewPage.tsx
+msgid "Breadcrumb"
+msgstr "Breadcrumb"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Card {current} of {total}"
-
-#: src/pages/TeacherCardsPage.tsx
-msgid "Cards"
-msgstr "Cards"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"
@@ -82,6 +78,10 @@ msgstr "checked"
 #: src/pages/StudyPage.tsx
 msgid "Choose a topic."
 msgstr "Choose a topic."
+
+#: src/pages/StudyPage.tsx
+msgid "Come back later."
+msgstr "Come back later."
 
 #: src/exam/ExamSection.tsx
 #: src/pages/LessonPage.tsx
@@ -120,7 +120,12 @@ msgstr "Each student answers alone, then check together"
 msgid "End the lesson"
 msgstr "End the lesson"
 
-#: src/RootLayout.tsx
+#: src/pages/LessonPage.tsx
+msgid "End the lesson for everyone?"
+msgstr "End the lesson for everyone?"
+
+#: src/shell/AppShell.tsx
+#: src/shell/frames.tsx
 msgid "English School"
 msgstr "English School"
 
@@ -136,12 +141,15 @@ msgstr "Everyone has control."
 msgid "Exam"
 msgstr "Exam"
 
+#: src/pages/ExamPreviewPage.tsx
 #: src/pages/ExamsPage.tsx
-#: src/pages/HomePage.tsx
+#: src/shell/sections.tsx
 msgid "Exams"
 msgstr "Exams"
 
 #: src/pages/StudyPage.tsx
+#: src/pages/TeacherCardsPage.tsx
+#: src/shell/sections.tsx
 msgid "Flashcards"
 msgstr "Flashcards"
 
@@ -153,13 +161,17 @@ msgstr "Give control to everyone"
 msgid "Given <0>{date}</0>"
 msgstr "Given <0>{date}</0>"
 
-#: src/pages/HomePage.tsx
-msgid "Hello, {username}"
-msgstr "Hello, {username}"
+#: src/shell/frames.tsx
+msgid "Go to the start page"
+msgstr "Go to the start page"
 
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "Home"
+
+#: src/pages/ExamsPage.tsx
+msgid "Import one with <0>server import-exam</0>."
+msgstr "Import one with <0>server import-exam</0>."
 
 #: src/exam/ExamSection.tsx
 msgid "Instructions"
@@ -169,12 +181,20 @@ msgstr "Instructions"
 msgid "Joining the lesson…"
 msgstr "Joining the lesson…"
 
+#: src/pages/LessonPage.tsx
+msgid "Keep the lesson"
+msgstr "Keep the lesson"
+
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Language"
 
-#: src/pages/HomePage.tsx
+#: src/shell/frames.tsx
+msgid "Leave the lesson"
+msgstr "Leave the lesson"
+
 #: src/pages/LessonsPage.tsx
+#: src/shell/sections.tsx
 msgid "Lessons"
 msgstr "Lessons"
 
@@ -186,7 +206,7 @@ msgstr "Level"
 msgid "Loading the students…"
 msgstr "Loading the students…"
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Loading.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -194,21 +214,21 @@ msgstr "Loading…"
 msgid "Log in"
 msgstr "Log in"
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Log out"
 msgstr "Log out"
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Logged in as a student."
 msgstr "Logged in as a student."
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Logged in as a teacher."
 msgstr "Logged in as a teacher."
 
-#: src/pages/HomePage.tsx
-msgid "Make flashcards"
-msgstr "Make flashcards"
+#: src/shell/AppShell.tsx
+msgid "Main"
+msgstr "Main"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "New deck…"
@@ -219,8 +239,8 @@ msgid "Next"
 msgstr "Next"
 
 #: src/pages/ExamsPage.tsx
-msgid "No exams yet. Import one with <0>server import-exam</0>."
-msgstr "No exams yet. Import one with <0>server import-exam</0>."
+msgid "No exams yet."
+msgstr "No exams yet."
 
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
@@ -231,8 +251,8 @@ msgid "Not quite. The answer is:"
 msgstr "Not quite. The answer is:"
 
 #: src/pages/StudyPage.tsx
-msgid "Nothing to review now. Come back later."
-msgstr "Nothing to review now. Come back later."
+msgid "Nothing to review now."
+msgstr "Nothing to review now."
 
 #: src/pages/LessonPage.tsx
 msgid "offline"
@@ -249,6 +269,10 @@ msgstr "online"
 #: src/pages/ExamsPage.tsx
 msgid "Open a draft to preview it and publish it."
 msgstr "Open a draft to preview it and publish it."
+
+#: src/shell/frames.tsx
+msgid "Page not found"
+msgstr "Page not found"
 
 #: src/pages/LoginPage.tsx
 msgid "Password"
@@ -284,6 +308,10 @@ msgstr "Sections"
 msgid "Start a lesson on this exam"
 msgstr "Start a lesson on this exam"
 
+#: src/pages/LessonsPage.tsx
+msgid "Start one from an exam: open it in <0>Exams</0>."
+msgstr "Start one from an exam: open it in <0>Exams</0>."
+
 #: src/lesson/StartLesson.tsx
 msgid "Start the lesson"
 msgstr "Start the lesson"
@@ -300,10 +328,6 @@ msgstr "Students"
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
 msgstr "Students may also switch sections, play and check"
-
-#: src/pages/HomePage.tsx
-msgid "Study flashcards"
-msgstr "Study flashcards"
 
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
@@ -325,7 +349,11 @@ msgstr "The lesson could not be started."
 msgid "The lesson has ended."
 msgstr "The lesson has ended."
 
-#: src/pages/ServerProblem.tsx
+#: src/pages/LessonPage.tsx
+msgid "The room closes for every student. It cannot be opened again."
+msgstr "The room closes for every student. It cannot be opened again."
+
+#: src/components/states/Problem.tsx
 msgid "The server cannot be reached. Reload the page."
 msgstr "The server cannot be reached. Reload the page."
 
@@ -337,8 +365,7 @@ msgstr "The server cannot be reached. The answer was not saved."
 msgid "The server cannot be reached. Try again."
 msgstr "The server cannot be reached. Try again."
 
-#: src/pages/HomePage.tsx
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "The server failed. Reload the page."
 msgstr "The server failed. Reload the page."
 
@@ -362,23 +389,27 @@ msgstr "The teacher has control."
 msgid "There is no such exam."
 msgstr "There is no such exam."
 
+#: src/shell/frames.tsx
+msgid "This address leads nowhere."
+msgstr "This address leads nowhere."
+
 #: src/pages/LessonPage.tsx
 msgid "This lesson is over or does not exist."
 msgstr "This lesson is over or does not exist."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for members of this lesson."
 msgstr "This page is for members of this lesson."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for students."
 msgstr "This page is for students."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for teachers."
 msgstr "This page is for teachers."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "This page is for users."
 
@@ -406,6 +437,10 @@ msgstr "Username"
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
 msgstr "What the student sees"
+
+#: src/pages/LessonsPage.tsx
+msgid "When your teacher starts a lesson, it appears here."
+msgstr "When your teacher starts a lesson, it appears here."
 
 #: src/pages/LessonsPage.tsx
 msgid "With {teacher}."

@@ -21,20 +21,26 @@ export function Problem({ children }: { children: ReactNode }) {
   );
 }
 
-/** What a page shows while its data is on the way. */
-export function Loading() {
-  return (
-    <p className="text-muted-foreground">
-      <Trans>Loading…</Trans>
-    </p>
-  );
-}
-
 /** What a page shows when the request did not reach the server. */
 export function Unreachable() {
   return (
     <Problem>
       <Trans>The server cannot be reached. Reload the page.</Trans>
+    </Problem>
+  );
+}
+
+/**
+ * What a route shows when loading it threw: the request did not reach the
+ * server (`fetch` rejects with a `TypeError`), or the server failed.
+ */
+export function RouteFailure({ error }: { error: unknown }) {
+  if (error instanceof TypeError) {
+    return <Unreachable />;
+  }
+  return (
+    <Problem>
+      <Trans>The server failed. Reload the page.</Trans>
     </Problem>
   );
 }

@@ -1,8 +1,19 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link, useParams } from "@tanstack/react-router";
 import { Check, Circle, CircleDot, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   type ClientMessage,
   type Exam,
@@ -13,7 +24,8 @@ import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { SyncedAudio } from "../lesson/SyncedAudio.tsx";
 import { type LessonRoom, useLessonRoom } from "../lesson/useLessonRoom.ts";
-import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /** The classes of a link back home inside a notice. */
 const HOME_LINK = "text-primary underline underline-offset-4";
@@ -24,7 +36,7 @@ const HOME_LINK = "text-primary underline underline-offset-4";
  * timer in a lesson.
  */
 export function LessonPage() {
-  const { lessonId } = useParams({ from: "/lessons/$lessonId" });
+  const { lessonId } = useParams({ from: "/focus/lessons/$lessonId" });
   const exam = useLessonExam(Number(lessonId));
 
   if (exam.isPending) {
@@ -235,10 +247,40 @@ function TeacherControls({
           <Trans>Take control back</Trans>
         )}
       </Button>
-      <Button type="button" variant="destructive" onClick={() => send({ type: "end" })}>
-        <Trans>End the lesson</Trans>
-      </Button>
+      <EndLesson onEnd={() => send({ type: "end" })} />
     </div>
+  );
+}
+
+/**
+ * "End the lesson", asked again in a dialog first: ending closes the room
+ * for everyone and cannot be undone.
+ */
+function EndLesson({ onEnd }: { onEnd: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger className={buttonVariants({ variant: "destructive" })}>
+        <Trans>End the lesson</Trans>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            <Trans>End the lesson for everyone?</Trans>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            <Trans>The room closes for every student. It cannot be opened again.</Trans>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>
+            <Trans>Keep the lesson</Trans>
+          </AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onEnd}>
+            <Trans>End the lesson</Trans>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,8 @@ import { ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { LEVEL_NAMES } from "../exam/levels.ts";
 import { StartLesson } from "../lesson/StartLesson.tsx";
-import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /**
  * The teacher's preview of one exam: every section as students will see
@@ -24,7 +25,7 @@ import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.ts
  * draft once it is checked.
  */
 export function ExamPreviewPage() {
-  const { examId } = useParams({ from: "/teacher/exams/$examId" });
+  const { examId } = useParams({ from: "/app/teacher/exams/$examId" });
   const exam = useGetExam(Number(examId));
 
   if (exam.isPending) {
@@ -46,6 +47,28 @@ export function ExamPreviewPage() {
   return <Preview exam={exam.data.data} />;
 }
 
+/** Where the exam sits: the exam bank, then this exam (the current page). */
+function ExamBreadcrumb({ title }: { title: string }) {
+  const { t } = useLingui();
+  return (
+    <nav aria-label={t`Breadcrumb`}>
+      <ol className="flex flex-wrap items-center gap-1 text-muted-foreground">
+        <li>
+          <Link to="/teacher/exams" className="text-primary underline-offset-4 hover:underline">
+            <Trans>Exams</Trans>
+          </Link>
+        </li>
+        <li aria-hidden>
+          <ChevronRight className="size-4" />
+        </li>
+        <li aria-current="page" className="text-foreground">
+          {title}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
 /** The exam's header, the section list and the chosen section. */
 function Preview({ exam }: { exam: Exam }) {
   const { t } = useLingui();
@@ -54,13 +77,7 @@ function Preview({ exam }: { exam: Exam }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link
-          to="/teacher/exams"
-          className="inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          <Trans>All exams</Trans>
-        </Link>
+        <ExamBreadcrumb title={exam.title} />
         <h1 className="text-2xl font-semibold">{exam.title}</h1>
         <Badge variant="outline">{LEVEL_NAMES[exam.level]}</Badge>
       </div>

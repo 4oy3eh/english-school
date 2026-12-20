@@ -23,10 +23,6 @@ msgstr "{title} ({cards, plural, one {# карточка} few {# карточк�
 msgid "Add"
 msgstr "Добавить"
 
-#: src/pages/ExamPreviewPage.tsx
-msgid "All exams"
-msgstr "Все экзамены"
-
 #: src/pages/StudyPage.tsx
 msgid "All topics"
 msgstr "Все темы"
@@ -55,13 +51,13 @@ msgstr "Ответы"
 msgid "Back to topics"
 msgstr "Назад к темам"
 
+#: src/pages/ExamPreviewPage.tsx
+msgid "Breadcrumb"
+msgstr "Путь"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Карточка {current} из {total}"
-
-#: src/pages/TeacherCardsPage.tsx
-msgid "Cards"
-msgstr "Карточки"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"
@@ -82,6 +78,10 @@ msgstr "проверено"
 #: src/pages/StudyPage.tsx
 msgid "Choose a topic."
 msgstr "Выбери тему."
+
+#: src/pages/StudyPage.tsx
+msgid "Come back later."
+msgstr "Загляни позже."
 
 #: src/exam/ExamSection.tsx
 #: src/pages/LessonPage.tsx
@@ -120,7 +120,12 @@ msgstr "Каждый ученик отвечает сам, потом прове
 msgid "End the lesson"
 msgstr "Завершить урок"
 
-#: src/RootLayout.tsx
+#: src/pages/LessonPage.tsx
+msgid "End the lesson for everyone?"
+msgstr "Завершить урок для всех?"
+
+#: src/shell/AppShell.tsx
+#: src/shell/frames.tsx
 msgid "English School"
 msgstr "Школа английского"
 
@@ -136,12 +141,15 @@ msgstr "Управляют все."
 msgid "Exam"
 msgstr "Экзамен"
 
+#: src/pages/ExamPreviewPage.tsx
 #: src/pages/ExamsPage.tsx
-#: src/pages/HomePage.tsx
+#: src/shell/sections.tsx
 msgid "Exams"
 msgstr "Экзамены"
 
 #: src/pages/StudyPage.tsx
+#: src/pages/TeacherCardsPage.tsx
+#: src/shell/sections.tsx
 msgid "Flashcards"
 msgstr "Карточки"
 
@@ -153,13 +161,17 @@ msgstr "Дать управление всем"
 msgid "Given <0>{date}</0>"
 msgstr "Выдано <0>{date}</0>"
 
-#: src/pages/HomePage.tsx
-msgid "Hello, {username}"
-msgstr "Привет, {username}"
+#: src/shell/frames.tsx
+msgid "Go to the start page"
+msgstr "На главную"
 
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "На главную"
+
+#: src/pages/ExamsPage.tsx
+msgid "Import one with <0>server import-exam</0>."
+msgstr "Импортируйте экзамен командой <0>server import-exam</0>."
 
 #: src/exam/ExamSection.tsx
 msgid "Instructions"
@@ -169,12 +181,20 @@ msgstr "Инструкции"
 msgid "Joining the lesson…"
 msgstr "Подключаемся к уроку…"
 
+#: src/pages/LessonPage.tsx
+msgid "Keep the lesson"
+msgstr "Продолжить урок"
+
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Язык"
 
-#: src/pages/HomePage.tsx
+#: src/shell/frames.tsx
+msgid "Leave the lesson"
+msgstr "Выйти из урока"
+
 #: src/pages/LessonsPage.tsx
+#: src/shell/sections.tsx
 msgid "Lessons"
 msgstr "Уроки"
 
@@ -186,7 +206,7 @@ msgstr "Уровень"
 msgid "Loading the students…"
 msgstr "Загружаем учеников…"
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Loading.tsx
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -194,21 +214,21 @@ msgstr "Загрузка…"
 msgid "Log in"
 msgstr "Войти"
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Log out"
 msgstr "Выйти"
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Logged in as a student."
 msgstr "Вы вошли как ученик."
 
-#: src/pages/HomePage.tsx
+#: src/shell/AccountMenu.tsx
 msgid "Logged in as a teacher."
 msgstr "Вы вошли как учитель."
 
-#: src/pages/HomePage.tsx
-msgid "Make flashcards"
-msgstr "Создать карточки"
+#: src/shell/AppShell.tsx
+msgid "Main"
+msgstr "Разделы"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "New deck…"
@@ -219,8 +239,8 @@ msgid "Next"
 msgstr "Дальше"
 
 #: src/pages/ExamsPage.tsx
-msgid "No exams yet. Import one with <0>server import-exam</0>."
-msgstr "Экзаменов пока нет. Импортируйте экзамен командой <0>server import-exam</0>."
+msgid "No exams yet."
+msgstr "Экзаменов пока нет."
 
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
@@ -231,8 +251,8 @@ msgid "Not quite. The answer is:"
 msgstr "Не совсем. Правильный ответ:"
 
 #: src/pages/StudyPage.tsx
-msgid "Nothing to review now. Come back later."
-msgstr "Сейчас нечего повторять. Возвращайся позже."
+msgid "Nothing to review now."
+msgstr "Сейчас повторять нечего."
 
 #: src/pages/LessonPage.tsx
 msgid "offline"
@@ -249,6 +269,10 @@ msgstr "в сети"
 #: src/pages/ExamsPage.tsx
 msgid "Open a draft to preview it and publish it."
 msgstr "Откройте черновик, чтобы просмотреть и опубликовать его."
+
+#: src/shell/frames.tsx
+msgid "Page not found"
+msgstr "Страница не найдена"
 
 #: src/pages/LoginPage.tsx
 msgid "Password"
@@ -284,6 +308,10 @@ msgstr "Разделы"
 msgid "Start a lesson on this exam"
 msgstr "Начать урок по этому экзамену"
 
+#: src/pages/LessonsPage.tsx
+msgid "Start one from an exam: open it in <0>Exams</0>."
+msgstr "Начните урок с экзамена: откройте его в разделе <0>Экзамены</0>."
+
 #: src/lesson/StartLesson.tsx
 msgid "Start the lesson"
 msgstr "Начать урок"
@@ -300,10 +328,6 @@ msgstr "Ученики"
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
 msgstr "Ученики тоже могут переключать разделы, включать запись и проверять"
-
-#: src/pages/HomePage.tsx
-msgid "Study flashcards"
-msgstr "Учить карточки"
 
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
@@ -325,7 +349,11 @@ msgstr "Не удалось начать урок."
 msgid "The lesson has ended."
 msgstr "Урок завершён."
 
-#: src/pages/ServerProblem.tsx
+#: src/pages/LessonPage.tsx
+msgid "The room closes for every student. It cannot be opened again."
+msgstr "Комната закроется для всех учеников. Открыть её снова нельзя."
+
+#: src/components/states/Problem.tsx
 msgid "The server cannot be reached. Reload the page."
 msgstr "Сервер недоступен. Обновите страницу."
 
@@ -337,8 +365,7 @@ msgstr "Сервер недоступен. Ответ не сохранён."
 msgid "The server cannot be reached. Try again."
 msgstr "Сервер недоступен. Попробуйте ещё раз."
 
-#: src/pages/HomePage.tsx
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "The server failed. Reload the page."
 msgstr "Ошибка сервера. Обновите страницу."
 
@@ -362,23 +389,27 @@ msgstr "Управляет учитель."
 msgid "There is no such exam."
 msgstr "Такого экзамена нет."
 
+#: src/shell/frames.tsx
+msgid "This address leads nowhere."
+msgstr "По этому адресу ничего нет."
+
 #: src/pages/LessonPage.tsx
 msgid "This lesson is over or does not exist."
 msgstr "Этот урок завершён или не существует."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for members of this lesson."
 msgstr "Эта страница для участников этого урока."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for students."
 msgstr "Эта страница для учеников."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for teachers."
 msgstr "Эта страница для учителей."
 
-#: src/pages/ServerProblem.tsx
+#: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "Эта страница для пользователей."
 
@@ -406,6 +437,10 @@ msgstr "Имя пользователя"
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
 msgstr "Что видит ученик"
+
+#: src/pages/LessonsPage.tsx
+msgid "When your teacher starts a lesson, it appears here."
+msgstr "Когда учитель начнёт урок, он появится здесь."
 
 #: src/pages/LessonsPage.tsx
 msgid "With {teacher}."

@@ -9,19 +9,27 @@ Add one with `pnpm dlx shadcn@4.24.1 add <name>` in `web/`, then
 oxfmt), so a newer version can be added over them; a change in look goes
 to the tokens in `src/index.css`, not here.
 
-| Component  | File              | Main exports                                                                                                                             |
-| ---------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Alert      | `alert.tsx`       | `Alert` (variant `default` or `destructive`), `AlertTitle`, `AlertDescription`, `AlertAction`                                            |
-| Badge      | `badge.tsx`       | `Badge`, `badgeVariants` (the badge's classes for another element)                                                                       |
-| Button     | `button.tsx`      | `Button` (variants `default`, `outline`, `secondary`, `ghost`, `destructive`, `link`; sizes), `buttonVariants`                           |
-| Checkbox   | `checkbox.tsx`    | `Checkbox` (Base UI: a `span` with `role="checkbox"`; wrap it in a `Label`)                                                              |
-| Card       | `card.tsx`        | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`                                          |
-| Input      | `input.tsx`       | `Input`                                                                                                                                  |
-| Label      | `label.tsx`       | `Label`                                                                                                                                  |
-| Progress   | `progress.tsx`    | `Progress` (Base UI: a bar under its children; `value` of `max`), `ProgressLabel`, `ProgressValue`, `ProgressTrack`, `ProgressIndicator` |
-| RadioGroup | `radio-group.tsx` | `RadioGroup`, `RadioGroupItem` (`disabled` on the group: a native `fieldset` does not disable them)                                      |
-| Select     | `select.tsx`      | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`                 |
-| Table      | `table.tsx`       | `Table` (scrolls sideways inside its own box), `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`          |
+One change of ours, kept when a newer version is added: `AlertDialogCancel`
+in `alert-dialog.tsx` takes the button's classes (`buttonVariants`) instead
+of `render={<Button />}`, so oxlint's `jsx-a11y` sees its words at each use
+rather than an empty button here.
+
+| Component    | File                | Main exports                                                                                                                                                                                                                                         |
+| ------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AlertDialog  | `alert-dialog.tsx`  | `AlertDialog`, `AlertDialogTrigger`, `AlertDialogContent`, `AlertDialogHeader`, `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogFooter`, `AlertDialogCancel`, `AlertDialogAction`: the in-app question before a step that cannot be undone |
+| Alert        | `alert.tsx`         | `Alert` (variant `default` or `destructive`), `AlertTitle`, `AlertDescription`, `AlertAction`                                                                                                                                                        |
+| Badge        | `badge.tsx`         | `Badge`, `badgeVariants` (the badge's classes for another element)                                                                                                                                                                                   |
+| Button       | `button.tsx`        | `Button` (variants `default`, `outline`, `secondary`, `ghost`, `destructive`, `link`; sizes), `buttonVariants`                                                                                                                                       |
+| DropdownMenu | `dropdown-menu.tsx` | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuGroup`, `DropdownMenuLabel` (inside a group), `DropdownMenuItem`, `DropdownMenuSeparator`, and checkbox, radio and sub-menu parts                                         |
+| Empty        | `empty.tsx`         | `Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent` (used through `EmptyState`)                                                                                                                                   |
+| Checkbox     | `checkbox.tsx`      | `Checkbox` (Base UI: a `span` with `role="checkbox"`; wrap it in a `Label`)                                                                                                                                                                          |
+| Card         | `card.tsx`          | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`                                                                                                                                                      |
+| Input        | `input.tsx`         | `Input`                                                                                                                                                                                                                                              |
+| Label        | `label.tsx`         | `Label`                                                                                                                                                                                                                                              |
+| Progress     | `progress.tsx`      | `Progress` (Base UI: a bar under its children; `value` of `max`), `ProgressLabel`, `ProgressValue`, `ProgressTrack`, `ProgressIndicator`                                                                                                             |
+| RadioGroup   | `radio-group.tsx`   | `RadioGroup`, `RadioGroupItem` (`disabled` on the group: a native `fieldset` does not disable them)                                                                                                                                                  |
+| Select       | `select.tsx`        | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectLabel`, `SelectSeparator`                                                                                                                             |
+| Table        | `table.tsx`         | `Table` (scrolls sideways inside its own box), `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                                      |
 
 knip counts every file here as an entry (`knip.jsonc`): a component no page
 uses yet is not dead code. oxlint allows `buttonVariants` and

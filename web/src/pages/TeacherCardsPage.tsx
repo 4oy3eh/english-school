@@ -23,7 +23,8 @@ import {
   useListDecks,
   useListStudents,
 } from "../api/generated/api.ts";
-import { Loading, Problem, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /** The select's value for "make a new deck". */
 const NEW_DECK = "";
@@ -51,7 +52,7 @@ export function TeacherCardsPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">
-        <Trans>Cards</Trans>
+        <Trans>Flashcards</Trans>
       </h1>
       <DeckPicker decks={decks.data.data} deckId={deckId} onPick={setDeckId} />
       {deck ? (

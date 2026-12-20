@@ -1,5 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
+import { GraduationCap } from "lucide-react";
+import { EmptyState } from "@/components/states/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -11,7 +13,8 @@ import {
 } from "@/components/ui/table";
 import { type ExamSummary, useListExams } from "../api/generated/api.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
-import { Loading, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /** The exams as a table, each title a link to its preview. */
 function ExamTable({ exams }: { exams: ExamSummary[] }) {
@@ -88,11 +91,15 @@ export function ExamsPage() {
         <Trans>Exams</Trans>
       </h1>
       {exams.data.data.length === 0 ? (
-        <p>
-          <Trans>
-            No exams yet. Import one with <code>server import-exam</code>.
-          </Trans>
-        </p>
+        <EmptyState
+          icon={GraduationCap}
+          title={<Trans>No exams yet.</Trans>}
+          next={
+            <Trans>
+              Import one with <code>server import-exam</code>.
+            </Trans>
+          }
+        />
       ) : (
         <>
           <p className="text-muted-foreground">

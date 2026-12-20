@@ -31,13 +31,16 @@ function server(args: string[], input = ""): void {
   execFileSync(SERVER_BINARY, args, { cwd: SERVER_DIR, input, stdio: "pipe" });
 }
 
+/** The `h1` of each role's first section, where logging in leads. */
+const HOME_HEADING: Record<Role, string> = { teacher: "Exams", student: "Flashcards" };
+
 /** Logs `role` in through the login page and saves the session. */
 async function signInAs(page: Page, role: Role): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Username").fill(role);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${role}` })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: HOME_HEADING[role] })).toBeVisible();
   await page.context().storageState({ path: storageStateOf(role) });
 }
 

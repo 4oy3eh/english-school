@@ -1,80 +1,164 @@
-import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  redirect,
+} from "@tanstack/react-router";
+import { Loading } from "@/components/states/Loading";
+import { RouteFailure } from "@/components/states/Problem";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
-import { HomePage } from "./pages/HomePage.tsx";
 import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
-import { RootLayout } from "./RootLayout.tsx";
+import { AppShell } from "./shell/AppShell.tsx";
+import { homeOf, requireMe } from "./shell/auth.ts";
+import { BareLayout, FocusLayout, NotFound, Root } from "./shell/frames.tsx";
 
-const rootRoute = createRootRoute({ component: RootLayout });
+/** What every route's `beforeLoad` gets: the client that caches the user. */
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
-const homeRoute = createRoute({
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: Root,
+  notFoundComponent: NotFound,
+});
+
+/** Pages for anyone, without the sections: the login page. */
+const bareRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",
-  component: HomePage,
+  id: "bare",
+  component: BareLayout,
 });
 
 const loginRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => bareRoute,
   path: "/login",
   component: LoginPage,
 });
 
-const studyRoute = createRoute({
+/** Pages of a logged-in user, inside the shell; without a session, the login page. */
+const appRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/cards",
-  component: StudyPage,
+  id: "app",
+  beforeLoad: async ({ context }) => ({ me: await requireMe(context.queryClient) }),
+  component: AppShell,
 });
 
-const teacherCardsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/teacher/cards",
-  component: TeacherCardsPage,
+/** `/` is the first section of the user's role. */
+const homeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/",
+  beforeLoad: ({ context }) => {
+    throw redirect({ to: homeOf(context.me.role) });
+  },
+});
+
+/** Teachers only (`/teacher/…`); anyone else goes to their own first section. */
+const teacherRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/teacher",
+  beforeLoad: ({ context }) => {
+    if (context.me.role !== "teacher") {
+      throw redirect({ to: homeOf(context.me.role) });
+    }
+  },
+});
+
+/** Students only; anyone else goes to their own first section. */
+const studentRoute = createRoute({
+  getParentRoute: () => appRoute,
+  id: "student",
+  beforeLoad: ({ context }) => {
+    if (context.me.role !== "student") {
+      throw redirect({ to: homeOf(context.me.role) });
+    }
+  },
+});
+
+/** `/teacher` alone is the teacher's first section. */
+const teacherIndexRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/teacher/exams" });
+  },
 });
 
 const examsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/teacher/exams",
+  getParentRoute: () => teacherRoute,
+  path: "/exams",
   component: ExamsPage,
 });
 
 const examPreviewRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/teacher/exams/$examId",
+  getParentRoute: () => teacherRoute,
+  path: "/exams/$examId",
   component: ExamPreviewPage,
 });
 
+const teacherCardsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/cards",
+  component: TeacherCardsPage,
+});
+
+const studyRoute = createRoute({
+  getParentRoute: () => studentRoute,
+  path: "/cards",
+  component: StudyPage,
+});
+
 const lessonsRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/lessons",
   component: LessonsPage,
 });
 
-const lessonRoute = createRoute({
+/** A live lesson: logged-in users, the whole screen, no sections. */
+const focusRoute = createRoute({
   getParentRoute: () => rootRoute,
+  id: "focus",
+  beforeLoad: async ({ context }) => ({ me: await requireMe(context.queryClient) }),
+  component: FocusLayout,
+});
+
+const lessonRoute = createRoute({
+  getParentRoute: () => focusRoute,
   path: "/lessons/$lessonId",
   component: LessonPage,
 });
 
 /** The app's routes, defined in code (no file-based routing plugin). */
-export const router = createRouter({
-  routeTree: rootRoute.addChildren([
-    homeRoute,
-    loginRoute,
-    studyRoute,
-    teacherCardsRoute,
-    examsRoute,
-    examPreviewRoute,
-    lessonsRoute,
-    lessonRoute,
-  ]),
-});
+export function createAppRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree: rootRoute.addChildren([
+      bareRoute.addChildren([loginRoute]),
+      appRoute.addChildren([
+        homeRoute,
+        teacherRoute.addChildren([
+          teacherIndexRoute,
+          examsRoute,
+          examPreviewRoute,
+          teacherCardsRoute,
+        ]),
+        studentRoute.addChildren([studyRoute]),
+        lessonsRoute,
+      ]),
+      focusRoute.addChildren([lessonRoute]),
+    ]),
+    context: { queryClient },
+    defaultPendingComponent: Loading,
+    defaultErrorComponent: RouteFailure,
+  });
+}
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: typeof router;
+    router: ReturnType<typeof createAppRouter>;
   }
 }

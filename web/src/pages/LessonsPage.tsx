@@ -1,7 +1,10 @@
 import { Trans } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
+import { CalendarX } from "lucide-react";
+import { EmptyState } from "@/components/states/EmptyState";
 import { type LessonSummary, useListLessons } from "../api/generated/api.ts";
-import { Loading, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+import { Loading } from "@/components/states/Loading";
+import { ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /** One open lesson: its exam (a link to the room), the teacher and the mode. */
 function LessonRow({ lesson }: { lesson: LessonSummary }) {
@@ -26,6 +29,21 @@ function LessonRow({ lesson }: { lesson: LessonSummary }) {
   );
 }
 
+/**
+ * What to do without an open lesson: a teacher starts one from an exam's
+ * preview; a student waits for the teacher's invitation.
+ */
+function NoLessonNext() {
+  const { me } = useRouteContext({ from: "/app" });
+  return me.role === "teacher" ? (
+    <Trans>
+      Start one from an exam: open it in <Link to="/teacher/exams">Exams</Link>.
+    </Trans>
+  ) : (
+    <Trans>When your teacher starts a lesson, it appears here.</Trans>
+  );
+}
+
 /** The open lessons the user may join: a teacher's own, a student's invitations. */
 export function LessonsPage() {
   const lessons = useListLessons({ query: { refetchInterval: 5000 } });
@@ -46,9 +64,11 @@ export function LessonsPage() {
         <Trans>Lessons</Trans>
       </h1>
       {lessons.data.data.length === 0 ? (
-        <p>
-          <Trans>No lesson is open for you now.</Trans>
-        </p>
+        <EmptyState
+          icon={CalendarX}
+          title={<Trans>No lesson is open for you now.</Trans>}
+          next={<NoLessonNext />}
+        />
       ) : (
         <ul className="flex flex-col divide-y rounded-lg border">
           {lessons.data.data.map((lesson) => (
