@@ -153,11 +153,11 @@ pub enum Item {
         /// The second sentence with one gap marker (`____`).
         gapped_sentence: String,
         /// The text of `gapped_sentence` before the gap; filled when read.
-        #[serde(skip_deserializing)]
+        #[serde(default)]
         #[schema(required = true)]
         before_gap: String,
         /// The text of `gapped_sentence` after the gap; filled when read.
-        #[serde(skip_deserializing)]
+        #[serde(default)]
         #[schema(required = true)]
         after_gap: String,
         /// Accepted answers.
@@ -537,4 +537,5 @@ fn gap_markers(sentence: &str) -> Vec<Range<usize>> {
 }
 
 #[cfg(test)]
+#[path = "item_tests.rs"]
 mod tests;

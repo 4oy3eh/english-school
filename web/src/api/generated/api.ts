@@ -446,8 +446,12 @@ export type Item =
       prompt: string;
     }
   | {
+      /** The text of `gapped_sentence` after the gap; filled when read. */
+      after_gap: string;
       /** Accepted answers. */
       answers: KwtAnswer[];
+      /** The text of `gapped_sentence` before the gap; filled when read. */
+      before_gap: string;
       /** The second sentence with one gap marker (`____`). */
       gapped_sentence: string;
       item_type: "key_word_transformation";

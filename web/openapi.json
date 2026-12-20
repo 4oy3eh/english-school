@@ -1445,6 +1445,8 @@
               "prompt",
               "key_word",
               "gapped_sentence",
+              "before_gap",
+              "after_gap",
               "answers",
               "min_words",
               "max_words",
@@ -1452,12 +1454,20 @@
               "item_type"
             ],
             "properties": {
+              "after_gap": {
+                "type": "string",
+                "description": "The text of `gapped_sentence` after the gap; filled when read."
+              },
               "answers": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/KwtAnswer"
                 },
                 "description": "Accepted answers."
+              },
+              "before_gap": {
+                "type": "string",
+                "description": "The text of `gapped_sentence` before the gap; filled when read."
               },
               "gapped_sentence": {
                 "type": "string",
