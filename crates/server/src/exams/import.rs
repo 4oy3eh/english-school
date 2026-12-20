@@ -8,7 +8,7 @@
 //! copied files are removed again.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fmt,
     path::{Path, PathBuf},
 };
@@ -20,6 +20,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use super::{
     content::{Level, ReportedSkill, Skill, Stimulus, to_text},
     item::Item,
+    papers::{MinutesError, Paper, PaperMinutes, initial_minutes, papers_of},
 };
 
 /// File extensions an asset may have. SVG is left out: it can carry script
@@ -35,6 +36,16 @@ struct SourceExam {
     id: String,
     title: String,
     level: Level,
+    /// The year of the paper; when missing, read from the title or the id.
+    #[serde(default)]
+    year: Option<i16>,
+    /// Minutes of the whole test, split across the papers by the official
+    /// times when `paper_minutes` is missing.
+    #[serde(default)]
+    duration_minutes: Option<u16>,
+    /// Minutes of each paper.
+    #[serde(default)]
+    paper_minutes: Option<BTreeMap<Paper, u16>>,
     sections: Vec<SourceSection>,
 }
 
@@ -127,11 +138,13 @@ pub async fn import_exam(
         .map_err(|error| ImportError::File(file.to_owned(), error))?;
     let exam: SourceExam = serde_json::from_str(&text).map_err(ImportError::Format)?;
     let names = check_exam(&exam)?;
+    let minutes = exam_minutes(&exam)?;
     let source_dir = file.parent().unwrap_or(Path::new(".")).join("assets");
     let assets = locate_assets(&source_dir, &names)?;
 
     let mut transaction = pool.begin().await?;
     let id = insert_exam(&mut transaction, &exam).await?;
+    insert_papers(&mut transaction, id, &minutes).await?;
     let items = insert_sections(&mut transaction, id, &exam.sections).await?;
     let copies = insert_assets(&mut transaction, id, &assets, assets_dir).await?;
     copy_assets(&copies).await?;
@@ -176,6 +189,57 @@ fn check_exam(exam: &SourceExam) -> Result<BTreeSet<String>, ImportError> {
         }
     }
     Ok(names)
+}
+
+/// The year of `exam`: its `year`, else the first 19xx or 20xx standing
+/// alone in the title, else in the id.
+fn exam_year(exam: &SourceExam) -> Result<Option<i16>, ImportError> {
+    match exam.year {
+        Some(year) if (1900..=2099).contains(&year) => Ok(Some(year)),
+        Some(year) => Err(ImportError::Invalid(format!(
+            "year {year} is not from 1900 to 2099"
+        ))),
+        None => Ok(year_in(&exam.title).or_else(|| year_in(&exam.id))),
+    }
+}
+
+/// The first four digits in `text` that start with 19 or 20 and have no
+/// digit next to them.
+fn year_in(text: &str) -> Option<i16> {
+    let bytes = text.as_bytes();
+    let digit = |index: usize| bytes.get(index).is_some_and(u8::is_ascii_digit);
+    (0..bytes.len().saturating_sub(3)).find_map(|start| {
+        let candidate = text.get(start..start + 4)?;
+        let alone = (start == 0 || !digit(start - 1)) && !digit(start + 4);
+        let century = candidate.starts_with("19") || candidate.starts_with("20");
+        (alone && century && (start..start + 4).all(digit))
+            .then(|| candidate.parse().ok())
+            .flatten()
+    })
+}
+
+/// The minutes of each paper of `exam`.
+fn exam_minutes(exam: &SourceExam) -> Result<Vec<PaperMinutes>, ImportError> {
+    let papers = papers_of(
+        exam.level,
+        exam.sections.iter().map(|section| section.skill),
+    );
+    initial_minutes(
+        exam.level,
+        &papers,
+        exam.paper_minutes.as_ref(),
+        exam.duration_minutes,
+    )
+    .map_err(|error| {
+        ImportError::Invalid(
+            match error {
+                MinutesError::NoTotal => "a reasoning test needs duration_minutes",
+                MinutesError::WrongPapers => "paper_minutes must name every paper of the exam",
+                MinutesError::OutOfRange => "every paper takes 1 to 600 minutes",
+            }
+            .into(),
+        )
+    })
 }
 
 /// An asset of the imported exam: its name, extension and source file.
@@ -224,11 +288,13 @@ async fn insert_exam(
     exam: &SourceExam,
 ) -> Result<i64, ImportError> {
     let level = to_text(&exam.level).map_err(ImportError::Format)?;
+    let year = exam_year(exam)?;
     let inserted = sqlx::query_scalar!(
-        "INSERT INTO exams (source_id, title, level) VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO exams (source_id, title, level, year) VALUES ($1, $2, $3, $4) RETURNING id",
         exam.id.trim(),
         exam.title.trim(),
-        level
+        level,
+        year
     )
     .fetch_one(&mut **transaction)
     .await;
@@ -239,6 +305,26 @@ async fn insert_exam(
         }
         Err(error) => Err(error.into()),
     }
+}
+
+/// Inserts the minutes of each paper.
+async fn insert_papers(
+    transaction: &mut Transaction<'_, Postgres>,
+    exam_id: i64,
+    minutes: &[PaperMinutes],
+) -> Result<(), ImportError> {
+    for each in minutes {
+        let paper = to_text(&each.paper).map_err(ImportError::Format)?;
+        sqlx::query!(
+            "INSERT INTO exam_papers (exam_id, paper, minutes) VALUES ($1, $2, $3)",
+            exam_id,
+            paper,
+            i16::try_from(each.minutes).unwrap_or(i16::MAX)
+        )
+        .execute(&mut **transaction)
+        .await?;
+    }
+    Ok(())
 }
 
 /// Inserts the sections and their items in order; returns the number of
@@ -345,7 +431,7 @@ async fn remove_copies(copies: &[Copy]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{SourceExam, check_exam};
+    use super::{SourceExam, check_exam, exam_year, year_in};
     use serde_json::json;
 
     fn exam(
@@ -408,6 +494,25 @@ mod tests {
             names.into_iter().collect::<Vec<_>>(),
             ["cat.png", "row.png", "scene.png"]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn the_year_comes_from_the_file_the_title_or_the_id() -> Result<(), serde_json::Error> {
+        assert_eq!(year_in("A2 Key for Schools 2022 — Sample Test"), Some(2022));
+        assert_eq!(year_in("b1-2019"), Some(2019));
+        assert_eq!(year_in("Test 12022 and 2101"), None);
+        assert_eq!(year_in("Movers (Vol. 2)"), None);
+        let mut exam = exam(
+            &json!([]),
+            &json!({ "kind": "passage_text", "text": "Read." }),
+        )?;
+        exam.title = "Flyers 2018".into();
+        assert_eq!(exam_year(&exam).ok(), Some(Some(2018)));
+        exam.year = Some(2020);
+        assert_eq!(exam_year(&exam).ok(), Some(Some(2020)));
+        exam.year = Some(20);
+        assert!(exam_year(&exam).is_err());
         Ok(())
     }
 

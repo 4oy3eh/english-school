@@ -101,6 +101,14 @@ impl Rooms {
         rooms
     }
 
+    /// Whether a room on exam `exam_id` is open: the exam may then be
+    /// neither unpublished nor deleted.
+    pub fn exam_in_use(&self, exam_id: i64) -> bool {
+        lock(&self.rooms)
+            .values()
+            .any(|room| room.exam.id == exam_id)
+    }
+
     /// Whether student `user_id` is in an open room on exam `exam_id` (and
     /// may load its pictures and recordings).
     pub fn student_sees_exam(&self, user_id: i64, exam_id: i64) -> bool {

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.id, e.title, e.level, e.status,\n                  (SELECT count(*) FROM exam_sections WHERE exam_id = e.id) AS \"sections!\"\n           FROM exams e\n           ORDER BY e.id DESC",
+  "query": "SELECT e.id, e.title, e.level, e.status, e.year,\n                  (SELECT count(*) FROM exam_sections WHERE exam_id = e.id) AS \"sections!\",\n                  EXISTS (SELECT 1 FROM answer_events a\n                          JOIN exam_items i ON i.id = a.exam_item_id\n                          JOIN exam_sections s ON s.id = i.section_id\n                          WHERE s.exam_id = e.id) AS \"answered!\"\n           FROM exams e\n           ORDER BY e.id DESC",
   "describe": {
     "columns": [
       {
@@ -49,8 +49,25 @@
       },
       {
         "ordinal": 4,
+        "name": "year",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exams",
+            "name": "year"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "sections!",
         "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "answered!",
+        "type_info": "Bool",
         "origin": "Expression"
       }
     ],
@@ -62,8 +79,10 @@
       false,
       false,
       false,
+      true,
+      null,
       null
     ]
   },
-  "hash": "b22a30d8c7809352372e8837db064805c33dc53ee9f77d9fef423313b8921719"
+  "hash": "dc0c0361681a883528a81c415981e81206ba09d024c1b119fc53ad99f8947d41"
 }

@@ -7,13 +7,17 @@
 //!   [`drawing`]: the answer key of a drawing.
 //! - [`exam`]: one exam read back with its sections and items.
 //! - [`import`]: `server import-exam`, the file check and the transaction.
-//! - `teacher`: the `/api/exams` routes.
+//! - [`papers`]: the paper of a section and the minutes of each paper.
+//! - `teacher`: the `/api/exams` routes that read and publish;
+//!   `manage`: those that unpublish, delete and set the minutes.
 
 pub mod content;
 pub mod drawing;
 pub mod exam;
 pub mod import;
 pub mod item;
+mod manage;
+pub mod papers;
 mod teacher;
 
 use axum::http::StatusCode;
@@ -35,7 +39,7 @@ const TAG: &str = "exams";
 /// around the router.
 #[must_use]
 pub fn routes() -> OpenApiRouter<AppState> {
-    teacher::routes()
+    teacher::routes().merge(manage::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

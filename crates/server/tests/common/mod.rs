@@ -39,10 +39,10 @@ pub struct App {
     /// Id of `teacher`.
     pub teacher_id: i64,
     /// Id of `student`.
-    // Every test binary compiles this module; the exam tests never read it.
+    // Every test binary compiles this module; some never read it.
     #[allow(
         dead_code,
-        reason = "read by the flashcard tests, not by the exam tests"
+        reason = "read by the flashcard, lesson and exam tests, not by every test binary"
     )]
     pub student_id: i64,
     /// Exam files of this app, removed by [`App::stop`].

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exam_papers (exam_id, paper, minutes) VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8c06f914bbddd5ebaec6fa0cf7525ec63b5c9a137cf0f0bd63b3301aa5e900b"
+}

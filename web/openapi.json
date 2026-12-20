@@ -421,6 +421,40 @@
             "description": "No such exam"
           }
         }
+      },
+      "delete": {
+        "tags": ["exams"],
+        "summary": "Deletes an exam with its sections, items, pictures and recordings.\nRefused once a student answered any of its items: answers are events\nthat analytics and history are built on (domain rule 3).",
+        "operationId": "delete_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The exam is deleted"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "Students answered it, or a lesson on it is open"
+          }
+        }
       }
     },
     "/api/exams/{id}/assets/{name}": {
@@ -480,6 +514,55 @@
         }
       }
     },
+    "/api/exams/{id}/papers": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Sets the minutes of every paper of an exam; the whole test takes their\nsum. A published exam may change too: the minutes are how it is run,\nnot its content.",
+        "operationId": "set_paper_minutes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PaperMinutes"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The minutes are set"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "422": {
+            "description": "Not every paper of the exam once, or minutes outside 1–600"
+          }
+        }
+      }
+    },
     "/api/exams/{id}/publish": {
       "post": {
         "tags": ["exams"],
@@ -512,6 +595,42 @@
           },
           "409": {
             "description": "The exam is published already"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/unpublish": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Takes a published exam back to the drafts: students can no longer get\nit until a teacher publishes it again. A draft stays a draft.",
+        "operationId": "unpublish_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The exam is a draft"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "A lesson on the exam is open"
           }
         }
       }
@@ -1215,7 +1334,7 @@
       "Exam": {
         "type": "object",
         "description": "An exam with every section and item, answer key included.",
-        "required": ["id", "title", "level", "status", "sections"],
+        "required": ["id", "title", "level", "status", "papers", "sections"],
         "properties": {
           "id": {
             "type": "integer",
@@ -1225,6 +1344,13 @@
           "level": {
             "$ref": "#/components/schemas/Level",
             "description": "Cambridge level."
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperMinutes"
+            },
+            "description": "The papers with their minutes, in Cambridge order."
           },
           "sections": {
             "type": "array",
@@ -1240,6 +1366,11 @@
           "title": {
             "type": "string",
             "description": "Title, as imported."
+          },
+          "year": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The year of the paper, when known."
           }
         }
       },
@@ -1262,8 +1393,12 @@
       "ExamSummary": {
         "type": "object",
         "description": "An exam in the list.",
-        "required": ["id", "title", "level", "status", "sections"],
+        "required": ["id", "title", "level", "status", "papers", "sections", "answered"],
         "properties": {
+          "answered": {
+            "type": "boolean",
+            "description": "Whether a student answered any of its items; such an exam is never\ndeleted."
+          },
           "id": {
             "type": "integer",
             "format": "int64",
@@ -1272,6 +1407,13 @@
           "level": {
             "$ref": "#/components/schemas/Level",
             "description": "Cambridge level."
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperMinutes"
+            },
+            "description": "The papers with their minutes, in Cambridge order."
           },
           "sections": {
             "type": "integer",
@@ -1285,6 +1427,11 @@
           "title": {
             "type": "string",
             "description": "Title, as imported."
+          },
+          "year": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The year of the paper, when known."
           }
         }
       },
@@ -1808,6 +1955,35 @@
           }
         }
       },
+      "Paper": {
+        "type": "string",
+        "description": "A paper of an exam, sat in one go.",
+        "enum": [
+          "reading_writing",
+          "reading",
+          "reading_use_of_english",
+          "writing",
+          "listening",
+          "iq"
+        ]
+      },
+      "PaperMinutes": {
+        "type": "object",
+        "description": "A paper with its minutes.",
+        "required": ["paper", "minutes"],
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minutes for it, from 1 to [`MAX_MINUTES`].",
+            "minimum": 0
+          },
+          "paper": {
+            "$ref": "#/components/schemas/Paper",
+            "description": "The paper."
+          }
+        }
+      },
       "Person": {
         "type": "object",
         "description": "A member of the room.",
@@ -1995,7 +2171,7 @@
       "Section": {
         "type": "object",
         "description": "A part of the exam: one stimulus and its items.",
-        "required": ["id", "title", "skill", "stimulus", "items"],
+        "required": ["id", "title", "skill", "paper", "stimulus", "items"],
         "properties": {
           "id": {
             "type": "integer",
@@ -2008,6 +2184,10 @@
               "$ref": "#/components/schemas/ExamItem"
             },
             "description": "The items in order."
+          },
+          "paper": {
+            "$ref": "#/components/schemas/Paper",
+            "description": "The paper it is sat in."
           },
           "reported_skill": {
             "oneOf": [
@@ -2022,7 +2202,7 @@
           },
           "skill": {
             "$ref": "#/components/schemas/Skill",
-            "description": "The paper it belongs to."
+            "description": "The skill of the paper it belongs to."
           },
           "stimulus": {
             "$ref": "#/components/schemas/Stimulus",

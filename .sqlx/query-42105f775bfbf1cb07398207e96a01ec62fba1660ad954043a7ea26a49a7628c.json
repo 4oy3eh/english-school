@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exam_papers (exam_id, paper, minutes) VALUES ($1, $2, $3)\n             ON CONFLICT (exam_id, paper) DO UPDATE SET minutes = excluded.minutes",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "42105f775bfbf1cb07398207e96a01ec62fba1660ad954043a7ea26a49a7628c"
+}

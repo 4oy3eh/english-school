@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO exams (source_id, title, level) VALUES ($1, $2, $3) RETURNING id",
+  "query": "INSERT INTO exams (source_id, title, level, year) VALUES ($1, $2, $3, $4) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -19,12 +19,13 @@
       "Left": [
         "Text",
         "Text",
-        "Text"
+        "Text",
+        "Int2"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "a85c4fbc992f725a22162d8cfe1d73b9e11005647fef3d3d25d7771ebb579958"
+  "hash": "f4b86627aab979cad992fcfcb50a92d8f214b41c7d449ad6dec9eaac15acf602"
 }
