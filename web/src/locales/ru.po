@@ -40,6 +40,10 @@ msgstr "Из файла можно добавить не больше {MAX_FILE_
 msgid "Add card"
 msgstr "Добавить карточку"
 
+#: src/cards/CardImport.tsx
+msgid "Add cards from a file…"
+msgstr "Добавить карточки из файла…"
+
 #: src/pages/StudyPage.tsx
 msgid "All topics"
 msgstr "Все темы"
@@ -83,10 +87,6 @@ msgstr "Карточка {number}"
 #: src/cards/DeckCards.tsx
 msgid "Cards"
 msgstr "Карточки"
-
-#: src/cards/CardImport.tsx
-msgid "Cards from a file"
-msgstr "Карточки из файла"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"

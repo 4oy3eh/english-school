@@ -40,7 +40,11 @@ async function openDeck(page: Page): Promise<void> {
 /** Opens the seeded deck and chooses a file with one unread line. */
 async function previewFile(page: Page): Promise<void> {
   await openDeck(page);
-  await page.getByLabel("Cards from a file").setInputFiles({
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add cards from a file…" }).click();
+  await (
+    await chooser
+  ).setFiles({
     name: "words.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("bird\tптах\nno tab here\n"),

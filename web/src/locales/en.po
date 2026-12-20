@@ -40,6 +40,10 @@ msgstr "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files.
 msgid "Add card"
 msgstr "Add card"
 
+#: src/cards/CardImport.tsx
+msgid "Add cards from a file…"
+msgstr "Add cards from a file…"
+
 #: src/pages/StudyPage.tsx
 msgid "All topics"
 msgstr "All topics"
@@ -83,10 +87,6 @@ msgstr "Card {number}"
 #: src/cards/DeckCards.tsx
 msgid "Cards"
 msgstr "Cards"
-
-#: src/cards/CardImport.tsx
-msgid "Cards from a file"
-msgstr "Cards from a file"
 
 #: src/pages/StudyPage.tsx
 msgid "Check"

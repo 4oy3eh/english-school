@@ -5,7 +5,7 @@
  */
 
 /** A card read from a line of the file. */
-export interface FileCard {
+interface FileCard {
   /** The word. */
   front: string;
   /** The translation. */

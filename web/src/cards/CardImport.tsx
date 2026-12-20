@@ -1,9 +1,9 @@
 import { Plural, Trans } from "@lingui/react/macro";
-import { type ChangeEvent, useState } from "react";
+import { FileUp } from "lucide-react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { Problem } from "@/components/states/Problem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAddCards } from "../api/generated/api.ts";
 import { type DeckFile, MAX_FILE_CARDS, type UnreadLine, parseDeckFile } from "./deckFile.ts";
 import { useRefreshDeck } from "./refresh.ts";
@@ -76,18 +76,30 @@ export function CardImport({ deckId }: { deckId: number }) {
   );
 }
 
-/** The file input with its label and what the file must look like. */
+/**
+ * A button that opens the file chooser, and what the file must look like.
+ * The browser's own file control is hidden: its words follow the browser's
+ * language, not the app's.
+ */
 function FileField({ onPick }: { onPick: (event: ChangeEvent<HTMLInputElement>) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="card-file">
-        <Trans>Cards from a file</Trans>
-      </Label>
+      <div>
+        <Button
+          variant="outline"
+          aria-describedby="card-file-hint"
+          onClick={() => input.current?.click()}
+        >
+          <FileUp aria-hidden />
+          <Trans>Add cards from a file…</Trans>
+        </Button>
+      </div>
       <Input
-        id="card-file"
+        ref={input}
         type="file"
+        className="hidden"
         accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values,text/csv"
-        aria-describedby="card-file-hint"
         onChange={onPick}
       />
       <p id="card-file-hint" className="text-sm text-muted-foreground">

@@ -243,18 +243,22 @@ function NewCard({ deckId }: { deckId: number }) {
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <CardFields
-        idPrefix="new-card"
-        name={t`New card`}
-        front={front}
-        back={back}
-        onFront={setFront}
-        onBack={setBack}
-        frontRef={frontInput}
-        backRef={backInput}
-        onFrontEnter={() => backInput.current?.focus()}
-        focusWord
-      />
+      <div className="flex items-start gap-2">
+        <CardFields
+          idPrefix="new-card"
+          name={t`New card`}
+          front={front}
+          back={back}
+          onFront={setFront}
+          onBack={setBack}
+          frontRef={frontInput}
+          backRef={backInput}
+          onFrontEnter={() => backInput.current?.focus()}
+          focusWord
+        />
+        {/* The saved cards' remove column, so the fields line up. */}
+        <span aria-hidden className="size-8 shrink-0" />
+      </div>
       <div>
         <Button type="submit" variant="outline" disabled={add.isPending}>
           <Plus aria-hidden />

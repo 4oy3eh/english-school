@@ -2,7 +2,7 @@
 // cards by keyboard, fixes a word, removes a card through the dialog, and
 // adds cards from a file after its preview. Each test makes its own deck, so
 // the viewports can run side by side.
-import { type Page, type TestInfo, expect, test } from "@playwright/test";
+import { type FileChooser, type Page, type TestInfo, expect, test } from "@playwright/test";
 import { storageStateOf } from "./env.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -38,6 +38,13 @@ async function pickDeck(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 2, name: "Cards" })).toBeVisible();
 }
 
+/** Chooses `file` through the "Add cards from a file…" button. */
+async function chooseFile(page: Page, file: Parameters<FileChooser["setFiles"]>[0]): Promise<void> {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add cards from a file…" }).click();
+  await (await chooser).setFiles(file);
+}
+
 /** The word or translation field of a card block, by its name. */
 function field(page: Page, card: string, side: "Word" | "Translation") {
   return page.getByRole("textbox", { name: `${card}, ${side}`, exact: true });
@@ -62,11 +69,11 @@ test("adds cards by keyboard: word, Enter or Tab, translation, Enter or the butt
   await page.keyboard.type("dog");
   await page.keyboard.press("Tab");
   await page.keyboard.type("пес");
-  await page.getByRole("button", { name: "Add card" }).click();
+  await page.getByRole("button", { name: "Add card", exact: true }).click();
   await expect(field(page, "Card 2", "Word")).toHaveValue("dog");
 
   // An empty card is not sent: the button leads to the missing word.
-  await page.getByRole("button", { name: "Add card" }).click();
+  await page.getByRole("button", { name: "Add card", exact: true }).click();
   await expect(field(page, "New card", "Word")).toBeFocused();
   await expect(field(page, "Card 3", "Word")).toHaveCount(0);
 });
@@ -99,16 +106,15 @@ test("adds cards from a file only after the preview", async ({ page }, testInfo)
     mimeType: "text/plain",
     buffer: Buffer.from("﻿#separator:tab\r\ncat\tкіт\r\nno tab here\r\n\r\ndog\tпес\t\r\n"),
   };
-  const fileInput = page.getByLabel("Cards from a file");
 
-  await fileInput.setInputFiles(file);
+  await chooseFile(page, file);
   const preview = page.getByRole("region", { name: "New cards from “words.txt”" });
   await expect(preview.getByText("Line 3: no tab here")).toBeVisible();
   await preview.getByRole("button", { name: "Don’t add" }).click();
   await expect(preview).toHaveCount(0);
   await expect(field(page, "Card 1", "Word")).toHaveCount(0);
 
-  await fileInput.setInputFiles(file);
+  await chooseFile(page, file);
   await preview.getByRole("button", { name: "Add 2 cards" }).click();
   await expect(preview).toHaveCount(0);
   await expect(field(page, "Card 1", "Word")).toHaveValue("cat");
