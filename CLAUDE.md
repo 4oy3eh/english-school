@@ -78,6 +78,11 @@ when one fails). Delete that lock file when no git process is running.
 4. **Every LLM call logs** model id, token usage and latency. Model names come
    from configuration, never hardcoded in logic.
 
+## UI work
+
+Read `docs/DESIGN.md` before building or changing any screen: who uses it,
+the two themes, tokens, language and banned defaults.
+
 ## Code style
 
 - Rust: doc comments on every public item (`missing_docs`), no `unwrap`/`expect`
