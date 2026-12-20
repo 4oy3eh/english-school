@@ -82,11 +82,12 @@ async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
   return { examId, lessonId: lesson.id };
 }
 
-setup("seed the accounts, the exam, a deck and a lesson", async ({ page, browser }) => {
+setup("seed the accounts, the exams, a deck and a lesson", async ({ page, browser }) => {
   mkdirSync(path.dirname(SEED_FILE), { recursive: true });
   server(["create-user", "teacher", "teacher"], `${PASSWORD}\n`);
   server(["create-user", "student", "student"], `${PASSWORD}\n`);
   server(["import-exam", writeExam(path.join(SERVER_DIR, "source"))]);
+  server(["import-exam", writeExam(path.join(SERVER_DIR, "source"), true)]);
 
   await signInAs(page, "teacher");
   const seed = await seedAsTeacher(page.request);

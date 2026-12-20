@@ -6,6 +6,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { Loading } from "@/components/states/Loading";
+import { validateBankSearch } from "./bank/bankSearch.ts";
 import { RouteFailure } from "@/components/states/Problem";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
@@ -92,6 +93,7 @@ const teacherIndexRoute = createRoute({
 const examsRoute = createRoute({
   getParentRoute: () => teacherRoute,
   path: "/exams",
+  validateSearch: validateBankSearch,
   component: ExamsPage,
 });
 

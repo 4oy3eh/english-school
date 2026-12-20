@@ -35,6 +35,10 @@ msgstr "{0, plural, one {Напишите не меньше # слова.} few {
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
 
+#: src/exam/PaperMinutesForm.tsx
+msgid "{paperName}, minutes"
+msgstr "{paperName}, минут"
+
 #: src/exam/items/GapItem.tsx
 msgid "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, # marks:}}"
 msgstr "{partialMarks, plural, one {Частично верно, # балл:} few {Частично верно, # балла:} many {Частично верно, # баллов:} other {Частично верно, # балла:}}"
@@ -59,6 +63,10 @@ msgstr "Карточке нужны слово и перевод. Она ещё 
 msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
 msgstr "Из файла можно добавить не больше {MAX_FILE_CARDS} карточек. Разделите его на файлы поменьше."
 
+#: src/bank/ExamDialogs.tsx
+msgid "A lesson on this exam is open. End the lesson first."
+msgstr "По этому экзамену идёт урок. Сначала завершите урок."
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "a mark for each half"
 msgstr "по баллу за каждую половину"
@@ -66,6 +74,14 @@ msgstr "по баллу за каждую половину"
 #: src/exam/items/parts.tsx
 msgid "A teacher marks this task, so it is answered in an exam, not in a lesson."
 msgstr "Это задание проверяет учитель, поэтому на него отвечают на экзамене, а не на уроке."
+
+#: src/pages/ExamsPage.tsx
+msgid "Actions"
+msgstr "Действия"
+
+#: src/bank/ExamActions.tsx
+msgid "Actions for {title}"
+msgstr "Действия с «{title}»"
 
 #: src/cards/DeckCards.tsx
 msgid "Add card"
@@ -75,9 +91,17 @@ msgstr "Добавить карточку"
 msgid "Add cards from a file…"
 msgstr "Добавить карточки из файла…"
 
+#: src/bank/BankFilters.tsx
+msgid "All levels"
+msgstr "Все уровни"
+
 #: src/pages/StudyPage.tsx
 msgid "All topics"
 msgstr "Все темы"
+
+#: src/bank/BankFilters.tsx
+msgid "All years"
+msgstr "Все годы"
 
 #: src/exam/items/GapItem.tsx
 msgid "also"
@@ -98,6 +122,10 @@ msgstr "Отвечаем вместе."
 #: src/lesson/StartLesson.tsx
 msgid "Answers"
 msgstr "Ответы"
+
+#: src/bank/BankFilters.tsx
+msgid "Any status"
+msgstr "Любой статус"
 
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
@@ -155,6 +183,10 @@ msgstr "Выберите одно из заданий этой части."
 msgid "Clear"
 msgstr "Очистить"
 
+#: src/pages/ExamsPage.tsx
+msgid "Clear the filters"
+msgstr "Сбросить фильтры"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "Close"
 msgstr "Закрыть"
@@ -196,6 +228,22 @@ msgstr "Создать колоду и добавить слова"
 msgid "Deck"
 msgstr "Колода"
 
+#: src/bank/ExamActions.tsx
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Delete {title}?"
+msgstr "Удалить «{title}»?"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Delete the exam"
+msgstr "Удалить экзамен"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Deleting failed. Reload the page."
+msgstr "Не удалось удалить. Обновите страницу."
+
 #: src/cards/CardImport.tsx
 msgid "Don’t add"
 msgstr "Не добавлять"
@@ -208,6 +256,7 @@ msgstr "Готово"
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Пока всё. Карточки с ошибками вернутся через несколько минут."
 
+#: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Draft"
 msgstr "Черновик"
@@ -223,6 +272,10 @@ msgstr "Рисовать на картинке"
 #: src/cards/CardImport.tsx
 msgid "Each line needs the word, a tab and the translation. These are left out."
 msgstr "В каждой строке нужны слово, табуляция и перевод. Эти строки пропущены."
+
+#: src/exam/PaperMinutesForm.tsx
+msgid "Each paper takes 1 to 600 minutes."
+msgstr "Каждая часть длится от 1 до 600 минут."
 
 #: src/lesson/StartLesson.tsx
 msgid "Each student answers alone, then check together"
@@ -297,6 +350,10 @@ msgstr "линии в отмеченных местах"
 msgid "Instructions"
 msgstr "Инструкции"
 
+#: src/bank/ExamDialogs.tsx
+msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
+msgstr "Экзамен вернётся в черновики: урок по нему не начать, пока учитель снова его не опубликует."
+
 #: src/pages/LessonPage.tsx
 msgid "Joining the lesson…"
 msgstr "Подключаемся к уроку…"
@@ -305,9 +362,17 @@ msgstr "Подключаемся к уроку…"
 msgid "Keep drawing"
 msgstr "Рисовать дальше"
 
+#: src/bank/ExamDialogs.tsx
+msgid "Keep it published"
+msgstr "Оставить опубликованным"
+
 #: src/cards/DeckCards.tsx
 msgid "Keep the card"
 msgstr "Оставить карточку"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Keep the exam"
+msgstr "Оставить экзамен"
 
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
@@ -330,6 +395,7 @@ msgstr "Выйти из урока"
 msgid "Lessons"
 msgstr "Уроки"
 
+#: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Level"
 msgstr "Уровень"
@@ -414,12 +480,24 @@ msgid "Next"
 msgstr "Дальше"
 
 #: src/pages/ExamsPage.tsx
+msgid "No exam matches the filters."
+msgstr "Под фильтры не подходит ни один экзамен."
+
+#: src/pages/ExamsPage.tsx
 msgid "No exams yet."
 msgstr "Экзаменов пока нет."
 
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
 msgstr "Сейчас для вас нет открытых уроков."
+
+#: src/pages/ExamsPage.tsx
+msgid "no year"
+msgstr "без года"
+
+#: src/bank/BankFilters.tsx
+msgid "No year"
+msgstr "Без года"
 
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
@@ -441,10 +519,6 @@ msgstr "Понятно"
 msgid "online"
 msgstr "в сети"
 
-#: src/pages/ExamsPage.tsx
-msgid "Open a draft to preview it and publish it."
-msgstr "Откройте черновик, чтобы просмотреть и опубликовать его."
-
 #: src/exam/items/ChoiceItem.tsx
 msgid "options shuffled for each student"
 msgstr "варианты перемешаны для каждого ученика"
@@ -456,6 +530,14 @@ msgstr "или"
 #: src/shell/frames.tsx
 msgid "Page not found"
 msgstr "Страница не найдена"
+
+#: src/pages/ExamsPage.tsx
+msgid "Papers"
+msgstr "Части"
+
+#: src/exam/PaperMinutesForm.tsx
+msgid "Papers and minutes"
+msgstr "Части и минуты"
 
 #: src/pages/LoginPage.tsx
 msgid "Password"
@@ -469,9 +551,14 @@ msgstr "Участники"
 msgid "Publish"
 msgstr "Опубликовать"
 
+#: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Published"
 msgstr "Опубликован"
+
+#: src/pages/ExamPreviewPage.tsx
+msgid "Published: lessons can start on it."
+msgstr "Опубликован: по нему можно начать урок."
 
 #: src/pages/ExamPreviewPage.tsx
 msgid "Publishing failed. Reload the page."
@@ -497,15 +584,35 @@ msgstr "Удалить карточку “{front}”"
 msgid "Remove the card “{front}”?"
 msgstr "Удалить карточку “{front}”?"
 
+#: src/exam/PaperMinutesForm.tsx
+msgid "Save the minutes"
+msgstr "Сохранить минуты"
+
 #: src/cards/DeckCards.tsx
+#: src/exam/PaperMinutesForm.tsx
 msgid "Saved"
 msgstr "Сохранено"
 
+#: src/exam/PaperMinutesForm.tsx
+msgid "Saving the minutes failed. Reload the page."
+msgstr "Не удалось сохранить минуты. Обновите страницу."
+
+#: src/bank/BankFilters.tsx
+msgid "Search by title"
+msgstr "Поиск по названию"
+
 #: src/pages/ExamPreviewPage.tsx
-#: src/pages/ExamsPage.tsx
 #: src/pages/LessonPage.tsx
 msgid "Sections"
 msgstr "Разделы"
+
+#: src/pages/ExamsPage.tsx
+msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
+msgstr "Показано: {shownCount} из {totalCount}. Откройте черновик, чтобы проверить и опубликовать его."
+
+#: src/bank/BankFilters.tsx
+msgid "Sort by"
+msgstr "Сортировка"
 
 #: src/lesson/StartLesson.tsx
 msgid "Start a lesson on this exam"
@@ -519,6 +626,7 @@ msgstr "Начните урок с экзамена: откройте его в 
 msgid "Start the lesson"
 msgstr "Начать урок"
 
+#: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Status"
 msgstr "Статус"
@@ -527,6 +635,14 @@ msgstr "Статус"
 #: src/pages/TeacherCardsPage.tsx
 msgid "Students"
 msgstr "Ученики"
+
+#: src/bank/ExamActions.tsx
+msgid "Students have answered it"
+msgstr "Ученики уже отвечали"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Students have answered it, or a lesson on it is open. Unpublish it instead."
+msgstr "Ученики уже отвечали на него или по нему идёт урок. Вместо удаления снимите его с публикации."
 
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
@@ -563,6 +679,10 @@ msgstr "Изменение не сохранено. Отредактируйте
 #: src/pages/TeacherCardsPage.tsx
 msgid "The deck was not created. Try again."
 msgstr "Колода не создана. Попробуйте ещё раз."
+
+#: src/bank/ExamDialogs.tsx
+msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
+msgstr "Экзамен, его картинки и записи удалятся навсегда. Это нельзя отменить."
 
 #: src/cards/CardImport.tsx
 msgid "The file could not be read. Choose it again."
@@ -652,6 +772,10 @@ msgstr "Эта страница для учителей."
 msgid "This page is for users."
 msgstr "Эта страница для пользователей."
 
+#: src/bank/BankFilters.tsx
+msgid "Title"
+msgstr "Название"
+
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Слишком много линий. Отмените часть или очистите картинку."
@@ -672,6 +796,20 @@ msgstr "Включить звук"
 #: src/exam/items/DrawDialog.tsx
 msgid "Undo"
 msgstr "Отменить"
+
+#: src/bank/ExamActions.tsx
+#: src/bank/ExamDialogs.tsx
+#: src/pages/ExamPreviewPage.tsx
+msgid "Unpublish"
+msgstr "Снять с публикации"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Unpublish {title}?"
+msgstr "Снять «{title}» с публикации?"
+
+#: src/bank/ExamDialogs.tsx
+msgid "Unpublishing failed. Reload the page."
+msgstr "Не удалось снять с публикации. Обновите страницу."
 
 #: src/exam/items/KeyWordItem.tsx
 msgid "Use between {fewest} and {most} words, including the word given."
@@ -701,6 +839,10 @@ msgstr "То, что вы нарисовали после открытия ка�
 msgid "When your teacher starts a lesson, it appears here."
 msgstr "Когда учитель начнёт урок, он появится здесь."
 
+#: src/exam/PaperMinutesForm.tsx
+msgid "Whole test: {wholeTest}."
+msgstr "Весь тест: {wholeTest}."
+
 #: src/pages/LessonsPage.tsx
 msgid "With {teacher}."
 msgstr "Учитель: {teacher}."
@@ -724,6 +866,15 @@ msgstr "неправильно"
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."
 msgstr "Неверное имя пользователя или пароль."
+
+#: src/bank/BankFilters.tsx
+#: src/pages/ExamsPage.tsx
+msgid "Year"
+msgstr "Год"
+
+#: src/bank/BankFilters.tsx
+msgid "Year, newest first"
+msgstr "Год, сначала новые"
 
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
