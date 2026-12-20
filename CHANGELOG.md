@@ -3,6 +3,32 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — the exam bank (step 2.3a)
+
+- `server`: an exam has a year (migration `0008`): the file's `year`,
+  else the first 19xx or 20xx in its title or id; exams imported before
+  get theirs from the title or id.
+- `server`: the papers of an exam (Reading & Writing, Reading & Use of
+  English, Listening…) follow from its level and its sections' skills, and
+  each has its minutes (`exam_papers`): the file's `paper_minutes`, else
+  its `duration_minutes` split by the official Cambridge times, else the
+  official times. Exams imported before get the official times.
+  `PUT /api/exams/{id}/papers` sets them, on a published exam too.
+- `server`: `POST /api/exams/{id}/unpublish` takes an exam back to the
+  drafts; `DELETE /api/exams/{id}` deletes it with its files. Both are
+  refused while a lesson on it is open; delete also once a student
+  answered it. The exam list says whether students answered each exam;
+  every section says its paper.
+- `web`: the bank searches by title, filters by level, year and status,
+  and sorts by level, year or title; the choice stays in the address.
+  The table shows each exam's year and its papers with minutes; a menu per
+  row unpublishes or deletes after a question, and the reason shows in the
+  dialog when the server refuses.
+- `web`: the preview lists the sections under their papers, sets the
+  minutes of each paper ("Whole test: 126 min") and unpublishes a
+  published exam.
+- `web/e2e`: a second, draft exam is seeded for the bank's tests.
+
 ## 2026-12-20 — colouring and drawing on a picture (step 2.1b)
 
 - `web`: a colouring and a drawing show their picture with what is drawn
