@@ -194,6 +194,11 @@ export interface Deck {
 export interface DueCard {
   /** The expected answer. */
   back: string;
+  /**
+   * When the teacher made the deck and gave it to the student (one step),
+   * RFC 3339 in UTC to the second, for example `2026-12-20T09:30:00Z`.
+   */
+  deck_created_at: string;
   /** The deck (topic) the card belongs to. */
   deck_id: number;
   /** Title of that deck. */

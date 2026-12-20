@@ -897,11 +897,16 @@
       "DueCard": {
         "type": "object",
         "description": "A card to review. The expected answer is included: the page needs it to\ntime the first correct letter.",
-        "required": ["id", "deck_id", "deck_title", "front", "back"],
+        "required": ["id", "deck_id", "deck_title", "deck_created_at", "front", "back"],
         "properties": {
           "back": {
             "type": "string",
             "description": "The expected answer."
+          },
+          "deck_created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the teacher made the deck and gave it to the student (one step),\nRFC 3339 in UTC to the second, for example `2026-12-20T09:30:00Z`."
           },
           "deck_id": {
             "type": "integer",

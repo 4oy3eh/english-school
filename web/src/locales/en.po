@@ -149,6 +149,10 @@ msgstr "Flashcards"
 msgid "Give control to everyone"
 msgstr "Give control to everyone"
 
+#: src/pages/StudyPage.tsx
+msgid "Given <0>{date}</0>"
+msgstr "Given <0>{date}</0>"
+
 #: src/pages/HomePage.tsx
 msgid "Hello, {username}"
 msgstr "Hello, {username}"

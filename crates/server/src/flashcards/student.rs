@@ -42,6 +42,10 @@ struct DueCard {
     deck_id: i64,
     /// Title of that deck.
     deck_title: String,
+    /// When the teacher made the deck and gave it to the student (one step),
+    /// RFC 3339 in UTC to the second, for example `2026-12-20T09:30:00Z`.
+    #[schema(format = DateTime)]
+    deck_created_at: String,
     /// The prompt, for example the English word.
     front: String,
     /// The expected answer.
@@ -77,7 +81,10 @@ async fn due_cards(
     let student = login::require(&auth, Role::Student).await?;
     let cards = sqlx::query_as!(
         DueCard,
-        r#"SELECT c.id, d.id AS deck_id, d.title AS deck_title, c.front, c.back
+        r#"SELECT c.id, d.id AS deck_id, d.title AS deck_title,
+                  to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                      AS "deck_created_at!",
+                  c.front, c.back
            FROM cards c
            JOIN decks d ON d.id = c.deck_id
            JOIN deck_students ds ON ds.deck_id = d.id AND ds.student_id = $1

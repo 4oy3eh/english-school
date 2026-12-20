@@ -56,6 +56,14 @@ followed by bullet points.
   exam, a deck and a lesson. `mise run web-e2e-setup` installs the browser;
   CI installs it with its Linux libraries. `vite.config.ts` reads the API
   address from `API_TARGET` (8080 by default).
+- `web`: the student's flashcards page redesigned (Impeccable's design,
+  chosen in a blind trial): a row per topic with its due cards and the date
+  it was given ("Given 12 Dec", the year only when not this year's), the
+  list scrolling with the page; during a review the topic (the current
+  card's own with "All topics") and "Card N of M" above a bar, the card
+  holding only the word and the result. `GET /api/cards/due` sends the
+  deck's creation time (`deck_created_at`, RFC 3339). Review, timing and
+  keyboard flow unchanged.
 - Agent tooling: Playwright MCP 0.0.88 and the shadcn MCP (from the CLI
   locked in `web/`) in `.mcp.json`; the official shadcn skill (MIT, with
   its licence, pinned to that CLI instead of `npx shadcn@latest`) and our

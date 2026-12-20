@@ -149,6 +149,10 @@ msgstr "Картки"
 msgid "Give control to everyone"
 msgstr "Дати керування всім"
 
+#: src/pages/StudyPage.tsx
+msgid "Given <0>{date}</0>"
+msgstr "Видано <0>{date}</0>"
+
 #: src/pages/HomePage.tsx
 msgid "Hello, {username}"
 msgstr "Привіт, {username}"

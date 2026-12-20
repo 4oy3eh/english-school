@@ -30,6 +30,23 @@ fn review(answer: &str) -> Value {
     json!({ "answer": answer, "response_ms": 1500, "total_ms": 2500 })
 }
 
+/// The due card carries its deck's creation time: RFC 3339 in UTC to the
+/// second, the same moment as `decks.created_at`.
+async fn assert_deck_created_at(app: &App, card: &Value, deck_id: i64) -> Result<(), db::Error> {
+    let given = card["deck_created_at"]
+        .as_str()
+        .ok_or("no deck_created_at")?;
+    let (same,): (bool,) = sqlx::query_as(
+        "SELECT $1::timestamptz = date_trunc('second', created_at) FROM decks WHERE id = $2",
+    )
+    .bind(given)
+    .bind(deck_id)
+    .fetch_one(app.database.pool())
+    .await?;
+    assert!(same && given.len() == 20 && given.ends_with('Z'), "{given}");
+    Ok(())
+}
+
 #[tokio::test]
 async fn a_student_reviews_a_card_the_teacher_made() -> Result<(), db::Error> {
     let app = App::start().await?;
@@ -47,6 +64,7 @@ async fn a_student_reviews_a_card_the_teacher_made() -> Result<(), db::Error> {
     assert_eq!(due[0]["id"], card_id);
     assert_eq!(due[0]["deck_id"], deck_id);
     assert_eq!(due[0]["back"], "Яблоко");
+    assert_deck_created_at(&app, &due[0], deck_id).await?;
 
     // Case and spaces are ignored; the first answer is Good (too few answers
     // for time to count).

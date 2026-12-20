@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { ArrowLeft, ChevronRight, CircleAlert, CircleCheck, CircleX } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -5,13 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress, ProgressLabel } from "@/components/ui/progress";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "cn";
 import { type DueCard, useDueCards, useReviewCard } from "../api/generated/api.ts";
+import { shortDate } from "../i18n/dates.ts";
 import { Loading, ServerProblem, Unreachable } from "./ServerProblem.tsx";
 
-/** A topic the student can pick: its title and how many cards are due in it. */
-type Topic = { title: string; due: number };
+/**
+ * A topic the student can pick: its title, when the teacher gave it (RFC
+ * 3339) and how many cards are due in it.
+ */
+type Topic = { title: string; given: string; due: number };
 
 /** The page's heading above whatever step the student is on. */
 function StudyLayout({ children }: { children: ReactNode }) {
@@ -30,7 +35,11 @@ function topicsOf(cards: DueCard[]): Map<number, Topic> {
   const topics = new Map<number, Topic>();
   for (const card of cards) {
     const topic = topics.get(card.deck_id);
-    topics.set(card.deck_id, { title: card.deck_title, due: (topic?.due ?? 0) + 1 });
+    topics.set(card.deck_id, {
+      title: card.deck_title,
+      given: card.deck_created_at,
+      due: (topic?.due ?? 0) + 1,
+    });
   }
   return topics;
 }
@@ -68,14 +77,32 @@ export function StudyPage() {
   );
 }
 
-/** One topic as a full-width row: its name on the left, the due cards on the right. */
+/** When the teacher gave the topic, under its name: "Given 12 Dec". */
+function GivenOn({ iso }: { iso: string }) {
+  const { i18n } = useLingui();
+  const date = shortDate(new Date(iso), i18n.locale);
+  return (
+    <span className="block text-sm font-normal text-muted-foreground">
+      <Trans>
+        Given <time dateTime={iso}>{date}</time>
+      </Trans>
+    </span>
+  );
+}
+
+/**
+ * One topic as a full-width row: its name (and when it was given) on the
+ * left, the due cards on the right.
+ */
 function TopicButton({
   title,
+  given,
   due,
   primary,
   onClick,
 }: {
   title: ReactNode;
+  given?: string;
   due: number;
   primary?: boolean;
   onClick: () => void;
@@ -88,7 +115,10 @@ function TopicButton({
       onClick={onClick}
       className="h-auto min-h-12 w-full justify-between gap-4 py-2 text-left whitespace-normal"
     >
-      <span>{title}</span>
+      <span>
+        {title}
+        {given !== undefined && <GivenOn iso={given} />}
+      </span>
       <span
         className={cn(
           "flex shrink-0 items-center gap-1 font-normal",
@@ -134,25 +164,48 @@ function TopicPicker({
             onClick={() => onPick("all")}
           />
         )}
-        {[...topics].map(([deckId, { title, due }]) => (
-          <TopicButton key={deckId} title={title} due={due} onClick={() => onPick(deckId)} />
+        {[...topics].map(([deckId, { title, given, due }]) => (
+          <TopicButton
+            key={deckId}
+            title={title}
+            given={given}
+            due={due}
+            onClick={() => onPick(deckId)}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-/** How far the student is in the queue: "Card 2 of 6" over a bar. No timer, no score. */
-function SessionProgress({ position, total }: { position: number; total: number }) {
+/**
+ * Above the card: its topic on the left, how far the student is ("Card 2
+ * of 6") on the right, and a bar under both. No timer, no score.
+ */
+function SessionProgress({
+  topic,
+  position,
+  total,
+}: {
+  topic: string;
+  position: number;
+  total: number;
+}) {
   const current = position + 1;
+  const counterId = useId();
   return (
-    <Progress value={current} max={total} className="gap-2">
-      <ProgressLabel className="text-sm font-normal text-muted-foreground">
-        <Trans>
-          Card {current} of {total}
-        </Trans>
-      </ProgressLabel>
-    </Progress>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="font-medium break-words">{topic}</p>
+        <span id={counterId} className="shrink-0 text-sm text-muted-foreground">
+          <Trans>
+            Card {current} of {total}
+          </Trans>
+        </span>
+      </div>
+      {/* The topic stays outside the bar: a progressbar's content is not read out. */}
+      <Progress value={current} max={total} aria-labelledby={counterId} />
+    </div>
   );
 }
 
@@ -226,7 +279,7 @@ function ReviewSession({ deckId, onExit }: { deckId: number | undefined; onExit:
   }
   return (
     <div className="flex flex-col gap-6">
-      <SessionProgress position={position} total={due.data.data.length} />
+      <SessionProgress topic={card.deck_title} position={position} total={due.data.data.length} />
       <CardPrompt key={card.id} card={card} onNext={() => setPosition(position + 1)} />
       <BackToTopics onExit={onExit} />
     </div>
@@ -240,8 +293,8 @@ function startsCorrectly(typed: string, expected: string): boolean {
 }
 
 /**
- * The flashcard: the topic and the word, the same before and after the
- * answer; after it, the outcome shows on the card's lower part.
+ * The flashcard: the word, the same before and after the answer; after it,
+ * the outcome shows on the card's lower part. The topic is above the card.
  */
 function FlashCard({
   card,
@@ -254,8 +307,7 @@ function FlashCard({
 }) {
   return (
     <Card className="gap-6 py-6">
-      <CardContent className="flex flex-col gap-2 px-6">
-        <p className="text-muted-foreground">{card.deck_title}</p>
+      <CardContent className="px-6">
         <h2 id={wordId} className="text-2xl font-semibold break-words">
           {card.front}
         </h2>
