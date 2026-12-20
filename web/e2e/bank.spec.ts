@@ -1,12 +1,14 @@
 // The exam bank: the teacher searches, filters and sorts the exams, and the
 // filters live in the address; sets the minutes of a draft's papers in its
 // preview; cannot unpublish an exam a lesson runs on; deletes a draft after
-// a question. The seeded A2 exam is published and in an open lesson; the
-// B1 one is a draft from 2021.
+// a question; exports an exam and imports the deleted draft back. The
+// seeded A2 exam is published and in an open lesson; the B1 one is a draft
+// from 2021.
+import path from "node:path";
 import { type Page, expect } from "@playwright/test";
 import { axeViolations } from "./axe.ts";
-import { storageStateOf } from "./env.ts";
-import { DRAFT_TITLE, EXAM_TITLE } from "./exam.ts";
+import { SERVER_DIR, storageStateOf } from "./env.ts";
+import { DRAFT_TITLE, EXAM_TITLE, writeExam } from "./exam.ts";
 import { test } from "./impeccable.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -104,4 +106,35 @@ test("a draft is deleted after a question", async ({ page }) => {
   await dialog.getByRole("button", { name: "Delete the exam" }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => shownTitles(page)).toEqual([EXAM_TITLE]);
+});
+
+test("an exam is exported, and a draft imported with its folder", async ({ page }) => {
+  await page.goto("/teacher/exams");
+  await page.getByRole("button", { name: `Actions for ${EXAM_TITLE}` }).click();
+  const exported = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: /Export/u }).click();
+  expect((await exported).suggestedFilename()).toBe("made-up-a2.zip");
+
+  const dir = path.join(SERVER_DIR, "upload");
+  const file = writeExam(dir, true);
+  await page.getByRole("button", { name: "Import an exam" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import an exam" });
+  await dialog.locator("input[type=file]").nth(0).setInputFiles(file);
+  await dialog.locator("input[type=file]").nth(2).setInputFiles(path.join(dir, "assets"));
+  await expect(dialog.getByText("4 files chosen")).toBeVisible();
+  // The button fades in from its disabled look; axe measures it once still.
+  const importExam = dialog.getByRole("button", { name: "Import the exam" });
+  await expect(importExam).toHaveCSS("opacity", "1");
+  expect(await axeViolations(page), "axe violations").toEqual([]);
+  await importExam.click();
+  await expect(page.getByRole("heading", { level: 1, name: DRAFT_TITLE })).toBeVisible();
+
+  // The same exam again is refused, with the server's words for the file.
+  await page.goto("/teacher/exams");
+  await page.getByRole("button", { name: "Import an exam" }).click();
+  await dialog.locator("input[type=file]").nth(0).setInputFiles(file);
+  await dialog.locator("input[type=file]").nth(2).setInputFiles(path.join(dir, "assets"));
+  await dialog.getByRole("button", { name: "Import the exam" }).click();
+  await expect(dialog.getByText("This exam is in the bank already.")).toBeVisible();
+  await expect(dialog.getByText("exam made-up-b1 is imported already")).toBeVisible();
 });

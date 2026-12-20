@@ -31,6 +31,14 @@ msgstr "{0, plural, one {Не больше # слова.} few {Не больше
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Напишите не меньше # слова.} few {Напишите не меньше # слов.} many {Напишите не меньше # слов.} other {Напишите не меньше # слова.}}"
 
+#: src/bank/ImportDialog.tsx
+msgid "{count, plural, one {# chosen file is not used by the exam and was left out:} other {# chosen files are not used by the exam and were left out:}}"
+msgstr "{count, plural, one {# выбранный файл не нужен экзамену и не сохранён:} few {# выбранных файла не нужны экзамену и не сохранены:} many {# выбранных файлов не нужны экзамену и не сохранены:} other {# выбранного файла не нужны экзамену и не сохранены:}}"
+
+#: src/bank/ImportDialog.tsx
+msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
+msgstr "{count, plural, one {Выбран # файл, всего {size}} few {Выбрано # файла, всего {size}} many {Выбрано # файлов, всего {size}} other {Выбрано # файла, всего {size}}}"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
@@ -62,6 +70,10 @@ msgstr "Карточке нужны слово и перевод. Она ещё 
 #: src/cards/CardImport.tsx
 msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
 msgstr "Из файла можно добавить не больше {MAX_FILE_CARDS} карточек. Разделите его на файлы поменьше."
+
+#: src/bank/ImportDialog.tsx
+msgid "A file is too large."
+msgstr "Файл слишком большой."
 
 #: src/bank/ExamDialogs.tsx
 msgid "A lesson on this exam is open. End the lesson first."
@@ -127,6 +139,10 @@ msgstr "Ответы"
 msgid "Any status"
 msgstr "Любой статус"
 
+#: src/bank/ImportDialog.tsx
+msgid "Back to the bank"
+msgstr "К списку экзаменов"
+
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
 msgstr "Назад к темам"
@@ -171,6 +187,10 @@ msgstr "Проверить этот раздел"
 msgid "checked"
 msgstr "проверено"
 
+#: src/bank/ImportDialog.tsx
+msgid "Choose a folder…"
+msgstr "Выбрать папку…"
+
 #: src/pages/StudyPage.tsx
 msgid "Choose a topic."
 msgstr "Выбери тему."
@@ -178,6 +198,18 @@ msgstr "Выбери тему."
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Выберите одно из заданий этой части."
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose pictures and recordings…"
+msgstr "Выбрать картинки и записи…"
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose the exam file (.json) and the pictures and recordings it uses, each up to 50 MB, 300 MB in all. An export (.zip) is unpacked first. The exam comes in as a draft: preview it before you publish it."
+msgstr "Выберите файл экзамена (.json) и картинки и записи, которые в нём есть: каждый до 50 МБ, всего до 300 МБ. Экспорт (.zip) сначала распакуйте. Экзамен появится как черновик: проверьте его перед публикацией."
+
+#: src/bank/ImportDialog.tsx
+msgid "Choose the exam file…"
+msgstr "Выбрать файл экзамена…"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
@@ -187,6 +219,7 @@ msgstr "Очистить"
 msgid "Clear the filters"
 msgstr "Сбросить фильтры"
 
+#: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Close"
 msgstr "Закрыть"
@@ -316,6 +349,10 @@ msgstr "Экзамен"
 msgid "Exams"
 msgstr "Экзамены"
 
+#: src/bank/ExamActions.tsx
+msgid "Export (.zip)"
+msgstr "Экспорт (.zip)"
+
 #: src/pages/StudyPage.tsx
 #: src/pages/TeacherCardsPage.tsx
 #: src/shell/sections.tsx
@@ -338,9 +375,21 @@ msgstr "На главную"
 msgid "Home"
 msgstr "На главную"
 
-#: src/pages/ExamsPage.tsx
-msgid "Import one with <0>server import-exam</0>."
-msgstr "Импортируйте экзамен командой <0>server import-exam</0>."
+#: src/bank/ImportDialog.tsx
+msgid "Import an exam"
+msgstr "Импортировать экзамен"
+
+#: src/bank/ImportDialog.tsx
+msgid "Import the exam"
+msgstr "Импортировать"
+
+#: src/bank/ImportDialog.tsx
+msgid "Importing failed. Reload the page and try again."
+msgstr "Импорт не удался. Обновите страницу и попробуйте снова."
+
+#: src/bank/ImportDialog.tsx
+msgid "Importing…"
+msgstr "Импорт…"
 
 #: src/exam/items/DrawingItem.tsx
 msgid "ink in the marked areas"
@@ -479,6 +528,10 @@ msgstr "Новая колода…"
 msgid "Next"
 msgstr "Дальше"
 
+#: src/bank/ImportDialog.tsx
+msgid "No exam file chosen"
+msgstr "Файл экзамена не выбран"
+
 #: src/pages/ExamsPage.tsx
 msgid "No exam matches the filters."
 msgstr "Под фильтры не подходит ни один экзамен."
@@ -519,6 +572,10 @@ msgstr "Понятно"
 msgid "online"
 msgstr "в сети"
 
+#: src/bank/ImportDialog.tsx
+msgid "Open the preview"
+msgstr "Открыть экзамен"
+
 #: src/exam/items/ChoiceItem.tsx
 msgid "options shuffled for each student"
 msgstr "варианты перемешаны для каждого ученика"
@@ -526,6 +583,10 @@ msgstr "варианты перемешаны для каждого ученик
 #: src/exam/items/KeyWordItem.tsx
 msgid "or"
 msgstr "или"
+
+#: src/bank/ImportDialog.tsx
+msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
+msgstr "Больше 50 МБ: {names}. Уменьшите эти файлы или не выбирайте их."
 
 #: src/shell/frames.tsx
 msgid "Page not found"
@@ -660,6 +721,10 @@ msgstr "Забрать управление"
 msgid "The answer drawn on the picture"
 msgstr "Ответ, нарисованный на картинке"
 
+#: src/bank/ExamActions.tsx
+msgid "The answer key is inside"
+msgstr "Внутри есть ответы"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "Карточка не добавлена. Попробуйте ещё раз."
@@ -680,6 +745,14 @@ msgstr "Изменение не сохранено. Отредактируйте
 msgid "The deck was not created. Try again."
 msgstr "Колода не создана. Попробуйте ещё раз."
 
+#: src/bank/ImportDialog.tsx
+msgid "The exam cannot be imported. Fix the file and try again."
+msgstr "Экзамен не импортируется. Исправьте файл и попробуйте снова."
+
+#: src/bank/ImportDialog.tsx
+msgid "The exam is in the bank as a draft"
+msgstr "Экзамен добавлен как черновик"
+
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "Экзамен, его картинки и записи удалятся навсегда. Это нельзя отменить."
@@ -691,6 +764,10 @@ msgstr "Файл не удалось прочитать. Выберите его
 #: src/cards/CardImport.tsx
 msgid "The file has no cards."
 msgstr "В файле нет карточек."
+
+#: src/bank/ImportDialog.tsx
+msgid "The files take over 300 MB together. Choose only the ones this exam uses."
+msgstr "Вместе файлы больше 300 МБ. Выберите только те, что нужны этому экзамену."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -751,6 +828,14 @@ msgstr "Такого экзамена нет."
 #: src/shell/frames.tsx
 msgid "This address leads nowhere."
 msgstr "По этому адресу ничего нет."
+
+#: src/bank/ImportDialog.tsx
+msgid "This exam is in the bank already. Delete it first to import it again."
+msgstr "Этот экзамен уже есть. Чтобы импортировать его заново, сначала удалите его."
+
+#: src/bank/ImportDialog.tsx
+msgid "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
+msgstr "Это архив .zip. Сначала распакуйте его, затем выберите файл .json из него и папку assets."
 
 #: src/pages/LessonPage.tsx
 msgid "This lesson is over or does not exist."
