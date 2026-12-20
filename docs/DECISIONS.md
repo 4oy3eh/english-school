@@ -437,6 +437,46 @@ The rules for screens are in `DESIGN.md`; how they are built:
 - **Minimum browsers:** Chrome 111, Safari 16.4 (iOS 16.4), Firefox 128,
   what Tailwind v4 needs (oklch colours, `@property`, cascade layers);
   older phones get broken styling. The owner accepted this on 2026-12-20.
+- **Playwright + axe on the main pages** (`mise run web-e2e`, in the
+  gate; `web/e2e/README.md`). Every main page for the roles that use it,
+  at 375 and 1440 px: its `h1` in the role's theme, no sideways scroll, no
+  axe violation of WCAG 2.0, 2.1 and 2.2 A and AA. A failure lists each
+  rule with the elements it hit (`color-contrast: h1`). No rule is
+  excluded.
+  - What runs: the real server, not `page.route` mocks. The debug
+    `server` binary on a throwaway database: the whole Playwright run is a
+    command of `dev-db`, which owns Postgres and forwards the exit code.
+    Under Windows, Playwright's kill of a web server would orphan a
+    Postgres the server had started itself; the config refuses to load
+    without `DATABASE_URL`. The app is the production build (`dist/`)
+    under `vite preview`, which forwards `/api` (WebSockets too) to the
+    server through the dev server's proxy, its target read from
+    `API_TARGET`. Ports 18080 (server) and 14173 (web), so a developer's
+    `cargo run -p server` (8080) and `pnpm dev` (5173) keep running.
+  - Seed in a setup project: the accounts and the made-up exam of the
+    Rust tests through `server create-user` and `server import-exam`, the
+    rest (publish, a deck with cards, an open lesson) through the API; one
+    login through the page per role, saved as `storageState`.
+  - Browser: Chromium's headless shell only (`--only-shell`), not cached
+    in CI (Playwright's CI guide: restoring takes about as long as the
+    download). About 40 s for `mise run web-e2e` on a warm Windows PC,
+    the production build included.
+  - Libraries, checked on 2026-12-20 (npm, GitHub), pinned exactly: the
+    browser build belongs to the Playwright version.
+    - `@playwright/test` 1.66.1 (2026-12-17, Apache-2.0, Microsoft),
+      132M downloads/week. Taken.
+    - `axe-core` 4.14.1 (2026-11-16, MPL-2.0, Deque), 128M downloads/week,
+      32 people with 10+ commits (the top one has 26 %), a release every
+      one to two months. `@axe-core/playwright` 4.14.1 (MPL-2.0, same
+      team), 31M downloads/week. Taken, with the licence exception below.
+  - **Licence exception: axe-core is MPL-2.0**, outside our permissive
+    list. Accepted because it is a dev dependency of the tests only: it
+    is injected into the page under test by Playwright, never imported by
+    `web/src`, so it is in neither the bundle nor the exe, and
+    `/licenses/frontend.txt` (Vite's `build.license` and
+    `web/cssLicenses.ts`) does not list it (checked on the build). MPL is
+    a file-level copyleft triggered by distributing its files, and we
+    distribute none of them. `cargo deny` checks Rust only.
 
 <https://ui.shadcn.com/docs/installation/vite>,
 <https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default>,
@@ -444,7 +484,10 @@ The rules for screens are in `DESIGN.md`; how they are built:
 <https://tailwindcss.com/docs/compatibility>,
 <https://openfontlicense.org/ofl-faq/>,
 <https://lingui.dev/ref/vite-plugin>,
-<https://lingui.dev/guides/custom-extractor#native-extractor>
+<https://lingui.dev/guides/custom-extractor#native-extractor>,
+<https://playwright.dev/docs/ci#caching-browsers>,
+<https://playwright.dev/docs/browsers#chromium-headless-shell>,
+<https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright>
 
 ## Agent tooling for UI (step 1.1, 2026-12-20)
 

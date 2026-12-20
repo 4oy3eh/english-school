@@ -1,0 +1,106 @@
+// Every main page for the roles that use it, at each viewport of the config:
+// it renders its `h1` in the role's theme, has no sideways scroll, and axe
+// finds no WCAG 2.2 AA violation.
+import AxeBuilder from "@axe-core/playwright";
+import { type Page, expect, test } from "@playwright/test";
+import { type Role, type Seed, readSeed, storageStateOf } from "./env.ts";
+import { EXAM_TITLE } from "./exam.ts";
+
+/** The WCAG levels axe checks: A and AA of 2.0, 2.1 and 2.2. */
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** One page as one role sees it. */
+interface PageCheck {
+  /** What the test is called. */
+  name: string;
+  /** Who opens it; `null` for no session. */
+  role: Role | null;
+  /** Where it is, from the seeded ids. */
+  path: (seed: Seed) => string;
+  /** Its `h1`. */
+  heading: string;
+  /** What to do after the `h1` shows, to reach the state under test. */
+  reach?: (page: Page) => Promise<void>;
+}
+
+/** Opens the deck's topic and waits for the first card. */
+async function openCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Animals" }).click();
+  await expect(page.getByLabel("Translation")).toBeVisible();
+}
+
+/** Waits for the students of the lesson form under the preview's header. */
+async function waitForStudents(page: Page): Promise<void> {
+  await expect(page.getByRole("checkbox", { name: "student", exact: true })).toBeVisible();
+}
+
+/** Waits for the room's sections, shown once the room is joined. */
+async function waitForRoom(page: Page): Promise<void> {
+  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+}
+
+const PAGES: PageCheck[] = [
+  { name: "login", role: null, path: () => "/login", heading: "Log in" },
+  { name: "home", role: "teacher", path: () => "/", heading: "Hello, teacher" },
+  { name: "home", role: "student", path: () => "/", heading: "Hello, student" },
+  { name: "cards", role: "teacher", path: () => "/teacher/cards", heading: "Cards" },
+  { name: "exams", role: "teacher", path: () => "/teacher/exams", heading: "Exams" },
+  {
+    name: "exam preview",
+    role: "teacher",
+    path: (seed) => `/teacher/exams/${seed.examId}`,
+    heading: EXAM_TITLE,
+    reach: waitForStudents,
+  },
+  { name: "study topics", role: "student", path: () => "/cards", heading: "Flashcards" },
+  {
+    name: "study card",
+    role: "student",
+    path: () => "/cards",
+    heading: "Flashcards",
+    reach: openCard,
+  },
+  ...(["teacher", "student"] as const).flatMap((role) => [
+    { name: "lessons", role, path: () => "/lessons", heading: "Lessons" },
+    {
+      name: "lesson room",
+      role,
+      path: (seed: Seed) => `/lessons/${seed.lessonId}`,
+      heading: EXAM_TITLE,
+      reach: waitForRoom,
+    },
+  ]),
+];
+
+/** Each violation as `rule: target, target`, so a failure reads at a glance. */
+async function axeViolations(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return results.violations.map(
+    (violation) =>
+      `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
+  );
+}
+
+for (const check of PAGES) {
+  test.describe(`${check.name} (${check.role ?? "no session"})`, () => {
+    test.use({
+      storageState: check.role ? storageStateOf(check.role) : { cookies: [], origins: [] },
+    });
+
+    test("renders, fits the width and passes axe", async ({ page }) => {
+      await page.goto(check.path(readSeed()));
+      await expect(page.getByRole("heading", { level: 1, name: check.heading })).toBeVisible();
+      await check.reach?.(page);
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-theme",
+        check.role === "teacher" ? "teacher" : "student",
+      );
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, "pixels of sideways scroll").toBe(0);
+      expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
+    });
+  });
+}

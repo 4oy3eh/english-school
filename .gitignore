@@ -29,3 +29,9 @@ Thumbs.db
 
 # Screenshots and snapshots of the Playwright MCP server (.mcp.json)
 /.playwright-mcp/
+
+# End-to-end tests (web/e2e): the server's files, saved sessions, results
+/web/e2e/.server/
+/web/e2e/.auth/
+/web/test-results/
+/web/playwright-report/

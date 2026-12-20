@@ -1,10 +1,11 @@
 # Pinned toolchain and the quality-gate tasks.
 #
-#   mise install         fetch the pinned tools
-#   mise run setup       install the frontend dependencies (web/)
-#   hk install --mise    install the git hooks (hk.pkl)
-#   mise run check       the gate: must pass before every commit and PR
-#   mise run fix         apply the safe autofixes (formatters, lint fixes)
+#   mise install            fetch the pinned tools
+#   mise run setup          install the frontend dependencies (web/)
+#   mise run web-e2e-setup  install the browser of the end-to-end tests
+#   hk install --mise       install the git hooks (hk.pkl)
+#   mise run check          the gate: must pass before every commit and PR
+#   mise run fix            apply the safe autofixes (formatters, lint fixes)
 
 [tools]
 # Backend
@@ -38,6 +39,12 @@ shellcheck = "0.12.0"
 description = "Install the frontend dependencies from the lockfile"
 dir = "web"
 run = "pnpm install --frozen-lockfile"
+
+# Separate from `setup`, so the exe job of CI does not download a browser.
+[tasks.web-e2e-setup]
+description = "Install the Chromium headless shell of the end-to-end tests (`mise run web-e2e`)"
+dir = "web"
+run = "pnpm exec playwright install chromium --only-shell"
 
 # ---- Backend (Rust) -------------------------------------------------------
 
@@ -103,6 +110,20 @@ wait_for = ["api-codegen-check"]
 description = "Production build of the frontend"
 dir = "web"
 run = "pnpm exec vite build"
+
+# Playwright + axe on the main pages (web/e2e/README.md): the debug server
+# on a throwaway database of dev-db, the build in dist/ under `vite preview`.
+# Ports 18080 and 14173, so a running `cargo run -p server` (8080) or
+# `pnpm dev` (5173) is left alone.
+[tasks.web-e2e]
+depends = ["web-build"]
+wait_for = ["api-codegen-check"]
+description = "Playwright + axe: every main page at 375 and 1440 px against the real server"
+dir = "web"
+run = [
+  "cargo build -q -p server",
+  "cargo run -q -p dev-db -- pnpm run e2e",
+]
 
 [tasks.i18n-sync]
 wait_for = ["api-codegen-check"]
@@ -186,7 +207,7 @@ description = "The quality gate: everything CI runs"
 depends = [
   "rust-fmt", "rust-lint", "rust-test", "db-prepare-check", "rust-deny", "rust-unused-deps",
   "api-codegen-check",
-  "web-lint", "web-fmt", "web-types", "web-unused", "web-build", "i18n-sync", "i18n-missing",
+  "web-lint", "web-fmt", "web-types", "web-unused", "web-build", "web-e2e", "i18n-sync", "i18n-missing",
   "secrets", "osv", "typos", "markdown", "ci-lint", "agent-config",
 ]
 

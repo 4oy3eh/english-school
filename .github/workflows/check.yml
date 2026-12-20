@@ -35,6 +35,13 @@ jobs:
       - name: Install frontend dependencies
         run: mise run setup
 
+      # The browser of `mise run web-e2e` and its Linux libraries (apt, via
+      # sudo). Not cached: Playwright's CI docs say restoring the cache takes
+      # about as long as the download.
+      - name: Install the Chromium headless shell
+        working-directory: web
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
       - name: Run the quality gate
         run: mise run check
         env:

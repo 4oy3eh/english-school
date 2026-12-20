@@ -34,7 +34,11 @@ export default defineConfig({
     // The dev server forwards the API to `cargo run -p server`, so the page
     // and the API share one origin and the session cookie is sent as in
     // production.
-    // `ws` forwards the lesson rooms' WebSockets too.
-    proxy: { "/api": { target: "http://127.0.0.1:8080", ws: true } },
+    // `ws` forwards the lesson rooms' WebSockets too. `vite preview` uses
+    // the same proxy; the end-to-end tests point it at their own server
+    // with `API_TARGET` (web/e2e/README.md).
+    proxy: {
+      "/api": { target: process.env["API_TARGET"] ?? "http://127.0.0.1:8080", ws: true },
+    },
   },
 });

@@ -45,6 +45,17 @@ followed by bullet points.
   carry no captions (they would give the answers away) and the card
   fields keep `autofocus` for the keyboard flows, each a named exception
   with its reason.
+- New gate `web-e2e` (`web/e2e/`): Playwright 1.66 with axe-core 4.14 on
+  every main page (login, home, cards, exams, exam preview, study topics
+  and a card, lessons, the lesson room) for the roles that use it, at 375
+  and 1440 px: the page shows its `h1` in the role's theme, has no
+  sideways scroll, and axe finds no WCAG 2.2 AA violation. It runs the
+  production build under `vite preview` (ports 14173 and 18080, so a dev
+  server on 5173 or 8080 keeps running) against the real server on a
+  throwaway database of `dev-db`, seeded with two accounts, the made-up
+  exam, a deck and a lesson. `mise run web-e2e-setup` installs the browser;
+  CI installs it with its Linux libraries. `vite.config.ts` reads the API
+  address from `API_TARGET` (8080 by default).
 - Agent tooling: Playwright MCP 0.0.88 and the shadcn MCP (from the CLI
   locked in `web/`) in `.mcp.json`; the official shadcn skill (MIT, with
   its licence, pinned to that CLI instead of `npx shadcn@latest`) and our
