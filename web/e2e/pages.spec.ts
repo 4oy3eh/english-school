@@ -30,6 +30,24 @@ async function openCard(page: Page): Promise<void> {
   await expect(page.getByLabel("Translation")).toBeVisible();
 }
 
+/** Opens the seeded deck in the teacher's deck picker and waits for its cards. */
+async function openDeck(page: Page): Promise<void> {
+  await page.getByRole("combobox", { name: "Deck" }).click();
+  await page.getByRole("option", { name: "Animals (" }).click();
+  await expect(page.getByRole("textbox", { name: "Card 1, Word", exact: true })).toBeVisible();
+}
+
+/** Opens the seeded deck and chooses a file with one unread line. */
+async function previewFile(page: Page): Promise<void> {
+  await openDeck(page);
+  await page.getByLabel("Cards from a file").setInputFiles({
+    name: "words.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("bird\tптах\nno tab here\n"),
+  });
+  await expect(page.getByText("Line 2: no tab here")).toBeVisible();
+}
+
 /** Waits for the students of the lesson form under the preview's header. */
 async function waitForStudents(page: Page): Promise<void> {
   await expect(page.getByRole("checkbox", { name: "student", exact: true })).toBeVisible();
@@ -44,6 +62,20 @@ const PAGES: PageCheck[] = [
   { name: "login", role: null, path: () => "/login", heading: "Log in" },
   { name: "not found", role: null, path: () => "/no-such-page", heading: "Page not found" },
   { name: "cards", role: "teacher", path: () => "/teacher/cards", heading: "Flashcards" },
+  {
+    name: "deck cards",
+    role: "teacher",
+    path: () => "/teacher/cards",
+    heading: "Flashcards",
+    reach: openDeck,
+  },
+  {
+    name: "cards file preview",
+    role: "teacher",
+    path: () => "/teacher/cards",
+    heading: "Flashcards",
+    reach: previewFile,
+  },
   { name: "exams", role: "teacher", path: () => "/teacher/exams", heading: "Exams" },
   {
     name: "exam preview",

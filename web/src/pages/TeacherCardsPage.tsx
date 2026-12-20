@@ -1,8 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,20 +17,22 @@ import {
   type Deck,
   type Student,
   getListDecksQueryKey,
-  useAddCard,
   useCreateDeck,
   useListDecks,
   useListStudents,
 } from "../api/generated/api.ts";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
+import { CardImport } from "../cards/CardImport.tsx";
+import { DeckCards } from "../cards/DeckCards.tsx";
 
 /** The select's value for "make a new deck". */
 const NEW_DECK = "";
 
 /**
- * The teacher picks or creates a deck (a topic given to some students) and
- * adds cards to it quickly: word, Tab, translation, Enter.
+ * The teacher picks or creates a deck (a topic given to some students),
+ * then edits its cards, adds them one by one (word, Tab, translation,
+ * Enter) or from a file.
  */
 export function TeacherCardsPage() {
   const decks = useListDecks();
@@ -56,7 +57,10 @@ export function TeacherCardsPage() {
       </h1>
       <DeckPicker decks={decks.data.data} deckId={deckId} onPick={setDeckId} />
       {deck ? (
-        <QuickAdd key={deck.id} deckId={deck.id} />
+        <div key={deck.id} className="flex flex-col gap-6">
+          <CardImport deckId={deck.id} />
+          <DeckCards deckId={deck.id} />
+        </div>
       ) : (
         <NewDeckForm students={students.data.data} onCreated={setDeckId} />
       )}
@@ -194,92 +198,6 @@ function NewDeckForm({
           <Trans>The deck was not created. Try again.</Trans>
         </Problem>
       )}
-    </form>
-  );
-}
-
-/** The cards added in this visit, newest first. */
-function AddedCards({ added }: { added: string[] }) {
-  return (
-    <ul className="flex flex-col divide-y">
-      {added.map((card, index) => (
-        <li key={added.length - index} className="py-2">
-          {card}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * Adds a card; once the server has it, `onAdded` runs (clear the fields,
- * back to the word) and then the deck list is refreshed.
- */
-function useAddCardThen(onAdded: (front: string, back: string) => void) {
-  const queryClient = useQueryClient();
-  return useAddCard({
-    mutation: {
-      onSuccess: async (response, variables) => {
-        if (response.status !== 201) {
-          return;
-        }
-        onAdded(variables.data.front, variables.data.back);
-        await queryClient.invalidateQueries({ queryKey: getListDecksQueryKey() });
-      },
-    },
-  });
-}
-
-/** Word and translation; Enter adds the card and goes back to the word. */
-function QuickAdd({ deckId }: { deckId: number }) {
-  const [front, setFront] = useState("");
-  const [back, setBack] = useState("");
-  const [added, setAdded] = useState<string[]>([]);
-  const frontInput = useRef<HTMLInputElement>(null);
-  const addCard = useAddCardThen((addedFront, addedBack) => {
-    setAdded([`${addedFront} → ${addedBack}`, ...added]);
-    setFront("");
-    setBack("");
-    frontInput.current?.focus();
-  });
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    addCard.mutate({ id: deckId, data: { front, back } });
-  };
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <TextField
-          id="card-front"
-          label={<Trans>Word</Trans>}
-          className="sm:flex-1"
-          ref={frontInput}
-          value={front}
-          onChange={(event) => setFront(event.target.value)}
-          // oxlint-disable-next-line jsx-a11y/no-autofocus -- keyboard flow of card entry: word, Tab, translation, Enter, and the word again
-          autoFocus
-          required
-        />
-        <TextField
-          id="card-back"
-          label={<Trans>Translation</Trans>}
-          className="sm:flex-1"
-          value={back}
-          onChange={(event) => setBack(event.target.value)}
-          required
-        />
-        <Button type="submit" disabled={addCard.isPending}>
-          <Plus aria-hidden />
-          <Trans>Add</Trans>
-        </Button>
-      </div>
-      {(addCard.isError || (addCard.data && addCard.data.status !== 201)) && (
-        <Problem>
-          <Trans>The card was not added. Try again.</Trans>
-        </Problem>
-      )}
-      <AddedCards added={added} />
     </form>
   );
 }
