@@ -22,7 +22,7 @@ Update this table in the PR that finishes a step.
 | Step | State | Needs | Can run in parallel with |
 |---|---|---|---|
 | 1.1 | Done (design system, UI gates) | — | 6.1 |
-| 1.2 | Not started | 1.1 | 6.1 |
+| 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
 | 2.1 | Not started | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Not started | 1.2 | 2.1 |
