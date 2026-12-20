@@ -7,7 +7,10 @@ use serde::Serialize;
 use sqlx::PgPool;
 use utoipa::ToSchema;
 
-use super::content::{Item, Level, Skill, Status, Stimulus, from_text};
+use super::{
+    content::{Level, ReportedSkill, Skill, Status, Stimulus, from_text},
+    item::Item,
+};
 use crate::db;
 
 /// An exam with every section and item, answer key included.
@@ -34,6 +37,8 @@ pub struct Section {
     pub title: String,
     /// The paper it belongs to.
     pub skill: Skill,
+    /// The skill its marks are reported under, when not its paper's.
+    pub reported_skill: Option<ReportedSkill>,
     /// What the items refer to.
     pub stimulus: Stimulus,
     /// The items in order.
@@ -63,19 +68,22 @@ pub async fn load_exam(pool: &PgPool, id: i64) -> Result<Option<Exam>, db::Error
     else {
         return Ok(None);
     };
+    let level = from_text(&row.level)?;
     Ok(Some(Exam {
         id,
         title: row.title,
-        level: from_text(&row.level)?,
+        level,
         status: from_text(&row.status)?,
-        sections: load_sections(pool, id).await?,
+        sections: load_sections(pool, id, level).await?,
     }))
 }
 
-/// The sections of exam `id` with their items, in order.
-async fn load_sections(pool: &PgPool, id: i64) -> Result<Vec<Section>, db::Error> {
+/// The sections of exam `id` with their items, in order; the items are
+/// read for the exam's `level`.
+async fn load_sections(pool: &PgPool, id: i64, level: Level) -> Result<Vec<Section>, db::Error> {
     let sections = sqlx::query!(
-        "SELECT id, title, skill, stimulus FROM exam_sections WHERE exam_id = $1 ORDER BY position",
+        "SELECT id, title, skill, reported_skill, stimulus
+         FROM exam_sections WHERE exam_id = $1 ORDER BY position",
         id
     )
     .fetch_all(pool)
@@ -91,7 +99,8 @@ async fn load_sections(pool: &PgPool, id: i64) -> Result<Vec<Section>, db::Error
     .await?;
     let mut by_section: HashMap<i64, Vec<ExamItem>> = HashMap::new();
     for row in items {
-        let item = Item::parse(&row.content)?;
+        let mut item: Item = serde_json::from_value(row.content)?;
+        item.for_level(level);
         by_section
             .entry(row.section_id)
             .or_default()
@@ -104,6 +113,7 @@ async fn load_sections(pool: &PgPool, id: i64) -> Result<Vec<Section>, db::Error
                 id: row.id,
                 title: row.title,
                 skill: from_text(&row.skill)?,
+                reported_skill: row.reported_skill.as_deref().map(from_text).transpose()?,
                 stimulus: serde_json::from_value(row.stimulus)?,
                 items: by_section.remove(&row.id).unwrap_or_default(),
             })

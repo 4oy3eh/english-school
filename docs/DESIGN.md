@@ -167,6 +167,7 @@ A newer feature is judged by what its absence does:
 
 - The exam runner copies the Cambridge digital exam screen (timer on top,
   review ticks, a question navigator), not an invention (`PLAN.md`
-  step 3.2).
+  step 3.2). Already in the item views: a live word count under writing,
+  and the key word transformation's field inside its sentence.
 - The lesson's two screens follow Pear Deck and Nearpod (`PLAN.md`
   step 5.2).

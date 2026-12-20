@@ -13,10 +13,11 @@ Exams belong to the school: every teacher sees and may publish them.
 |---|---|---|
 | `routes()` | `mod.rs` | The teacher routes with their OpenAPI operations. |
 | `ASSETS_DIR` | `mod.rs` | `assets`, inside the server's data directory (`.data/` in development): where the pictures and recordings are kept. |
-| `Level`, `Skill`, `Status` | `content.rs` | Cambridge level, the paper of a section, draft or published; stored as their serde names (`from_text`, `to_text`). |
-| `Stimulus` | `content.rs` | Passage, gapped text, recording, pictures or matching pool. |
-| `Item`, `ChoiceOption`, `PoolOption` | `content.rs` | Single choice, gap fill, matching, and `Unsupported` for types not shown yet (writing, colouring); `Item::parse` reads a stored item. |
-| `import_exam()` | `import.rs` | Checks a file (answer keys name real options, every asset exists with an allowed extension) and stores it in one transaction; copies the assets, removing them again if the import fails. |
+| `Level`, `Skill`, `ReportedSkill`, `Status` | `content.rs` | Cambridge level, the paper of a section, the skill its marks count for when not its paper's (Use of English), draft or published; stored as their serde names (`from_text`, `to_text`). |
+| `Stimulus`, `PoolOption`, `Recording` | `content.rs` | Passage, gapped text, recording, pictures or matching pool (with its own recording in C1/C2 Listening Part 4); `assets`, `recording`, `pool_keys`. |
+| `Item`, `ChoiceOption`, `KwtAnswer`, `GradeMode` | `item.rs` | Every item type of the old format with its key and points: single choice, gap fill, matching, key word transformation, open writing, colouring, mark the rows, drawing. `for_level` fills the key word transformation's word limits and splits its sentence at the gap; `check` refuses a broken key or limit; `check_answer` says whether an answer is right (`None` for what a person marks); `assets` lists its pictures. Tests: `item_tests.rs`. |
+| `DrawingTarget`, `Zone`, `SquareBox`, `Segment` | `drawing.rs` | The key of a drawing: zones for the ink, or the lines dividing a square, in fractions of the picture; `check` keeps them on it. |
+| `import_exam()` | `import.rs` | Checks a file (every item through `Item::check` at the exam's level, every asset of every item type exists with an allowed extension) and stores it in one transaction with each section's reported skill; copies the assets, removing them again if the import fails. |
 | `ImportError` | `import.rs` | Why an import was refused: unreadable file, wrong format, invalid content, imported before, database. |
 | exams, preview, publish, files | `teacher.rs` | `GET /api/exams`, `GET /api/exams/{id}`, `POST /api/exams/{id}/publish`, `GET /api/exams/{id}/assets/{name}`. |
 
@@ -24,8 +25,8 @@ How content is stored:
 
 - `exam_items.content` and `exam_sections.stimulus` keep the JSON exactly
   as imported, answer key included. The server reads only the fields it
-  uses; the rest (points, spelling rules, replay limits) stays for later
-  steps without a new import.
+  uses; the rest (spelling rules, rejected forms, replay limits) stays for
+  later steps without a new import. An unknown item type is refused.
 - An asset is stored as `<exam_assets.id>.<extension>` in `ASSETS_DIR`,
   never under a name from the file. SVG is not accepted: it can carry
   script and is served from our own origin.

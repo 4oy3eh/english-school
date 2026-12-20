@@ -66,6 +66,8 @@
               // fixed sets the browser reads.
               "enterKeyHint",
               "accept",
+              // The keyboard a phone opens for a field: a fixed set too.
+              "inputMode",
               // Start of a card block's input ids (`card-<id>`).
               "idPrefix",
               "aria-current",

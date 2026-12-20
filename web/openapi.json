@@ -1082,6 +1082,102 @@
           }
         }
       },
+      "DrawingMode": {
+        "type": "string",
+        "description": "What a drawing asks for.",
+        "enum": ["region", "lines"]
+      },
+      "DrawingTarget": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The ink must fall mostly inside the zones.",
+            "required": [
+              "zones",
+              "min_ink",
+              "min_inside_ratio",
+              "margin",
+              "require_all_zones",
+              "mode"
+            ],
+            "properties": {
+              "margin": {
+                "type": "number",
+                "format": "double",
+                "description": "How far the zones are widened, in picture widths."
+              },
+              "min_ink": {
+                "type": "number",
+                "format": "double",
+                "description": "Least ink, in picture widths."
+              },
+              "min_inside_ratio": {
+                "type": "number",
+                "format": "double",
+                "description": "Least share of the ink inside the zones."
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["region"]
+              },
+              "require_all_zones": {
+                "type": "boolean",
+                "description": "Every zone must get some ink."
+              },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Zone"
+                },
+                "description": "The zones, 1 to 20."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The strokes must repeat the segments.",
+            "required": [
+              "square",
+              "segments",
+              "tolerance",
+              "allow_transforms",
+              "ignore_border",
+              "mode"
+            ],
+            "properties": {
+              "allow_transforms": {
+                "type": "boolean",
+                "description": "A turned or mirrored answer counts too."
+              },
+              "ignore_border": {
+                "type": "boolean",
+                "description": "Ink on the printed border is ignored."
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["lines"]
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Segment"
+                },
+                "description": "The lines to draw, 1 to 50."
+              },
+              "square": {
+                "$ref": "#/components/schemas/SquareBox",
+                "description": "Where the square is on the picture."
+              },
+              "tolerance": {
+                "type": "number",
+                "format": "double",
+                "description": "Allowed distance, in sides of the square."
+              }
+            }
+          }
+        ],
+        "description": "The answer key of a drawing, with the tolerances of its marking."
+      },
       "DueCard": {
         "type": "object",
         "description": "A card to review. The expected answer is included: the page needs it to\ntime the first correct letter.",
@@ -1197,12 +1293,17 @@
         "description": "FSRS grade of one review.",
         "enum": ["again", "hard", "good", "easy"]
       },
+      "GradeMode": {
+        "type": "string",
+        "description": "Who marks a piece of writing.",
+        "enum": ["llm", "manual"]
+      },
       "Item": {
         "oneOf": [
           {
             "type": "object",
             "description": "Choose one of the options.",
-            "required": ["prompt", "options", "correct", "item_type"],
+            "required": ["prompt", "options", "correct", "shuffle_options", "points", "item_type"],
             "properties": {
               "correct": {
                 "type": "string",
@@ -1223,16 +1324,34 @@
                 },
                 "description": "The options in their authored order."
               },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks for a right answer.",
+                "minimum": 0
+              },
               "prompt": {
                 "type": "string",
                 "description": "The question."
+              },
+              "shuffle_options": {
+                "type": "boolean",
+                "description": "Each student gets the options in their own order; `false` keeps\nthe printed order (yes / no, pictures in a row)."
               }
             }
           },
           {
             "type": "object",
             "description": "Type the missing word or words.",
-            "required": ["prompt", "accepted", "item_type"],
+            "required": [
+              "prompt",
+              "accepted",
+              "accepted_variants",
+              "numeric",
+              "partial",
+              "points",
+              "item_type"
+            ],
             "properties": {
               "accepted": {
                 "type": "array",
@@ -1248,20 +1367,56 @@
                 },
                 "description": "Misspellings Cambridge also accepts."
               },
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture shown with the gap."
+              },
               "item_type": {
                 "type": "string",
                 "enum": ["gap_fill"]
               },
+              "max_words": {
+                "type": ["integer", "null"],
+                "format": "int32",
+                "description": "Most words the answer may have; shown to the student.",
+                "minimum": 0
+              },
+              "numeric": {
+                "type": "boolean",
+                "description": "The answer is a number: phones open the number keyboard."
+              },
+              "partial": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Answers that earn `partial_points` (incomplete but close)."
+              },
+              "partial_points": {
+                "type": ["number", "null"],
+                "format": "double",
+                "description": "Marks of a partial answer; none means half of `points`."
+              },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks for a right answer.",
+                "minimum": 0
+              },
               "prompt": {
                 "type": "string",
                 "description": "The sentence or note with the gap."
+              },
+              "stem_word": {
+                "type": ["string", "null"],
+                "description": "Word formation: the word the answer is made from, such as\n`COMPETE`."
               }
             }
           },
           {
             "type": "object",
             "description": "Choose an option of the section's matching pool.",
-            "required": ["prompt", "correct", "item_type"],
+            "required": ["prompt", "correct", "points", "item_type"],
             "properties": {
               "correct": {
                 "type": "string",
@@ -1271,6 +1426,12 @@
                 "type": "string",
                 "enum": ["matching"]
               },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks for a right answer.",
+                "minimum": 0
+              },
               "prompt": {
                 "type": "string",
                 "description": "The question."
@@ -1279,21 +1440,241 @@
           },
           {
             "type": "object",
-            "description": "An item type the platform cannot show yet (writing, colouring and\nothers); it is kept and shown as a placeholder. Only\n[`Item::parse`] makes it, never a file.",
-            "required": ["name", "item_type"],
+            "description": "Key word transformation (B2–C2 Use of English): finish the second\nsentence with the key word so it means the same as the first.",
+            "required": [
+              "prompt",
+              "key_word",
+              "gapped_sentence",
+              "before_gap",
+              "after_gap",
+              "answers",
+              "min_words",
+              "max_words",
+              "points",
+              "item_type"
+            ],
             "properties": {
+              "after_gap": {
+                "type": "string",
+                "description": "The text of `gapped_sentence` after the gap; filled when read."
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/KwtAnswer"
+                },
+                "description": "Accepted answers."
+              },
+              "before_gap": {
+                "type": "string",
+                "description": "The text of `gapped_sentence` before the gap; filled when read."
+              },
+              "gapped_sentence": {
+                "type": "string",
+                "description": "The second sentence with one gap marker (`____`)."
+              },
               "item_type": {
                 "type": "string",
-                "enum": ["unsupported"]
+                "enum": ["key_word_transformation"]
               },
-              "name": {
+              "key_word": {
                 "type": "string",
-                "description": "The item type in the imported file, such as `open_writing`."
+                "description": "The word the answer must use unchanged, such as `IDEA`."
+              },
+              "max_words": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Most words of the answer, key word included; as `min_words`.",
+                "minimum": 0
+              },
+              "min_words": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Fewest words of the answer, key word included; a file without it\ngets the level's Cambridge limit when read.",
+                "minimum": 0
+              },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks for a right answer (one per half).",
+                "minimum": 0
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The sentence to transform."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Writing marked by a person or an AI model.",
+            "required": [
+              "prompt",
+              "word_min",
+              "bullet_points",
+              "rubric",
+              "grade_mode",
+              "optional",
+              "points",
+              "item_type"
+            ],
+            "properties": {
+              "bullet_points": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "What the text must cover."
+              },
+              "grade_mode": {
+                "$ref": "#/components/schemas/GradeMode",
+                "description": "Who marks it."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["open_writing"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "One of a \"choose one task\" group: left blank, it is not marked."
+              },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks of a perfect text.",
+                "minimum": 0
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              },
+              "rubric": {
+                "type": "string",
+                "description": "Guidance for marking; never shown to students."
+              },
+              "word_min": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Fewest words asked for.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Listen and colour a picture (Young Learners); the teacher marks it.",
+            "required": ["prompt", "asset_id", "palette", "key", "points", "item_type"],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the line art to colour."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["colour_task"]
+              },
+              "key": {
+                "type": "string",
+                "description": "What should be coloured how; guidance for the teacher."
+              },
+              "palette": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The colours offered: CSS colour names or `#` hex."
+              },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks of a fully right picture.",
+                "minimum": 0
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A row the student marks or leaves (the reasoning tests). Marked per\nsection: a wrong mark cancels a right one.",
+            "required": ["prompt", "correct", "item_type"],
+            "properties": {
+              "correct": {
+                "type": "boolean",
+                "description": "The row should be marked."
+              },
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture of the row."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["mark_toggle"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The row, such as `3874 — 3847`."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Draw on a picture (the reasoning tests).",
+            "required": ["prompt", "asset_id", "mode", "target", "points", "item_type"],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the picture under the drawing."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["drawing"]
+              },
+              "mode": {
+                "$ref": "#/components/schemas/DrawingMode",
+                "description": "What the drawing asks for."
+              },
+              "points": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Marks for a right drawing.",
+                "minimum": 0
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              },
+              "target": {
+                "$ref": "#/components/schemas/DrawingTarget",
+                "description": "The answer key; its mode is `mode`."
               }
             }
           }
         ],
-        "description": "A question of a section, with its answer key."
+        "description": "A question of a section, with its answer key. `points` is what a fully\nright answer earns; a file without it gets the old version's default."
+      },
+      "KwtAnswer": {
+        "type": "object",
+        "description": "One accepted answer of a key word transformation, in the two halves\nCambridge marks separately (a mark each). Alternatives of a half are\nlisted side by side.",
+        "required": ["part_a", "part_b"],
+        "properties": {
+          "part_a": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Accepted texts of the first half."
+          },
+          "part_b": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Accepted texts of the second half."
+          }
+        }
       },
       "LessonSummary": {
         "type": "object",
@@ -1470,6 +1851,26 @@
           }
         }
       },
+      "Recording": {
+        "type": "object",
+        "description": "The recording of a listening matching part (C1 and C2 Listening Part\n4: two tasks over one recording).",
+        "required": ["asset_id"],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "description": "Asset id of the recording. Consecutive sections with the same one\nshare it."
+          },
+          "preview_asset_id": {
+            "type": ["string", "null"],
+            "description": "Asset id of the instructions clip played before it."
+          }
+        }
+      },
+      "ReportedSkill": {
+        "type": "string",
+        "description": "The skill a section's marks are reported under, when it is not its\npaper: B2–C2 Reading and Use of English parts 2–4 are in the Reading\npaper but reported as Use of English.",
+        "enum": ["reading", "use_of_english", "listening", "writing"]
+      },
       "ReviewRequest": {
         "type": "object",
         "description": "The student's answer to one card. No timer is shown: the times are\nmeasured silently by the page.",
@@ -1608,6 +2009,17 @@
             },
             "description": "The items in order."
           },
+          "reported_skill": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReportedSkill",
+                "description": "The skill its marks are reported under, when not its paper's."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "skill": {
             "$ref": "#/components/schemas/Skill",
             "description": "The paper it belongs to."
@@ -1619,6 +2031,29 @@
           "title": {
             "type": "string",
             "description": "Title, such as \"Listening Part 2\"."
+          }
+        }
+      },
+      "Segment": {
+        "type": "object",
+        "description": "A straight line inside the square, in the square's own fractions.",
+        "required": ["a", "b"],
+        "properties": {
+          "a": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "One end."
+          },
+          "b": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The other end."
           }
         }
       },
@@ -1672,6 +2107,33 @@
         "type": "string",
         "description": "The paper a section belongs to.",
         "enum": ["reading", "listening", "writing"]
+      },
+      "SquareBox": {
+        "type": "object",
+        "description": "Where the square of a \"divide the square\" item sits on the picture.",
+        "required": ["x", "y", "w", "h"],
+        "properties": {
+          "h": {
+            "type": "number",
+            "format": "double",
+            "description": "Height."
+          },
+          "w": {
+            "type": "number",
+            "format": "double",
+            "description": "Width."
+          },
+          "x": {
+            "type": "number",
+            "format": "double",
+            "description": "Left edge."
+          },
+          "y": {
+            "type": "number",
+            "format": "double",
+            "description": "Top edge."
+          }
+        }
       },
       "Status": {
         "type": "string",
@@ -1771,8 +2233,19 @@
           {
             "type": "object",
             "description": "Options (A–H) the section's matching items choose from.",
-            "required": ["options", "kind"],
+            "required": ["options", "each_option_once", "kind"],
             "properties": {
+              "audio": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Recording",
+                    "description": "The recording a listening matching part plays; none continues\nthe recording of the section before."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "each_option_once": {
                 "type": "boolean",
                 "description": "Each option fits at most one item (one option is left over)."
@@ -1819,6 +2292,64 @@
             "description": "Login name."
           }
         }
+      },
+      "Zone": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A rectangle.",
+            "required": ["x", "y", "w", "h", "kind"],
+            "properties": {
+              "h": {
+                "type": "number",
+                "format": "double",
+                "description": "Height."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["rect"]
+              },
+              "w": {
+                "type": "number",
+                "format": "double",
+                "description": "Width."
+              },
+              "x": {
+                "type": "number",
+                "format": "double",
+                "description": "Left edge."
+              },
+              "y": {
+                "type": "number",
+                "format": "double",
+                "description": "Top edge."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A polygon of 3 to 200 points.",
+            "required": ["points", "kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["polygon"]
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  }
+                },
+                "description": "The corners in order."
+              }
+            }
+          }
+        ],
+        "description": "A zone of a picture the ink should fall into."
       }
     }
   }

@@ -1,0 +1,144 @@
+import { Plural, Trans } from "@lingui/react/macro";
+import { CircleCheck } from "lucide-react";
+import type { ReactNode } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { IMAGE, assetUrl } from "../assets.ts";
+import { useDraft } from "./useDraft.ts";
+
+/** What every answer field of an item gets: its name, value and handlers. */
+export interface FieldProps {
+  /** The field's name and id (`item-<id>`). */
+  name: string;
+  /** The answer shown ("" for none). */
+  value: string;
+  /** The user gave or changed the answer. */
+  onChange: (answer: string) => void;
+  /** Whether the user may change the answer now. */
+  disabled: boolean;
+}
+
+/** Pictures by asset id. */
+export function Images({ examId, names }: { examId: number; names: string[] | undefined }) {
+  return (names ?? []).map((name) => (
+    <img key={name} src={assetUrl(examId, name)} alt="" className={IMAGE} />
+  ));
+}
+
+/**
+ * A question's prompt as the label of its field, then the field, the
+ * answer key if given, and `after` it (more of the key, the marks).
+ */
+export function PromptedField({
+  name,
+  prompt,
+  answer,
+  after,
+  children,
+}: {
+  name: string;
+  prompt: string;
+  answer: string | undefined;
+  after?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={name} className="block leading-normal font-normal whitespace-pre-wrap">
+        {prompt}
+      </Label>
+      {children}
+      {answer === undefined ? null : <Answer text={answer} />}
+      {after}
+    </div>
+  );
+}
+
+/**
+ * A text field whose answer lives outside it: the typed text is sent when
+ * the field loses focus or on Enter. Labelled by a `Label` for `name`, or
+ * by `aria-label`.
+ */
+export function TextField({
+  name,
+  value,
+  onChange,
+  disabled,
+  numeric = false,
+  className = "max-w-xs",
+  ...described
+}: FieldProps & {
+  numeric?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+}) {
+  const { draft, type, commit } = useDraft(value, onChange);
+  return (
+    <Input
+      id={name}
+      type="text"
+      name={name}
+      autoComplete="off"
+      spellCheck={false}
+      inputMode={numeric ? "numeric" : "text"}
+      disabled={disabled}
+      value={draft}
+      className={className}
+      onChange={(event) => type(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          commit();
+        }
+      }}
+      {...described}
+    />
+  );
+}
+
+/**
+ * The teacher's line under an item in the preview: its marks, then any
+ * notes (`·` between them).
+ */
+export function ItemMeta({ points, notes = [] }: { points: number; notes?: string[] }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      <Plural value={points} one="# mark" other="# marks" />
+      {notes.map((note) => (
+        <span key={note}> · {note}</span>
+      ))}
+    </p>
+  );
+}
+
+/** The mark of the correct option in the answer key: an icon and a word. */
+export function CorrectMark() {
+  return (
+    <span className="inline-flex items-center gap-1 font-medium">
+      <CircleCheck aria-hidden className="size-4 text-success" />
+      <Trans>correct</Trans>
+    </span>
+  );
+}
+
+/** An answer key under an item: an icon, the word "Answer" and the key. */
+export function Answer({ text }: { text: string }) {
+  return (
+    <p className="flex items-center gap-1">
+      <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+      <span>
+        <Trans>Answer:</Trans> <strong className="font-semibold">{text}</strong>
+      </span>
+    </p>
+  );
+}
+
+/** Why an item marked by a person has no answer field in a lesson. */
+export function NotInLesson() {
+  return (
+    <p className="text-muted-foreground">
+      <Trans>A teacher marks this task, so it is answered in an exam, not in a lesson.</Trans>
+    </p>
+  );
+}

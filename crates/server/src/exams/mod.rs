@@ -1,15 +1,19 @@
 //! Cambridge exams as content: imported from the previous version's export
 //! as drafts, previewed by a teacher with the answers, and published.
 //!
-//! - [`content`]: the stimulus and item types, shared by the importer and
-//!   the API.
+//! - [`content`]: levels, papers and the stimulus of a section, shared by
+//!   the importer and the API.
+//! - [`item`]: the item types with their answer keys and checks;
+//!   [`drawing`]: the answer key of a drawing.
 //! - [`exam`]: one exam read back with its sections and items.
 //! - [`import`]: `server import-exam`, the file check and the transaction.
 //! - `teacher`: the `/api/exams` routes.
 
 pub mod content;
+pub mod drawing;
 pub mod exam;
 pub mod import;
+pub mod item;
 mod teacher;
 
 use axum::http::StatusCode;

@@ -3,6 +3,34 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-20 — every item type of the old format (step 2.1a)
+
+- `server`: the importer reads and checks every item type of the old
+  version: key word transformation (one gap, both halves of each answer,
+  word limits), open writing, colouring (colours only as names or `#hex`),
+  mark the rows and drawing (zones and lines on the picture). An unknown
+  item type is refused; before, it was stored and shown as a placeholder.
+  The pictures of every item type are copied, so a Movers exam imported
+  before this change has no colouring picture until it is imported again
+  (deleting an exam comes with step 2.3).
+- `server`: fields read too: points (defaults 1, 2 for a key word
+  transformation, 5 for writing and colouring), option shuffle, stem
+  word, word limit, number keyboard, gap picture, partial answers, the
+  recording of a listening pool, and the skill a section is reported
+  under (migration `0007`, `exam_sections.reported_skill`). A key word
+  transformation gets its level's word limits and its sentence split at
+  the gap from the server.
+- `server`: a lesson checks key word transformations and rows to mark; it
+  refuses an answer to writing, colouring or drawing, which a person
+  marks.
+- `web`: the preview shows the new types and fields with their keys and
+  marks: the field inside the key word sentence, writing with a live word
+  count, rows with a checkbox, the word to form beside a gap, partial
+  answers, pool pictures above their words, a letter already used greyed
+  out when each fits once, the pool's recording and a "Use of English"
+  badge. A lesson shows writing without a field and says why. Colouring
+  and drawing still show a placeholder until step 2.1b.
+
 ## 2026-12-20 — a long translation grows its field
 
 - `web`: on the card page a long translation wraps and its field grows

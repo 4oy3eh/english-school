@@ -11,14 +11,37 @@ msgstr ""
 msgid "(teacher)"
 msgstr "(teacher)"
 
+#. placeholder {0}: countWords(draft)
+#: src/exam/items/WritingItem.tsx
+msgid "{0, plural, one {# word} other {# words}}"
+msgstr "{0, plural, one {# word} other {# words}}"
+
 #. placeholder {0}: cards.length
 #: src/cards/CardImport.tsx
 msgid "{0, plural, one {Add # card} other {Add # cards}}"
 msgstr "{0, plural, one {Add # card} other {Add # cards}}"
 
+#. placeholder {0}: item.max_words
+#: src/exam/items/GapItem.tsx
+msgid "{0, plural, one {Use no more than # word.} other {Use no more than # words.}}"
+msgstr "{0, plural, one {Use no more than # word.} other {Use no more than # words.}}"
+
+#. placeholder {0}: item.word_min
+#: src/exam/items/WritingItem.tsx
+msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
+msgstr "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# card} other {# cards}}"
+
+#: src/exam/items/GapItem.tsx
+msgid "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, # marks:}}"
+msgstr "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, # marks:}}"
+
+#: src/exam/items/parts.tsx
+msgid "{points, plural, one {# mark} other {# marks}}"
+msgstr "{points, plural, one {# mark} other {# marks}}"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
@@ -36,6 +59,14 @@ msgstr "A card needs a word and a translation. It is not saved yet."
 msgid "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
 msgstr "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files."
 
+#: src/exam/items/KeyWordItem.tsx
+msgid "a mark for each half"
+msgstr "a mark for each half"
+
+#: src/exam/items/parts.tsx
+msgid "A teacher marks this task, so it is answered in an exam, not in a lesson."
+msgstr "A teacher marks this task, so it is answered in an exam, not in a lesson."
+
 #: src/cards/DeckCards.tsx
 msgid "Add card"
 msgstr "Add card"
@@ -48,7 +79,7 @@ msgstr "Add cards from a file…"
 msgid "All topics"
 msgstr "All topics"
 
-#: src/exam/ExamSection.tsx
+#: src/exam/items/GapItem.tsx
 msgid "also"
 msgstr "also"
 
@@ -56,7 +87,7 @@ msgstr "also"
 msgid "Answer together"
 msgstr "Answer together"
 
-#: src/exam/ExamSection.tsx
+#: src/exam/items/parts.tsx
 msgid "Answer:"
 msgstr "Answer:"
 
@@ -108,11 +139,15 @@ msgstr "checked"
 msgid "Choose a topic."
 msgstr "Choose a topic."
 
+#: src/exam/items/WritingItem.tsx
+msgid "Choose one of the tasks in this part."
+msgstr "Choose one of the tasks in this part."
+
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
 msgstr "Come back later."
 
-#: src/exam/ExamSection.tsx
+#: src/exam/items/parts.tsx
 #: src/pages/LessonPage.tsx
 msgid "correct"
 msgstr "correct"
@@ -210,7 +245,7 @@ msgstr "Home"
 msgid "Import one with <0>server import-exam</0>."
 msgstr "Import one with <0>server import-exam</0>."
 
-#: src/exam/ExamSection.tsx
+#: src/exam/Stimulus.tsx
 msgid "Instructions"
 msgstr "Instructions"
 
@@ -229,6 +264,10 @@ msgstr "Keep the lesson"
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/exam/items/MarkRowItem.tsx
+msgid "leave it unmarked"
+msgstr "leave it unmarked"
 
 #: src/shell/frames.tsx
 msgid "Leave the lesson"
@@ -250,6 +289,10 @@ msgstr "Line {line}: {text}"
 #: src/cards/CardImport.tsx
 msgid "Lines not read"
 msgstr "Lines not read"
+
+#: src/exam/ExamSection.tsx
+msgid "Listening"
+msgstr "Listening"
 
 #: src/lesson/StartLesson.tsx
 msgid "Loading the students…"
@@ -278,6 +321,26 @@ msgstr "Logged in as a teacher."
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Main"
+
+#: src/exam/items/MarkRowItem.tsx
+msgid "mark it"
+msgstr "mark it"
+
+#: src/exam/items/WritingItem.tsx
+msgid "marked by AI, checked by the teacher"
+msgstr "marked by AI, checked by the teacher"
+
+#: src/exam/items/WritingItem.tsx
+msgid "marked by the teacher"
+msgstr "marked by the teacher"
+
+#: src/exam/items/WritingItem.tsx
+msgid "Marking guide:"
+msgstr "Marking guide:"
+
+#: src/exam/items/KeyWordItem.tsx
+msgid "Missing words"
+msgstr "Missing words"
 
 #: src/cards/DeckCards.tsx
 msgid "New card"
@@ -328,6 +391,14 @@ msgstr "online"
 msgid "Open a draft to preview it and publish it."
 msgstr "Open a draft to preview it and publish it."
 
+#: src/exam/items/ChoiceItem.tsx
+msgid "options shuffled for each student"
+msgstr "options shuffled for each student"
+
+#: src/exam/items/KeyWordItem.tsx
+msgid "or"
+msgstr "or"
+
 #: src/shell/frames.tsx
 msgid "Page not found"
 msgstr "Page not found"
@@ -351,6 +422,10 @@ msgstr "Published"
 #: src/pages/ExamPreviewPage.tsx
 msgid "Publishing failed. Reload the page."
 msgstr "Publishing failed. Reload the page."
+
+#: src/exam/ExamSection.tsx
+msgid "Reading"
+msgstr "Reading"
 
 #: src/pages/LessonPage.tsx
 msgid "Reconnecting…"
@@ -511,7 +586,7 @@ msgstr "This page is for teachers."
 msgid "This page is for users."
 msgstr "This page is for users."
 
-#: src/exam/ExamSection.tsx
+#: src/exam/items/ItemView.tsx
 msgid "This question type ({questionType}) cannot be shown yet."
 msgstr "This question type ({questionType}) cannot be shown yet."
 
@@ -527,6 +602,18 @@ msgstr "Translation"
 #: src/lesson/SyncedAudio.tsx
 msgid "Turn on the sound"
 msgstr "Turn on the sound"
+
+#: src/exam/items/KeyWordItem.tsx
+msgid "Use between {fewest} and {most} words, including the word given."
+msgstr "Use between {fewest} and {most} words, including the word given."
+
+#: src/exam/ExamSection.tsx
+msgid "Use of English"
+msgstr "Use of English"
+
+#: src/exam/items/MatchingItem.tsx
+msgid "used"
+msgstr "used"
 
 #: src/pages/LoginPage.tsx
 msgid "Username"
@@ -551,6 +638,10 @@ msgstr "With {teacher}. Everyone answers for themselves."
 #: src/cards/CardFields.tsx
 msgid "Word"
 msgstr "Word"
+
+#: src/exam/ExamSection.tsx
+msgid "Writing"
+msgstr "Writing"
 
 #: src/pages/LessonPage.tsx
 msgid "wrong"
