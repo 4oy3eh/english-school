@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -6,6 +8,7 @@ import { createRoot } from "react-dom/client";
 // notices (build.license) list it: they cover only modules of the JS bundle.
 import "@fontsource-variable/geist";
 import "./index.css";
+import { activateLocale, initialLocale } from "./i18n/i18n.ts";
 import { router } from "./router.tsx";
 
 const root = document.getElementById("root");
@@ -15,10 +18,15 @@ if (!root) {
 
 const queryClient = new QueryClient();
 
+// The first screen is already in the user's language.
+await activateLocale(initialLocale());
+
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>
   </StrictMode>,
 );

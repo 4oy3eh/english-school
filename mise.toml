@@ -104,6 +104,18 @@ description = "Production build of the frontend"
 dir = "web"
 run = "pnpm exec vite build"
 
+[tasks.i18n-sync]
+wait_for = ["api-codegen-check"]
+description = "Fail when the PO catalogs (web/src/locales) differ from what `lingui extract --clean` would write"
+dir = "web"
+run = "pnpm run i18n:sync"
+
+[tasks.i18n-missing]
+wait_for = ["api-codegen-check"]
+description = "Fail when a Ukrainian or Russian translation is missing in the PO catalogs"
+dir = "web"
+run = "pnpm run i18n:missing"
+
 # ---- API client (server -> openapi.json -> orval) ------------------------
 
 [tasks.api-generate]
@@ -174,7 +186,7 @@ description = "The quality gate: everything CI runs"
 depends = [
   "rust-fmt", "rust-lint", "rust-test", "db-prepare-check", "rust-deny", "rust-unused-deps",
   "api-codegen-check",
-  "web-lint", "web-fmt", "web-types", "web-unused", "web-build",
+  "web-lint", "web-fmt", "web-types", "web-unused", "web-build", "i18n-sync", "i18n-missing",
   "secrets", "osv", "typos", "markdown", "ci-lint", "agent-config",
 ]
 

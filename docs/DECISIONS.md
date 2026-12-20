@@ -383,6 +383,27 @@ The rules for screens are in `DESIGN.md`; how they are built:
     JS bundle, not those pulled in by CSS `@import`.
   - Rejected: `next-themes` (made for Next.js, only for a dark mode); a
     small module of ours sets `data-theme` (`web/src/theme/`).
+- **Interface languages with Lingui 6** (the owner's choice): English as
+  the source text in the code, no keys; Ukrainian and Russian in PO
+  catalogs (`web/src/locales/`); ICU plurals through `Intl.PluralRules`,
+  so Ukrainian and Russian get one, few, many and other. About 4.3 KB of
+  runtime. Checked on 2026-12-20, versions as installed:
+  - `@lingui/core`, `@lingui/react`, `@lingui/cli`, `@lingui/vite-plugin`
+    and `@lingui/format-po` 6.13.0 (2026-12-11, MIT); `@lingui/core`
+    3.5M downloads/week, 13 people with 10+ commits (the top one has 62 %
+    over the project's history).
+  - `@lingui/native-tools` 0.2.1 (2026-12-09, MIT, same repository),
+    1.2M downloads/week: the SWC (Rust) transform of the macros inside the
+    Vite plugin (`macroTransform`) and the extractor, so the app has no
+    Babel config. Still 0.x; `@lingui/cli` keeps Babel in the dev
+    dependency tree for `compile` until Lingui's next major.
+  - The language: the saved choice (`localStorage`), else the first of the
+    browser's languages we have, else English; `<html lang>` follows it.
+  - Two gates: `i18n-sync` (`lingui check sync --clean`: the catalogs are
+    what `lingui extract --clean` would write) and `i18n-missing`
+    (`lingui check missing`: no Ukrainian or Russian string left empty).
+    The PO origins carry no line numbers, so moving a line does not
+    change the catalogs.
 - **Two themes from one token set.** The teacher theme is the base
   (compact, `base-nova` as it comes); `[data-theme="student"]` overrides
   `--spacing`, `--text-*`, `--radius` and the muted text colour. Tailwind
@@ -402,7 +423,9 @@ The rules for screens are in `DESIGN.md`; how they are built:
 <https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default>,
 <https://ui.shadcn.com/docs/theming>,
 <https://tailwindcss.com/docs/compatibility>,
-<https://openfontlicense.org/ofl-faq/>
+<https://openfontlicense.org/ofl-faq/>,
+<https://lingui.dev/ref/vite-plugin>,
+<https://lingui.dev/guides/custom-extractor#native-extractor>
 
 ## Domain rules
 

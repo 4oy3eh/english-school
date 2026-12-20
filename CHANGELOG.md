@@ -12,6 +12,12 @@ followed by bullet points.
   teacher (compact, the base) and student (larger spacing and text, body
   text at least 7:1, controls at least 44 px), set on `<html>` by the
   user's role (`src/theme/`). The library checks are in `DECISIONS.md`.
+- `web`: interface languages with Lingui 6 (English source text,
+  Ukrainian and Russian PO catalogs in `src/locales/`), macros compiled by
+  its native SWC transform; the language is the saved choice, else the
+  browser's, else English, and sets `<html lang>`. A language picker in
+  the root layout. New gates `i18n-sync` (catalogs match the code) and
+  `i18n-missing` (no empty Ukrainian or Russian translation).
 
 ## 2026-12-20 — plan for porting the old version
 
