@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.id, d.title,\n                  ARRAY(SELECT student_id FROM deck_students WHERE deck_id = d.id\n                        ORDER BY student_id) AS \"student_ids!\",\n                  (SELECT count(*) FROM cards WHERE deck_id = d.id) AS \"cards!\"\n           FROM decks d\n           WHERE d.teacher_id = $1\n           ORDER BY d.id DESC",
+  "query": "SELECT d.id, d.title,\n                  ARRAY(SELECT student_id FROM deck_students WHERE deck_id = d.id\n                        ORDER BY student_id) AS \"student_ids!\",\n                  (SELECT count(*) FROM cards\n                   WHERE deck_id = d.id AND hidden_at IS NULL) AS \"cards!\"\n           FROM decks d\n           WHERE d.teacher_id = $1\n           ORDER BY d.id DESC",
   "describe": {
     "columns": [
       {
@@ -50,5 +50,5 @@
       null
     ]
   },
-  "hash": "362fa355a0cdbee1d3cbf314c1727d42b21ac189453ed51371af61acbf360ccc"
+  "hash": "60cb3ffbdb39b5cf4af3e8f4acb54d50dabf07d2540db945b6f19d751e9da4bd"
 }

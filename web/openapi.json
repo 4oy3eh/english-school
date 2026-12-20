@@ -165,10 +165,51 @@
       }
     },
     "/api/decks/{id}/cards": {
+      "get": {
+        "tags": ["flashcards"],
+        "summary": "The cards of one of the logged-in teacher's decks, oldest first; removed\ncards are left out.",
+        "operationId": "list_cards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deck id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deck's cards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Card"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such deck of this teacher"
+          }
+        }
+      },
       "post": {
         "tags": ["flashcards"],
-        "summary": "Adds a card to one of the logged-in teacher's decks.",
-        "operationId": "add_card",
+        "summary": "Adds cards to one of the logged-in teacher's decks: all of them, in\norder, or none.",
+        "operationId": "add_cards",
         "parameters": [
           {
             "name": "id",
@@ -185,7 +226,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewCard"
+                "$ref": "#/components/schemas/NewCards"
               }
             }
           },
@@ -193,11 +234,11 @@
         },
         "responses": {
           "201": {
-            "description": "The card is added",
+            "description": "The cards are added",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Created"
+                  "$ref": "#/components/schemas/AddedCards"
                 }
               }
             }
@@ -212,7 +253,104 @@
             "description": "No such deck of this teacher"
           },
           "422": {
+            "description": "No cards, more than 1000, or an empty side"
+          }
+        }
+      }
+    },
+    "/api/decks/{id}/cards/{card_id}": {
+      "put": {
+        "tags": ["flashcards"],
+        "summary": "Changes the word and the translation of a card in one of the logged-in\nteacher's decks. Students' memory of the card is kept.",
+        "operationId": "change_card",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deck id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "description": "Card id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The card is changed"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such card in a deck of this teacher"
+          },
+          "422": {
             "description": "Empty front or back"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["flashcards"],
+        "summary": "Removes a card from one of the logged-in teacher's decks. A card nobody\nanswered is deleted; an answered one is hidden, so its answer events\nkeep pointing at it.",
+        "operationId": "remove_card",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Deck id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "description": "Card id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The card is removed"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such card in a deck of this teacher"
           }
         }
       }
@@ -605,6 +743,21 @@
   },
   "components": {
     "schemas": {
+      "AddedCards": {
+        "type": "object",
+        "description": "Ids of the added cards, in the order they were sent.",
+        "required": ["ids"],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The new cards' ids."
+          }
+        }
+      },
       "AnswerMode": {
         "type": "string",
         "description": "How the room answers the questions.",
@@ -653,6 +806,41 @@
             "format": "int64",
             "description": "Position when this view was made, in milliseconds.",
             "minimum": 0
+          }
+        }
+      },
+      "Card": {
+        "type": "object",
+        "description": "A card in a deck.",
+        "required": ["id", "front", "back"],
+        "properties": {
+          "back": {
+            "type": "string",
+            "description": "The expected answer."
+          },
+          "front": {
+            "type": "string",
+            "description": "The prompt, for example the English word."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Card id."
+          }
+        }
+      },
+      "CardText": {
+        "type": "object",
+        "description": "The two sides of a card, for a new card or a change.",
+        "required": ["front", "back"],
+        "properties": {
+          "back": {
+            "type": "string",
+            "description": "The expected answer; not empty."
+          },
+          "front": {
+            "type": "string",
+            "description": "The prompt, for example the English word; not empty."
           }
         }
       },
@@ -840,7 +1028,7 @@
       },
       "Created": {
         "type": "object",
-        "description": "Id of a created deck or card.",
+        "description": "Id of a created deck.",
         "required": ["id"],
         "properties": {
           "id": {
@@ -1166,18 +1354,17 @@
           }
         }
       },
-      "NewCard": {
+      "NewCards": {
         "type": "object",
-        "description": "A new card.",
-        "required": ["front", "back"],
+        "description": "Cards to add, in order.",
+        "required": ["cards"],
         "properties": {
-          "back": {
-            "type": "string",
-            "description": "The expected answer; not empty."
-          },
-          "front": {
-            "type": "string",
-            "description": "The prompt, for example the English word; not empty."
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardText"
+            },
+            "description": "From 1 to 1000 cards, each with both sides."
           }
         }
       },

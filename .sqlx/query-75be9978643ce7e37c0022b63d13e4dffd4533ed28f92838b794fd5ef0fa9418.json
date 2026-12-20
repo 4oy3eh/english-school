@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.back, s.stability AS \"stability?\", s.difficulty AS \"difficulty?\",\n                  s.stability_fast AS \"stability_fast?\", s.reviews AS \"reviews?\",\n                  (EXTRACT(EPOCH FROM now() - s.last_review_at) / 86400)::real AS elapsed_days\n           FROM cards c\n           JOIN deck_students ds ON ds.deck_id = c.deck_id AND ds.student_id = $1\n           LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1\n           WHERE c.id = $2",
+  "query": "SELECT c.back, s.stability AS \"stability?\", s.difficulty AS \"difficulty?\",\n                  s.stability_fast AS \"stability_fast?\", s.reviews AS \"reviews?\",\n                  (EXTRACT(EPOCH FROM now() - s.last_review_at) / 86400)::real AS elapsed_days\n           FROM cards c\n           JOIN deck_students ds ON ds.deck_id = c.deck_id AND ds.student_id = $1\n           LEFT JOIN card_states s ON s.card_id = c.id AND s.student_id = $1\n           WHERE c.id = $2 AND c.hidden_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -80,5 +80,5 @@
       null
     ]
   },
-  "hash": "fcd5ecc90c6f8c231a2a6704596fa3b6ca1bb62c9d26a5e33100728ebd12cb24"
+  "hash": "75be9978643ce7e37c0022b63d13e4dffd4533ed28f92838b794fd5ef0fa9418"
 }

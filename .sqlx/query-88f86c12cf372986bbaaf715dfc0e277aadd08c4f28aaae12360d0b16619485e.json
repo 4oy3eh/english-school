@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE cards c SET front = $4, back = $5\n         FROM decks d\n         WHERE c.id = $3 AND c.deck_id = $1 AND c.hidden_at IS NULL\n           AND d.id = c.deck_id AND d.teacher_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "88f86c12cf372986bbaaf715dfc0e277aadd08c4f28aaae12360d0b16619485e"
+}

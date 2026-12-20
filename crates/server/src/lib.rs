@@ -170,6 +170,7 @@ mod tests {
                 "/api/cards/{id}/review",
                 "/api/decks",
                 "/api/decks/{id}/cards",
+                "/api/decks/{id}/cards/{card_id}",
                 "/api/exams",
                 "/api/exams/{id}",
                 "/api/exams/{id}/assets/{name}",

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO cards (deck_id, front, back)\n         SELECT d.id, new.front, new.back\n         FROM decks d,\n              UNNEST($3::text[], $4::text[]) WITH ORDINALITY AS new (front, back, position)\n         WHERE d.id = $1 AND d.teacher_id = $2\n         ORDER BY new.position\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "cards",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "db45b0b92d9bcd2bd1a655580110330b34dbee7342c9b107870d64cf9431bf8a"
+}
