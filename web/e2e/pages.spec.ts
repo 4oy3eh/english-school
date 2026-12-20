@@ -1,14 +1,11 @@
 // Every main page for the roles that use it, at each viewport of the config:
 // it renders its `h1` in the role's theme, has no sideways scroll, axe
 // finds no WCAG 2.2 AA violation and Impeccable's detector finds nothing.
-import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect } from "@playwright/test";
+import { axeViolations } from "./axe.ts";
 import { type Role, type Seed, readSeed, storageStateOf } from "./env.ts";
 import { EXAM_TITLE } from "./exam.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
-
-/** The WCAG levels axe checks: A and AA of 2.0, 2.1 and 2.2. */
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** One page as one role sees it. */
 interface PageCheck {
@@ -107,15 +104,6 @@ const PAGES: PageCheck[] = [
     },
   ]),
 ];
-
-/** Each violation as `rule: target, target`, so a failure reads at a glance. */
-async function axeViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  return results.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
-  );
-}
 
 for (const check of PAGES) {
   test.describe(`${check.name} (${check.role ?? "no session"})`, () => {

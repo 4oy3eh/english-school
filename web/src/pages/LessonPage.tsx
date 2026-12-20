@@ -220,6 +220,8 @@ function answering(
       )?.answer ?? "",
     onAnswer: (itemId, answer) => send({ type: "answer", item_id: itemId, answer }),
     disabled: checked || !mayAnswer,
+    // Writing is marked by a person, so a lesson takes no answer to it.
+    openTasks: false,
   };
 }
 
