@@ -11,6 +11,10 @@ msgstr ""
 msgid "(teacher)"
 msgstr "(вчитель)"
 
+#: src/pages/StudyPage.tsx
+msgid "{due, plural, one {# card} other {# cards}}"
+msgstr "{due, plural, one {# картка} few {# картки} many {# карток} other {# картки}}"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# картка} few {# картки} many {# карток} other {# картки}})"
@@ -47,6 +51,14 @@ msgstr "Відповідаємо разом."
 msgid "Answers"
 msgstr "Відповіді"
 
+#: src/pages/StudyPage.tsx
+msgid "Back to topics"
+msgstr "Назад до тем"
+
+#: src/pages/StudyPage.tsx
+msgid "Card {current} of {total}"
+msgstr "Картка {current} з {total}"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Cards"
 msgstr "Картки"
@@ -66,6 +78,10 @@ msgstr "Перевірити цей розділ"
 #: src/exam/SectionNav.tsx
 msgid "checked"
 msgstr "перевірено"
+
+#: src/pages/StudyPage.tsx
+msgid "Choose a topic."
+msgstr "Обери тему."
 
 #: src/exam/ExamSection.tsx
 #: src/pages/LessonPage.tsx
@@ -207,8 +223,12 @@ msgid "No lesson is open for you now."
 msgstr "Зараз для вас немає відкритих уроків."
 
 #: src/pages/StudyPage.tsx
+msgid "Not quite. The answer is:"
+msgstr "Не зовсім. Правильна відповідь:"
+
+#: src/pages/StudyPage.tsx
 msgid "Nothing to review now. Come back later."
-msgstr "Зараз нічого повторювати. Поверніться пізніше."
+msgstr "Зараз нічого повторювати. Повертайся пізніше."
 
 #: src/pages/LessonPage.tsx
 msgid "offline"
@@ -284,10 +304,6 @@ msgstr "Вчити картки"
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
 msgstr "Забрати керування"
-
-#: src/pages/StudyPage.tsx
-msgid "The answer is: <0>{back}</0>"
-msgstr "Правильна відповідь: <0>{back}</0>"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "The card was not added. Try again."
@@ -406,3 +422,7 @@ msgstr "неправильно"
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."
 msgstr "Неправильне ім’я користувача або пароль."
+
+#: src/pages/StudyPage.tsx
+msgid "You wrote: {typed}"
+msgstr "Твоя відповідь: {typed}"

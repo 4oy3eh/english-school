@@ -1,11 +1,17 @@
-import { Trans } from "@lingui/react/macro";
-import { CircleAlert, CircleCheck, CircleX } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Plural, Trans } from "@lingui/react/macro";
+import { ArrowLeft, ChevronRight, CircleAlert, CircleCheck, CircleX } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
+import { cn } from "cn";
 import { type DueCard, useDueCards, useReviewCard } from "../api/generated/api.ts";
 import { Loading, ServerProblem, Unreachable } from "./ServerProblem.tsx";
+
+/** A topic the student can pick: its title and how many cards are due in it. */
+type Topic = { title: string; due: number };
 
 /** The page's heading above whatever step the student is on. */
 function StudyLayout({ children }: { children: ReactNode }) {
@@ -17,6 +23,16 @@ function StudyLayout({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** The due cards grouped by deck, in the order the server sent them. */
+function topicsOf(cards: DueCard[]): Map<number, Topic> {
+  const topics = new Map<number, Topic>();
+  for (const card of cards) {
+    const topic = topics.get(card.deck_id);
+    topics.set(card.deck_id, { title: card.deck_title, due: (topic?.due ?? 0) + 1 });
+  }
+  return topics;
 }
 
 /** The student picks a topic (or all of them) and reviews the due cards. */
@@ -37,57 +53,153 @@ export function StudyPage() {
   if (topic !== null) {
     return (
       <StudyLayout>
-        <ReviewSession deckId={topic === "all" ? undefined : topic} />
+        <ReviewSession deckId={topic === "all" ? undefined : topic} onExit={() => setTopic(null)} />
       </StudyLayout>
     );
   }
-  const decks = new Map(due.data.data.map((card) => [card.deck_id, card.deck_title]));
   return (
     <StudyLayout>
-      <TopicPicker decks={decks} onPick={setTopic} />
+      <TopicPicker
+        topics={topicsOf(due.data.data)}
+        total={due.data.data.length}
+        onPick={setTopic}
+      />
     </StudyLayout>
   );
 }
 
-/** A button per topic with due cards, and "All topics" when there are several. */
+/** One topic as a full-width row: its name on the left, the due cards on the right. */
+function TopicButton({
+  title,
+  due,
+  primary,
+  onClick,
+}: {
+  title: ReactNode;
+  due: number;
+  primary?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={primary ? "default" : "outline"}
+      size="lg"
+      onClick={onClick}
+      className="h-auto min-h-12 w-full justify-between gap-4 py-2 text-left whitespace-normal"
+    >
+      <span>{title}</span>
+      <span
+        className={cn(
+          "flex shrink-0 items-center gap-1 font-normal",
+          !primary && "text-muted-foreground",
+        )}
+      >
+        <Plural value={due} one="# card" other="# cards" />
+        <ChevronRight aria-hidden />
+      </span>
+    </Button>
+  );
+}
+
+/** A row per topic with due cards, and "All topics" first when there are several. */
 function TopicPicker({
-  decks,
+  topics,
+  total,
   onPick,
 }: {
-  decks: Map<number, string>;
+  topics: Map<number, Topic>;
+  total: number;
   onPick: (topic: number | "all") => void;
 }) {
-  if (decks.size === 0) {
+  if (topics.size === 0) {
     return (
-      <p>
+      <p className="flex items-center gap-2">
+        <CircleCheck aria-hidden className="shrink-0 text-success" />
         <Trans>Nothing to review now. Come back later.</Trans>
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      {decks.size > 1 && (
-        <Button type="button" size="lg" onClick={() => onPick("all")}>
-          <Trans>All topics</Trans>
-        </Button>
-      )}
-      {[...decks].map(([deckId, title]) => (
+    <div className="flex flex-col gap-4">
+      <p>
+        <Trans>Choose a topic.</Trans>
+      </p>
+      <div className="flex flex-col gap-2">
+        {topics.size > 1 && (
+          <TopicButton
+            title={<Trans>All topics</Trans>}
+            due={total}
+            primary
+            onClick={() => onPick("all")}
+          />
+        )}
+        {[...topics].map(([deckId, { title, due }]) => (
+          <TopicButton key={deckId} title={title} due={due} onClick={() => onPick(deckId)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** How far the student is in the queue: "Card 2 of 6" over a bar. No timer, no score. */
+function SessionProgress({ position, total }: { position: number; total: number }) {
+  const current = position + 1;
+  return (
+    <Progress value={current} max={total} className="gap-2">
+      <ProgressLabel className="text-sm font-normal text-muted-foreground">
+        <Trans>
+          Card {current} of {total}
+        </Trans>
+      </ProgressLabel>
+    </Progress>
+  );
+}
+
+/** The way back to the topic list, under whatever the session shows. */
+function BackToTopics({ onExit }: { onExit: () => void }) {
+  return (
+    <Button type="button" variant="ghost" size="lg" onClick={onExit} className="-ml-2.5 self-start">
+      <ArrowLeft aria-hidden />
+      <Trans>Back to topics</Trans>
+    </Button>
+  );
+}
+
+/** The end of the queue: say so, offer to look again, or go back to the topics. */
+function SessionDone({
+  checking,
+  onCheckAgain,
+  onExit,
+}: {
+  checking: boolean;
+  onCheckAgain: () => void;
+  onExit: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="flex items-start gap-2">
+        <CircleCheck aria-hidden className="mt-0.5 shrink-0 text-success" />
+        <Trans>Done for now. Cards you missed come back in a few minutes.</Trans>
+      </p>
+      <div className="flex flex-wrap gap-2">
         <Button
-          key={deckId}
           type="button"
           variant="outline"
           size="lg"
-          onClick={() => onPick(deckId)}
+          onClick={onCheckAgain}
+          disabled={checking}
         >
-          {title}
+          <Trans>Check for more</Trans>
         </Button>
-      ))}
+        <BackToTopics onExit={onExit} />
+      </div>
     </div>
   );
 }
 
 /** The due cards of one deck (or all decks), one after another. */
-function ReviewSession({ deckId }: { deckId: number | undefined }) {
+function ReviewSession({ deckId, onExit }: { deckId: number | undefined; onExit: () => void }) {
   const due = useDueCards(deckId === undefined ? undefined : { deck_id: deckId }, {
     // The queue is fixed while the student works through it.
     query: { staleTime: Infinity },
@@ -110,18 +222,15 @@ function ReviewSession({ deckId }: { deckId: number | undefined }) {
       await due.refetch();
       setPosition(0);
     };
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <p>
-          <Trans>Done for now. Cards you missed come back in a few minutes.</Trans>
-        </p>
-        <Button type="button" variant="outline" onClick={checkAgain} disabled={due.isFetching}>
-          <Trans>Check for more</Trans>
-        </Button>
-      </div>
-    );
+    return <SessionDone checking={due.isFetching} onCheckAgain={checkAgain} onExit={onExit} />;
   }
-  return <CardPrompt key={card.id} card={card} onNext={() => setPosition(position + 1)} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <SessionProgress position={position} total={due.data.data.length} />
+      <CardPrompt key={card.id} card={card} onNext={() => setPosition(position + 1)} />
+      <BackToTopics onExit={onExit} />
+    </div>
+  );
 }
 
 /** Whether `typed` starts with the first letter of `expected`, case ignored. */
@@ -130,13 +239,29 @@ function startsCorrectly(typed: string, expected: string): boolean {
   return first !== "" && first === expected.trimStart().charAt(0).toLocaleLowerCase();
 }
 
-/** The card's topic and word, the same before and after the answer. */
-function CardFront({ card }: { card: DueCard }) {
+/**
+ * The flashcard: the topic and the word, the same before and after the
+ * answer; after it, the outcome shows on the card's lower part.
+ */
+function FlashCard({
+  card,
+  wordId,
+  outcome,
+}: {
+  card: DueCard;
+  wordId?: string;
+  outcome?: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-muted-foreground">{card.deck_title}</p>
-      <h2 className="text-2xl font-semibold">{card.front}</h2>
-    </div>
+    <Card className="gap-6 py-6">
+      <CardContent className="flex flex-col gap-2 px-6">
+        <p className="text-muted-foreground">{card.deck_title}</p>
+        <h2 id={wordId} className="text-2xl font-semibold break-words">
+          {card.front}
+        </h2>
+      </CardContent>
+      {outcome}
+    </Card>
   );
 }
 
@@ -150,6 +275,7 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
   const shownAt = useRef(0);
   const firstCorrectMs = useRef<number | null>(null);
   const review = useReviewCard();
+  const wordId = useId();
   useEffect(() => {
     shownAt.current = performance.now();
   }, []);
@@ -170,11 +296,11 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
   };
 
   if (review.data || review.isError) {
-    return <ReviewOutcome card={card} review={review} onNext={onNext} />;
+    return <ReviewOutcome card={card} answer={answer} review={review} onNext={onNext} />;
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <CardFront card={card} />
+      <FlashCard card={card} wordId={wordId} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="card-answer">
           <Trans>Translation</Trans>
@@ -183,6 +309,8 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
           id="card-answer"
           value={answer}
           onChange={(event) => type(event.target.value)}
+          aria-describedby={wordId}
+          className="h-12 text-xl md:text-xl"
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- the card's only field: the student types at once, and the time to the first letter is measured
           autoFocus
           autoComplete="off"
@@ -195,23 +323,30 @@ function CardPrompt({ card, onNext }: { card: DueCard; onNext: () => void }) {
   );
 }
 
+/** The answer the student should remember, set large on its own line. */
+function ExpectedAnswer({ children }: { children: string }) {
+  return <strong className="block text-2xl font-semibold break-words">{children}</strong>;
+}
+
 /**
- * The words of the outcome, with an icon: saved or not, right or wrong.
+ * The words of the outcome, with an icon: saved or not, right or wrong; a
+ * wrong answer shows the right one large and what the student wrote.
  * Spans, because it sits in an `<output>` (phrasing content only).
  */
 function OutcomeMessage({
   card,
+  answer,
   review,
 }: {
   card: DueCard;
+  answer: string;
   review: ReturnType<typeof useReviewCard>;
 }) {
   const response = review.data;
-  const { back } = card;
   if (!response || response.status !== 200) {
     return (
-      <span className="flex items-center gap-2">
-        <CircleAlert aria-hidden className="shrink-0 text-destructive" />
+      <span className="flex items-start gap-2">
+        <CircleAlert aria-hidden className="mt-0.5 shrink-0 text-destructive" />
         {response ? (
           <Trans>The server failed. The answer was not saved.</Trans>
         ) : (
@@ -220,39 +355,63 @@ function OutcomeMessage({
       </span>
     );
   }
+  const typed = answer.trim();
   return response.data.correct ? (
-    <span className="flex items-center gap-2 font-medium">
-      <CircleCheck aria-hidden className="shrink-0 text-success" />
-      <Trans>Correct.</Trans>
+    <span className="flex items-start gap-2">
+      <CircleCheck aria-hidden className="mt-0.5 shrink-0 text-success" />
+      <span className="flex flex-col gap-1">
+        <span className="font-medium">
+          <Trans>Correct.</Trans>
+        </span>
+        <ExpectedAnswer>{card.back}</ExpectedAnswer>
+      </span>
     </span>
   ) : (
-    <span className="flex items-center gap-2">
-      <CircleX aria-hidden className="shrink-0 text-destructive" />
-      <span>
-        <Trans>
-          The answer is: <strong className="font-semibold">{back}</strong>
-        </Trans>
+    <span className="flex items-start gap-2">
+      <CircleX aria-hidden className="mt-0.5 shrink-0 text-destructive" />
+      <span className="flex flex-col gap-1">
+        <span className="font-medium">
+          <Trans>Not quite. The answer is:</Trans>
+        </span>
+        <ExpectedAnswer>{card.back}</ExpectedAnswer>
+        {typed !== "" && (
+          <span className="text-muted-foreground">
+            <Trans>You wrote: {typed}</Trans>
+          </span>
+        )}
       </span>
     </span>
   );
 }
 
-/** Right or wrong, with the expected answer, and the button to go on. */
+/** Right or wrong on the card, with the expected answer, and the button to go on. */
 function ReviewOutcome({
   card,
+  answer,
   review,
   onNext,
 }: {
   card: DueCard;
+  answer: string;
   review: ReturnType<typeof useReviewCard>;
   onNext: () => void;
 }) {
+  const correct = review.data?.status === 200 && review.data.data.correct;
+  const outcome = (
+    <CardFooter
+      className={cn(
+        "px-6 py-4 motion-safe:animate-in motion-safe:fade-in",
+        correct ? "bg-success/10" : "bg-destructive/10",
+      )}
+    >
+      <output className="block">
+        <OutcomeMessage card={card} answer={answer} review={review} />
+      </output>
+    </CardFooter>
+  );
   return (
     <section className="flex flex-col gap-4">
-      <CardFront card={card} />
-      <output className="block">
-        <OutcomeMessage card={card} review={review} />
-      </output>
+      <FlashCard card={card} outcome={outcome} />
       <Button
         type="button"
         size="lg"

@@ -11,6 +11,10 @@ msgstr ""
 msgid "(teacher)"
 msgstr "(учитель)"
 
+#: src/pages/StudyPage.tsx
+msgid "{due, plural, one {# card} other {# cards}}"
+msgstr "{due, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}})"
@@ -47,6 +51,14 @@ msgstr "Отвечаем вместе."
 msgid "Answers"
 msgstr "Ответы"
 
+#: src/pages/StudyPage.tsx
+msgid "Back to topics"
+msgstr "Назад к темам"
+
+#: src/pages/StudyPage.tsx
+msgid "Card {current} of {total}"
+msgstr "Карточка {current} из {total}"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Cards"
 msgstr "Карточки"
@@ -66,6 +78,10 @@ msgstr "Проверить этот раздел"
 #: src/exam/SectionNav.tsx
 msgid "checked"
 msgstr "проверено"
+
+#: src/pages/StudyPage.tsx
+msgid "Choose a topic."
+msgstr "Выбери тему."
 
 #: src/exam/ExamSection.tsx
 #: src/pages/LessonPage.tsx
@@ -207,8 +223,12 @@ msgid "No lesson is open for you now."
 msgstr "Сейчас для вас нет открытых уроков."
 
 #: src/pages/StudyPage.tsx
+msgid "Not quite. The answer is:"
+msgstr "Не совсем. Правильный ответ:"
+
+#: src/pages/StudyPage.tsx
 msgid "Nothing to review now. Come back later."
-msgstr "Сейчас нечего повторять. Возвращайтесь позже."
+msgstr "Сейчас нечего повторять. Возвращайся позже."
 
 #: src/pages/LessonPage.tsx
 msgid "offline"
@@ -284,10 +304,6 @@ msgstr "Учить карточки"
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
 msgstr "Забрать управление"
-
-#: src/pages/StudyPage.tsx
-msgid "The answer is: <0>{back}</0>"
-msgstr "Правильный ответ: <0>{back}</0>"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "The card was not added. Try again."
@@ -406,3 +422,7 @@ msgstr "неправильно"
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."
 msgstr "Неверное имя пользователя или пароль."
+
+#: src/pages/StudyPage.tsx
+msgid "You wrote: {typed}"
+msgstr "Твой ответ: {typed}"
