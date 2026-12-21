@@ -3,6 +3,21 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — student accounts and groups (step 3.1a)
+
+- `web`: a Students section for teachers. A teacher creates a student's
+  account and gives the password, sets a new password (the student is
+  logged out everywhere) and lets in a student whose logins wait. Groups
+  have a name, a Cambridge level and their students; they are made and
+  edited in one dialog and deleted after a question, the students stay.
+- `server`: `/api/students` (moved from flashcards; now with the groups
+  and the login state), `POST /api/students`,
+  `PUT /api/students/{id}/password`, `DELETE /api/students/{id}/lock`,
+  `/api/groups`. Groups belong to the school.
+- `server`: after 10 wrong passwords in a row a username waits a minute
+  from its last failure (`429`); per username, never per address, in
+  memory. The login page says to wait or ask the teacher.
+
 ## 2026-12-21 — the editor's other question types and copying (step 2.4c)
 
 - `web`: the editor has forms for every question type. Key word

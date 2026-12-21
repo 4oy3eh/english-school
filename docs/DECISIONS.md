@@ -822,6 +822,59 @@ for `npx`):
   editor; a refusal shows in a small window, since the menu is closed by
   then.
 
+## Students and groups (step 3.1, 2026-12-21)
+
+- The old version had no accounts or groups: a test held its own roster
+  of typed names, each with a 4-character PIN printed on a card; a student
+  picked their name from a public list and typed the PIN. Five wrong PINs
+  locked the name for 5 minutes, so anyone with the link could lock a
+  classmate out (its `docs/OPERATIONS.md` 178–187), and an earlier lock
+  per address shut a whole class out behind the school's one address (its
+  CHANGELOG 599–605).
+- Students join with their accounts only (owner, 2026-12-21): an assigned
+  exam appears in the student's "My exams", so a join code would add
+  nothing. The QR the teacher shows (3.1c) holds the address of the login
+  page. A new student, for a placement test too, gets an account from the
+  teacher in seconds.
+- A teacher creates student accounts in the Students section and gives the
+  password; a new password ends the student's sessions (the password hash
+  is the session's auth hash). `server create-user` still makes teachers.
+- Groups belong to the school, like exams (owner, 2026-12-21): any teacher
+  sees and changes every group. A group has a name (unique regardless of
+  case), a Cambridge level (not the reasoning test) and its students; a
+  student may be in several groups; deleting a group keeps its students.
+- A light limit on guessing passwords (owner: a light one, nobody will
+  try hard): after 10 failed logins in a row a username waits a minute
+  from its last failure (`429` with `Retry-After`); a login clears the
+  count, failures older than 15 minutes are forgotten, and a teacher
+  lets a student in at once ("Let in now", or a new password). The count
+  is per username, never per address (OWASP: tie it to the account, and
+  mind that a lock lets others lock an account out:
+  <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>;
+  NIST SP 800-63B-4 requires a limit on failed attempts:
+  <https://pages.nist.gov/800-63-4/sp800-63b/authenticators>). It is kept
+  in memory, so a restart forgets it, and unknown usernames count too, so
+  a `429` does not tell which accounts exist. A classmate typing wrong
+  passwords on purpose delays a login by a minute at most.
+- Libraries for 3.1c, checked on 2026-12-21 (crates.io, GitHub API):
+  - `qrcode` 0.15.0 (2026-11-19, MIT/Apache-2.0), 12.1M downloads/90
+    days, 567 stars; draws SVG itself, its one dependency (`image`) is
+    optional. Risk: one main author (139 of about 180 commits).
+  - `if-addrs` 0.16.0 (2026-12-07, MIT/BSD-3-Clause), 13.6M downloads/90
+    days, depends only on `libc` / `windows-sys`; lists every address of
+    the PC, so the teacher picks the classroom one when a VPN or a virtual
+    adapter adds others.
+  - Windows Defender Firewall blocks unsolicited inbound connections; the
+    first time the exe listens on the network Windows asks, and the
+    teacher allows "Private networks". A refusal is undone in "Allow an
+    app through Windows Firewall"
+    (<https://support.microsoft.com/en-us/topic/654559af-3f54-3dcf-349f-71ccd90bcc5c>,
+    <https://support.arduino.cc/hc/en-us/articles/4506515275548>).
+- Logging in while another account is logged in keeps the session id:
+  `axum-login` 0.19 cycles the id only when the session had no user
+  (`session.rs`, `login`). The end-to-end tests met it when a student
+  logged in inside a context that still held the teacher's cookie.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

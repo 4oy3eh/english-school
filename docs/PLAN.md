@@ -28,7 +28,7 @@ Update this table in the PR that finishes a step.
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
-| 3.1 | Not started | 2.3 | 4.1 |
+| 3.1 | In progress: 3.1a done (student accounts and groups in the teacher's Students section, a wait after wrong passwords) | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
@@ -246,19 +246,30 @@ The exam as students take it, split from the lesson.
 ### Step 3.1. Assigning an exam and joining it
 
 - The teacher assigns an exam (or chosen papers) to students or a group,
-  with an open and a close time, extra minutes per student, reopen.
-- Students join with their account, or by a join code or QR the teacher
-  shows; no PIN cards. Any lock is lifted by the teacher.
+  with an open and a close time and extra minutes per student. Reopening
+  a finished attempt moves to step 3.2, which makes attempts finish.
+- Students join with their account; no join codes and no PIN cards. The
+  QR the teacher shows holds the address of the login page. Any lock is
+  lifted by the teacher.
 - The exe can be reached from the classroom network (today it listens on
   `127.0.0.1` only): an option to listen on the local network, the address
   and a QR shown to the teacher, a Windows firewall note.
 - Done when two students on other devices join an assigned exam and a
   student not assigned is refused.
+- Split in three PRs (owner, 2026-12-21): 3.1a the teacher's Students
+  section (student accounts made by the teacher, a new password, groups
+  with a name and a level, a light limit on wrong passwords lifted by the
+  teacher); 3.1b assigning an exam and joining it (the exam's Students
+  tab, the student's "My exams", the attempt on the published version);
+  3.1c the classroom network (a switch, the addresses and a QR, the
+  firewall note). `docs/DECISIONS.md`, "Students and groups".
 
 ### Step 3.2. Exam runner
 
 - Server timer that never pauses (domain rule 2): deadline is the earlier
   of start + duration and the close time; warnings; submit at the deadline.
+- The teacher reopens a finished attempt with extra minutes; its answers
+  stay (moved here from 3.1, owner 2026-12-21).
 - Screen like the Cambridge digital exam: one part per screen, question
   navigator, review tick, unanswered marked, review screen before submit,
   highlighting, word counter, volume.

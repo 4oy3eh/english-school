@@ -91,7 +91,7 @@ appear in the navigation; the rest arrive with their step.
 | | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only); Students 3.1, Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
-| | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
+| | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
 | | My exams, an exam | `/exams`, `/exams/$attemptId` (focus frame) | steps 3.1, 3.2 |
