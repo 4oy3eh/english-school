@@ -112,7 +112,8 @@ function AddressCode({ address }: { address: Address }) {
       {address.interface === "" ? null : (
         <span className="text-muted-foreground">{address.interface}</span>
       )}
-      <span className="text-xl font-medium break-all">{url}</span>
+      {/* Smaller on a phone, so the address fits on one line there. */}
+      <span className="text-lg font-medium break-all sm:text-xl">{url}</span>
       <img
         src={getQrCodeUrl({ ip: address.ip })}
         alt={t`QR code of ${url}`}
@@ -130,7 +131,8 @@ function FirewallNote() {
       <AlertTitle>
         <Trans>If students cannot open the address</Trans>
       </AlertTitle>
-      <AlertDescription>
+      {/* Balanced lines squeeze the first of several sentences on a phone. */}
+      <AlertDescription className="text-pretty">
         <ul className="list-disc pl-4">
           <li>
             <Trans>Their phones must be on the same Wi-Fi as this computer.</Trans>
