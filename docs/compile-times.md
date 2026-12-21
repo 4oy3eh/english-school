@@ -60,6 +60,7 @@ Seconds, median of three runs.
 | 2.3b exam import | 4.7 |
 | 2.4a exam versions | 19.6 ⚠ |
 | 3.1a students and groups | 9.1 |
+| 3.1b tests and joining | 8.6 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -104,6 +105,11 @@ Seconds, median of three runs.
   files in `server` (`students/`) and `throttle.rs`, no dependency. `main`
   was not measured the same hour, so how much of the rise from about 6 s
   is the step and how much the machine is not known.
+- Step 3.1b: runs 8.7, 8.6, 7.7 s, under the 10 s line. A module of
+  four files in `server` (`assignments/`), no dependency. With
+  `CARGO_BUILD_JOBS=4` (how the gate is run on this machine) the same
+  edit took 25.0, 21.6, 20.7 s: rows are measured with cargo's default
+  jobs.
 
 ## Earlier full measurements (steps 0 to 3)
 
