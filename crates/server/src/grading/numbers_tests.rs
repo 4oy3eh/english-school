@@ -110,14 +110,14 @@ fn every_value_up_to_999_is_read() {
 fn ordinal_suffixes() {
     let cases = [
         (1, "st"),
-        (2, "and"),
+        (2, "nd"),
         (3, "rd"),
         (4, "th"),
         (11, "th"),
         (12, "th"),
         (13, "th"),
         (21, "st"),
-        (22, "and"),
+        (22, "nd"),
         (23, "rd"),
         (101, "st"),
         (111, "th"),

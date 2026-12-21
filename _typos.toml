@@ -11,3 +11,6 @@ extend-exclude = [
 # "seeked" is the HTML media event (`onSeeked` in React), not a misspelling
 # of "sought"; the autofix would rename it and break the build.
 seeked = "seeked"
+# "nd" is the ordinal suffix of 2nd and 22nd (`grading/numbers.rs`); the
+# autofix turned it into "and" and broke the number rule.
+nd = "nd"

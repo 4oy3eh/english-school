@@ -203,7 +203,7 @@ pub const fn ordinal_suffix(value: u32) -> &'static str {
     }
     match value % 10 {
         1 => "st",
-        2 => "and",
+        2 => "nd",
         3 => "rd",
         _ => "th",
     }

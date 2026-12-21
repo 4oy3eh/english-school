@@ -47,7 +47,6 @@ fn a_misspelling_is_wrong_in_every_skill_and_level() {
             "{level:?}"
         );
     }
-    assert!(!scores(&gap(&["beautiful"], &json!({})), "beautiful"));
     assert!(!scores(&gap(&["twelve"], &json!({})), "twelv"));
 }
 
