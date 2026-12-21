@@ -390,6 +390,10 @@ msgstr "Выбрать файл экзамена…"
 msgid "Choose the students"
 msgstr "Выберите учеников"
 
+#: src/network/NetworkPanel.tsx
+msgid "Classroom network"
+msgstr "Сеть класса"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
 msgstr "Очистить"
@@ -725,6 +729,14 @@ msgstr "На главную"
 msgid "How to mark it (students do not see this)"
 msgstr "Как оценивать (ученики этого не видят)"
 
+#: src/network/NetworkPanel.tsx
+msgid "If it was blocked, an administrator allows English School in “Allow an app or feature through Windows Defender Firewall”."
+msgstr "Если Windows заблокировала программу, администратор разрешает English School в настройках брандмауэра Защитника Windows, в списке разрешённых приложений."
+
+#: src/network/NetworkPanel.tsx
+msgid "If students cannot open the address"
+msgstr "Если ученики не могут открыть адрес"
+
 #: src/bank/ImportDialog.tsx
 msgid "Import an exam"
 msgstr "Импортировать экзамен"
@@ -1012,6 +1024,14 @@ msgstr "Мои тесты"
 msgid "Name"
 msgstr "Название"
 
+#: src/network/NetworkButton.tsx
+msgid "Network: closed"
+msgstr "Сеть: закрыта"
+
+#: src/network/NetworkButton.tsx
+msgid "Network: open"
+msgstr "Сеть: открыта"
+
 #: src/cards/DeckCards.tsx
 msgid "New card"
 msgstr "Новая карточка"
@@ -1294,6 +1314,10 @@ msgstr "Опубликован: по нему можно начать урок."
 msgid "Publishing failed. Reload the page."
 msgstr "Не удалось опубликовать. Обновите страницу."
 
+#: src/network/NetworkPanel.tsx
+msgid "QR code of {url}"
+msgstr "QR-код адреса {url}"
+
 #: src/editor/ItemFields.tsx
 msgid "Question"
 msgstr "Вопрос"
@@ -1413,6 +1437,10 @@ msgstr "Предложение для трансформации"
 msgid "Set the new password"
 msgstr "Установить новый пароль"
 
+#: src/network/NetworkPanel.tsx
+msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
+msgstr "Покажите ученикам адрес сети класса; остальные относятся к VPN или виртуальному адаптеру."
+
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 msgstr "Показано: {shownCount} из {totalCount}. Откройте черновик, чтобы проверить и опубликовать его."
@@ -1488,6 +1516,10 @@ msgstr "Ученик"
 msgid "Students"
 msgstr "Ученики"
 
+#: src/network/NetworkPanel.tsx
+msgid "Students can connect from this network"
+msgstr "Ученики могут подключаться из этой сети"
+
 #: src/bank/ExamActions.tsx
 msgid "Students have answered it"
 msgstr "Ученики уже отвечали"
@@ -1499,6 +1531,10 @@ msgstr "Ученики уже отвечали на него или по нем�
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
 msgstr "Ученики тоже могут переключать разделы, включать запись и проверять"
+
+#: src/network/NetworkPanel.tsx
+msgid "Students on the same Wi-Fi or network as this computer open the app at its address."
+msgstr "Ученики в той же сети Wi-Fi, что и этот компьютер, открывают программу по его адресу."
 
 #: src/cards/DeckCards.tsx
 msgid "Students stop seeing it. Their answers to it are kept."
@@ -1565,6 +1601,10 @@ msgstr "Ответ — число"
 #: src/bank/ExamActions.tsx
 msgid "The answer key is inside"
 msgstr "Внутри есть ответы"
+
+#: src/network/NetworkPanel.tsx
+msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
+msgstr "Не удалось открыть программу для сети. Подключите этот компьютер к Wi-Fi или сети класса и попробуйте снова."
 
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
@@ -1649,6 +1689,10 @@ msgstr "Файл не загружен."
 #: src/bank/ImportDialog.tsx
 msgid "The files take over 300 MB together. Choose only the ones this exam uses."
 msgstr "Вместе файлы больше 300 МБ. Выберите только те, что нужны этому экзамену."
+
+#: src/network/NetworkPanel.tsx
+msgid "The first time, Windows asks whether to allow English School on networks: choose “Allow access”. It needs an administrator's account; with another account Windows blocks the app."
+msgstr "В первый раз Windows спросит, разрешить ли English School доступ к сетям: разрешите доступ. Для этого нужна учётная запись администратора; с другой учётной записью Windows заблокирует программу."
 
 #: src/students/GroupTable.tsx
 msgid "The group was not deleted. Reload the page."
@@ -1742,6 +1786,10 @@ msgstr "Ошибка сервера. Ответ не сохранён."
 msgid "The server failed. Try again."
 msgstr "Ошибка сервера. Попробуйте ещё раз."
 
+#: src/network/NetworkPanel.tsx
+msgid "The server's settings keep the app open to the network."
+msgstr "Настройки сервера держат программу открытой для сети."
+
 #: src/students/PasswordDialog.tsx
 msgid "The student is logged out everywhere and logs in with the new password."
 msgstr "Ученик выйдет на всех устройствах и войдёт с новым паролем."
@@ -1749,6 +1797,10 @@ msgstr "Ученик выйдет на всех устройствах и вой
 #: src/lesson/StartLesson.tsx
 msgid "The students cannot be loaded. Reload the page."
 msgstr "Не удалось загрузить учеников. Обновите страницу."
+
+#: src/network/NetworkPanel.tsx
+msgid "The switch did not change. Try again."
+msgstr "Переключатель не сработал. Попробуйте снова."
 
 #: src/editor/TaskFields.tsx
 msgid "The teacher"
@@ -1769,6 +1821,10 @@ msgstr "Тест не удалён. Обновите страницу."
 #: src/assignments/TestForm.tsx
 msgid "The test was not saved. Reload the page and try again."
 msgstr "Тест не сохранён. Обновите страницу и попробуйте ещё раз."
+
+#: src/network/NetworkPanel.tsx
+msgid "Their phones must be on the same Wi-Fi as this computer."
+msgstr "Их телефоны должны быть в той же сети Wi-Fi, что и этот компьютер."
 
 #: src/pages/ExamEditPage.tsx
 #: src/pages/ExamPreviewPage.tsx

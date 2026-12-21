@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useRouteContext } from "@tanstack/react-rout
 import { cn } from "cn";
 import type { Me } from "../api/generated/api.ts";
 import { LanguagePicker } from "../i18n/LanguagePicker.tsx";
+import { NetworkButton } from "../network/NetworkButton.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
 import { type Section, isInSection, sectionsOf } from "./sections.tsx";
 
@@ -18,7 +19,8 @@ function AppName() {
 /**
  * The sections as a column on the left, from the `md` width up, with the
  * language and the account at its foot. It never collapses: three to six
- * sections fit, and phones get the bottom bar instead. The column's colour
+ * sections fit, and phones get the bottom bar instead. A teacher's foot
+ * starts with the classroom network switch. The column's colour
  * and border run the whole page down; its content stays on screen while the
  * page scrolls.
  */
@@ -54,6 +56,7 @@ function SideNav({ me, sections }: { me: Me; sections: Section[] }) {
           </ul>
         </nav>
         <div className="flex flex-col gap-2">
+          {me.role === "teacher" ? <NetworkButton /> : null}
           <LanguagePicker />
           <AccountMenu me={me} />
         </div>
@@ -62,12 +65,16 @@ function SideNav({ me, sections }: { me: Me; sections: Section[] }) {
   );
 }
 
-/** The app's name, the language and the account in one row, on a phone. */
+/**
+ * The app's name, the classroom network (a teacher's), the language and the
+ * account in one row, on a phone.
+ */
 function PhoneHeader({ me }: { me: Me }) {
   return (
     <header className="flex items-center justify-between gap-2 border-b px-4 py-2 md:hidden">
       <AppName />
       <div className="flex min-w-0 items-center gap-2">
+        {me.role === "teacher" ? <NetworkButton /> : null}
         <LanguagePicker />
         <AccountMenu me={me} />
       </div>

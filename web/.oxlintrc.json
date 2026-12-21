@@ -12,6 +12,7 @@
         "TextField": "input",
         "Label": "label",
         "Checkbox": "input",
+        "Switch": "input",
         "RadioGroupItem": "input",
         "Table": "table",
         "TableRow": "tr",
@@ -70,6 +71,8 @@
               "accept",
               // The keyboard a phone opens for a field: a fixed set too.
               "inputMode",
+              // An ARIA role (`note` on a hint that is no error): a fixed set.
+              "role",
               // Start of a card block's input ids (`card-<id>`).
               "idPrefix",
               "aria-current",
