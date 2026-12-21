@@ -1,7 +1,7 @@
 // The exam bank: the teacher searches, filters and sorts the exams, and the
 // filters live in the address; sets the minutes of a draft's papers in its
-// preview; cannot unpublish an exam a lesson runs on; deletes a draft after
-// a question; exports an exam and imports the deleted draft back. The
+// preview; cannot unpublish an exam a lesson runs on; copies an exam as a
+// draft into the editor; deletes a draft after a question; exports an exam and imports the deleted draft back. The
 // seeded A2 exam is published and in an open lesson; the B1 one is a draft
 // from 2021.
 import path from "node:path";
@@ -97,6 +97,28 @@ test("an exam a lesson runs on stays published", async ({ page }) => {
   expect(await axeViolations(page), "axe violations").toEqual([]);
   await dialog.getByRole("button", { name: "Keep it published" }).click();
   await expect(rowOf(page, EXAM_TITLE)).toContainText("Published");
+});
+
+test("an exam is copied as a draft and the copy opens in the editor", async ({ page }) => {
+  await page.goto("/teacher/exams");
+  const actions = page.getByRole("button", { name: `Actions for ${EXAM_TITLE}`, exact: true });
+  const copy = `**/api/exams/*/copy`;
+  await page.route(copy, (route) => route.fulfill({ status: 500 }));
+  await actions.click();
+  await page.getByRole("menuitem", { name: /Copy as a draft/u }).click();
+  const failed = page.getByRole("dialog", { name: "The copy was not made" });
+  await expect(failed).toBeVisible();
+  await failed.getByRole("button", { name: "Close" }).click();
+  await expect(failed).toBeHidden();
+
+  await page.unroute(copy);
+  await actions.click();
+  await page.getByRole("menuitem", { name: /Copy as a draft/u }).click();
+  await expect(page).toHaveURL(/\/teacher\/exams\/\d+\/edit$/u);
+  await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveValue(
+    `${EXAM_TITLE} (copy)`,
+  );
+  await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
 });
 
 test("a draft is deleted after a question", async ({ page }) => {
