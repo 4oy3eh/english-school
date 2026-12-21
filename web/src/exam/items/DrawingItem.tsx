@@ -1,13 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import { cn } from "cn";
-import type { DrawingTarget, Item, Zone } from "../../api/generated/api.ts";
+import type { DrawingTarget, Zone } from "../../api/generated/api.ts";
 import { IMAGE, assetUrl } from "../assets.ts";
-import { Answer, type FieldProps, Images, ItemMeta, NotInLesson } from "./parts.tsx";
+import {
+  Answer,
+  type FieldProps,
+  Images,
+  ItemMeta,
+  type KeyedOf,
+  NotInLesson,
+  type PublicOf,
+} from "./parts.tsx";
 import { PictureAnswer } from "./PictureAnswer.tsx";
 import { PictureStage } from "./PictureStage.tsx";
-
-/** A drawing (one variant of the generated `Item`). */
-type Drawing = Extract<Item, { item_type: "drawing" }>;
 
 /** Lines of the answer key: 3 px however the picture is scaled. */
 const KEY_LINE = "stroke-primary stroke-3 [vector-effect:non-scaling-stroke]";
@@ -15,16 +20,21 @@ const KEY_LINE = "stroke-primary stroke-3 [vector-effect:non-scaling-stroke]";
 /**
  * A drawing of the reasoning tests: the task, then the picture, which opens
  * the drawing window with a pen. Without `takesAnswer` (a lesson) only the
- * picture and why it takes no answer. `showAnswers` adds the key drawn on
+ * picture and why it takes no answer. `keyed` (the task with its key) adds the key drawn on
  * the picture, the marks and who marks it.
  */
 export function DrawingItem({
   examId,
   item,
-  showAnswers,
+  keyed,
   takesAnswer,
   ...field
-}: FieldProps & { examId: number; item: Drawing; showAnswers: boolean; takesAnswer: boolean }) {
+}: FieldProps & {
+  examId: number;
+  item: PublicOf<"drawing">;
+  keyed: KeyedOf<"drawing"> | undefined;
+  takesAnswer: boolean;
+}) {
   const { t } = useLingui();
   return (
     <div className="flex flex-col gap-2">
@@ -37,19 +47,19 @@ export function DrawingItem({
           <NotInLesson />
         </>
       )}
-      {showAnswers ? (
+      {keyed ? (
         <>
           <Answer
-            text={item.target.mode === "region" ? t`ink in the marked areas` : t`the lines shown`}
+            text={keyed.target.mode === "region" ? t`ink in the marked areas` : t`the lines shown`}
           />
           <PictureStage
             src={assetUrl(examId, item.asset_id)}
             picture={undefined}
             imageClassName={IMAGE}
           >
-            <TargetLayer target={item.target} />
+            <TargetLayer target={keyed.target} />
           </PictureStage>
-          <ItemMeta points={item.points} notes={[t`marked by the teacher`]} />
+          <ItemMeta points={keyed.points} notes={[t`marked by the teacher`]} />
         </>
       ) : null}
     </div>

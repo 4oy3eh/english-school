@@ -1,26 +1,26 @@
 import { useLingui } from "@lingui/react/macro";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import type { Item } from "../../api/generated/api.ts";
-import { Answer, type FieldProps, Images } from "./parts.tsx";
-
-/** A row to mark or leave (one variant of the generated `Item`). */
-type MarkRow = Extract<Item, { item_type: "mark_toggle" }>;
+import { Answer, type FieldProps, Images, type KeyedOf, type PublicOf } from "./parts.tsx";
 
 /**
  * A row of a reasoning test the student marks or leaves: a checkbox with
  * the row as its label; the answer is `1` when marked and `0` when not.
- * `showAnswers` says which the key wants.
+ * `keyed` (the row with its key) says which the key wants.
  */
 export function MarkRowItem({
   examId,
   item,
-  showAnswers,
+  keyed,
   name,
   value,
   onChange,
   disabled,
-}: FieldProps & { examId: number; item: MarkRow; showAnswers: boolean }) {
+}: FieldProps & {
+  examId: number;
+  item: PublicOf<"mark_toggle">;
+  keyed: KeyedOf<"mark_toggle"> | undefined;
+}) {
   const { t } = useLingui();
   return (
     <div className="flex flex-col gap-2">
@@ -35,7 +35,7 @@ export function MarkRowItem({
         <span className="whitespace-pre-wrap">{item.prompt}</span>
       </Label>
       {item.image ? <Images examId={examId} names={[item.image]} /> : null}
-      {showAnswers ? <Answer text={item.correct ? t`mark it` : t`leave it unmarked`} /> : null}
+      {keyed ? <Answer text={keyed.correct ? t`mark it` : t`leave it unmarked`} /> : null}
     </div>
   );
 }

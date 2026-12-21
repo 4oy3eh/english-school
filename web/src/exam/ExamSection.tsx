@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import type { ReportedSkill, Section } from "../api/generated/api.ts";
+import type { Item, ReportedSkill, Section, StudentSection } from "../api/generated/api.ts";
 import { type ItemContext, ItemView } from "./items/ItemView.tsx";
 import { StimulusView } from "./Stimulus.tsx";
 
@@ -21,10 +21,17 @@ export interface Answering {
   openTasks: boolean;
 }
 
+/** Whether a section carries its answer key (the teacher's `Section`, not a student's test). */
+function hasKeys(section: Section | StudentSection): section is Section {
+  return "fixed_order" in section;
+}
+
 /**
  * One section of an exam as a student sees it: the stimulus, then the
- * items. `showAnswers` adds the answer key and the marks (the teacher's
- * preview, a checked section in a lesson). `renderAudio` replaces the plain
+ * items, each with the id `question-<item id>` (a navigator scrolls to
+ * it). `showAnswers` adds the answer key and the marks when the section
+ * has them (the teacher's preview, a checked section in a lesson); a
+ * student's test comes without them. `renderAudio` replaces the plain
  * player of the section's recording; `itemExtra` adds content under an
  * item.
  */
@@ -37,7 +44,7 @@ export function ExamSection({
   itemExtra,
 }: {
   examId: number;
-  section: Section;
+  section: Section | StudentSection;
   showAnswers: boolean;
   answering?: Answering;
   renderAudio?: (src: string) => ReactNode;
@@ -46,10 +53,12 @@ export function ExamSection({
   const local = useLocalAnswers();
   const answers = answering ?? local;
   const { stimulus, items } = section;
+  const keys: ReadonlyMap<number, Item> = new Map(
+    showAnswers && hasKeys(section) ? section.items.map((each) => [each.id, each.item]) : [],
+  );
   const pool = stimulus.kind === "matching_pool" ? stimulus : undefined;
   const context = (itemId: number): ItemContext => ({
     examId,
-    showAnswers,
     openTasks: answers.openTasks,
     poolKeys: pool?.options.map((option) => option.key) ?? [],
     // A letter another item took cannot be chosen again in such a pool.
@@ -63,11 +72,12 @@ export function ExamSection({
       <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
       <ol className="flex list-decimal flex-col gap-4 pl-6">
         {items.map((each) => (
-          <li key={each.id} className="pl-1">
+          <li key={each.id} id={`question-${each.id}`} tabIndex={-1} className="pl-1">
             {/* A flex `li` would lose its number, so the column is inside. */}
             <div className="flex flex-col gap-2">
               <ItemView
-                examItem={each}
+                item={each.item}
+                keyed={keys.get(each.id)}
                 context={context(each.id)}
                 field={{
                   name: `item-${each.id}`,
@@ -97,7 +107,7 @@ function useLocalAnswers(): Answering {
 }
 
 /** The section's title, and the skill its marks count for when not its paper's. */
-function SectionHeading({ section }: { section: Section }) {
+function SectionHeading({ section }: { section: Section | StudentSection }) {
   const reported = section.reported_skill;
   return (
     <div className="flex flex-wrap items-center gap-2">
