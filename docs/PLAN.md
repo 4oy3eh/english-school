@@ -27,7 +27,7 @@ Update this table in the PR that finishes a step.
 | 2.1 | Done (every item type and field; colouring and drawing in a full-screen window) | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
-| 2.4 | 2.4a and 2.4b done (versions, the editing API, the editor page); 2.4c, the other item types and copying, next | 2.1 | 2.2 |
+| 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Not started | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |

@@ -769,8 +769,7 @@ for `npx`):
   draft adds without stored minutes gets the official ones.
 - 2.4b is split again (owner, 2026-12-21): 2.4b the editor page with the
   single choice, gap fill and matching questions; 2.4c the other item
-  types and "Copy as a draft" in the bank. Until 2.4c the other types show
-  in the preview beside the form with a note.
+  types and "Copy as a draft" in the bank.
 - Autosave per block (the title, a section, a question): a block is sent a
   second after the typing stops and at once when focus leaves it, one save
   at a time, and says where it stands in words with an icon ("Saving…",
@@ -808,6 +807,20 @@ for `npx`):
   is an idea in `IDEAS.md` (owner, 2026-12-21).
 - What the student sees of the chosen section stands beside the form from
   1536 px and under it below that; it shows the saved content.
+- 2.4c (owner, 2026-12-21): a drawing's picture is read-only too, beside
+  its key: the key's zones lie on the picture, so another picture would
+  move them. A new drawing is not offered, since it cannot be made
+  without a key.
+- A row to mark has no marks field: it always earns one (the server's
+  `points()`). A question's marks stop at 20, the server's check.
+- A blank entry of a list of accepted answers accepts nothing, in marking
+  and in the check before publishing: the editor's "Add" buttons leave
+  empty fields, and an empty variant of a key word transformation's half
+  used to make the other half alone a right answer.
+- "Copy as a draft" asks nothing first (docs/DESIGN.md asks only before a
+  step that cannot be undone or affects others): the copy opens in the
+  editor; a refusal shows in a small window, since the menu is closed by
+  then.
 
 ## Domain rules
 
