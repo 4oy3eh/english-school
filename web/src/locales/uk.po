@@ -103,6 +103,10 @@ msgstr "Дії"
 msgid "Actions for {title}"
 msgstr "Дії з «{title}»"
 
+#: src/editor/TaskFields.tsx
+msgid "Add a colour"
+msgstr "Додати колір"
+
 #: src/editor/ItemFields.tsx
 msgid "Add a misspelling"
 msgstr "Додати варіант написання"
@@ -119,6 +123,10 @@ msgstr "Додати картинку"
 msgid "Add a picture option"
 msgstr "Додати варіант-картинку"
 
+#: src/editor/TaskFields.tsx
+msgid "Add a point"
+msgstr "Додати пункт"
+
 #: src/editor/SectionEditor.tsx
 msgid "Add a question"
 msgstr "Додати запитання"
@@ -131,7 +139,12 @@ msgstr "Додати розділ"
 msgid "Add a text option"
 msgstr "Додати текстовий варіант"
 
+#: src/editor/TaskFields.tsx
+msgid "Add a variant"
+msgstr "Додати варіант"
+
 #: src/editor/ItemFields.tsx
+#: src/editor/TaskFields.tsx
 msgid "Add an answer"
 msgstr "Додати відповідь"
 
@@ -151,6 +164,10 @@ msgstr "Додати картки з файлу…"
 msgid "Add one with “Add a section”."
 msgstr "Додайте його кнопкою «Додати розділ»."
 
+#: src/editor/TaskFields.tsx
+msgid "AI, checked by the teacher"
+msgstr "ШІ, потім учитель"
+
 #: src/bank/BankFilters.tsx
 msgid "All levels"
 msgstr "Усі рівні"
@@ -166,6 +183,30 @@ msgstr "Усі роки"
 #: src/exam/items/GapItem.tsx
 msgid "also"
 msgstr "також"
+
+#: src/editor/TaskFields.tsx
+msgid "An English colour name, such as red, or a code, such as #ff8800."
+msgstr "Назва кольору англійською, наприклад red, або код, наприклад #ff8800."
+
+#: src/editor/TaskFields.tsx
+msgid "Answer {number}, first half {entry}"
+msgstr "Відповідь {number}, перша половина {entry}"
+
+#: src/editor/TaskFields.tsx
+msgid "Answer {number}, second half {entry}"
+msgstr "Відповідь {number}, друга половина {entry}"
+
+#: src/editor/TaskFields.tsx
+msgid "Answer {number}: first half"
+msgstr "Відповідь {number}: перша половина"
+
+#: src/editor/TaskFields.tsx
+msgid "Answer {number}: second half"
+msgstr "Відповідь {number}: друга половина"
+
+#: src/editor/TaskFields.tsx
+msgid "Answer key"
+msgstr "Ключ"
 
 #: src/lesson/StartLesson.tsx
 msgid "Answer together"
@@ -279,6 +320,7 @@ msgstr "Очистити"
 msgid "Clear the filters"
 msgstr "Скинути фільтри"
 
+#: src/bank/CopyFailedDialog.tsx
 #: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Close"
@@ -292,17 +334,30 @@ msgstr "Закрити без них"
 msgid "Close without your changes?"
 msgstr "Закрити без ваших змін?"
 
+#: src/editor/TaskFields.tsx
+msgid "Colour {number}"
+msgstr "Колір {number}"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "Colour {place}"
 msgstr "Колір {place}"
 
+#: src/editor/names.tsx
 #: src/exam/items/PictureAnswer.tsx
 msgid "Colour the picture"
 msgstr "Розфарбувати малюнок"
 
+#: src/editor/TaskFields.tsx
+msgid "Colours"
+msgstr "Кольори"
+
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
 msgstr "Зазирни пізніше."
+
+#: src/bank/ExamActions.tsx
+msgid "Copy as a draft"
+msgstr "Копіювати як чернетку"
 
 #: src/exam/items/parts.tsx
 #: src/pages/LessonPage.tsx
@@ -316,6 +371,10 @@ msgstr "Правильна відповідь {number}"
 #: src/editor/ItemFields.tsx
 msgid "Correct answers"
 msgstr "Правильні відповіді"
+
+#: src/editor/TaskFields.tsx
+msgid "Correct answers (each half earns a mark)"
+msgstr "Правильні відповіді (кожна половина — бал)"
 
 #: src/editor/ItemFields.tsx
 msgid "Correct option"
@@ -477,6 +536,10 @@ msgstr "Іспити"
 msgid "Export (.zip)"
 msgstr "Експорт (.zip)"
 
+#: src/editor/TaskFields.tsx
+msgid "Fewest words"
+msgstr "Слів не менше"
+
 #: src/editor/names.tsx
 msgid "Fill the gap"
 msgstr "Заповнити пропуск"
@@ -502,6 +565,10 @@ msgstr "На головну"
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "На головну"
+
+#: src/editor/TaskFields.tsx
+msgid "How to mark it (students do not see this)"
+msgstr "Як оцінювати (учні цього не бачать)"
 
 #: src/bank/ImportDialog.tsx
 msgid "Import an exam"
@@ -579,6 +646,14 @@ msgstr "Залишити запитання"
 msgid "Keep the section"
 msgstr "Залишити розділ"
 
+#: src/editor/TaskFields.tsx
+msgid "Key word"
+msgstr "Ключове слово"
+
+#: src/editor/names.tsx
+msgid "Key word transformation"
+msgstr "Трансформація з ключовим словом"
+
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
 msgstr "Мова"
@@ -618,6 +693,10 @@ msgstr "Рядок {line}: {text}"
 msgid "Lines not read"
 msgstr "Непрочитані рядки"
 
+#: src/editor/TaskFields.tsx
+msgid "Lines to draw: {lines}"
+msgstr "Ліній намалювати: {lines}"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Listening"
@@ -654,6 +733,14 @@ msgstr "Головне меню"
 #: src/exam/items/MarkRowItem.tsx
 msgid "mark it"
 msgstr "позначити"
+
+#: src/editor/TaskFields.tsx
+msgid "Mark the one gap with four underscores: ____"
+msgstr "Позначте єдиний пропуск чотирма підкресленнями: ____"
+
+#: src/editor/names.tsx
+msgid "Mark the row"
+msgstr "Позначити рядок"
 
 #: src/exam/items/WritingItem.tsx
 msgid "marked by AI, checked by the teacher"
@@ -694,6 +781,7 @@ msgid "Misspellings also accepted"
 msgstr "Зараховані варіанти написання"
 
 #: src/editor/ItemFields.tsx
+#: src/editor/TaskFields.tsx
 msgid "Most words"
 msgstr "Слів не більше"
 
@@ -794,6 +882,10 @@ msgstr "не в мережі"
 msgid "OK"
 msgstr "Зрозуміло"
 
+#: src/editor/TaskFields.tsx
+msgid "One of the tasks to choose from: left blank, it is not marked"
+msgstr "Завдання на вибір: якщо його не виконали, воно не оцінюється"
+
 #: src/pages/LessonPage.tsx
 msgid "online"
 msgstr "у мережі"
@@ -856,6 +948,10 @@ msgstr "Пароль"
 msgid "People"
 msgstr "Учасники"
 
+#: src/editor/TaskFields.tsx
+msgid "Picture"
+msgstr "Малюнок"
+
 #: src/editor/AssetField.tsx
 msgid "Picture {number}"
 msgstr "Картинка {number}"
@@ -864,6 +960,14 @@ msgstr "Картинка {number}"
 #: src/editor/StimulusFields.tsx
 msgid "Picture of option {key}"
 msgstr "Картинка варіанта {key}"
+
+#: src/editor/TaskFields.tsx
+msgid "Picture of the row"
+msgstr "Малюнок рядка"
+
+#: src/editor/TaskFields.tsx
+msgid "Picture to colour"
+msgstr "Малюнок для розфарбовування"
 
 #: src/editor/ItemFields.tsx
 msgid "Picture with the gap"
@@ -889,6 +993,10 @@ msgstr "Картинки до запису"
 #: src/editor/StimulusFields.tsx
 msgid "Pictures with the text"
 msgstr "Картинки до тексту"
+
+#: src/editor/TaskFields.tsx
+msgid "Point {number}"
+msgstr "Пункт {number}"
 
 #: src/exam/ExamHeader.tsx
 msgid "Preview"
@@ -937,9 +1045,17 @@ msgstr "Аудіозапис"
 msgid "Recording of this part"
 msgstr "Аудіозапис цієї частини"
 
+#: src/bank/CopyFailedDialog.tsx
+msgid "Reload the page and copy the exam again."
+msgstr "Оновіть сторінку і скопіюйте іспит ще раз."
+
 #: src/editor/fields.tsx
 msgid "Remove {name}"
 msgstr "Прибрати: {name}"
+
+#: src/editor/TaskFields.tsx
+msgid "Remove answer {number}"
+msgstr "Видалити відповідь {number}"
 
 #: src/editor/ItemFields.tsx
 #: src/editor/StimulusFields.tsx
@@ -966,6 +1082,10 @@ msgstr "Видалити картку “{front}”?"
 msgid "Retry"
 msgstr "Повторити"
 
+#: src/editor/ItemFields.tsx
+msgid "Row"
+msgstr "Рядок"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Save the minutes"
 msgstr "Зберегти хвилини"
@@ -988,6 +1108,10 @@ msgstr "Зберігається…"
 msgid "Search by title"
 msgstr "Пошук за назвою"
 
+#: src/editor/TaskFields.tsx
+msgid "Second sentence with the gap"
+msgstr "Друге речення з пропуском"
+
 #: src/editor/SectionEditor.tsx
 msgid "Section title"
 msgstr "Назва розділу"
@@ -997,6 +1121,10 @@ msgstr "Назва розділу"
 #: src/pages/LessonPage.tsx
 msgid "Sections"
 msgstr "Розділи"
+
+#: src/editor/ItemFields.tsx
+msgid "Sentence to transform"
+msgstr "Речення для трансформації"
 
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
@@ -1064,6 +1192,10 @@ msgstr "Учні більше її не побачать. Їхні відпов�
 msgid "Take control back"
 msgstr "Забрати керування"
 
+#: src/editor/ItemFields.tsx
+msgid "Task"
+msgstr "Завдання"
+
 #: src/editor/StimulusFields.tsx
 msgid "Text (leave it empty for separate questions)"
 msgstr "Текст (залиште порожнім для окремих запитань)"
@@ -1116,6 +1248,14 @@ msgstr "Зміну не виконано. Перезавантажте стор�
 msgid "The change was not saved. Edit the field again."
 msgstr "Зміну не збережено. Відредагуйте поле ще раз."
 
+#: src/bank/ExamActions.tsx
+msgid "The copy opens in the editor"
+msgstr "Копія відкриється в редакторі"
+
+#: src/bank/CopyFailedDialog.tsx
+msgid "The copy was not made"
+msgstr "Копію не створено"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "The deck was not created. Try again."
 msgstr "Колоду не створено. Спробуйте ще раз."
@@ -1164,6 +1304,10 @@ msgstr "Файл не завантажено."
 msgid "The files take over 300 MB together. Choose only the ones this exam uses."
 msgstr "Разом файли понад 300 МБ. Виберіть лише ті, що потрібні цьому іспиту."
 
+#: src/editor/TaskFields.tsx
+msgid "The key word counts. Left empty, the limits of the exam's level apply."
+msgstr "Ключове слово рахується. Якщо залишити порожнім, діють ліміти рівня іспиту."
+
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
 msgstr "Не вдалося почати урок."
@@ -1179,6 +1323,10 @@ msgstr "показані лінії"
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "Новий розділ показує"
+
+#: src/editor/TaskFields.tsx
+msgid "The picture and the answer key change by exporting the exam and importing it."
+msgstr "Малюнок і ключ можна змінити, лише експортувавши іспит та імпортувавши його назад."
 
 #: src/exam/items/DrawDialog.tsx
 msgid "The picture did not load. Close this window and try again."
@@ -1232,6 +1380,10 @@ msgstr "Помилка сервера. Спробуйте ще раз."
 msgid "The students cannot be loaded. Reload the page."
 msgstr "Не вдалося завантажити учнів. Оновіть сторінку."
 
+#: src/editor/TaskFields.tsx
+msgid "The teacher"
+msgstr "Вчитель"
+
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "Керує вчитель."
@@ -1273,9 +1425,9 @@ msgstr "Ця сторінка для вчителів."
 msgid "This page is for users."
 msgstr "Ця сторінка для користувачів."
 
-#: src/editor/ItemEditor.tsx
-msgid "This type of question cannot be edited here yet. The preview shows it."
-msgstr "Цей тип запитання тут поки не редагується. Попередній перегляд його показує."
+#: src/editor/TaskFields.tsx
+msgid "This row should be marked"
+msgstr "Цей рядок треба позначити"
 
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
@@ -1387,6 +1539,14 @@ msgstr "Що бачить учень"
 msgid "What the student sees (saved changes)"
 msgstr "Що бачить учень (збережені зміни)"
 
+#: src/editor/TaskFields.tsx
+msgid "What the text must cover"
+msgstr "Що має бути в тексті"
+
+#: src/editor/TaskFields.tsx
+msgid "What to colour how (for the teacher)"
+msgstr "Що яким кольором розфарбувати (для вчителя)"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "What you drew since you opened the picture is lost."
 msgstr "Те, що ви намалювали після відкриття малюнка, зникне."
@@ -1394,6 +1554,10 @@ msgstr "Те, що ви намалювали після відкриття ма�
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
 msgstr "Коли вчитель почне урок, він з'явиться тут."
+
+#: src/editor/TaskFields.tsx
+msgid "Who marks it"
+msgstr "Хто оцінює"
 
 #: src/exam/PaperMinutesForm.tsx
 msgid "Whole test: {wholeTest}."
@@ -1441,3 +1605,7 @@ msgstr "Рік, спершу нові"
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твоя відповідь: {typed}"
+
+#: src/editor/TaskFields.tsx
+msgid "Zones to draw in: {zones}"
+msgstr "Зон для малювання: {zones}"

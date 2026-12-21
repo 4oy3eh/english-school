@@ -8,7 +8,6 @@ import { EditorBlock } from "./EditorBlock.tsx";
 import { ItemFields } from "./ItemFields.tsx";
 import { ProblemList } from "./Problems.tsx";
 import { useAutosave } from "./saves.ts";
-import { isEdited } from "./templates.ts";
 import { useRefreshExam } from "./useChange.ts";
 
 /** What the section lets a question do. */
@@ -51,18 +50,7 @@ export function ItemEditor({
         <ItemActions place={place} />
       </div>
       <ProblemList problems={problems} />
-      {isEdited(examItem.item) ? (
-        <EditedItem
-          examId={examId}
-          itemId={examItem.id}
-          start={examItem.item}
-          poolKeys={poolKeys}
-        />
-      ) : (
-        <p className="text-muted-foreground">
-          <Trans>This type of question cannot be edited here yet. The preview shows it.</Trans>
-        </p>
-      )}
+      <EditedItem examId={examId} itemId={examItem.id} start={examItem.item} poolKeys={poolKeys} />
     </section>
   );
 }
@@ -76,7 +64,7 @@ function EditedItem({
 }: {
   examId: number;
   itemId: number;
-  start: Extract<Item, { item_type: "single_choice" | "gap_fill" | "matching" }>;
+  start: Item;
   poolKeys: string[];
 }) {
   const [item, setTyped] = useState(start);

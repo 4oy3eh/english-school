@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the editor's other question types and copying (step 2.4c)
+
+- `web`: the editor has forms for every question type. Key word
+  transformation: the key word, the sentence with its gap, answers in two
+  halves with their variants and the word limits (empty: the level's).
+  Writing: the points to cover, fewest words, who marks it, "choose one
+  task" and the marking guidance. Colouring: the picture, the colours
+  with a swatch and what goes where. Mark the row: its picture and
+  whether it should be marked. A drawing's task and marks are edited;
+  its picture and key are shown and change by export and import, so a
+  new drawing is not offered.
+- `web`: "Copy as a draft" in the bank's menu makes a new exam and opens
+  it in the editor.
+- `web`: a question's marks stop at 20, as the server checks.
+- `server`: a blank accepted answer accepts nothing. Before, a key word
+  transformation with an empty variant of one half took the other half
+  alone as right, and a gap with an empty accepted answer took an empty
+  answer; a key word transformation now needs both halves typed to be
+  published.
+
 ## 2026-12-21 — the exam editor (step 2.4b)
 
 - `web`: "Edit" next to "Preview" on an exam's page. A published exam is

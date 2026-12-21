@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ImagePlus, Plus, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
@@ -7,88 +8,82 @@ import type { ChoiceOption, Item } from "../api/generated/api.ts";
 import { AssetField } from "./AssetField.tsx";
 import { CheckField, NumberField, TextAreaField, TextList } from "./fields.tsx";
 import {
-  type EditedType,
-  nextKey,
-  pictureOption,
-  replaced,
-  textOption,
-  without,
-} from "./templates.ts";
+  ColourForm,
+  DrawingKey,
+  type FormProps,
+  KwtForm,
+  MarkRowForm,
+  WritingForm,
+} from "./TaskFields.tsx";
+import { nextKey, pictureOption, replaced, textOption, without } from "./templates.ts";
 
-/** An item of a type the editor has a form for. */
-type Edited<T extends EditedType = EditedType> = Extract<Item, { item_type: T }>;
-
-/** Props of an item form of one type. */
-interface FormProps<T extends EditedType> {
+/** Props of the fields of any question. */
+interface ItemFieldsProps {
   /** The exam the files belong to. */
   examId: number;
   /** Start of the fields' ids. */
   id: string;
-  /** The item as typed. */
-  item: Edited<T>;
-  /** Called with the changed item. */
-  onChange: (item: Edited<T>) => void;
+  /** The question as typed. */
+  item: Item;
+  /** The letters of the section's matching pool. */
+  poolKeys: string[];
+  /** Called with the changed question. */
+  onChange: (item: Item) => void;
 }
 
 /**
- * The fields of a question: its text and marks, then its type's own
- * fields with the answer key. `poolKeys` are the letters of the section's
- * matching pool.
+ * The fields of a question: its text, its type's own fields with the
+ * answer key, and its marks (a row to mark always earns one).
  */
-export function ItemFields({
-  examId,
-  id,
-  item,
-  poolKeys,
-  onChange,
-}: {
-  examId: number;
-  id: string;
-  item: Edited;
-  poolKeys: string[];
-  onChange: (item: Edited) => void;
-}) {
+export function ItemFields({ examId, id, item, poolKeys, onChange }: ItemFieldsProps) {
   return (
     <>
       <TextAreaField
         id={`${id}-prompt`}
-        label={<Trans>Question</Trans>}
+        label={<PromptLabel type={item.item_type} />}
         value={item.prompt}
         onChange={(prompt) => onChange({ ...item, prompt })}
       />
       <TypeFields examId={examId} id={id} item={item} poolKeys={poolKeys} onChange={onChange} />
-      <NumberField
-        id={`${id}-points`}
-        label={<Trans>Marks</Trans>}
-        min={1}
-        max={100}
-        value={item.points}
-        onChange={(points) => onChange({ ...item, points: points ?? 1 })}
-      />
+      {item.item_type === "mark_toggle" ? null : (
+        <NumberField
+          id={`${id}-points`}
+          label={<Trans>Marks</Trans>}
+          min={1}
+          max={20}
+          value={item.points}
+          onChange={(points) => onChange({ ...item, points: points ?? 1 })}
+        />
+      )}
     </>
   );
 }
 
+/** What the prompt of a question of `type` is called. */
+function PromptLabel({ type }: { type: Item["item_type"] }): ReactNode {
+  switch (type) {
+    case "key_word_transformation":
+      return <Trans>Sentence to transform</Trans>;
+    case "open_writing":
+    case "colour_task":
+    case "drawing":
+      return <Trans>Task</Trans>;
+    case "mark_toggle":
+      return <Trans>Row</Trans>;
+    default:
+      return <Trans>Question</Trans>;
+  }
+}
+
 /** The fields of the item's type. */
-function TypeFields({
-  examId,
-  id,
-  item,
-  poolKeys,
-  onChange,
-}: {
-  examId: number;
-  id: string;
-  item: Edited;
-  poolKeys: string[];
-  onChange: (item: Edited) => void;
-}) {
+function TypeFields({ examId, id, item, poolKeys, onChange }: ItemFieldsProps) {
   const { t } = useLingui();
+  const props = { examId, id, onChange };
   switch (item.item_type) {
     case "single_choice":
-      return <ChoiceForm examId={examId} id={id} item={item} onChange={onChange} />;
+      return <ChoiceForm {...props} item={item} />;
     case "gap_fill":
-      return <GapForm examId={examId} id={id} item={item} onChange={onChange} />;
+      return <GapForm {...props} item={item} />;
     case "matching":
       return (
         <SelectField
@@ -99,6 +94,16 @@ function TypeFields({
           onPick={(correct) => onChange({ ...item, correct })}
         />
       );
+    case "key_word_transformation":
+      return <KwtForm {...props} item={item} />;
+    case "open_writing":
+      return <WritingForm {...props} item={item} />;
+    case "colour_task":
+      return <ColourForm {...props} item={item} />;
+    case "mark_toggle":
+      return <MarkRowForm {...props} item={item} />;
+    case "drawing":
+      return <DrawingKey item={item} />;
   }
 }
 

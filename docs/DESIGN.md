@@ -87,8 +87,8 @@ appear in the navigation; the rest arrive with their step.
 
 | Role | Section | Route | Screen |
 |---|---|---|---|
-| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row, import in a dialog, export as `.zip` |
-| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit done for the title, sections and three question types (step 2.4b), the rest in 2.4c; Students 3.1, Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
+| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row (copy as a draft, export as `.zip`, unpublish, delete), import in a dialog |
+| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only); Students 3.1, Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
@@ -162,6 +162,9 @@ The exam editor saves itself; there is no "Save" button:
   publishing:"), and the section list marks the section with an icon and
   "to fix"; "Publish" stays off until nothing is left.
 - Order changes with "up" and "down" buttons, not by dragging.
+- A drawing's picture and key are shown, not edited: the key's zones lie
+  on the picture, so both change by export and import, and the editor
+  offers no new drawing.
 - Beside the form from 1536 px (under it below that), what the student
   sees of the section, in the student's theme.
 

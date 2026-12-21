@@ -366,17 +366,13 @@ impl Item {
                 accepted,
                 accepted_variants,
                 ..
-            } => accepted
-                .iter()
-                .chain(accepted_variants)
+            } => typed(accepted)
+                .chain(typed(accepted_variants))
                 .any(|expected| is_correct(answer, expected)),
             Self::KeyWordTransformation { answers, .. } => answers.iter().any(|pattern| {
-                pattern.part_a.iter().any(|first| {
+                typed(&pattern.part_a).any(|first| {
                     let whole = |second: &String| format!("{first} {second}");
-                    pattern
-                        .part_b
-                        .iter()
-                        .any(|second| is_correct(answer, &whole(second)))
+                    typed(&pattern.part_b).any(|second| is_correct(answer, &whole(second)))
                 })
             }),
             Self::MarkToggle { correct, .. } => (answer == "1") == *correct,
@@ -417,6 +413,12 @@ impl Item {
     }
 }
 
+/// The accepted texts that are not blank: an entry the editor added and
+/// left empty accepts nothing.
+fn typed(texts: &[String]) -> impl Iterator<Item = &String> {
+    texts.iter().filter(|text| !text.trim().is_empty())
+}
+
 /// At least two options, and the key names one of them.
 fn check_choice(options: &[ChoiceOption], correct: &str) -> Result<(), String> {
     if options.len() < 2 {
@@ -442,7 +444,7 @@ fn check_gap(item: &Item) -> Result<(), String> {
     else {
         return Ok(());
     };
-    if accepted.iter().all(|answer| answer.trim().is_empty()) {
+    if typed(accepted).next().is_none() {
         return Err("a gap-fill item needs an accepted answer".into());
     }
     if max_words.is_some_and(|most| !(1..=10).contains(&most)) {
@@ -454,8 +456,8 @@ fn check_gap(item: &Item) -> Result<(), String> {
     Ok(())
 }
 
-/// A key word, one gap, accepted answers with both halves, and word
-/// limits that fit together.
+/// A key word, one gap, accepted answers with both halves typed, and
+/// word limits that fit together.
 fn check_kwt(item: &Item) -> Result<(), String> {
     let Item::KeyWordTransformation {
         key_word,
@@ -474,7 +476,9 @@ fn check_kwt(item: &Item) -> Result<(), String> {
     if gap_markers(gapped_sentence).len() != 1 {
         return Err("the gapped sentence needs exactly one gap (____)".into());
     }
-    let has_halves = |answer: &KwtAnswer| !answer.part_a.is_empty() && !answer.part_b.is_empty();
+    let has_halves = |answer: &KwtAnswer| {
+        typed(&answer.part_a).next().is_some() && typed(&answer.part_b).next().is_some()
+    };
     if answers.is_empty() || !answers.iter().all(has_halves) {
         return Err("a key word transformation needs answers with both halves".into());
     }

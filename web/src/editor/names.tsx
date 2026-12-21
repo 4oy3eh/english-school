@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ReportedSkill, Skill, Stimulus } from "../api/generated/api.ts";
-import type { EditedType } from "./templates.ts";
+import type { AddableType } from "./templates.ts";
 
 /**
  * The words for each stimulus kind, item type and skill the editor offers;
@@ -15,10 +15,14 @@ export function useEditorNames() {
     image_set: t`Pictures`,
     matching_pool: t`Options A, B, C…`,
   };
-  const itemType: Record<EditedType, string> = {
+  const itemType: Record<AddableType, string> = {
     single_choice: t`Choose one option`,
     gap_fill: t`Fill the gap`,
     matching: t`Match an option`,
+    key_word_transformation: t`Key word transformation`,
+    open_writing: t`Writing`,
+    colour_task: t`Colour the picture`,
+    mark_toggle: t`Mark the row`,
   };
   const skill: Record<Skill, string> = {
     reading: t`Reading`,
