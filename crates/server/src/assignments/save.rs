@@ -1,7 +1,8 @@
 //! Creating, changing and deleting a test. A test is saved whole: its
 //! title, exam, papers, minutes, window and students with their extra
-//! minutes. Once a student joined, the exam and the papers stay, that
-//! student stays, and the test is not deleted: the attempt is on them.
+//! minutes. Once a student started, the exam and the papers stay, that
+//! student stays with their extra minutes, and the test is not deleted:
+//! the attempt is on them.
 
 use axum::{
     Json,
@@ -80,8 +81,9 @@ enum Saved {
     NotFound,
     /// A field is wrong (`422`): nothing was written.
     Invalid,
-    /// A student joined, and the change would take the attempt's exam,
-    /// papers or student away (`409`).
+    /// A student started, and the change would take the attempt's exam,
+    /// papers or student away, or change that student's extra minutes
+    /// (`409`).
     Joined,
 }
 
@@ -109,9 +111,10 @@ async fn create_assignment(
     Ok((StatusCode::CREATED, Json(Created { id })))
 }
 
-/// Changes a test. Once a student joined, its exam and papers stay and
-/// that student stays; the title, minutes, window, other students and
-/// extra minutes still change.
+/// Changes a test. Once a student started, its exam and papers stay, and
+/// that student stays with their extra minutes; the title, minutes (for
+/// students who have not started), window, other students and their extra
+/// minutes still change.
 #[utoipa::path(
     put,
     path = "/api/assignments/{id}",
@@ -123,7 +126,7 @@ async fn create_assignment(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "No such test"),
-        (status = CONFLICT, description = "A student joined: the exam, the papers or a joined student would change"),
+        (status = CONFLICT, description = "A student started: the exam, the papers, that student or their extra minutes would change"),
         (status = UNPROCESSABLE_ENTITY, description = "A field is wrong, as for a new test"),
     ),
 )]
@@ -234,9 +237,9 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
         Err(error) => return refused(error),
     };
     match set_students(&mut transaction, id, &row).await {
-        Ok(true) => {}
+        Ok(None) => {}
         // Dropping the transaction rolls the test back.
-        Ok(false) => return Ok(Saved::Invalid),
+        Ok(Some(refusal)) => return Ok(refusal),
         Err(error) => return refused(error),
     }
     transaction.commit().await?;
@@ -359,13 +362,14 @@ async fn update(
 }
 
 /// Makes the row's students those of test `id`, with their extra minutes;
-/// `false` when an id is not a student. Removing a student who joined
-/// fails on the attempt's foreign key.
+/// `Invalid` when an id is not a student, `Joined` when the extra minutes
+/// of a student who started would change (the teacher gives time instead).
+/// Removing a student who started fails on the attempt's foreign key.
 async fn set_students(
     transaction: &mut Transaction<'_, Postgres>,
     id: i64,
     row: &Row<'_>,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<Saved>, sqlx::Error> {
     let students = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM users WHERE id = ANY($1) AND role = 'student'"#,
         &row.student_ids
@@ -373,7 +377,25 @@ async fn set_students(
     .fetch_one(&mut **transaction)
     .await?;
     if usize::try_from(students).ok() != Some(row.student_ids.len()) {
-        return Ok(false);
+        return Ok(Some(Saved::Invalid));
+    }
+    let started_changed = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM assignment_students s
+               JOIN exam_attempts t
+                   ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+               JOIN UNNEST($2::bigint[], $3::smallint[]) AS given (student_id, extra_minutes)
+                   ON given.student_id = s.student_id
+               WHERE s.assignment_id = $1 AND given.extra_minutes <> s.extra_minutes
+           ) AS "changed!""#,
+        id,
+        &row.student_ids,
+        &row.extra_minutes
+    )
+    .fetch_one(&mut **transaction)
+    .await?;
+    if started_changed {
+        return Ok(Some(Saved::Joined));
     }
     sqlx::query!(
         "DELETE FROM assignment_students WHERE assignment_id = $1 AND student_id <> ALL($2)",
@@ -394,5 +416,5 @@ async fn set_students(
     )
     .execute(&mut **transaction)
     .await?;
-    Ok(true)
+    Ok(None)
 }

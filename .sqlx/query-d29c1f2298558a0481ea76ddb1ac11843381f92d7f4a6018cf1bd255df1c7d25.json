@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, s.extra_minutes,\n                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"opens_at!\",\n                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"closes_at!\",\n                  a.opens_at <= now() AS \"open!\", (t.id IS NOT NULL) AS \"joined!\",\n                  coalesce(j.level, p.level) AS \"level!\"\n           FROM assignment_students s\n           JOIN assignments a ON a.id = s.assignment_id\n           LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id\n           LEFT JOIN exam_versions j ON j.id = t.version_id\n           LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'\n           WHERE s.student_id = $1 AND a.closes_at > now() AND coalesce(j.id, p.id) IS NOT NULL\n           ORDER BY a.opens_at, a.id",
+  "query": "SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, s.extra_minutes,\n                  t.id AS \"attempt_id?\", t.minutes AS \"attempt_minutes?\",\n                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"opens_at!\",\n                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"closes_at!\",\n                  a.opens_at <= now() AS \"open!\", a.closes_at <= now() AS \"closed!\",\n                  coalesce(j.level, p.level) AS \"level!\"\n           FROM assignment_students s\n           JOIN assignments a ON a.id = s.assignment_id\n           LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id\n           LEFT JOIN exam_versions j ON j.id = t.version_id\n           LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'\n           WHERE s.student_id = $1 AND (a.closes_at > now() OR t.id IS NOT NULL)\n               AND coalesce(j.id, p.id) IS NOT NULL\n           ORDER BY a.opens_at, a.id",
   "describe": {
     "columns": [
       {
@@ -71,30 +71,52 @@
       },
       {
         "ordinal": 6,
+        "name": "attempt_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "attempt_minutes?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "opens_at!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "closes_at!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "open!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 9,
-        "name": "joined!",
+        "ordinal": 11,
+        "name": "closed!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 12,
         "name": "level!",
         "type_info": "Text",
         "origin": "Expression"
@@ -112,6 +134,8 @@
       false,
       true,
       false,
+      false,
+      false,
       null,
       null,
       null,
@@ -119,5 +143,5 @@
       null
     ]
   },
-  "hash": "aafd9838ff2285f2af6e8a537d0bc5e7443bc94d87d01527aa5119d3ae49319f"
+  "hash": "d29c1f2298558a0481ea76ddb1ac11843381f92d7f4a6018cf1bd255df1c7d25"
 }

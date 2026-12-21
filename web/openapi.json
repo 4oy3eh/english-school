@@ -105,7 +105,7 @@
     "/api/assignments/{id}": {
       "put": {
         "tags": ["assignments"],
-        "summary": "Changes a test. Once a student joined, its exam and papers stay and\nthat student stays; the title, minutes, window, other students and\nextra minutes still change.",
+        "summary": "Changes a test. Once a student started, its exam and papers stay, and\nthat student stays with their extra minutes; the title, minutes (for\nstudents who have not started), window, other students and their extra\nminutes still change.",
         "operationId": "update_assignment",
         "parameters": [
           {
@@ -143,7 +143,7 @@
             "description": "No such test"
           },
           "409": {
-            "description": "A student joined: the exam, the papers or a joined student would change"
+            "description": "A student started: the exam, the papers, that student or their extra minutes would change"
           },
           "422": {
             "description": "A field is wrong, as for a new test"
@@ -181,6 +181,69 @@
           },
           "409": {
             "description": "A student joined it"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/time": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "Gives minutes to the attempt of a student of a test.",
+        "operationId": "give_time",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Given: the attempt's time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptTime"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          },
+          "422": {
+            "description": "Minutes out of 1–600"
           }
         }
       }
@@ -811,7 +874,7 @@
     "/api/exams/{id}/assets/{name}": {
       "get": {
         "tags": ["exams"],
-        "summary": "A picture or recording of an exam, for teachers and for the students of\nan open lesson room on it. Range requests are answered, so the audio\nplayer can seek.",
+        "summary": "A picture or recording of an exam, for teachers, for the students of an\nopen lesson room on it and for students with an attempt at a test of\nit. Range requests are answered, so the audio player can seek.",
         "operationId": "get_asset",
         "parameters": [
           {
@@ -857,7 +920,7 @@
             "description": "No session"
           },
           "403": {
-            "description": "Neither a teacher nor in a lesson on this exam"
+            "description": "Neither a teacher, nor in a lesson on this exam, nor sitting a test of it"
           },
           "404": {
             "description": "No such exam or asset"
@@ -1988,7 +2051,7 @@
     "/api/my/assignments": {
       "get": {
         "tags": ["assignments"],
-        "summary": "The logged-in student's tests that have not closed, the first to open\nfirst. A test whose exam is not published shows only once joined.",
+        "summary": "The logged-in student's tests that have not closed, and those closed\nwhose attempt still runs or waits for \"Start\", the first to open\nfirst. A test whose exam is not published shows only once started.",
         "operationId": "my_assignments",
         "responses": {
           "200": {
@@ -2062,6 +2125,254 @@
           },
           "409": {
             "description": "The test is not open now, or its exam is not published"
+          }
+        }
+      }
+    },
+    "/api/my/attempts/{id}": {
+      "get": {
+        "tags": ["attempts"],
+        "summary": "The logged-in student's attempt: the exam without keys, the answers and\nthe time.",
+        "operationId": "get_attempt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student"
+          }
+        }
+      }
+    },
+    "/api/my/attempts/{id}/answers/{item_id}": {
+      "put": {
+        "tags": ["attempts"],
+        "summary": "Saves the student's answer to an item of the attempt, while its time\nruns and for a few seconds after it ran out.",
+        "operationId": "save_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved, or a newer answer was saved before: the time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptTime"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student, or the item is not in its papers"
+          },
+          "409": {
+            "description": "The time ran out or the student submitted"
+          },
+          "413": {
+            "description": "The answer is over 256 KiB"
+          },
+          "422": {
+            "description": "The revision is not positive"
+          }
+        }
+      }
+    },
+    "/api/my/attempts/{id}/resume": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "Starts the attempt again: the minutes the teacher gave after its time\nstopped run from now.",
+        "operationId": "resume_attempt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Started: the time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptTime"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student"
+          },
+          "409": {
+            "description": "No minutes wait: the time runs, or nothing was given"
+          }
+        }
+      }
+    },
+    "/api/my/attempts/{id}/section": {
+      "put": {
+        "tags": ["attempts"],
+        "summary": "Records the part on the student's screen: a reload resumes there, and\nthe first time a part is shown starts the response time of its items.",
+        "operationId": "show_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded: the time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptTime"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student, or the part is not in its papers"
+          },
+          "409": {
+            "description": "The time ran out or the student submitted"
+          }
+        }
+      }
+    },
+    "/api/my/attempts/{id}/submit": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "Submits the attempt: its time stops; minutes left are not kept.",
+        "operationId": "submit_attempt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submitted: the time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptTime"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student"
+          },
+          "409": {
+            "description": "Its time is not running: it ran out or was submitted"
           }
         }
       }
@@ -2349,6 +2660,22 @@
           }
         }
       },
+      "AnswerInput": {
+        "type": "object",
+        "description": "An answer as the runner saves it.",
+        "required": ["answer", "revision"],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The answer: an option key or the text typed; empty clears it."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The client's counter for this item, more than the saved one: a\nsave with a lower one (a retry arriving late) changes nothing."
+          }
+        }
+      },
       "AnswerMode": {
         "type": "string",
         "description": "How the room answers the questions.",
@@ -2386,17 +2713,24 @@
       "AssignedStudent": {
         "type": "object",
         "description": "A student of a test.",
-        "required": ["student_id", "extra_minutes", "joined"],
+        "required": ["student_id", "extra_minutes"],
         "properties": {
+          "attempt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttemptTime",
+                "description": "The student's attempt's time once started (such a student stays in\nthe test); `null` before."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "extra_minutes": {
             "type": "integer",
             "format": "int32",
             "description": "Minutes the student gets on top of the test's.",
             "minimum": 0
-          },
-          "joined": {
-            "type": "boolean",
-            "description": "Whether the student joined: such a student stays in the test."
           },
           "student_id": {
             "type": "integer",
@@ -2541,6 +2875,112 @@
             "type": "integer",
             "format": "int64",
             "description": "Attempt id."
+          }
+        }
+      },
+      "AttemptTime": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The student is answering.",
+            "required": ["deadline", "remaining_ms", "state"],
+            "properties": {
+              "deadline": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the time runs out, RFC 3339 in UTC."
+              },
+              "remaining_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Milliseconds left when the server answered: a client counts\nfrom this, not from its own clock."
+              },
+              "state": {
+                "type": "string",
+                "enum": ["running"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The time stopped and the teacher gave minutes: they run once the\nstudent presses \"Start\".",
+            "required": ["minutes", "state"],
+            "properties": {
+              "minutes": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The minutes given.",
+                "minimum": 0
+              },
+              "state": {
+                "type": "string",
+                "enum": ["waiting"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The time stopped and nothing waits.",
+            "required": ["ending", "state"],
+            "properties": {
+              "ending": {
+                "$ref": "#/components/schemas/Ending",
+                "description": "Why it stopped."
+              },
+              "state": {
+                "type": "string",
+                "enum": ["finished"]
+              }
+            }
+          }
+        ],
+        "description": "An attempt's time as the API gives it."
+      },
+      "AttemptView": {
+        "type": "object",
+        "description": "An attempt as its student sees it.",
+        "required": ["id", "title", "exam_id", "level", "time", "sections", "answers"],
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedAnswer"
+            },
+            "description": "The answers saved so far."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam: its pictures and recordings are at\n`/api/exams/{exam_id}/assets/{name}`."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Attempt id."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "The exam's level."
+          },
+          "section_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The part last on the screen: a reload resumes there."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentSection"
+            },
+            "description": "The parts of the test's papers, without answer keys."
+          },
+          "time": {
+            "$ref": "#/components/schemas/AttemptTime",
+            "description": "Where the time stands."
+          },
+          "title": {
+            "type": "string",
+            "description": "The test's title."
           }
         }
       },
@@ -2963,6 +3403,11 @@
             "description": "Card id, for the review."
           }
         }
+      },
+      "Ending": {
+        "type": "string",
+        "description": "Why the time stopped.",
+        "enum": ["submitted", "time_up"]
       },
       "Exam": {
         "type": "object",
@@ -3761,7 +4206,7 @@
           "minutes": {
             "type": "integer",
             "format": "int32",
-            "description": "The student's minutes: the test's and the student's extra ones.",
+            "description": "The student's minutes: the test's (as they were at the start, once\nstarted) and the student's extra ones.",
             "minimum": 0
           },
           "opens_at": {
@@ -4011,6 +4456,237 @@
           }
         }
       },
+      "PublicItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Choose one of the options.",
+            "required": ["prompt", "options", "item_type"],
+            "properties": {
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture shown with the question."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["single_choice"]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChoiceOption"
+                },
+                "description": "The options, in the attempt's own order when the item shuffles."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The question."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Type the missing word or words.",
+            "required": ["prompt", "numeric", "item_type"],
+            "properties": {
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture shown with the gap."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["gap_fill"]
+              },
+              "max_words": {
+                "type": ["integer", "null"],
+                "format": "int32",
+                "description": "Most words the answer may have.",
+                "minimum": 0
+              },
+              "numeric": {
+                "type": "boolean",
+                "description": "The answer is a number."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The sentence or note with the gap."
+              },
+              "stem_word": {
+                "type": ["string", "null"],
+                "description": "Word formation: the word the answer is made from."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Choose an option of the section's matching pool.",
+            "required": ["prompt", "item_type"],
+            "properties": {
+              "item_type": {
+                "type": "string",
+                "enum": ["matching"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The question."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Finish the second sentence with the key word.",
+            "required": [
+              "prompt",
+              "key_word",
+              "gapped_sentence",
+              "before_gap",
+              "after_gap",
+              "min_words",
+              "max_words",
+              "item_type"
+            ],
+            "properties": {
+              "after_gap": {
+                "type": "string",
+                "description": "The text after the gap."
+              },
+              "before_gap": {
+                "type": "string",
+                "description": "The text before the gap."
+              },
+              "gapped_sentence": {
+                "type": "string",
+                "description": "The second sentence with its gap marker."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["key_word_transformation"]
+              },
+              "key_word": {
+                "type": "string",
+                "description": "The word the answer must use unchanged."
+              },
+              "max_words": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Most words of the answer, key word included.",
+                "minimum": 0
+              },
+              "min_words": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Fewest words of the answer, key word included.",
+                "minimum": 0
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The sentence to transform."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Writing marked by a person or an AI model.",
+            "required": ["prompt", "word_min", "bullet_points", "optional", "item_type"],
+            "properties": {
+              "bullet_points": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "What the text must cover."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["open_writing"]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "One of a \"choose one task\" group."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              },
+              "word_min": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Fewest words asked for.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Listen and colour a picture.",
+            "required": ["prompt", "asset_id", "palette", "item_type"],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the line art."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["colour_task"]
+              },
+              "palette": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The colours offered."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A row the student marks or leaves.",
+            "required": ["prompt", "item_type"],
+            "properties": {
+              "image": {
+                "type": ["string", "null"],
+                "description": "Asset id of a picture of the row."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["mark_toggle"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The row."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Draw on a picture.",
+            "required": ["prompt", "asset_id", "mode", "item_type"],
+            "properties": {
+              "asset_id": {
+                "type": "string",
+                "description": "Asset id of the picture under the drawing."
+              },
+              "item_type": {
+                "type": "string",
+                "enum": ["drawing"]
+              },
+              "mode": {
+                "$ref": "#/components/schemas/DrawingMode",
+                "description": "What the drawing asks for."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "The task."
+              }
+            }
+          }
+        ],
+        "description": "A question without its answer key, rubric or marks. Reading an\n[`Item`]'s JSON as this type drops them: serde skips fields it does not\nknow."
+      },
       "Recording": {
         "type": "object",
         "description": "The recording of a listening matching part (C1 and C2 Listening Part\n4: two tasks over one recording).",
@@ -4152,6 +4828,27 @@
           }
         }
       },
+      "SavedAnswer": {
+        "type": "object",
+        "description": "An answer saved to an item.",
+        "required": ["item_id", "answer", "revision"],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The answer: an option key or the text typed."
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The item."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The client's counter it was saved with: the next save sends more."
+          }
+        }
+      },
       "Section": {
         "type": "object",
         "description": "A part of the exam: one stimulus and its items.",
@@ -4229,6 +4926,18 @@
           "title": {
             "type": "string",
             "description": "Title, such as \"Listening Part 2\"."
+          }
+        }
+      },
+      "SectionInput": {
+        "type": "object",
+        "description": "The part on the student's screen.",
+        "required": ["section_id"],
+        "properties": {
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The section shown."
           }
         }
       },
@@ -4336,7 +5045,7 @@
       "Standing": {
         "type": "string",
         "description": "Where a test stands for the student.",
-        "enum": ["upcoming", "open", "joined"]
+        "enum": ["upcoming", "open", "running", "waiting", "finished"]
       },
       "Status": {
         "type": "string",
@@ -4523,6 +5232,81 @@
             "type": "integer",
             "format": "int64",
             "description": "The student's id."
+          }
+        }
+      },
+      "StudentItem": {
+        "type": "object",
+        "description": "An item of a test as its student sees it.",
+        "required": ["id", "item"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Item id: the answers name it."
+          },
+          "item": {
+            "$ref": "#/components/schemas/PublicItem",
+            "description": "The question without its key."
+          }
+        }
+      },
+      "StudentSection": {
+        "type": "object",
+        "description": "A section of a test as its student sees it.",
+        "required": ["id", "title", "skill", "paper", "stimulus", "items"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Section id."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentItem"
+            },
+            "description": "Its items in order."
+          },
+          "paper": {
+            "$ref": "#/components/schemas/Paper",
+            "description": "The paper it is sat in."
+          },
+          "reported_skill": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReportedSkill",
+                "description": "The skill its marks count for when not its paper's."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skill": {
+            "$ref": "#/components/schemas/Skill",
+            "description": "The skill it tests."
+          },
+          "stimulus": {
+            "$ref": "#/components/schemas/Stimulus",
+            "description": "The passage, recording, pictures or pool its items refer to."
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title, such as \"Part 1\"."
+          }
+        }
+      },
+      "TimeInput": {
+        "type": "object",
+        "description": "Minutes given to a student.",
+        "required": ["minutes"],
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 600.",
+            "minimum": 0
           }
         }
       },

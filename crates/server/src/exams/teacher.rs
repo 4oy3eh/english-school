@@ -177,9 +177,9 @@ async fn get_exam(
         .ok_or(StatusCode::NOT_FOUND)
 }
 
-/// A picture or recording of an exam, for teachers and for the students of
-/// an open lesson room on it. Range requests are answered, so the audio
-/// player can seek.
+/// A picture or recording of an exam, for teachers, for the students of an
+/// open lesson room on it and for students with an attempt at a test of
+/// it. Range requests are answered, so the audio player can seek.
 #[utoipa::path(
     get,
     path = "/api/exams/{id}/assets/{name}",
@@ -192,7 +192,7 @@ async fn get_exam(
         (status = OK, description = "The file", content_type = "application/octet-stream", body = Vec<u8>),
         (status = PARTIAL_CONTENT, description = "The requested range of the file"),
         (status = UNAUTHORIZED, description = "No session"),
-        (status = FORBIDDEN, description = "Neither a teacher nor in a lesson on this exam"),
+        (status = FORBIDDEN, description = "Neither a teacher, nor in a lesson on this exam, nor sitting a test of it"),
         (status = NOT_FOUND, description = "No such exam or asset"),
     ),
 )]
@@ -202,9 +202,15 @@ async fn get_asset(
     Path((id, name)): Path<(i64, String)>,
     request: Request,
 ) -> Result<Response, StatusCode> {
-    // A teacher, or a student in an open lesson room on this exam.
+    // A teacher, a student in an open lesson room on this exam, or a
+    // student with an attempt at a test of it.
     let user = auth.user().await.ok_or(StatusCode::UNAUTHORIZED)?;
-    if user.role != Role::Teacher && !state.lessons.student_sees_exam(user.id, id) {
+    let allowed = user.role == Role::Teacher
+        || state.lessons.student_sees_exam(user.id, id)
+        || sits_exam(&state, user.id, id)
+            .await
+            .map_err(|error| internal_error("check an exam's student", &error))?;
+    if !allowed {
         return Err(StatusCode::FORBIDDEN);
     }
     let asset = sqlx::query!(
@@ -223,4 +229,18 @@ async fn get_asset(
         Ok(response) => Ok(response.into_response()),
         Err(never) => match never {},
     }
+}
+
+/// Whether `student` has an attempt at a test of exam `id`.
+async fn sits_exam(state: &AppState, student: i64, id: i64) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM exam_attempts t JOIN exam_versions v ON v.id = t.version_id
+               WHERE t.student_id = $1 AND v.exam_id = $2
+           ) AS "sits!""#,
+        student,
+        id
+    )
+    .fetch_one(&state.pool)
+    .await
 }

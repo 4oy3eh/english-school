@@ -186,7 +186,12 @@ async fn exam_files(
 
 /// The sections of version `version` with their items, in order; the items
 /// are read for the exam's `level`.
-async fn load_sections(
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored row no longer reads as the
+/// content types.
+pub async fn load_sections(
     connection: &mut PgConnection,
     version: i64,
     level: Level,
