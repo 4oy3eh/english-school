@@ -3,6 +3,30 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the test runner (step 3.2b)
+
+- `web`: a student's test at `/tests/$attemptId`, a screen like
+  Cambridge's digital exam: the time on top (whole minutes, minutes and
+  seconds in the last 5, red in the last one, can be hidden; warnings at
+  10 and 2 minutes), one part per screen with "Previous part" and "Next
+  part", a navigator with answered and flagged ("Review later")
+  questions, highlighting in a part's text, a review that counts what has
+  no answer, and "Hand in the test" after a question.
+- `web`: answers are saved as they change, typed text a second after the
+  typing stops, each with its revision; a failed save is retried with a
+  growing wait and the bar says "Saved", "Saving…" or "Not saved. Trying
+  again…". The time is counted from the server's milliseconds and reset
+  by each save. A reload comes back to the same part; at time up the
+  answers left are sent and the test ends by itself.
+- `web`: "My tests" opens the test on "Start" and has "Continue the test"
+  for a started one; after time up with minutes given, the test offers
+  "Start (10 min)" with the answers kept. The teacher's test form shows
+  each student's attempt (answering, minutes given, handed in, time is
+  up) and "Give time".
+- `web`: the main button darkens on hover instead of lightening (white
+  text on it was 3.7:1, now above 4.5:1).
+- Listening parts play through the plain player until step 3.2c.
+
 ## 2026-12-21 — the attempt's time and answers on the server (step 3.2a)
 
 - `server`: an attempt's time is a ledger read at the server's clock: the
