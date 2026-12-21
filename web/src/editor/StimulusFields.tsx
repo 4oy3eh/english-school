@@ -4,8 +4,8 @@ import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import type { PoolOption, Recording, Stimulus } from "../api/generated/api.ts";
 import { AssetField, PictureList } from "./AssetField.tsx";
-import { CheckField, TextAreaField } from "./fields.tsx";
-import { nextKey, poolOption, replaced, without } from "./templates.ts";
+import { CheckField, NumberField, TextAreaField } from "./fields.tsx";
+import { nextKey, poolOption, recording, replaced, without } from "./templates.ts";
 
 /** Props of a stimulus form of one kind. */
 interface FormProps<K extends Stimulus["kind"]> {
@@ -79,7 +79,51 @@ function TextForm({ examId, id, stimulus, onChange }: FormProps<"passage_text" |
   );
 }
 
-/** A recording, the instructions clip before it, and pictures. */
+/** How a recording plays: free, or locked with a number of plays. */
+interface Playback {
+  /** How many times a student may start it when locked. */
+  plays: number;
+  /** No pause, no seeking, plays counted. */
+  locked: boolean;
+}
+
+/**
+ * "The student controls the player" and, while they do not, how many
+ * times the recording may start (a Cambridge file already holds both
+ * hearings: one play).
+ */
+function PlaybackFields({
+  id,
+  playback,
+  onChange,
+}: {
+  id: string;
+  playback: Playback;
+  onChange: (playback: Playback) => void;
+}) {
+  return (
+    <>
+      <CheckField
+        id={`${id}-free`}
+        label={<Trans>The student controls the player: pause, rewind, play again</Trans>}
+        checked={!playback.locked}
+        onChange={(free) => onChange({ ...playback, locked: !free })}
+      />
+      {playback.locked ? (
+        <NumberField
+          id={`${id}-plays`}
+          label={<Trans>Plays</Trans>}
+          min={1}
+          max={9}
+          value={playback.plays}
+          onChange={(plays) => onChange({ ...playback, plays: plays ?? 1 })}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** A recording, the instructions clip before it, how it plays, and pictures. */
 function AudioForm({ examId, id, stimulus, onChange }: FormProps<"audio_asset">) {
   return (
     <>
@@ -99,6 +143,11 @@ function AudioForm({ examId, id, stimulus, onChange }: FormProps<"audio_asset">)
         optional
         value={stimulus.preview_asset_id}
         onChange={(name) => onChange({ ...stimulus, preview_asset_id: name })}
+      />
+      <PlaybackFields
+        id={id}
+        playback={stimulus}
+        onChange={(playback) => onChange({ ...stimulus, ...playback })}
       />
       <PictureList
         examId={examId}
@@ -142,18 +191,27 @@ function PoolForm({ examId, id, stimulus, onChange }: FormProps<"matching_pool">
         kind="recording"
         optional
         value={audio?.asset_id}
-        onChange={(name) => setAudio(name === null ? null : { ...audio, asset_id: name })}
+        onChange={(name) =>
+          setAudio(name === null ? null : { ...(audio ?? recording()), asset_id: name })
+        }
       />
       {audio ? (
-        <AssetField
-          examId={examId}
-          id={`${id}-instructions`}
-          label={<Trans>Instructions clip before it</Trans>}
-          kind="recording"
-          optional
-          value={audio.preview_asset_id}
-          onChange={(name) => setAudio({ ...audio, preview_asset_id: name })}
-        />
+        <>
+          <AssetField
+            examId={examId}
+            id={`${id}-instructions`}
+            label={<Trans>Instructions clip before it</Trans>}
+            kind="recording"
+            optional
+            value={audio.preview_asset_id}
+            onChange={(name) => setAudio({ ...audio, preview_asset_id: name })}
+          />
+          <PlaybackFields
+            id={id}
+            playback={audio}
+            onChange={(playback) => setAudio({ ...audio, ...playback })}
+          />
+        </>
       ) : null}
       <PictureList
         examId={examId}

@@ -1,8 +1,11 @@
-// The test runner (step 3.2b), at each viewport of the config: a student
-// answers, flags a question, reloads mid-test and resumes where they were,
-// reviews and hands in; a test whose time runs out ends by itself, the
-// teacher gives more minutes and the student starts them with the answers
-// kept. Each test makes its own student and test, named for its viewport.
+// The test runner (steps 3.2b and 3.2c), at each viewport of the config: a
+// student answers, flags a question, reloads mid-test and resumes where
+// they were, reviews and hands in; a test whose time runs out ends by
+// itself, the teacher gives more minutes and the student starts them with
+// the answers kept; the Listening paper plays its recordings in order, a
+// reload does not give a play back, and a recording that fails twice is
+// skipped. Each test makes its own student and test, named for its
+// viewport.
 import { type Browser, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -19,21 +22,23 @@ const PASSWORD = randomUUID();
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Gives the seeded exam's Reading & Writing to one student as the teacher:
- * 30 minutes, open from an hour ago until `closesInMs` from now; its id.
+ * Gives the seeded exam's `papers` (Reading & Writing unless said) to one
+ * student as the teacher: 30 minutes, open from an hour ago until
+ * `closesInMs` from now; its id.
  */
 async function giveTest(
   page: Page,
   title: string,
   studentId: number,
   closesInMs: number,
+  papers = ["reading_writing"],
 ): Promise<number> {
   const now = Date.now();
   const response = await page.request.post("/api/assignments", {
     data: {
       title,
       exam_id: readSeed().examId,
-      papers: ["reading_writing"],
+      papers,
       minutes: 30,
       opens_at: new Date(now - HOUR_MS).toISOString(),
       closes_at: new Date(now + closesInMs).toISOString(),
@@ -185,4 +190,92 @@ test("the time runs out, the teacher gives more and the student goes on", async 
   await student.getByRole("button", { name: "Start (10 min)" }).click();
   await expect(student.getByText("Time left: 10 min")).toBeVisible();
   await expect(student.getByRole("radio", { name: /Closed/ })).toBeChecked();
+});
+
+/** A WAV file of `seconds` of silence: a recording the browser plays. */
+function silentWav(seconds: number): Buffer {
+  const rate = 8000;
+  const samples = Math.round(rate * seconds);
+  const wav = Buffer.alloc(44 + samples);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); // PCM
+  wav.writeUInt16LE(1, 22); // mono
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28); // bytes per second
+  wav.writeUInt16LE(1, 32); // bytes per sample
+  wav.writeUInt16LE(8, 34); // bits per sample
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  wav.fill(128, 44); // silence in 8-bit PCM
+  return wav;
+}
+
+/** Waits until the server took the player's `action` on a track. */
+function reported(page: Page, action: string) {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes("/tracks/") &&
+      response.request().postData()?.includes(`"${action}"`) === true &&
+      response.status() === 200,
+  );
+}
+
+test("the recordings play in order, a reload keeps the limit, a failed one is skipped", async ({
+  page,
+  browser,
+  cdpPort,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("lena", testInfo);
+  const title = nameOf("Runner listening", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  await giveTest(page, title, studentId, 3 * HOUR_MS, ["listening"]);
+  const student = await logInStudent(browser, username);
+  // Part 1's recording plays; Part 4's is missing, as a broken file would be.
+  await student.route("**/assets/talk.mp3", (route) =>
+    route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(4) }),
+  );
+  await student.route("**/assets/part4.mp3", (route) => route.fulfill({ status: 404 }));
+  await startTest(student, title);
+  await expect(student.getByText("It plays once, without a pause.")).toBeVisible();
+  await expectClean(student, cdpPort, "a listening part");
+
+  await openPart(student, "Listening Part 4");
+  await expect(
+    student.getByText("This recording starts after the recording before it has ended."),
+  ).toBeVisible();
+  await openPart(student, "Listening Part 1");
+  const started = reported(student, "start");
+  await student.getByRole("button", { name: "Play the recording" }).click();
+  await started;
+  await expect(student.getByText("The recording is playing.")).toBeVisible();
+  await expect(student.getByRole("slider", { name: "Volume" })).toBeVisible();
+
+  // A reload in the middle of the play: it goes on, no play is given back.
+  await student.reload();
+  await expect(student.getByText(/The recording stopped at 0:0\d\./)).toBeVisible();
+  await expect(student.getByRole("button", { name: "Play the recording" })).toHaveCount(0);
+  const ended = reported(student, "ended");
+  await student.getByRole("button", { name: "Go on with the recording" }).click();
+  await ended;
+  await expect(student.getByText("The recording has ended.")).toBeVisible();
+  await student.reload();
+  await expect(student.getByText("The recording has ended.")).toBeVisible();
+  await expect(student.getByRole("button", { name: /Play the recording/ })).toHaveCount(0);
+
+  await openPart(student, "Listening Part 4");
+  const failed = reported(student, "error");
+  await student.getByRole("button", { name: "Play the recording" }).click();
+  await failed;
+  await expect(student.getByText("The recording did not load.")).toBeVisible();
+  const skipped = reported(student, "error");
+  await student.getByRole("button", { name: "Go on with the recording" }).click();
+  await skipped;
+  await expect(
+    student.getByText("The recording could not be played. Tell your teacher."),
+  ).toBeVisible();
+  await expectClean(student, cdpPort, "a skipped recording");
 });

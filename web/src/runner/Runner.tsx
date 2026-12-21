@@ -5,6 +5,7 @@ import type { AttemptView } from "../api/generated/api.ts";
 import type { Answering } from "../exam/ExamSection.tsx";
 import { TypingDelay } from "../exam/items/useDraft.ts";
 import { useFlags } from "./flags.ts";
+import { useListening } from "./listening.ts";
 import { PartView } from "./PartView.tsx";
 import type { QuestionMarks } from "./QuestionNav.tsx";
 import { ReviewScreen } from "./ReviewScreen.tsx";
@@ -35,6 +36,7 @@ export function Runner({
   useSyncExternalStore(time.saver.subscribe, time.saver.snapshot);
   const { flags, toggle } = useFlags(attempt.id);
   const place = usePlace(attempt);
+  const player = useListening(attempt);
   const marks: QuestionMarks = {
     answered: (itemId) => time.saver.answerOf(itemId) !== "",
     flags,
@@ -71,6 +73,7 @@ export function Runner({
             answering={answering}
             marks={marks}
             onFlag={toggle}
+            player={player}
           />
         )}
       </main>

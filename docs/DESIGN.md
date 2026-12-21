@@ -278,3 +278,12 @@ the answers are saved, and "Review and hand in".
 - **Highlighting:** under the part's title, over its text, "Highlight the selected text" and
   "Clear the highlights"; the highlight is a token (`--highlight`, the
   text stays `foreground` on it).
+- **Listening:** a part's recording is a panel in the place of a player
+  (after its instructions clip, which stays a plain player): "Play the
+  recording" with "It plays once, without a pause." or the plays left;
+  while it plays, "The recording is playing." with how far (no pause
+  button) and the volume; "Go on with the recording" after the browser or
+  a reload stopped it; "This recording starts after…" and "This recording
+  is over…" for a track not in its turn; a skipped one is a destructive
+  alert, "Tell your teacher". A recording plays on across parts; over
+  another part a line says whose it is, with "Go to …".

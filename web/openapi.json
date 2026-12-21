@@ -2377,6 +2377,75 @@
         }
       }
     },
+    "/api/my/attempts/{id}/tracks/{section_id}": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "What the student's player reports about a track: a start, a resume, how\nfar it got, its end, a stop or a load error.",
+        "operationId": "play_track",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "description": "The part that starts the track",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded, or late and changing nothing: every track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrackView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student, or no track starts at the part"
+          },
+          "409": {
+            "description": "Refused: the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"
+          },
+          "422": {
+            "description": "The position is outside 0 to 24 hours"
+          }
+        }
+      }
+    },
     "/api/network": {
       "get": {
         "tags": ["network"],
@@ -2939,7 +3008,7 @@
       "AttemptView": {
         "type": "object",
         "description": "An attempt as its student sees it.",
-        "required": ["id", "title", "exam_id", "level", "time", "sections", "answers"],
+        "required": ["id", "title", "exam_id", "level", "time", "sections", "answers", "tracks"],
         "properties": {
           "answers": {
             "type": "array",
@@ -2981,6 +3050,13 @@
           "title": {
             "type": "string",
             "description": "The test's title."
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackView"
+            },
+            "description": "The recordings of the Listening paper in play order, with the\nstudent's progress."
           }
         }
       },
@@ -4416,6 +4492,97 @@
           }
         }
       },
+      "Phase": {
+        "type": "string",
+        "description": "Where a track's player stands.",
+        "enum": ["ready", "playing", "stopped", "ended", "skipped"]
+      },
+      "PlayerEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Starts a play: spends one.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["start"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Goes on with a stopped play (after a refusal of the browser or a\nreload) from where it stopped: spends none.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["resume"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "How far the play got.",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["progress"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The play reached the end.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["ended"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The browser stopped the play (the screen locked, the page closed).",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["stopped"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The recording failed to load or to decode.",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["error"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          }
+        ],
+        "description": "What a student's player reports."
+      },
       "PoolOption": {
         "type": "object",
         "description": "One option of a matching pool (A–H), shared by the section's items.",
@@ -4690,11 +4857,21 @@
       "Recording": {
         "type": "object",
         "description": "The recording of a listening matching part (C1 and C2 Listening Part\n4: two tasks over one recording).",
-        "required": ["asset_id"],
+        "required": ["asset_id", "plays", "locked"],
         "properties": {
           "asset_id": {
             "type": "string",
             "description": "Asset id of the recording. Consecutive sections with the same one\nshare it."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "No pause, no seeking, plays counted; unlocked, the student plays it\nfreely."
+          },
+          "plays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many times a student may start it.",
+            "minimum": 1
           },
           "preview_asset_id": {
             "type": ["string", "null"],
@@ -5079,7 +5256,7 @@
           {
             "type": "object",
             "description": "A recording. Consecutive sections with the same `asset_id` share it.",
-            "required": ["asset_id", "kind"],
+            "required": ["asset_id", "plays", "locked", "kind"],
             "properties": {
               "asset_id": {
                 "type": "string",
@@ -5095,6 +5272,16 @@
               "kind": {
                 "type": "string",
                 "enum": ["audio_asset"]
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "No pause, no seeking, plays counted; unlocked, the student\nplays it freely (Young Learners' Task 4)."
+              },
+              "plays": {
+                "type": "integer",
+                "format": "int32",
+                "description": "How many times a student may start it.",
+                "minimum": 1
               },
               "preview_asset_id": {
                 "type": ["string", "null"],
@@ -5309,6 +5496,74 @@
             "minimum": 0
           }
         }
+      },
+      "TrackView": {
+        "type": "object",
+        "description": "A recording of the Listening paper as its student sees it.",
+        "required": [
+          "section_id",
+          "section_ids",
+          "asset_id",
+          "plays",
+          "locked",
+          "plays_started",
+          "phase",
+          "position_ms",
+          "turn"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "description": "Asset id of the recording."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "No pause, no seeking, plays counted; unlocked, played freely."
+          },
+          "phase": {
+            "$ref": "#/components/schemas/Phase",
+            "description": "Where its player stands."
+          },
+          "plays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many times it may start when locked.",
+            "minimum": 0
+          },
+          "plays_started": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Plays started.",
+            "minimum": 0
+          },
+          "position_ms": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How far the current play got: a stopped play resumes there."
+          },
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The part that starts it: the id its route takes."
+          },
+          "section_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The parts it plays under, in order, the first included."
+          },
+          "turn": {
+            "$ref": "#/components/schemas/Turn",
+            "description": "Whether it may play now."
+          }
+        }
+      },
+      "Turn": {
+        "type": "string",
+        "description": "Whether a track may play now.",
+        "enum": ["waiting", "open", "closed"]
       },
       "UploadRefused": {
         "type": "object",

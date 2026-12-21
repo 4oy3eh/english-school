@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { useHighlights } from "./highlights.ts";
+import type { ListeningPlayer } from "./listening.ts";
+import { PlayingElsewhere, TrackPanel } from "./TrackPanel.tsx";
 import { type QuestionMarks, QuestionNav } from "./QuestionNav.tsx";
 
 /** Whether a part's stimulus has text to highlight. */
@@ -14,6 +16,15 @@ function hasText(section: StudentSection): boolean {
     stimulus.kind === "passage_text" ||
     stimulus.kind === "gapped_text" ||
     (stimulus.kind === "matching_pool" && Boolean(stimulus.text))
+  );
+}
+
+/** Whether a part's stimulus has a recording of its own. */
+function hasRecording(section: StudentSection): boolean {
+  const { stimulus } = section;
+  return (
+    stimulus.kind === "audio_asset" ||
+    (stimulus.kind === "matching_pool" && Boolean(stimulus.audio))
   );
 }
 
@@ -44,6 +55,7 @@ export function PartView({
   answering,
   marks,
   onFlag,
+  player,
 }: {
   examId: number;
   attemptId: number;
@@ -51,30 +63,41 @@ export function PartView({
   answering: Answering;
   marks: QuestionMarks;
   onFlag: (itemId: number) => void;
+  player: ListeningPlayer;
 }) {
   const section = place.sections[place.current];
   const stimulus = useRef<HTMLDivElement>(null);
   if (section === undefined) {
     return null;
   }
+  const track = player.trackOf(section.id);
+  const panel = track ? <TrackPanel examId={examId} player={player} track={track} /> : null;
+  // A part with its own recording shows the panel in the recording's place,
+  // after its instructions clip; a part continuing a recording, on top.
+  const ownPanel = track && hasRecording(section);
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="flex min-w-0 flex-col gap-6">
+        <ElsewhereLine player={player} place={place} />
         <ExamSection
           examId={examId}
           section={section}
           showAnswers={false}
           answering={answering}
           stimulusRef={stimulus}
+          renderAudio={ownPanel ? () => panel : undefined}
           beforeStimulus={
-            hasText(section) ? (
-              <HighlightTools
-                key={section.id}
-                container={stimulus}
-                attemptId={attemptId}
-                sectionId={section.id}
-              />
-            ) : null
+            <>
+              {ownPanel ? null : panel}
+              {hasText(section) ? (
+                <HighlightTools
+                  key={section.id}
+                  container={stimulus}
+                  attemptId={attemptId}
+                  sectionId={section.id}
+                />
+              ) : null}
+            </>
           }
           itemExtra={(itemId) => (
             <FlagButton flagged={marks.flags.has(itemId)} onToggle={() => onFlag(itemId)} />
@@ -92,6 +115,25 @@ export function PartView({
         />
       </aside>
     </div>
+  );
+}
+
+/** While a recording plays and its part is not shown: which part it is, and the way there. */
+function ElsewhereLine({ player, place }: { player: ListeningPlayer; place: PartPlace }) {
+  const playing = player.playingTrack();
+  const shown = place.sections[place.current];
+  if (!playing || !shown || playing.section_ids.includes(shown.id)) {
+    return null;
+  }
+  const index = place.sections.findIndex((section) => section.id === playing.section_id);
+  const title = place.sections[index]?.title ?? "";
+  const look = player.look(playing);
+  return (
+    <PlayingElsewhere
+      title={title}
+      positionMs={look.kind === "playing" ? look.positionMs : 0}
+      onGo={() => place.onPart(index)}
+    />
   );
 }
 

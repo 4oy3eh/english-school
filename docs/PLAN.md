@@ -29,7 +29,7 @@ Update this table in the PR that finishes a step.
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
-| 3.2 | In progress: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen) done | 2.4, 3.1 | 4.1 |
+| 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
@@ -305,7 +305,13 @@ The exam as students take it, split from the lesson.
   "Give time", the exam without its keys); 3.2b the runner screen and the
   attempt's state in the teacher's test; 3.2c Listening (the state
   machine, then its UI); 3.2d the tests of "Done when" (into 3.2c if
-  small). `docs/DECISIONS.md`, "Exam runner".
+  small; it was, owner 2026-12-21). `docs/DECISIONS.md`, "Exam runner".
+- Where "Done when" is tested: the deadline in `attempts/time_tests.rs`,
+  `tests/attempts.rs` and the e2e time-up; a reload mid-exam in the e2e
+  hand-in test and `the_part_on_screen_is_kept_for_a_reload`; a failed
+  track and a play limit a reload cannot reset in
+  `attempts/listening_tests.rs`, `tests/attempts.rs` and the e2e
+  listening test.
 
 ### Step 3.3. Grading and results
 

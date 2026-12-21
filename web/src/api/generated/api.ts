@@ -460,6 +460,16 @@ export interface Recording {
    */
   asset_id: string;
   /**
+   * No pause, no seeking, plays counted; unlocked, the student plays it
+   * freely.
+   */
+  locked: boolean;
+  /**
+   * How many times a student may start it.
+   * @minimum 1
+   */
+  plays: number;
+  /**
    * Asset id of the instructions clip played before it.
    * @nullable
    */
@@ -499,6 +509,16 @@ export type Stimulus =
       /** Asset ids of pictures shown with it. */
       images?: string[];
       kind: "audio_asset";
+      /**
+       * No pause, no seeking, plays counted; unlocked, the student
+       * plays it freely (Young Learners' Task 4).
+       */
+      locked: boolean;
+      /**
+       * How many times a student may start it.
+       * @minimum 1
+       */
+      plays: number;
       /**
        * Asset id of the instructions clip played before it.
        * @nullable
@@ -550,6 +570,60 @@ export interface StudentSection {
 }
 
 /**
+ * Where a track's player stands.
+ */
+export type Phase = (typeof Phase)[keyof typeof Phase];
+
+export const Phase = {
+  ready: "ready",
+  playing: "playing",
+  stopped: "stopped",
+  ended: "ended",
+  skipped: "skipped",
+} as const;
+
+/**
+ * Whether a track may play now.
+ */
+export type Turn = (typeof Turn)[keyof typeof Turn];
+
+export const Turn = {
+  waiting: "waiting",
+  open: "open",
+  closed: "closed",
+} as const;
+
+/**
+ * A recording of the Listening paper as its student sees it.
+ */
+export interface TrackView {
+  /** Asset id of the recording. */
+  asset_id: string;
+  /** No pause, no seeking, plays counted; unlocked, played freely. */
+  locked: boolean;
+  /** Where its player stands. */
+  phase: Phase;
+  /**
+   * How many times it may start when locked.
+   * @minimum 0
+   */
+  plays: number;
+  /**
+   * Plays started.
+   * @minimum 0
+   */
+  plays_started: number;
+  /** How far the current play got: a stopped play resumes there. */
+  position_ms: number;
+  /** The part that starts it: the id its route takes. */
+  section_id: number;
+  /** The parts it plays under, in order, the first included. */
+  section_ids: number[];
+  /** Whether it may play now. */
+  turn: Turn;
+}
+
+/**
  * An attempt as its student sees it.
  */
 export interface AttemptView {
@@ -575,6 +649,11 @@ export interface AttemptView {
   time: AttemptTime;
   /** The test's title. */
   title: string;
+  /**
+   * The recordings of the Listening paper in play order, with the
+   * student's progress.
+   */
+  tracks: TrackView[];
 }
 
 /**
@@ -1462,6 +1541,35 @@ export interface Person {
   /** Username. */
   username: string;
 }
+
+/**
+ * What a student's player reports.
+ */
+export type PlayerEvent =
+  | {
+      action: "start";
+    }
+  | {
+      action: "resume";
+    }
+  | {
+      action: "progress";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "ended";
+    }
+  | {
+      action: "stopped";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "error";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    };
 
 /**
  * The student's answer to one card. No timer is shown: the times are
@@ -9160,6 +9268,142 @@ export const useSubmitAttempt = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSubmitAttemptMutationOptions(options), queryClient);
+};
+
+export type playTrackResponse200 = {
+  data: TrackView[];
+  status: 200;
+};
+
+export type playTrackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type playTrackResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type playTrackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type playTrackResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type playTrackResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type playTrackResponseSuccess = playTrackResponse200 & {
+  headers: Headers;
+};
+export type playTrackResponseError = (
+  | playTrackResponse401
+  | playTrackResponse403
+  | playTrackResponse404
+  | playTrackResponse409
+  | playTrackResponse422
+) & {
+  headers: Headers;
+};
+
+export type playTrackResponse = playTrackResponseSuccess | playTrackResponseError;
+
+export const getPlayTrackUrl = (id: number, sectionId: number) => {
+  return `/api/my/attempts/${id}/tracks/${sectionId}`;
+};
+
+/**
+ * @summary What the student's player reports about a track: a start, a resume, how
+far it got, its end, a stop or a load error.
+ */
+export const playTrack = async (
+  id: number,
+  sectionId: number,
+  playerEvent: PlayerEvent,
+  options?: RequestInit,
+): Promise<playTrackResponse> => {
+  const res = await fetch(getPlayTrackUrl(id, sectionId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(playerEvent),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: playTrackResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as playTrackResponse;
+};
+
+export const getPlayTrackMutationKey = () => ["playTrack"] as const;
+
+export const getPlayTrackMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof playTrack>>,
+    TError,
+    PlayTrackMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof playTrack>>,
+  TError,
+  PlayTrackMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPlayTrackMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof playTrack>>,
+    PlayTrackMutationVariables
+  > = (props) => {
+    const { id, sectionId, data } = props ?? {};
+
+    return playTrack(id, sectionId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PlayTrackMutationResult = NonNullable<Awaited<ReturnType<typeof playTrack>>>;
+export type PlayTrackMutationBody = PlayerEvent;
+export type PlayTrackMutationError = void;
+export type PlayTrackMutationVariables = { id: number; sectionId: number; data: PlayerEvent };
+
+/**
+ * @summary What the student's player reports about a track: a start, a resume, how
+far it got, its end, a stop or a load error.
+ */
+export const usePlayTrack = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof playTrack>>,
+      TError,
+      PlayTrackMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof playTrack>>,
+  TError,
+  PlayTrackMutationVariables,
+  TContext
+> => {
+  return useMutation(getPlayTrackMutationOptions(options), queryClient);
 };
 
 export type getNetworkResponse200 = {

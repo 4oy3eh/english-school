@@ -16,6 +16,7 @@ use super::{
     TAG, internal_error,
     ledger::{Attempts, Change, locked_time, record, times},
     time::{AttemptTime, Time},
+    tracks::{TrackView, attempt_tracks, sat_tracks},
     view::{StudentSection, student_sections},
 };
 use crate::{
@@ -44,23 +45,23 @@ pub fn routes() -> OpenApiRouter<AppState> {
 }
 
 /// An attempt of the logged-in student, with what it is sat on.
-struct Owned {
+pub(super) struct Owned {
     /// The exam version it is sat on.
-    version_id: i64,
+    pub(super) version_id: i64,
     /// The exam.
     exam_id: i64,
     /// The version's level.
-    level: Level,
+    pub(super) level: Level,
     /// The test's title.
     title: String,
     /// The papers sat.
-    papers: Vec<Paper>,
+    pub(super) papers: Vec<Paper>,
     /// The part last on the student's screen.
     section_id: Option<i64>,
 }
 
 /// Attempt `id` when it is `student`'s; `None` otherwise.
-async fn owned(
+pub(super) async fn owned(
     connection: &mut PgConnection,
     id: i64,
     student: i64,
@@ -111,6 +112,9 @@ struct AttemptView {
     sections: Vec<StudentSection>,
     /// The answers saved so far.
     answers: Vec<SavedAnswer>,
+    /// The recordings of the Listening paper in play order, with the
+    /// student's progress.
+    tracks: Vec<TrackView>,
 }
 
 /// An answer saved to an item.
@@ -166,6 +170,10 @@ async fn attempt_view(
         return Ok(None);
     };
     let sections = load_sections(&mut connection, attempt.version_id, attempt.level).await?;
+    let parts = sections
+        .iter()
+        .map(|section| (section.id, section.paper, &section.stimulus));
+    let tracks = attempt_tracks(&mut connection, id, sat_tracks(&attempt.papers, parts)).await?;
     let answers = sqlx::query_as!(
         SavedAnswer,
         "SELECT item_id, answer, revision FROM attempt_answers
@@ -183,6 +191,7 @@ async fn attempt_view(
         section_id: attempt.section_id,
         sections: student_sections(sections, &attempt.papers, id)?,
         answers,
+        tracks,
     }))
 }
 

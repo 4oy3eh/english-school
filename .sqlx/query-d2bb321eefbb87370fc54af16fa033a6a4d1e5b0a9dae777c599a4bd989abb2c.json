@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO attempt_tracks\n             (attempt_id, section_id, plays_started, phase, position_ms, errors, changed_at)\n         VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())\n         ON CONFLICT (attempt_id, section_id) DO UPDATE\n             SET plays_started = EXCLUDED.plays_started, phase = EXCLUDED.phase,\n                 position_ms = EXCLUDED.position_ms, errors = EXCLUDED.errors,\n                 changed_at = EXCLUDED.changed_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int2",
+        "Text",
+        "Int4",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d2bb321eefbb87370fc54af16fa033a6a4d1e5b0a9dae777c599a4bd989abb2c"
+}

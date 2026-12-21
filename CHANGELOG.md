@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — Listening in the test runner (steps 3.2c and 3.2d)
+
+- `server`: the Listening paper's recordings are a state machine kept by
+  the server: they play strictly in order, a locked one at most its
+  `plays` times (1 unless the exam says so: a Cambridge file holds both
+  hearings) and without a pause; a play stopped by the browser or a reload
+  goes on where it stopped without spending a play; a recording that
+  fails to load twice is skipped so the parts after it stay reachable.
+  The progress is in `attempt_tracks`, so a reload cannot give a play
+  back. `POST /api/my/attempts/{id}/tracks/{section_id}` takes the
+  player's reports; the attempt lists its `tracks`.
+- `web`: the runner plays the recordings with one player for the whole
+  test, so a recording goes on while the student moves between parts;
+  each part shows its recording's state ("Play the recording", the plays
+  left, how far it got, the volume, "Go on with the recording", "Tell
+  your teacher"), and a line over other parts says which recording plays.
+- `web`: the exam editor sets a recording's plays and "The student
+  controls the player" (Young Learners' Task 4, played freely).
+- Step 3.2 is done: the deadline, a reload mid-exam, a failed track and a
+  play limit a reload cannot reset are tested.
+
 ## 2026-12-21 — the test runner (step 3.2b)
 
 - `web`: a student's test at `/tests/$attemptId`, a screen like

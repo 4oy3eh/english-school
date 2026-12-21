@@ -1,8 +1,9 @@
-//! Integration tests of an attempt (step 3.2a): the exam a student gets
-//! without keys, saving answers, the part on screen, submitting, and the
-//! time the teacher gives. The rules of the time itself are unit-tested in
-//! `src/attempts/time_tests.rs`; these tests check that the routes keep
-//! them at the database's clock.
+//! Integration tests of an attempt (steps 3.2a and 3.2c): the exam a
+//! student gets without keys, saving answers, the part on screen,
+//! submitting, the time the teacher gives, and the listening tracks. The
+//! rules of the time and of the tracks are unit-tested in
+//! `src/attempts/time_tests.rs` and `listening_tests.rs`; these tests
+//! check that the routes keep them at the database's clock.
 
 mod assignment_fixture;
 mod common;
@@ -409,5 +410,196 @@ async fn a_student_sitting_a_test_gets_its_files_and_another_does_not() -> Resul
             .body(Body::empty())?;
         assert_eq!(app.send(request).await?.status(), expected);
     }
+    app.stop().await
+}
+
+/// Reports `event` of the student's player for the track starting at
+/// `section`; the status and every track.
+async fn report(
+    app: &App,
+    started: &Started,
+    section: &Value,
+    event: Value,
+) -> Result<(StatusCode, Value), db::Error> {
+    let uri = format!("/api/my/attempts/{}/tracks/{section}", started.attempt);
+    let (status, tracks, _) = app
+        .call("POST", &uri, Some(&started.student), Some(event))
+        .await?;
+    Ok((status, tracks))
+}
+
+/// The tracks of the attempt, read again as a reload does.
+async fn tracks(app: &App, started: &Started) -> Result<Value, db::Error> {
+    Ok(read(app, &started.student, started.attempt).await?.1["tracks"].clone())
+}
+
+#[tokio::test]
+async fn the_listening_paper_plays_its_tracks_in_order() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app, |_| {}).await?;
+    let (_, view) = read(&app, &started.student, started.attempt).await?;
+    let listening: Vec<&Value> = (view["sections"].as_array().ok_or("no sections")?.iter())
+        .filter(|section| section["paper"] == "listening")
+        .map(|section| &section["id"])
+        .collect();
+    let [part1, part4, part5] = listening[..] else {
+        return Err(format!("three listening parts, got {listening:?}").into());
+    };
+    let found = &view["tracks"];
+    assert_eq!(found[0]["section_ids"], json!([part1]));
+    assert_eq!(found[1]["section_ids"], json!([part4, part5]));
+    assert_eq!(
+        (&found[0]["turn"], &found[1]["turn"]),
+        (&json!("open"), &json!("waiting"))
+    );
+    assert_eq!(
+        (&found[0]["plays"], &found[0]["locked"]),
+        (&json!(1), &json!(true))
+    );
+
+    let start = json!({ "action": "start" });
+    assert_eq!(
+        report(&app, &started, part4, start.clone()).await?.0,
+        StatusCode::CONFLICT
+    );
+    let (status, _) = report(&app, &started, part5, start.clone()).await?;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "a track starts at its first part"
+    );
+    assert_eq!(
+        report(&app, &started, part1, start.clone()).await?.0,
+        StatusCode::OK
+    );
+    let ended = json!({ "action": "ended" });
+    assert_eq!(
+        report(&app, &started, part1, ended).await?.0,
+        StatusCode::OK
+    );
+    let (status, after) = report(&app, &started, part4, start).await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        (&after[0]["turn"], &after[1]["phase"]),
+        (&json!("closed"), &json!("playing"))
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_reload_does_not_reset_a_play_limit() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app, |body| body["papers"] = json!(["listening"])).await?;
+    let first = tracks(&app, &started).await?[0]["section_id"].clone();
+    let start = json!({ "action": "start" });
+    assert_eq!(
+        report(&app, &started, &first, start.clone()).await?.0,
+        StatusCode::OK
+    );
+    let progress = json!({ "action": "progress", "position_ms": 42_000 });
+    assert_eq!(
+        report(&app, &started, &first, progress).await?.0,
+        StatusCode::OK
+    );
+
+    // The page reloads in the middle of the play.
+    let reloaded = tracks(&app, &started).await?;
+    assert_eq!(
+        (
+            &reloaded[0]["phase"],
+            &reloaded[0]["plays_started"],
+            &reloaded[0]["position_ms"]
+        ),
+        (&json!("playing"), &json!(1), &json!(42_000))
+    );
+    assert_eq!(
+        report(&app, &started, &first, start.clone()).await?.0,
+        StatusCode::CONFLICT
+    );
+    let (status, resumed) = report(&app, &started, &first, json!({ "action": "resume" })).await?;
+    assert_eq!(
+        (status, &resumed[0]["plays_started"]),
+        (StatusCode::OK, &json!(1))
+    );
+    let ended = json!({ "action": "ended" });
+    assert_eq!(
+        report(&app, &started, &first, ended).await?.0,
+        StatusCode::OK
+    );
+
+    let reloaded = tracks(&app, &started).await?;
+    assert_eq!(
+        (&reloaded[0]["phase"], &reloaded[1]["turn"]),
+        (&json!("ended"), &json!("open"))
+    );
+    let (status, _) = report(&app, &started, &first, start).await?;
+    assert_eq!(status, StatusCode::CONFLICT, "its one play is spent");
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_failed_track_resumes_once_and_is_skipped_at_the_second_error() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app, |body| body["papers"] = json!(["listening"])).await?;
+    let first = tracks(&app, &started).await?[0]["section_id"].clone();
+    let error = json!({ "action": "error", "position_ms": 3_000 });
+    let resume = json!({ "action": "resume" });
+    assert_eq!(
+        report(&app, &started, &first, json!({ "action": "start" }))
+            .await?
+            .0,
+        StatusCode::OK
+    );
+    let (_, stopped) = report(&app, &started, &first, error.clone()).await?;
+    assert_eq!(
+        (&stopped[0]["phase"], &stopped[0]["position_ms"]),
+        (&json!("stopped"), &json!(3_000))
+    );
+    let (_, resumed) = report(&app, &started, &first, resume.clone()).await?;
+    assert_eq!(
+        (&resumed[0]["phase"], &resumed[0]["plays_started"]),
+        (&json!("playing"), &json!(1))
+    );
+    let (_, skipped) = report(&app, &started, &first, error).await?;
+    assert_eq!(
+        (&skipped[0]["phase"], &skipped[1]["turn"]),
+        (&json!("skipped"), &json!("open"))
+    );
+    assert_eq!(
+        report(&app, &started, &first, resume).await?.0,
+        StatusCode::CONFLICT
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_track_report_is_checked() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app, |_| {}).await?;
+    let first = tracks(&app, &started).await?[0]["section_id"].clone();
+    let far = json!({ "action": "progress", "position_ms": 86_400_001 });
+    assert_eq!(
+        report(&app, &started, &first, far).await?.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let start = json!({ "action": "start" });
+    let unknown = json!(first.as_i64().unwrap_or_default() + 10_000);
+    assert_eq!(
+        report(&app, &started, &unknown, start.clone()).await?.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(act(&app, &started, "submit").await?.0, StatusCode::OK);
+    assert_eq!(
+        report(&app, &started, &first, start).await?.0,
+        StatusCode::CONFLICT
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_test_without_listening_has_no_tracks() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app, |body| body["papers"] = json!(["reading_writing"])).await?;
+    assert_eq!(tracks(&app, &started).await?, json!([]));
     app.stop().await
 }

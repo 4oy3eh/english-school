@@ -64,6 +64,7 @@ Seconds, median of three runs.
 | 3.1c classroom network | 8.3 |
 | 3.2a attempt time and answers | 12.8 ⚠ |
 | 3.2b runner screen | 9.8 |
+| 3.2c listening | 15.4 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -123,6 +124,13 @@ Seconds, median of three runs.
 - Step 3.2b: no Rust changed (the runner screen is all in `web/`). Runs
   13.6 and 9.8 s on the branch, 11.5 s on `main` in a worktree between
   them: the spread is the machine's.
+- Step 3.2c: runs 26.5, 16.1, 14.6 s, then 23.1, 15.3, 15.4 s; `main`
+  in a worktree between them gave 14.4, 13.2, 12.9 s. About 2 s of the
+  rise is the step's: two files in `server` (`attempts/listening.rs`, the
+  pure rules, and `attempts/tracks.rs`, a route with its `utoipa` and
+  `sqlx` macros), no dependency. The rest is the machine, slower this
+  evening than for 3.2b. If edits keep growing past 15 s on `main`, look
+  at splitting `server` (the attempts and exams modules) into crates.
 
 ## Earlier full measurements (steps 0 to 3)
 

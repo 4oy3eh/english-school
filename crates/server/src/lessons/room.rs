@@ -538,7 +538,7 @@ impl Room {
 
 /// Asset id of the recording a section plays, if any.
 fn track_of(section: &Section) -> Option<String> {
-    section.stimulus.recording().map(str::to_owned)
+    (section.stimulus.playback()).map(|playback| playback.asset_id.to_owned())
 }
 
 /// Whether `answer` is right for `item`. Items a person marks take no
