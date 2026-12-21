@@ -811,10 +811,6 @@ msgstr "Logged in as a student."
 msgid "Logged in as a teacher."
 msgstr "Logged in as a teacher."
 
-#: src/students/StudentTable.tsx
-msgid "Login"
-msgstr "Login"
-
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Main"

@@ -19,12 +19,17 @@ function nameOf(base: string, testInfo: TestInfo): string {
   return `${base}-${testInfo.project.name}`;
 }
 
-/** The row of the table `table` ("Accounts" or "Groups") whose first cell is `name`. */
+/**
+ * The row of the table `table` ("Accounts" or "Groups") whose first cell
+ * starts with `name`: a student's cell also holds the wait after wrong
+ * passwords.
+ */
 function rowOf(page: Page, table: "Accounts" | "Groups", name: string) {
+  const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return page
     .getByRole("region", { name: table })
     .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name, exact: true }) });
+    .filter({ has: page.getByRole("cell", { name: new RegExp(`^${escaped}( |$)`) }) });
 }
 
 /**

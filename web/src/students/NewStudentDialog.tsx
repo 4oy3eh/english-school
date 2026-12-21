@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { UserPlus } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { cn } from "cn";
 import { Problem } from "@/components/states/Problem";
 import { TextField } from "@/components/TextField";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -90,7 +91,7 @@ function NewStudentForm({ onDone }: { onDone: () => void }) {
       <PasswordField value={password} onChange={(next) => (create.reset(), setPassword(next))} />
       {refusal === null ? null : <Problem>{refusal}</Problem>}
       <DialogFooter>
-        <DialogClose className={buttonVariants({ variant: "outline" })}>
+        <DialogClose className={cn(buttonVariants({ variant: "outline" }))}>
           <Trans>Close</Trans>
         </DialogClose>
         <Button type="submit" disabled={!ready || create.isPending}>

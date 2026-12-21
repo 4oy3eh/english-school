@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { cn } from "cn";
 import { Problem } from "@/components/states/Problem";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
@@ -32,7 +33,7 @@ export function NewGroupButton({ students }: { students: Student[] }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className={buttonVariants({ variant: "outline" })}>
+      <DialogTrigger className={cn(buttonVariants({ variant: "outline" }))}>
         <Plus aria-hidden />
         <Trans>New group</Trans>
       </DialogTrigger>
@@ -137,7 +138,7 @@ function GroupForm({
       <GroupMembers students={students} chosen={chosen} onToggle={toggle} />
       <SaveProblem failed={saving.failed} status={saving.status} />
       <DialogFooter>
-        <DialogClose className={buttonVariants({ variant: "outline" })}>
+        <DialogClose className={cn(buttonVariants({ variant: "outline" }))}>
           <Trans>Close</Trans>
         </DialogClose>
         <Button type="submit" disabled={name.trim() === "" || saving.pending}>
@@ -168,7 +169,7 @@ function GroupMembers({
           <Trans>No students yet. Create their accounts first.</Trans>
         </p>
       ) : (
-        <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+        <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto py-2 sm:grid-cols-2">
           {students.map((student) => (
             <Label key={student.id} className="font-normal">
               <Checkbox

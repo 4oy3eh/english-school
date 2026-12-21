@@ -811,10 +811,6 @@ msgstr "Вы вошли как ученик."
 msgid "Logged in as a teacher."
 msgstr "Вы вошли как учитель."
 
-#: src/students/StudentTable.tsx
-msgid "Login"
-msgstr "Вход"
-
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Главное меню"

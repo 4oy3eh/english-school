@@ -22,7 +22,7 @@ import { type Group, type Student, useLiftWait } from "../api/generated/api.ts";
 import { PasswordDialog } from "./PasswordDialog.tsx";
 import { useRefreshStudents } from "./refresh.ts";
 
-/** The students with their groups, whether they may log in, and a menu each. */
+/** The students with whether they may log in, their groups, and a menu each. */
 export function StudentTable({ students, groups }: { students: Student[]; groups: Group[] }) {
   const { t } = useLingui();
   const groupNames = new Map(groups.map((group) => [group.id, group.name]));
@@ -35,9 +35,6 @@ export function StudentTable({ students, groups }: { students: Student[]; groups
           </TableHead>
           <TableHead>
             <Trans>Groups</Trans>
-          </TableHead>
-          <TableHead>
-            <Trans>Login</Trans>
           </TableHead>
           <TableHead aria-label={t`Actions`} />
         </TableRow>
@@ -55,11 +52,17 @@ export function StudentTable({ students, groups }: { students: Student[]; groups
   );
 }
 
-/** One student: username, group names, login state, then the menu. */
+/**
+ * One student: username (with the wait after wrong passwords under it, so a
+ * phone needs no extra column), group names, then the menu.
+ */
 function StudentRow({ student, groups }: { student: Student; groups: string[] }) {
   return (
     <TableRow>
-      <TableCell className="font-medium">{student.username}</TableCell>
+      <TableCell className="whitespace-normal">
+        <span className="font-medium">{student.username}</span>
+        {student.locked ? <LoginWaits student={student} /> : null}
+      </TableCell>
       <TableCell className="whitespace-normal">
         {groups.length === 0 ? (
           <span className="text-muted-foreground">
@@ -69,7 +72,6 @@ function StudentRow({ student, groups }: { student: Student; groups: string[] })
           groups.join(", ")
         )}
       </TableCell>
-      <TableCell>{student.locked ? <LoginWaits student={student} /> : null}</TableCell>
       <TableCell className="text-right">
         <StudentActions student={student} />
       </TableCell>
@@ -87,7 +89,7 @@ function LoginWaits({ student }: { student: Student }) {
   const lift = useLiftWait({ mutation: { onSuccess: refresh } });
   const failed = lift.isError || (lift.data !== undefined && lift.data.status !== 204);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="mt-2 flex flex-wrap items-center gap-2">
       <Badge variant="outline">
         <Trans>Waits after wrong passwords</Trans>
       </Badge>

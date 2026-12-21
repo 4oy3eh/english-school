@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
+import { cn } from "cn";
 import { Problem } from "@/components/states/Problem";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -69,7 +70,7 @@ function PasswordForm({ student, onDone }: { student: Student; onDone: () => voi
       <PasswordField value={password} onChange={(next) => (set.reset(), setPassword(next))} />
       {failed ? <Problem>{t`The password was not changed. Try again.`}</Problem> : null}
       <DialogFooter>
-        <DialogClose className={buttonVariants({ variant: "outline" })}>
+        <DialogClose className={cn(buttonVariants({ variant: "outline" }))}>
           <Trans>Keep the old password</Trans>
         </DialogClose>
         <Button type="submit" disabled={password.length < MIN_PASSWORD_LENGTH || set.isPending}>
