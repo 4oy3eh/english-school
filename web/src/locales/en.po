@@ -39,6 +39,10 @@ msgstr "{count, plural, one {# chosen file is not used by the exam and was left 
 msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 msgstr "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 
+#: src/editor/AssetField.tsx
+msgid "{current} (missing)"
+msgstr "{current} (missing)"
+
 #: src/pages/StudyPage.tsx
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# card} other {# cards}}"
@@ -54,6 +58,10 @@ msgstr "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, 
 #: src/exam/items/parts.tsx
 msgid "{points, plural, one {# mark} other {# marks}}"
 msgstr "{points, plural, one {# mark} other {# marks}}"
+
+#: src/editor/VersionBar.tsx
+msgid "{problems, plural, one {# problem to fix before publishing.} other {# problems to fix before publishing.}}"
+msgstr "{problems, plural, one {# problem to fix before publishing.} other {# problems to fix before publishing.}}"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
@@ -95,6 +103,42 @@ msgstr "Actions"
 msgid "Actions for {title}"
 msgstr "Actions for {title}"
 
+#: src/editor/ItemFields.tsx
+msgid "Add a misspelling"
+msgstr "Add a misspelling"
+
+#: src/editor/ItemFields.tsx
+msgid "Add a partial answer"
+msgstr "Add a partial answer"
+
+#: src/editor/AssetField.tsx
+msgid "Add a picture"
+msgstr "Add a picture"
+
+#: src/editor/ItemFields.tsx
+msgid "Add a picture option"
+msgstr "Add a picture option"
+
+#: src/editor/SectionEditor.tsx
+msgid "Add a question"
+msgstr "Add a question"
+
+#: src/editor/ExamEditor.tsx
+msgid "Add a section"
+msgstr "Add a section"
+
+#: src/editor/ItemFields.tsx
+msgid "Add a text option"
+msgstr "Add a text option"
+
+#: src/editor/ItemFields.tsx
+msgid "Add an answer"
+msgstr "Add an answer"
+
+#: src/editor/StimulusFields.tsx
+msgid "Add an option"
+msgstr "Add an option"
+
 #: src/cards/DeckCards.tsx
 msgid "Add card"
 msgstr "Add card"
@@ -102,6 +146,10 @@ msgstr "Add card"
 #: src/cards/CardImport.tsx
 msgid "Add cards from a file…"
 msgstr "Add cards from a file…"
+
+#: src/editor/ExamEditor.tsx
+msgid "Add one with “Add a section”."
+msgstr "Add one with “Add a section”."
 
 #: src/bank/BankFilters.tsx
 msgid "All levels"
@@ -135,6 +183,10 @@ msgstr "Answering together."
 msgid "Answers"
 msgstr "Answers"
 
+#: src/editor/ItemFields.tsx
+msgid "Answers worth part of the marks"
+msgstr "Answers worth part of the marks"
+
 #: src/bank/BankFilters.tsx
 msgid "Any status"
 msgstr "Any status"
@@ -147,7 +199,7 @@ msgstr "Back to the bank"
 msgid "Back to topics"
 msgstr "Back to topics"
 
-#: src/pages/ExamPreviewPage.tsx
+#: src/exam/ExamHeader.tsx
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
 
@@ -187,6 +239,10 @@ msgstr "Check this section"
 msgid "checked"
 msgstr "checked"
 
+#: src/editor/AssetField.tsx
+msgid "Choose a file"
+msgstr "Choose a file"
+
 #: src/bank/ImportDialog.tsx
 msgid "Choose a folder…"
 msgstr "Choose a folder…"
@@ -198,6 +254,10 @@ msgstr "Choose a topic."
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Choose one of the tasks in this part."
+
+#: src/editor/names.tsx
+msgid "Choose one option"
+msgstr "Choose one option"
 
 #: src/bank/ImportDialog.tsx
 msgid "Choose pictures and recordings…"
@@ -249,6 +309,18 @@ msgstr "Come back later."
 msgid "correct"
 msgstr "correct"
 
+#: src/editor/ItemFields.tsx
+msgid "Correct answer {number}"
+msgstr "Correct answer {number}"
+
+#: src/editor/ItemFields.tsx
+msgid "Correct answers"
+msgstr "Correct answers"
+
+#: src/editor/ItemFields.tsx
+msgid "Correct option"
+msgstr "Correct option"
+
 #: src/pages/StudyPage.tsx
 msgid "Correct."
 msgstr "Correct."
@@ -269,13 +341,41 @@ msgstr "Delete"
 msgid "Delete {title}?"
 msgstr "Delete {title}?"
 
+#: src/editor/ItemEditor.tsx
+msgid "Delete question {number}"
+msgstr "Delete question {number}"
+
+#: src/editor/ItemEditor.tsx
+msgid "Delete question {number}?"
+msgstr "Delete question {number}?"
+
 #: src/bank/ExamDialogs.tsx
 msgid "Delete the exam"
 msgstr "Delete the exam"
 
+#: src/editor/ItemEditor.tsx
+msgid "Delete the question"
+msgstr "Delete the question"
+
+#: src/editor/SectionEditor.tsx
+msgid "Delete the section"
+msgstr "Delete the section"
+
+#: src/editor/SectionEditor.tsx
+msgid "Delete the section {title}?"
+msgstr "Delete the section {title}?"
+
 #: src/bank/ExamDialogs.tsx
 msgid "Deleting failed. Reload the page."
 msgstr "Deleting failed. Reload the page."
+
+#: src/editor/VersionBar.tsx
+msgid "Discard draft version {version}?"
+msgstr "Discard draft version {version}?"
+
+#: src/editor/VersionBar.tsx
+msgid "Discard the draft"
+msgstr "Discard the draft"
 
 #: src/cards/CardImport.tsx
 msgid "Don’t add"
@@ -294,7 +394,11 @@ msgstr "Done for now. Cards you missed come back in a few minutes."
 msgid "Draft"
 msgstr "Draft"
 
-#: src/pages/ExamPreviewPage.tsx
+#: src/editor/VersionBar.tsx
+msgid "Draft of version {version}. Lessons keep the published version until you publish this one."
+msgstr "Draft of version {version}. Lessons keep the published version until you publish this one."
+
+#: src/editor/VersionBar.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Draft: students cannot get it yet. Check every section, then publish it."
 
@@ -306,6 +410,10 @@ msgstr "Draw on the picture"
 msgid "Each line needs the word, a tab and the translation. These are left out."
 msgstr "Each line needs the word, a tab and the translation. These are left out."
 
+#: src/editor/StimulusFields.tsx
+msgid "Each option fits one question at most"
+msgstr "Each option fits one question at most"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Each paper takes 1 to 600 minutes."
 msgstr "Each paper takes 1 to 600 minutes."
@@ -313,6 +421,14 @@ msgstr "Each paper takes 1 to 600 minutes."
 #: src/lesson/StartLesson.tsx
 msgid "Each student answers alone, then check together"
 msgstr "Each student answers alone, then check together"
+
+#: src/exam/ExamHeader.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/editor/VersionBar.tsx
+msgid "Edit as a new draft"
+msgstr "Edit as a new draft"
 
 #: src/pages/LessonPage.tsx
 msgid "End the lesson"
@@ -331,6 +447,10 @@ msgstr "English School"
 msgid "Eraser"
 msgstr "Eraser"
 
+#: src/editor/VersionBar.tsx
+msgid "Every change in it is lost. The exam goes back to its last version."
+msgstr "Every change in it is lost. The exam goes back to its last version."
+
 #: src/pages/LessonPage.tsx
 msgid "Everyone answers for themselves."
 msgstr "Everyone answers for themselves."
@@ -343,7 +463,11 @@ msgstr "Everyone has control."
 msgid "Exam"
 msgstr "Exam"
 
-#: src/pages/ExamPreviewPage.tsx
+#: src/exam/ExamHeader.tsx
+msgid "Exam pages"
+msgstr "Exam pages"
+
+#: src/exam/ExamHeader.tsx
 #: src/pages/ExamsPage.tsx
 #: src/shell/sections.tsx
 msgid "Exams"
@@ -352,6 +476,10 @@ msgstr "Exams"
 #: src/bank/ExamActions.tsx
 msgid "Export (.zip)"
 msgstr "Export (.zip)"
+
+#: src/editor/names.tsx
+msgid "Fill the gap"
+msgstr "Fill the gap"
 
 #: src/pages/StudyPage.tsx
 #: src/pages/TeacherCardsPage.tsx
@@ -399,9 +527,21 @@ msgstr "ink in the marked areas"
 msgid "Instructions"
 msgstr "Instructions"
 
+#: src/editor/StimulusFields.tsx
+msgid "Instructions clip before it"
+msgstr "Instructions clip before it"
+
 #: src/bank/ExamDialogs.tsx
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
 msgstr "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
+
+#: src/editor/SectionEditor.tsx
+msgid "Its paper"
+msgstr "Its paper"
+
+#: src/editor/ItemEditor.tsx
+msgid "Its text and answer key leave this draft."
+msgstr "Its text and answer key leave this draft."
 
 #: src/pages/LessonPage.tsx
 msgid "Joining the lesson…"
@@ -419,6 +559,10 @@ msgstr "Keep it published"
 msgid "Keep the card"
 msgstr "Keep the card"
 
+#: src/editor/VersionBar.tsx
+msgid "Keep the draft"
+msgstr "Keep the draft"
+
 #: src/bank/ExamDialogs.tsx
 msgid "Keep the exam"
 msgstr "Keep the exam"
@@ -426,6 +570,14 @@ msgstr "Keep the exam"
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
 msgstr "Keep the lesson"
+
+#: src/editor/ItemEditor.tsx
+msgid "Keep the question"
+msgstr "Keep the question"
+
+#: src/editor/SectionEditor.tsx
+msgid "Keep the section"
+msgstr "Keep the section"
 
 #: src/i18n/LanguagePicker.tsx
 msgid "Language"
@@ -435,9 +587,17 @@ msgstr "Language"
 msgid "leave it unmarked"
 msgstr "leave it unmarked"
 
+#: src/editor/UnsavedGuard.tsx
+msgid "Leave the editor?"
+msgstr "Leave the editor?"
+
 #: src/shell/frames.tsx
 msgid "Leave the lesson"
 msgstr "Leave the lesson"
+
+#: src/editor/UnsavedGuard.tsx
+msgid "Leave without them"
+msgstr "Leave without them"
 
 #: src/pages/LessonsPage.tsx
 #: src/shell/sections.tsx
@@ -445,6 +605,7 @@ msgid "Lessons"
 msgstr "Lessons"
 
 #: src/bank/BankFilters.tsx
+#: src/editor/MetaBlock.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Level"
 msgstr "Level"
@@ -457,6 +618,7 @@ msgstr "Line {line}: {text}"
 msgid "Lines not read"
 msgstr "Lines not read"
 
+#: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Listening"
 msgstr "Listening"
@@ -507,9 +669,49 @@ msgstr "marked by the teacher"
 msgid "Marking guide:"
 msgstr "Marking guide:"
 
+#: src/editor/ItemFields.tsx
+msgid "Marks"
+msgstr "Marks"
+
+#: src/editor/SectionEditor.tsx
+msgid "Marks count for"
+msgstr "Marks count for"
+
+#: src/editor/names.tsx
+msgid "Match an option"
+msgstr "Match an option"
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "Missing words"
 msgstr "Missing words"
+
+#: src/editor/ItemFields.tsx
+msgid "Misspelling {number}"
+msgstr "Misspelling {number}"
+
+#: src/editor/ItemFields.tsx
+msgid "Misspellings also accepted"
+msgstr "Misspellings also accepted"
+
+#: src/editor/ItemFields.tsx
+msgid "Most words"
+msgstr "Most words"
+
+#: src/editor/ItemEditor.tsx
+msgid "Move question {number} down"
+msgstr "Move question {number} down"
+
+#: src/editor/ItemEditor.tsx
+msgid "Move question {number} up"
+msgstr "Move question {number} up"
+
+#: src/editor/SectionEditor.tsx
+msgid "Move the section down"
+msgstr "Move the section down"
+
+#: src/editor/SectionEditor.tsx
+msgid "Move the section up"
+msgstr "Move the section up"
 
 #: src/cards/DeckCards.tsx
 msgid "New card"
@@ -523,6 +725,10 @@ msgstr "New cards from “{0}”"
 #: src/pages/TeacherCardsPage.tsx
 msgid "New deck…"
 msgstr "New deck…"
+
+#: src/editor/ExamEditor.tsx
+msgid "New section"
+msgstr "New section"
 
 #: src/pages/StudyPage.tsx
 msgid "Next"
@@ -544,6 +750,10 @@ msgstr "No exams yet."
 msgid "No lesson is open for you now."
 msgstr "No lesson is open for you now."
 
+#: src/editor/ExamEditor.tsx
+msgid "No sections yet"
+msgstr "No sections yet"
+
 #: src/pages/ExamsPage.tsx
 msgid "no year"
 msgstr "no year"
@@ -552,9 +762,25 @@ msgstr "no year"
 msgid "No year"
 msgstr "No year"
 
+#: src/editor/AssetField.tsx
+msgid "None"
+msgstr "None"
+
+#: src/editor/fields.tsx
+msgid "None yet."
+msgstr "None yet."
+
+#: src/editor/ItemFields.tsx
+msgid "Not chosen"
+msgstr "Not chosen"
+
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
 msgstr "Not quite. The answer is:"
+
+#: src/editor/EditorBlock.tsx
+msgid "Not saved: the server did not take the change."
+msgstr "Not saved: the server did not take the change."
 
 #: src/pages/StudyPage.tsx
 msgid "Nothing to review now."
@@ -576,6 +802,20 @@ msgstr "online"
 msgid "Open the preview"
 msgstr "Open the preview"
 
+#: src/editor/ItemFields.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Option {key}"
+msgstr "Option {key}"
+
+#: src/editor/ItemFields.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Options"
+msgstr "Options"
+
+#: src/editor/names.tsx
+msgid "Options A, B, C…"
+msgstr "Options A, B, C…"
+
 #: src/exam/items/ChoiceItem.tsx
 msgid "options shuffled for each student"
 msgstr "options shuffled for each student"
@@ -592,6 +832,10 @@ msgstr "Over 50 MB: {names}. Make these files smaller or leave them out."
 msgid "Page not found"
 msgstr "Page not found"
 
+#: src/editor/SectionEditor.tsx
+msgid "Paper"
+msgstr "Paper"
+
 #: src/pages/ExamsPage.tsx
 msgid "Papers"
 msgstr "Papers"
@@ -599,6 +843,10 @@ msgstr "Papers"
 #: src/exam/PaperMinutesForm.tsx
 msgid "Papers and minutes"
 msgstr "Papers and minutes"
+
+#: src/editor/ItemFields.tsx
+msgid "Partial answer {number}"
+msgstr "Partial answer {number}"
 
 #: src/pages/LoginPage.tsx
 msgid "Password"
@@ -608,7 +856,45 @@ msgstr "Password"
 msgid "People"
 msgstr "People"
 
-#: src/pages/ExamPreviewPage.tsx
+#: src/editor/AssetField.tsx
+msgid "Picture {number}"
+msgstr "Picture {number}"
+
+#: src/editor/ItemFields.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Picture of option {key}"
+msgstr "Picture of option {key}"
+
+#: src/editor/ItemFields.tsx
+msgid "Picture with the gap"
+msgstr "Picture with the gap"
+
+#: src/editor/ItemFields.tsx
+msgid "Picture with the question"
+msgstr "Picture with the question"
+
+#: src/editor/names.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Pictures"
+msgstr "Pictures"
+
+#: src/editor/StimulusFields.tsx
+msgid "Pictures above the options"
+msgstr "Pictures above the options"
+
+#: src/editor/StimulusFields.tsx
+msgid "Pictures with the recording"
+msgstr "Pictures with the recording"
+
+#: src/editor/StimulusFields.tsx
+msgid "Pictures with the text"
+msgstr "Pictures with the text"
+
+#: src/exam/ExamHeader.tsx
+msgid "Preview"
+msgstr "Preview"
+
+#: src/editor/VersionBar.tsx
 msgid "Publish"
 msgstr "Publish"
 
@@ -621,10 +907,19 @@ msgstr "Published"
 msgid "Published: lessons can start on it."
 msgstr "Published: lessons can start on it."
 
-#: src/pages/ExamPreviewPage.tsx
+#: src/editor/VersionBar.tsx
 msgid "Publishing failed. Reload the page."
 msgstr "Publishing failed. Reload the page."
 
+#: src/editor/ItemFields.tsx
+msgid "Question"
+msgstr "Question"
+
+#: src/editor/ItemEditor.tsx
+msgid "Question {number}"
+msgstr "Question {number}"
+
+#: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Reading"
 msgstr "Reading"
@@ -632,6 +927,28 @@ msgstr "Reading"
 #: src/pages/LessonPage.tsx
 msgid "Reconnecting…"
 msgstr "Reconnecting…"
+
+#: src/editor/names.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Recording"
+msgstr "Recording"
+
+#: src/editor/StimulusFields.tsx
+msgid "Recording of this part"
+msgstr "Recording of this part"
+
+#: src/editor/fields.tsx
+msgid "Remove {name}"
+msgstr "Remove {name}"
+
+#: src/editor/ItemFields.tsx
+#: src/editor/StimulusFields.tsx
+msgid "Remove option {key}"
+msgstr "Remove option {key}"
+
+#: src/editor/AssetField.tsx
+msgid "Remove picture {number}"
+msgstr "Remove picture {number}"
 
 #: src/cards/DeckCards.tsx
 msgid "Remove the card"
@@ -645,11 +962,16 @@ msgstr "Remove the card “{front}”"
 msgid "Remove the card “{front}”?"
 msgstr "Remove the card “{front}”?"
 
+#: src/editor/EditorBlock.tsx
+msgid "Retry"
+msgstr "Retry"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Save the minutes"
 msgstr "Save the minutes"
 
 #: src/cards/DeckCards.tsx
+#: src/editor/EditorBlock.tsx
 #: src/exam/PaperMinutesForm.tsx
 msgid "Saved"
 msgstr "Saved"
@@ -658,10 +980,19 @@ msgstr "Saved"
 msgid "Saving the minutes failed. Reload the page."
 msgstr "Saving the minutes failed. Reload the page."
 
+#: src/editor/EditorBlock.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
 #: src/bank/BankFilters.tsx
 msgid "Search by title"
 msgstr "Search by title"
 
+#: src/editor/SectionEditor.tsx
+msgid "Section title"
+msgstr "Section title"
+
+#: src/editor/ExamEditor.tsx
 #: src/pages/ExamPreviewPage.tsx
 #: src/pages/LessonPage.tsx
 msgid "Sections"
@@ -670,6 +1001,18 @@ msgstr "Sections"
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 msgstr "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
+
+#: src/editor/SectionEditor.tsx
+msgid "Shows: {shows}"
+msgstr "Shows: {shows}"
+
+#: src/editor/ItemFields.tsx
+msgid "Shuffle the options for each student"
+msgstr "Shuffle the options for each student"
+
+#: src/editor/UnsavedGuard.tsx
+msgid "Some changes did not reach the server. If you leave now, they are lost; if you stay, press “Retry” next to them."
+msgstr "Some changes did not reach the server. If you leave now, they are lost; if you stay, press “Retry” next to them."
 
 #: src/bank/BankFilters.tsx
 msgid "Sort by"
@@ -691,6 +1034,10 @@ msgstr "Start the lesson"
 #: src/pages/ExamsPage.tsx
 msgid "Status"
 msgstr "Status"
+
+#: src/editor/UnsavedGuard.tsx
+msgid "Stay in the editor"
+msgstr "Stay in the editor"
 
 #: src/lesson/StartLesson.tsx
 #: src/pages/TeacherCardsPage.tsx
@@ -717,9 +1064,33 @@ msgstr "Students stop seeing it. Their answers to it are kept."
 msgid "Take control back"
 msgstr "Take control back"
 
+#: src/editor/StimulusFields.tsx
+msgid "Text (leave it empty for separate questions)"
+msgstr "Text (leave it empty for separate questions)"
+
+#: src/editor/StimulusFields.tsx
+msgid "Text above the options"
+msgstr "Text above the options"
+
+#: src/editor/names.tsx
+msgid "Text or questions"
+msgstr "Text or questions"
+
+#: src/editor/names.tsx
+msgid "Text with gaps"
+msgstr "Text with gaps"
+
+#: src/editor/StimulusFields.tsx
+msgid "Text with numbered gaps"
+msgstr "Text with numbered gaps"
+
 #: src/exam/items/DrawingItem.tsx
 msgid "The answer drawn on the picture"
 msgstr "The answer drawn on the picture"
+
+#: src/editor/ItemFields.tsx
+msgid "The answer is a number"
+msgstr "The answer is a number"
 
 #: src/bank/ExamActions.tsx
 msgid "The answer key is inside"
@@ -737,6 +1108,10 @@ msgstr "The card was not removed. Try again."
 msgid "The cards were not added. Try again."
 msgstr "The cards were not added. Try again."
 
+#: src/editor/SectionEditor.tsx
+msgid "The change was not made. Reload the page."
+msgstr "The change was not made. Reload the page."
+
 #: src/cards/DeckCards.tsx
 msgid "The change was not saved. Edit the field again."
 msgstr "The change was not saved. Edit the field again."
@@ -745,6 +1120,14 @@ msgstr "The change was not saved. Edit the field again."
 msgid "The deck was not created. Try again."
 msgstr "The deck was not created. Try again."
 
+#: src/editor/VersionBar.tsx
+msgid "The draft was not discarded. Reload the page."
+msgstr "The draft was not discarded. Reload the page."
+
+#: src/editor/VersionBar.tsx
+msgid "The draft was not started. Reload the page."
+msgstr "The draft was not started. Reload the page."
+
 #: src/bank/ImportDialog.tsx
 msgid "The exam cannot be imported. Fix the file and try again."
 msgstr "The exam cannot be imported. Fix the file and try again."
@@ -752,6 +1135,10 @@ msgstr "The exam cannot be imported. Fix the file and try again."
 #: src/bank/ImportDialog.tsx
 msgid "The exam is in the bank as a draft"
 msgstr "The exam is in the bank as a draft"
+
+#: src/editor/MetaBlock.tsx
+msgid "The exam needs a title."
+msgstr "The exam needs a title."
 
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
@@ -764,6 +1151,14 @@ msgstr "The file could not be read. Choose it again."
 #: src/cards/CardImport.tsx
 msgid "The file has no cards."
 msgstr "The file has no cards."
+
+#: src/editor/AssetField.tsx
+msgid "The file is over 50 MB. Choose a smaller one."
+msgstr "The file is over 50 MB. Choose a smaller one."
+
+#: src/editor/AssetField.tsx
+msgid "The file was not uploaded."
+msgstr "The file was not uploaded."
 
 #: src/bank/ImportDialog.tsx
 msgid "The files take over 300 MB together. Choose only the ones this exam uses."
@@ -781,13 +1176,33 @@ msgstr "The lesson has ended."
 msgid "the lines shown"
 msgstr "the lines shown"
 
+#: src/editor/ExamEditor.tsx
+msgid "The new section shows"
+msgstr "The new section shows"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "The picture did not load. Close this window and try again."
 msgstr "The picture did not load. Close this window and try again."
 
+#: src/editor/ItemEditor.tsx
+msgid "The question was not deleted. Reload the page."
+msgstr "The question was not deleted. Reload the page."
+
 #: src/pages/LessonPage.tsx
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "The room closes for every student. It cannot be opened again."
+
+#: src/editor/SectionEditor.tsx
+msgid "The section and all its questions leave this draft."
+msgstr "The section and all its questions leave this draft."
+
+#: src/editor/ExamEditor.tsx
+msgid "The section was not added. Reload the page."
+msgstr "The section was not added. Reload the page."
+
+#: src/editor/SectionEditor.tsx
+msgid "The section was not deleted. Reload the page."
+msgstr "The section was not deleted. Reload the page."
 
 #: src/components/states/Problem.tsx
 msgid "The server cannot be reached. Reload the page."
@@ -821,6 +1236,7 @@ msgstr "The students cannot be loaded. Reload the page."
 msgid "The teacher has control."
 msgstr "The teacher has control."
 
+#: src/pages/ExamEditPage.tsx
 #: src/pages/ExamPreviewPage.tsx
 msgid "There is no such exam."
 msgstr "There is no such exam."
@@ -857,9 +1273,26 @@ msgstr "This page is for teachers."
 msgid "This page is for users."
 msgstr "This page is for users."
 
+#: src/editor/ItemEditor.tsx
+msgid "This type of question cannot be edited here yet. The preview shows it."
+msgstr "This type of question cannot be edited here yet. The preview shows it."
+
 #: src/bank/BankFilters.tsx
+#: src/editor/MetaBlock.tsx
 msgid "Title"
 msgstr "Title"
+
+#: src/editor/MetaBlock.tsx
+msgid "Title, level and year"
+msgstr "Title, level and year"
+
+#: src/exam/SectionNav.tsx
+msgid "to fix"
+msgstr "to fix"
+
+#: src/editor/Problems.tsx
+msgid "To fix before publishing:"
+msgstr "To fix before publishing:"
 
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
@@ -877,6 +1310,10 @@ msgstr "Translation"
 #: src/lesson/SyncedAudio.tsx
 msgid "Turn on the sound"
 msgstr "Turn on the sound"
+
+#: src/editor/SectionEditor.tsx
+msgid "Type of the new question"
+msgstr "Type of the new question"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Undo"
@@ -896,10 +1333,28 @@ msgstr "Unpublish {title}?"
 msgid "Unpublishing failed. Reload the page."
 msgstr "Unpublishing failed. Reload the page."
 
+#: src/editor/ExamEditor.tsx
+#: src/editor/SectionEditor.tsx
+msgid "Untitled section"
+msgstr "Untitled section"
+
+#: src/editor/AssetField.tsx
+msgid "Upload a picture…"
+msgstr "Upload a picture…"
+
+#: src/editor/AssetField.tsx
+msgid "Upload a recording…"
+msgstr "Upload a recording…"
+
+#: src/editor/AssetField.tsx
+msgid "Uploading…"
+msgstr "Uploading…"
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "Use between {fewest} and {most} words, including the word given."
 msgstr "Use between {fewest} and {most} words, including the word given."
 
+#: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Use of English"
 msgstr "Use of English"
@@ -912,9 +1367,25 @@ msgstr "used"
 msgid "Username"
 msgstr "Username"
 
+#: src/editor/VersionBar.tsx
+msgid "Version {version} is not published. Editing makes version {next} as a draft."
+msgstr "Version {version} is not published. Editing makes version {next} as a draft."
+
+#: src/editor/VersionBar.tsx
+msgid "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
+msgstr "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
+
+#: src/editor/ItemFields.tsx
+msgid "What picture {key} shows (for screen readers)"
+msgstr "What picture {key} shows (for screen readers)"
+
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
 msgstr "What the student sees"
+
+#: src/editor/ExamEditor.tsx
+msgid "What the student sees (saved changes)"
+msgstr "What the student sees (saved changes)"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "What you drew since you opened the picture is lost."
@@ -940,6 +1411,11 @@ msgstr "With {teacher}. Everyone answers for themselves."
 msgid "Word"
 msgstr "Word"
 
+#: src/editor/ItemFields.tsx
+msgid "Word to form the answer from"
+msgstr "Word to form the answer from"
+
+#: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Writing"
 msgstr "Writing"
@@ -953,6 +1429,7 @@ msgid "Wrong username or password."
 msgstr "Wrong username or password."
 
 #: src/bank/BankFilters.tsx
+#: src/editor/MetaBlock.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Year"
 msgstr "Year"
