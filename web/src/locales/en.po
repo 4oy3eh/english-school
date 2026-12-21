@@ -204,6 +204,10 @@ msgid "Add a variant"
 msgstr "Add a variant"
 
 #: src/editor/ItemFields.tsx
+msgid "Add a wrong answer"
+msgstr "Add a wrong answer"
+
+#: src/editor/ItemFields.tsx
 #: src/editor/TaskFields.tsx
 msgid "Add an answer"
 msgstr "Add an answer"
@@ -308,6 +312,14 @@ msgstr "answering, {left} left"
 #: src/lesson/StartLesson.tsx
 msgid "Answers"
 msgstr "Answers"
+
+#: src/editor/ItemFields.tsx
+msgid "Answers marked wrong"
+msgstr "Answers marked wrong"
+
+#: src/exam/items/GapItem.tsx
+msgid "Answers that are not listed go to the teacher."
+msgstr "Answers that are not listed go to the teacher."
 
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
@@ -1083,6 +1095,10 @@ msgstr "marked by AI, checked by the teacher"
 #: src/exam/items/WritingItem.tsx
 msgid "marked by the teacher"
 msgstr "marked by the teacher"
+
+#: src/exam/items/GapItem.tsx
+msgid "Marked wrong:"
+msgstr "Marked wrong:"
 
 #: src/exam/items/WritingItem.tsx
 msgid "Marking guide:"
@@ -2051,6 +2067,10 @@ msgstr "The switch did not change. Try again."
 msgid "The teacher"
 msgstr "The teacher"
 
+#: src/editor/ItemFields.tsx
+msgid "The teacher checks answers that are not listed"
+msgstr "The teacher checks answers that are not listed"
+
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "The teacher has control."
@@ -2337,6 +2357,10 @@ msgstr "Writing"
 #: src/pages/LessonPage.tsx
 msgid "wrong"
 msgstr "wrong"
+
+#: src/editor/ItemFields.tsx
+msgid "Wrong answer {number}"
+msgstr "Wrong answer {number}"
 
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."
