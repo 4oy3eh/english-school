@@ -204,6 +204,10 @@ msgid "Add a variant"
 msgstr "Додати варіант"
 
 #: src/editor/ItemFields.tsx
+msgid "Add a wrong answer"
+msgstr "Додати неправильну відповідь"
+
+#: src/editor/ItemFields.tsx
 #: src/editor/TaskFields.tsx
 msgid "Add an answer"
 msgstr "Додати відповідь"
@@ -308,6 +312,14 @@ msgstr "відповідає, залишилося {left}"
 #: src/lesson/StartLesson.tsx
 msgid "Answers"
 msgstr "Відповіді"
+
+#: src/editor/ItemFields.tsx
+msgid "Answers marked wrong"
+msgstr "Відповіді, які вважаються неправильними"
+
+#: src/exam/items/GapItem.tsx
+msgid "Answers that are not listed go to the teacher."
+msgstr "Відповіді не зі списку перевіряє вчитель."
 
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
@@ -1083,6 +1095,10 @@ msgstr "перевіряє ШІ, потім учитель"
 #: src/exam/items/WritingItem.tsx
 msgid "marked by the teacher"
 msgstr "перевіряє вчитель"
+
+#: src/exam/items/GapItem.tsx
+msgid "Marked wrong:"
+msgstr "Вважаються неправильними:"
 
 #: src/exam/items/WritingItem.tsx
 msgid "Marking guide:"
@@ -2051,6 +2067,10 @@ msgstr "Перемикач не спрацював. Спробуйте знов�
 msgid "The teacher"
 msgstr "Вчитель"
 
+#: src/editor/ItemFields.tsx
+msgid "The teacher checks answers that are not listed"
+msgstr "Відповіді не зі списку перевіряє вчитель"
+
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "Керує вчитель."
@@ -2337,6 +2357,10 @@ msgstr "Письмо"
 #: src/pages/LessonPage.tsx
 msgid "wrong"
 msgstr "неправильно"
+
+#: src/editor/ItemFields.tsx
+msgid "Wrong answer {number}"
+msgstr "Неправильна відповідь {number}"
 
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."

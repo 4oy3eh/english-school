@@ -21,7 +21,8 @@ use super::messages::{
 };
 use crate::{
     auth::Role,
-    exams::{Exam, Section, item::Item},
+    exams::{Exam, Section, content::Level, item::Item},
+    grading,
 };
 
 /// Views a slow connection may fall behind before it skips to the newest.
@@ -383,7 +384,7 @@ impl Room {
             .iter()
             .find(|each| each.id == item_id)
             .ok_or("This question is not in the current section.")?;
-        if item.item.check_answer("").is_none() {
+        if grading::grade(&item.item, "", self.exam.level).is_none() {
             return Err("This question is marked by a person, not in a lesson.".into());
         }
         if state.checked.contains(&section.id) {
@@ -436,7 +437,7 @@ impl Room {
                         student_id: given.by,
                         item_id: *item_id,
                         answer: given.answer.clone(),
-                        correct: is_right(&exam_item.item, &given.answer),
+                        correct: is_right(&exam_item.item, &given.answer, self.exam.level),
                         response_ms: millis(given.at.saturating_duration_since(shown)),
                         total_ms,
                     });
@@ -505,7 +506,7 @@ impl Room {
         });
         let correct = checked
             .and_then(|section| section.items.iter().find(|item| item.id == item_id))
-            .map(|exam_item| is_right(&exam_item.item, &given.answer));
+            .map(|exam_item| is_right(&exam_item.item, &given.answer, self.exam.level));
         AnswerView {
             item_id,
             user_id: given.by,
@@ -541,10 +542,11 @@ fn track_of(section: &Section) -> Option<String> {
     (section.stimulus.playback()).map(|playback| playback.asset_id.to_owned())
 }
 
-/// Whether `answer` is right for `item`. Items a person marks take no
-/// answers in a lesson (`answer` refuses them), so they are never right.
-fn is_right(item: &Item, answer: &str) -> bool {
-    item.check_answer(answer) == Some(true)
+/// Whether `answer` to `item` earns every mark, by the exam's grading
+/// rules. Items a person marks take no answers in a lesson (`answer`
+/// refuses them), so they are never right.
+fn is_right(item: &Item, answer: &str, level: Level) -> bool {
+    grading::grade(item, answer, level).is_some_and(|mark| mark.is_full())
 }
 
 /// Milliseconds as stored (`integer`), saturating.

@@ -204,6 +204,10 @@ msgid "Add a variant"
 msgstr "Добавить вариант"
 
 #: src/editor/ItemFields.tsx
+msgid "Add a wrong answer"
+msgstr "Добавить неверный ответ"
+
+#: src/editor/ItemFields.tsx
 #: src/editor/TaskFields.tsx
 msgid "Add an answer"
 msgstr "Добавить ответ"
@@ -308,6 +312,14 @@ msgstr "отвечает, осталось {left}"
 #: src/lesson/StartLesson.tsx
 msgid "Answers"
 msgstr "Ответы"
+
+#: src/editor/ItemFields.tsx
+msgid "Answers marked wrong"
+msgstr "Ответы, которые считаются неверными"
+
+#: src/exam/items/GapItem.tsx
+msgid "Answers that are not listed go to the teacher."
+msgstr "Ответы не из списка проверяет учитель."
 
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
@@ -1083,6 +1095,10 @@ msgstr "проверяет ИИ, затем учитель"
 #: src/exam/items/WritingItem.tsx
 msgid "marked by the teacher"
 msgstr "проверяет учитель"
+
+#: src/exam/items/GapItem.tsx
+msgid "Marked wrong:"
+msgstr "Считаются неверными:"
 
 #: src/exam/items/WritingItem.tsx
 msgid "Marking guide:"
@@ -2051,6 +2067,10 @@ msgstr "Переключатель не сработал. Попробуйте �
 msgid "The teacher"
 msgstr "Учитель"
 
+#: src/editor/ItemFields.tsx
+msgid "The teacher checks answers that are not listed"
+msgstr "Ответы не из списка проверяет учитель"
+
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "Управляет учитель."
@@ -2337,6 +2357,10 @@ msgstr "Письмо"
 #: src/pages/LessonPage.tsx
 msgid "wrong"
 msgstr "неправильно"
+
+#: src/editor/ItemFields.tsx
+msgid "Wrong answer {number}"
+msgstr "Неверный ответ {number}"
 
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."

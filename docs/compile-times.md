@@ -65,6 +65,7 @@ Seconds, median of three runs.
 | 3.2a attempt time and answers | 12.8 ⚠ |
 | 3.2b runner screen | 9.8 |
 | 3.2c listening | 15.4 ⚠ |
+| 3.3a grading rules | 6.0 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -131,6 +132,9 @@ Seconds, median of three runs.
   `sqlx` macros), no dependency. The rest is the machine, slower this
   evening than for 3.2b. If edits keep growing past 15 s on `main`, look
   at splitting `server` (the attempts and exams modules) into crates.
+- Step 3.3a: runs 7.7, 6.0, 6.0 s. A module of pure functions in
+  `server` (`grading/`, no macros), no dependency; under 10 s, so `main`
+  was not measured.
 
 ## Earlier full measurements (steps 0 to 3)
 

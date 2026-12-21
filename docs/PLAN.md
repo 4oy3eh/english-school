@@ -30,7 +30,7 @@ Update this table in the PR that finishes a step.
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
-| 3.3 | Not started | 3.2 | 3.4, 4.1 |
+| 3.3 | In progress: 3.3a (the grading rules) | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
 | 4.2 | Not started | 3.3, 4.1 | 4.3 |
@@ -315,9 +315,10 @@ The exam as students take it, split from the lesson.
 
 ### Step 3.3. Grading and results
 
-- Deterministic grading ported: normalisation, Cambridge acceptable
-  misspellings, spelling tolerance by key length, numbers as digits or
-  words, key word transformation halves, the B1 "choose one" writing task.
+- Deterministic grading ported: normalisation, the misspellings the
+  Cambridge key accepts, rejected forms, partial answers, answers for the
+  teacher, numbers as digits or words, word limits, key word
+  transformation halves, the B1 "choose one" writing task.
 - Grading is an idempotent job per attempt, committed before any response;
   an attempt never stays "grading".
 - Results per exam and per student, manual override, CSV, a printable
@@ -325,6 +326,16 @@ The exam as students take it, split from the lesson.
 - Writing graded by AI and per-skill feedback come in step 4.2.
 - Done when tests cover each grading rule from the old version and a job
   that runs twice grades once.
+- Split in four PRs (owner, 2026-12-21): 3.3a the grading rules (pure
+  functions, the lesson room on them); 3.3b grading as a job at the
+  submit and for attempts whose time ran out, and domain rule 3's answer
+  events; 3.3c results for the teacher (per test and per student, the
+  answer beside the key, manual override, which "choose one" task counts,
+  the review queue, CSV); 3.3d the printable report and the Cambridge
+  scale estimate. `docs/DECISIONS.md`, "Grading".
+- Spelling must be right everywhere, Listening included (owner,
+  2026-12-21): the old version's spelling tolerance by key length is not
+  ported.
 
 ### Step 3.4. Integrity: telemetry and rules
 

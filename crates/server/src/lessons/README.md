@@ -36,7 +36,9 @@ How a room works:
   section with another recording starts it stopped at 0.
 - A check reveals the current section's answers and records every
   student's answer in `answer_events` (`mode = 'lesson'`, `exam_item_id`,
-  correct or not, no FSRS grade). `response_ms` runs from the section
+  correct or not, no FSRS grade). An answer is correct when it earns every
+  mark by the exam's grading rules (`crate::grading`), the same as in an
+  exam. `response_ms` runs from the section
   first being shown in the room to the last change of the answer,
   `total_ms` to the check. If the insert fails, the section opens again
   and the client is told. A checked section's answers cannot change. In a

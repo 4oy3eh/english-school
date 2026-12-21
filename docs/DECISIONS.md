@@ -1044,6 +1044,48 @@ for `npx`):
   volume. The student starts each track with "Play the recording" (owner):
   no autoplay for a browser to block.
 
+## Grading (step 3.3, 2026-12-21)
+
+- Split in four PRs (owner): 3.3a the grading rules; 3.3b grading as a
+  job and the answer events; 3.3c results for the teacher; 3.3d the
+  printable report and the Cambridge scale estimate.
+- **Spelling must be right everywhere, Listening included** (owner: "if
+  it is not right, it is not right"). The Cambridge handbooks mostly
+  agree: A2 Key Listening "Correct spelling of common words is also
+  required"; B1 Preliminary "Words which are spelled out must be
+  correct"; B2 First Use of English "spelling … must be correct". Two
+  exceptions are not followed: B2 First Listening Part 2 ("Minor spelling
+  errors are not penalised") and Young Learners Listening Part 2 ("some
+  misspellings are allowed"); there the teacher can raise a mark by hand
+  (3.3c). Sources:
+  <https://www.cambridgeenglish.org/images/167791-b2-first-handbook.pdf>,
+  <https://www.cambridgeenglish.org/images/504505-a2-key-handbook-2020.pdf>,
+  <https://cambridgeenglish.org/pl/Images/b1-preliminary-handbook-2020.PDF>,
+  <https://www.cambridgeenglish.org/pl/Images/357180-starters-movers-and-flyers-handbook-for-teachers-2018.pdf>.
+  So the old version's typo rule (edit distance by key length, a list of
+  known words, misspelt number words) is not ported; an item's old
+  `spelling` field stays in the stored JSON unread. The key's own
+  `accepted_variants` (the misspellings Cambridge's key lists) still count.
+- Kept from the old version: case, spaces, typographic quotes and
+  apostrophes, punctuation around a one-word or open answer and `ё`/`е`
+  never decide; numbers in words equal their digits by value (0–999,
+  ordinals too); `rejected` forms win, by value as well; a word limit
+  refuses two answers (`in/on`) and extra words, contractions counted in
+  full (`can't` one word at B2 only), unless the answer is in the key;
+  partial answers earn `partial_points` (half by default); with
+  `review_unmatched` an answer not in the key scores 0 and goes to the
+  teacher. Key word transformation: word limits, key word unchanged, a
+  mark per right half over every accepted answer and split point. B1
+  "choose one": the written task counts, of several the higher mark (a
+  tie: the first), none written the first counts 0, so the maximum never
+  shrinks.
+- Fixed while porting: a blank entry of a key word transformation's half
+  no longer matches an empty half (the old version gave a free mark).
+- The reasons of a mark are codes (`Note`), worded by the page in the
+  teacher's language, not Russian strings in the server.
+- The lesson room marks answers with the same rules, so a lesson and an
+  exam agree.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for

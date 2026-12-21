@@ -303,6 +303,20 @@ function GapForm({ examId, id, item, onChange }: FormProps<"gap_fill">) {
         entryLabel={(number) => t`Partial answer ${number}`}
         addLabel={<Trans>Add a partial answer</Trans>}
       />
+      <TextList
+        id={`${id}-rejected`}
+        label={<Trans>Answers marked wrong</Trans>}
+        values={item.rejected}
+        onChange={(rejected) => onChange({ ...item, rejected })}
+        entryLabel={(number) => t`Wrong answer ${number}`}
+        addLabel={<Trans>Add a wrong answer</Trans>}
+      />
+      <CheckField
+        id={`${id}-review`}
+        label={<Trans>The teacher checks answers that are not listed</Trans>}
+        checked={item.review_unmatched}
+        onChange={(review_unmatched) => onChange({ ...item, review_unmatched })}
+      />
       <GapLimits id={id} item={item} onChange={onChange} />
     </>
   );

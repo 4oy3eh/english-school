@@ -104,11 +104,13 @@ export function newItem(type: AddableType): Item {
         image: null,
         accepted: [""],
         accepted_variants: [],
+        rejected: [],
         stem_word: null,
         max_words: null,
         numeric: false,
         partial: [],
         partial_points: null,
+        review_unmatched: false,
         points: 1,
       };
     case "matching":
