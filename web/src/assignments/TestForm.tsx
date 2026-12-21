@@ -8,6 +8,7 @@ import { TextField } from "@/components/TextField";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   type Assignment,
+  type AttemptTime,
   type AssignmentInput,
   type ExamOption,
   type Group,
@@ -68,9 +69,12 @@ export function TestForm({
   const [draft, setDraft] = useState(() => draftOf(test, new Date()));
   const [tried, setTried] = useState(false);
   const saving = useSaveTest();
-  const started = new Set(
-    test?.students.filter((each) => each.attempt !== null).map((each) => each.student_id),
+  const attempts = new Map(
+    (test?.students ?? []).flatMap((each) =>
+      each.attempt ? [[each.student_id, each.attempt] as const] : [],
+    ),
   );
+  const started: ReadonlySet<number> = new Set(attempts.keys());
   const change = (patch: Partial<TestDraft>) => (saving.reset(), setDraft({ ...draft, ...patch }));
   const exam = draft.examId === null ? undefined : exams[String(draft.examId)];
   const standard = examMinutes(exam, draft.papers);
@@ -101,7 +105,8 @@ export function TestForm({
         draft={draft}
         students={students}
         groups={groups}
-        started={started}
+        attempts={attempts}
+        testId={test?.id ?? null}
         onChange={change}
       />
       <SaveProblem
@@ -126,15 +131,18 @@ function TestStudents({
   draft,
   students,
   groups,
-  started,
+  attempts,
+  testId,
   onChange,
 }: {
   draft: TestDraft;
   students: Student[];
   groups: Group[];
-  started: ReadonlySet<number>;
+  attempts: ReadonlyMap<number, AttemptTime>;
+  testId: number | null;
   onChange: (patch: Partial<TestDraft>) => void;
 }) {
+  const started: ReadonlySet<number> = new Set(attempts.keys());
   const choose = (ids: number[], chosen: boolean) => {
     const next = new Map(draft.students);
     for (const id of ids) {
@@ -158,9 +166,10 @@ function TestStudents({
         onChoose={choose}
       />
       <ChosenStudents
+        testId={testId}
         students={students}
         chosen={draft.students}
-        started={started}
+        attempts={attempts}
         onExtra={setExtra}
         onRemove={(id) => choose([id], false)}
       />
