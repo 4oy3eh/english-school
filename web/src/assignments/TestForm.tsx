@@ -69,7 +69,7 @@ export function TestForm({
   const [tried, setTried] = useState(false);
   const saving = useSaveTest();
   const started = new Set(
-    test?.students.filter((each) => each.joined).map((each) => each.student_id),
+    test?.students.filter((each) => each.attempt !== null).map((each) => each.student_id),
   );
   const change = (patch: Partial<TestDraft>) => (saving.reset(), setDraft({ ...draft, ...patch }));
   const exam = draft.examId === null ? undefined : exams[String(draft.examId)];

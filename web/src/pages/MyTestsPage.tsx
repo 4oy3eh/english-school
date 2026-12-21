@@ -88,7 +88,7 @@ function TestItem({ test }: { test: MyAssignment }) {
 
 /** What the student can do now: start an open test, wait for one, or see it started. */
 function TestStep({ test }: { test: MyAssignment }) {
-  if (test.standing === "joined") {
+  if (test.standing !== "open" && test.standing !== "upcoming") {
     return (
       <p className="flex items-center gap-2 font-medium">
         <CircleCheck aria-hidden className="size-5 text-success" />
