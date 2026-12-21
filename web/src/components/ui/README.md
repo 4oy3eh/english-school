@@ -9,10 +9,16 @@ Add one with `pnpm dlx shadcn@4.24.1 add <name>` in `web/`, then
 oxfmt), so a newer version can be added over them; a change in look goes
 to the tokens in `src/index.css`, not here.
 
-One change of ours, kept when a newer version is added: `AlertDialogCancel`
-in `alert-dialog.tsx` and both close buttons in `dialog.tsx` take the
-button's classes (`buttonVariants`) instead of `render={<Button />}`, so
-oxlint's `jsx-a11y` sees their words rather than an empty button.
+Two changes of ours, kept when a newer version is added:
+
+- `AlertDialogCancel` in `alert-dialog.tsx` and both close buttons in
+  `dialog.tsx` take the button's classes (`buttonVariants`) instead of
+  `render={<Button />}`, so oxlint's `jsx-a11y` sees their words rather
+  than an empty button.
+- The `default` button in `button.tsx` darkens on hover (15 % of the
+  foreground mixed in, as `secondary` does) instead of the CLI's
+  `bg-primary/80`, which lightens the teal to 3.7:1 under white text
+  (4.5:1 needed; Impeccable's detector found it on a hovered button).
 
 | Component    | File                | Main exports                                                                                                                                                                                                                                         |
 | ------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
