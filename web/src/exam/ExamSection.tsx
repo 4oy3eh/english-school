@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Item, ReportedSkill, Section, StudentSection } from "../api/generated/api.ts";
 import { type ItemContext, ItemView } from "./items/ItemView.tsx";
@@ -31,7 +31,8 @@ function hasKeys(section: Section | StudentSection): section is Section {
  * items, each with the id `question-<item id>` (a navigator scrolls to
  * it). `showAnswers` adds the answer key and the marks when the section
  * has them (the teacher's preview, a checked section in a lesson); a
- * student's test comes without them. `renderAudio` replaces the plain
+ * student's test comes without them. `stimulusRef` gets the element
+ * around the stimulus (the runner paints highlights in it). `renderAudio` replaces the plain
  * player of the section's recording; `itemExtra` adds content under an
  * item.
  */
@@ -42,6 +43,7 @@ export function ExamSection({
   answering,
   renderAudio,
   itemExtra,
+  stimulusRef,
 }: {
   examId: number;
   section: Section | StudentSection;
@@ -49,6 +51,7 @@ export function ExamSection({
   answering?: Answering;
   renderAudio?: (src: string) => ReactNode;
   itemExtra?: (itemId: number) => ReactNode;
+  stimulusRef?: Ref<HTMLDivElement>;
 }) {
   const local = useLocalAnswers();
   const answers = answering ?? local;
@@ -69,7 +72,9 @@ export function ExamSection({
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <SectionHeading section={section} />
-      <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
+      <div ref={stimulusRef}>
+        <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
+      </div>
       <ol className="flex list-decimal flex-col gap-4 pl-6">
         {items.map((each) => (
           <li key={each.id} id={`question-${each.id}`} tabIndex={-1} className="pl-1">

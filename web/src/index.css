@@ -58,6 +58,8 @@
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.52 0.12 60);
   --warning-foreground: oklch(0.985 0 0);
+  /* Text a student highlighted in a test's passage; foreground on it 16:1. */
+  --highlight: oklch(0.93 0.1 95);
   --border: oklch(0.922 0 0);
   /* Borders of fields, checkboxes and radios: 3.4:1 on the background
      (3.1:1 on muted), WCAG 1.4.11; --border stays light for dividers. */
@@ -179,4 +181,13 @@
     ) {
     min-height: 2.75rem;
   }
+}
+
+/*
+ * A student's highlights in a test's passage (src/runner/highlights.ts,
+ * CSS Custom Highlight API): painted over the text, which never changes.
+ */
+::highlight(test-highlight) {
+  background-color: var(--highlight);
+  color: var(--foreground);
 }

@@ -1,0 +1,31 @@
+# web/src/runner
+
+The test runner (step 3.2b): a student's running test at
+`/tests/$attemptId` (`pages/TestRunPage.tsx`), in a frame of its own with
+no sections. It copies Cambridge's digital exam screen: the time on top,
+one part per screen, a navigator with answered and flagged questions, a
+review before handing in. The rules are in `docs/DECISIONS.md`, "Exam
+runner"; the server's side in `crates/server/src/attempts/`.
+
+The page reads the attempt (`GET /api/my/attempts/{id}`): the runner while
+its time runs, `ResumeScreen` when the teacher gave minutes after it
+stopped, `EndScreen` once finished. The parts are the item views of
+`exam/` fed with the student's questions (`PublicItem`, no keys).
+
+| Item                                                             | Where              | What it does                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Runner`                                                         | `Runner.tsx`       | The running test: the bar, a part or the review, answers through the saver; typed text is sent a second after the typing stops (`TypingDelay`).                                                                                                                                                                                    |
+| `useAttemptTime`, `usePlace`, `ServerTime`                       | `useAttempt.ts`    | The clock and the saver; the end when the time runs out or a save is refused with `409` (answers left are sent, the attempt is read again: finished, or running on when time was given); handing in (all saved first, then the submit); the part shown, reported to the server (`PUT …/section`), which is where a reload resumes. |
+| `AnswerSaver`, `SaveState`                                       | `saver.ts`         | The answers on the page and their saving: per item the next revision, one request at a time, retries after 1, 2, 4 … 30 s on a network or server error, a stop at `409`; `flush` sends everything now.                                                                                                                             |
+| `clockText`, `useRemaining`, `clockOf`, `Clock`                  | `clock.ts`         | The time left counted on the page from the server's `remaining_ms` (never the device's clock), reset by each save's answer; whole minutes, minutes and seconds in the last 5, red in the last one; warnings at 10 and 2 minutes.                                                                                                   |
+| `RunnerBar`                                                      | `RunnerBar.tsx`    | The sticky bar: "My tests", the title (`h1`), the time (can be hidden; warnings show anyway), "Saved" / "Saving…" / "Not saved. Trying again…", "Review and hand in".                                                                                                                                                              |
+| `PartView`, `PartPlace`                                          | `PartView.tsx`     | One part: highlighting tools over a text, the section with "Review later" under each question, "Previous part" and "Next part" (after the last, the review); the navigator beside it from `md` up, under it on a phone.                                                                                                            |
+| `QuestionNav`, `QuestionButtons`, `MarksLegend`, `QuestionMarks` | `QuestionNav.tsx`  | The current part's questions as numbered buttons (answered: filled with a tick; flagged: a flag; both in words for screen readers), then every part under its paper with "2 of 5" answered.                                                                                                                                        |
+| `ReviewScreen`, `HandInOutcome`                                  | `ReviewScreen.tsx` | How many questions have no answer and how many are flagged, every part's buttons, "Back to the test" and "Hand in the test", which asks first and shows a refusal inside ("Some answers are not saved yet").                                                                                                                       |
+| `EndScreen`, `ResumeScreen`                                      | `Screens.tsx`      | A finished test (handed in, or the time is up) with the way back; a test with minutes given after it stopped, with "Start (10 min)".                                                                                                                                                                                               |
+| `useFlags`                                                       | `flags.ts`         | "Review later" flags, in this browser only (`localStorage`, owner 2026-12-21).                                                                                                                                                                                                                                                     |
+| `useHighlights`                                                  | `highlights.ts`    | Highlights in a part's text through the CSS Custom Highlight API, stored in this browser as offsets into the text; the selection is remembered, so a tap on the button that clears it on a phone still works. Without the API no tools show.                                                                                       |
+
+Listening parts play through the plain player for now; the server's
+listening state machine (tracks in order, plays counted) comes in step
+3.2c.
