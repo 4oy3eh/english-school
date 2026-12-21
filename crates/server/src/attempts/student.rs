@@ -14,7 +14,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG, internal_error,
-    ledger::{Change, locked_time, record},
+    ledger::{Attempts, Change, locked_time, record, times},
     time::{AttemptTime, Time},
     view::{StudentSection, student_sections},
 };
@@ -161,7 +161,8 @@ async fn attempt_view(
     let Some(attempt) = owned(&mut connection, id, student).await? else {
         return Ok(None);
     };
-    let Some((time, now_ms)) = locked_time(&mut connection, id, false).await? else {
+    let (mut times, now_ms) = times(&mut connection, Attempts::One(id)).await?;
+    let Some(time) = times.remove(&id) else {
         return Ok(None);
     };
     let sections = load_sections(&mut connection, attempt.version_id, attempt.level).await?;
