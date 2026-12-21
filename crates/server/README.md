@@ -17,6 +17,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
 | `exams` | `src/exams/` | Cambridge exams: import as drafts, content versions, editing a draft, preview with answers, publish, pictures and recordings; see its `README.md`. |
 | `assignments` | `src/assignments/` | Tests (step 3.1b): an exam given to chosen students in a window of time, and the students joining it; see its `README.md`. |
+| `network` | `src/network/` | The classroom network (step 3.1c): a teacher opens the app on the PC's addresses without a restart, with a QR code of each; see its `README.md`. |
 | `students` | `src/students/` | The teacher's "Students" section: student accounts and groups; see its `README.md`. |
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
@@ -49,6 +50,7 @@ Routes:
 | `GET /api/groups`, `POST /api/groups`, `PUT`/`DELETE /api/groups/{id}` | Teacher: groups of students; see `src/students/README.md` |
 | `GET`/`POST /api/assignments`, `PUT`/`DELETE /api/assignments/{id}`, `GET /api/assignments/exams` | Teacher: tests and the exams they may use; see `src/assignments/README.md` |
 | `GET /api/my/assignments`, `POST /api/my/assignments/{id}/join` | Student: their tests and joining one; see `src/assignments/README.md` |
+| `GET`/`PUT /api/network`, `GET /api/network/qr?ip=…` | Teacher: the classroom network switch, its addresses and their QR codes; see `src/network/README.md` |
 | `GET /api/decks` | Teacher: their decks with students and card counts |
 | `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |
 | `POST /api/decks/{id}/cards` | Teacher: `{"front", "back"}`; `201 {"id"}`, `404` for another teacher's deck |

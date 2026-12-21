@@ -73,6 +73,17 @@ The sidebar never collapses. The language and the account (name, role, "Log
 out") sit at the sidebar's foot, or in a header on a phone. A section's
 name in the navigation is the same words as its page's `h1`.
 
+A teacher's foot starts with the classroom network (step 3.1c, owner
+2026-12-21): "Network: open" or "Network: closed" with an icon (only the
+icon on a phone), on every page, so the teacher always sees whether
+students on the network reach the app. It opens a window with the switch
+("Students can connect from this network"), each open address with its
+adapter's name, the login page's address in large type and its QR code
+(black on white whatever the theme, so every phone reads it), and what to
+do when phones do not open it, as a note (`role="note"`), not an alert.
+The app starts closed on every run; closing it needs no question, it is
+undone with one click.
+
 A live lesson opens in a focus frame without sections, so the room gets
 the whole screen (on a phone the bottom bar would take its space); the
 exam runner (step 3.2) will use it too. The login page sits in a bare
@@ -124,6 +135,10 @@ name the outcomes ("Keep the lesson", "End the lesson"), never "OK" and
 `prompt()`. When the server refuses the step, the reason and what to do
 instead show inside the dialog ("A lesson on this exam is open. End the
 lesson first."); the dialog stays open.
+
+A window that can be taller than a phone's screen (two QR codes and a
+note) scrolls inside itself (`max-h-svh overflow-y-auto`); otherwise its
+top, with its controls, is cut off out of reach.
 
 A list's search, filters and sort live in the page address, so the back
 button and a shared link show the same list; each filter is a labelled

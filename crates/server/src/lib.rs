@@ -12,6 +12,7 @@ pub mod flashcards;
 mod frontend;
 pub mod lessons;
 pub mod login;
+pub mod network;
 pub mod students;
 pub mod throttle;
 
@@ -36,6 +37,8 @@ pub struct AppState {
     pub lessons: Arc<lessons::Rooms>,
     /// Failed logins per username (in memory).
     pub login_throttle: Arc<throttle::LoginThrottle>,
+    /// The classroom network switch; closed on every start.
+    pub network: Arc<network::Network>,
 }
 
 impl AppState {
@@ -56,6 +59,7 @@ impl AppState {
             assets_dir,
             lessons: Arc::default(),
             login_throttle: Arc::default(),
+            network: Arc::default(),
         })
     }
 }
@@ -101,6 +105,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(lessons::routes())
         .merge(students::routes())
         .merge(assignments::routes())
+        .merge(network::routes())
         .split_for_parts()
 }
 
@@ -209,6 +214,8 @@ mod tests {
                 "/api/me",
                 "/api/my/assignments",
                 "/api/my/assignments/{id}/join",
+                "/api/network",
+                "/api/network/qr",
                 "/api/students",
                 "/api/students/{id}/lock",
                 "/api/students/{id}/password",

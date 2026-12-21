@@ -3,6 +3,19 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the classroom network (step 3.1c)
+
+- `web`: "Network: open" or "Network: closed" at the foot of a teacher's
+  sidebar (an icon in the header on a phone). Its window opens the app to
+  the classroom network without a restart and shows each address of the
+  PC with its QR code of the login page, and what to do when phones do not
+  open it (the same Wi-Fi, the Windows firewall). The app starts closed on
+  every run.
+- `server`: `GET`/`PUT /api/network` and `GET /api/network/qr?ip=…`
+  (teachers only); opening listens on each IPv4 address of the PC on the
+  server's port, closing stops those listeners. A server whose
+  `SERVER_ADDR` is not loopback stays open.
+
 ## 2026-12-21 — tests: an exam given to students, and starting it (step 3.1b)
 
 - `web`: a Tests section for teachers. A test is a published exam with

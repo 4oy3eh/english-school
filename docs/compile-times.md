@@ -61,6 +61,7 @@ Seconds, median of three runs.
 | 2.4a exam versions | 19.6 ⚠ |
 | 3.1a students and groups | 9.1 |
 | 3.1b tests and joining | 8.6 |
+| 3.1c classroom network | 8.3 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -110,6 +111,9 @@ Seconds, median of three runs.
   `CARGO_BUILD_JOBS=4` (how the gate is run on this machine) the same
   edit took 25.0, 21.6, 20.7 s: rows are measured with cargo's default
   jobs.
+- Step 3.1c: runs 9.6, 8.3, 8.2 s, under the 10 s line. A module of two
+  files in `server` (`network/`) and two small dependencies, `if-addrs`
+  and `qrcode` (only its SVG renderer), neither rebuilt on an edit.
 
 ## Earlier full measurements (steps 0 to 3)
 

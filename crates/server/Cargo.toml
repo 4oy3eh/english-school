@@ -45,8 +45,14 @@ webbrowser = { version = "1.2.8", optional = true }
 # The exam export. No compression: pictures and recordings are compressed
 # already, and the default features pull in bzip2, zstd, lzma and AES.
 zip = { version = "9.10.0", default-features = false }
+# The PC's addresses on the classroom network (`network`).
+if-addrs = "0.16.0"
+# The QR code of the login page, drawn as SVG; no `image` dependency.
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 # The version axum's `ws` feature uses: a WebSocket client for the tests.
 tokio-tungstenite = "0.30.0"
+# Raw HTTP over TCP in the classroom network tests.
+tokio = { version = "1.54.2", features = ["io-util"] }
