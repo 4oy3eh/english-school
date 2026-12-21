@@ -11,6 +11,7 @@ pub mod exams;
 pub mod flashcards;
 #[cfg(feature = "bundle")]
 mod frontend;
+pub mod grading;
 pub mod lessons;
 pub mod login;
 pub mod network;

@@ -21,6 +21,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `students` | `src/students/` | The teacher's "Students" section: student accounts and groups; see its `README.md`. |
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
+| `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |

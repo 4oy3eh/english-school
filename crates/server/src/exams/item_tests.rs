@@ -33,9 +33,10 @@ fn objective_cases() -> Vec<(Value, Value)> {
                     "stem_word": "COMPETE", "max_words": 1, "numeric": false,
                     "partial": ["competing"], "partial_points": 1.0, "points": 2, "spelling": "exact" }),
             json!({ "item_type": "gap_fill", "prompt": "It is ___.", "image": null,
-                    "accepted": ["competition"], "accepted_variants": [], "stem_word": "COMPETE",
-                    "max_words": 1, "numeric": false, "partial": ["competing"],
-                    "partial_points": 1.0, "points": 2 }),
+                    "accepted": ["competition"], "accepted_variants": [], "rejected": [],
+                    "stem_word": "COMPETE", "max_words": 1, "numeric": false,
+                    "partial": ["competing"], "partial_points": 1.0, "review_unmatched": false,
+                    "points": 2 }),
         ),
         (
             json!({ "item_type": "matching", "prompt": "Who?", "correct": "A" }),
@@ -153,48 +154,4 @@ fn gaps_are_runs_of_underscores_dots_or_an_ellipsis() {
     assert_eq!(spans("I … it"), [(2, 5)]);
     assert_eq!(spans("A_B. Mr.. Smith"), []);
     assert_eq!(spans("___ and ___"), [(0, 3), (8, 11)]);
-}
-
-#[test]
-fn answers_are_checked_unless_a_person_marks_them() -> Result<(), String> {
-    let kwt: Item = serde_json::from_value(json!({
-        "item_type": "key_word_transformation", "prompt": "p", "key_word": "IDEA",
-        "gapped_sentence": "I ____.",
-        "answers": [{ "part_a": ["it is", "it's"], "part_b": ["a good idea"] }]
-    }))
-    .map_err(|error| error.to_string())?;
-    assert_eq!(kwt.check_answer("It's  a good idea"), Some(true));
-    assert_eq!(kwt.check_answer("it is a good"), Some(false));
-    let row: Item = serde_json::from_value(json!({
-        "item_type": "mark_toggle", "prompt": "1 — 2", "correct": false
-    }))
-    .map_err(|error| error.to_string())?;
-    assert_eq!(row.check_answer("0"), Some(true));
-    assert_eq!(row.check_answer("1"), Some(false));
-    let writing: Item = serde_json::from_value(json!({
-        "item_type": "open_writing", "prompt": "p", "word_min": 25, "rubric": "r"
-    }))
-    .map_err(|error| error.to_string())?;
-    assert_eq!(writing.check_answer("Dear Ann"), None);
-    Ok(())
-}
-
-#[test]
-fn a_blank_accepted_answer_accepts_nothing() -> Result<(), String> {
-    let kwt: Item = serde_json::from_value(json!({
-        "item_type": "key_word_transformation", "prompt": "p", "key_word": "IDEA",
-        "gapped_sentence": "I ____.",
-        "answers": [{ "part_a": ["it is", " "], "part_b": ["a good idea", ""] }]
-    }))
-    .map_err(|error| error.to_string())?;
-    assert_eq!(kwt.check_answer("a good idea"), Some(false));
-    assert_eq!(kwt.check_answer("it is"), Some(false));
-    assert_eq!(kwt.check_answer("it is a good idea"), Some(true));
-    let gap: Item = serde_json::from_value(json!({
-        "item_type": "gap_fill", "prompt": "p", "accepted": ["cat", ""], "accepted_variants": [" "]
-    }))
-    .map_err(|error| error.to_string())?;
-    assert_eq!(gap.check_answer(""), Some(false));
-    assert_eq!(gap.check_answer("cat"), Some(true));
-    Ok(())
 }

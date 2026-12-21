@@ -3863,8 +3863,10 @@
               "prompt",
               "accepted",
               "accepted_variants",
+              "rejected",
               "numeric",
               "partial",
+              "review_unmatched",
               "points",
               "item_type"
             ],
@@ -3922,6 +3924,17 @@
               "prompt": {
                 "type": "string",
                 "description": "The sentence or note with the gap."
+              },
+              "rejected": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Answers that are wrong, even with the value of a right one: `12`\nrejected makes `twelve` the only right form."
+              },
+              "review_unmatched": {
+                "type": "boolean",
+                "description": "An answer not in the key goes to the teacher (an open question\nwhose right answers cannot all be listed)."
               },
               "stem_word": {
                 "type": ["string", "null"],

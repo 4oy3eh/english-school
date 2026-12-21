@@ -1,8 +1,9 @@
 //! The item types of an exam: each question with its answer key, as the
 //! previous version's export writes it (`contracts/content.py` there). The
 //! same types check an imported file and describe the API, so the page and
-//! the importer cannot disagree. Fields not shown yet (spelling rules,
-//! rejected forms) stay in the stored JSON for the grading step.
+//! the importer cannot disagree. The old `spelling` field stays in the
+//! stored JSON unread: spelling must be right everywhere (owner,
+//! 2026-12-21). Answers are marked by [`crate::grading`].
 
 use std::ops::Range;
 
@@ -13,7 +14,6 @@ use super::{
     content::Level,
     drawing::{DrawingMode, DrawingTarget},
 };
-use crate::flashcards::grade::is_correct;
 
 /// One option of a single-choice item.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -109,6 +109,11 @@ pub enum Item {
         #[serde(default)]
         #[schema(required = true)]
         accepted_variants: Vec<String>,
+        /// Answers that are wrong, even with the value of a right one: `12`
+        /// rejected makes `twelve` the only right form.
+        #[serde(default)]
+        #[schema(required = true)]
+        rejected: Vec<String>,
         /// Word formation: the word the answer is made from, such as
         /// `COMPETE`.
         #[serde(default)]
@@ -127,6 +132,11 @@ pub enum Item {
         /// Marks of a partial answer; none means half of `points`.
         #[serde(default)]
         partial_points: Option<f64>,
+        /// An answer not in the key goes to the teacher (an open question
+        /// whose right answers cannot all be listed).
+        #[serde(default)]
+        #[schema(required = true)]
+        review_unmatched: bool,
         /// Marks for a right answer.
         #[serde(default = "one")]
         #[schema(required = true)]
@@ -351,35 +361,6 @@ impl Item {
             | Self::KeyWordTransformation { .. }
             | Self::OpenWriting { .. } => Vec::new(),
         }
-    }
-
-    /// Whether `answer` is fully right: `None` for an item a person marks
-    /// (writing, colouring, drawing). A mark-the-row answer is `1` for
-    /// marked; case and extra spaces of typed answers are ignored.
-    #[must_use]
-    pub fn check_answer(&self, answer: &str) -> Option<bool> {
-        Some(match self {
-            Self::SingleChoice { correct, .. } | Self::Matching { correct, .. } => {
-                answer == correct
-            }
-            Self::GapFill {
-                accepted,
-                accepted_variants,
-                ..
-            } => typed(accepted)
-                .chain(typed(accepted_variants))
-                .any(|expected| is_correct(answer, expected)),
-            Self::KeyWordTransformation { answers, .. } => answers.iter().any(|pattern| {
-                typed(&pattern.part_a).any(|first| {
-                    let whole = |second: &String| format!("{first} {second}");
-                    typed(&pattern.part_b).any(|second| is_correct(answer, &whole(second)))
-                })
-            }),
-            Self::MarkToggle { correct, .. } => (answer == "1") == *correct,
-            Self::OpenWriting { .. } | Self::ColourTask { .. } | Self::Drawing { .. } => {
-                return None;
-            }
-        })
     }
 
     /// Checks the answer key and the limits of an item read with
