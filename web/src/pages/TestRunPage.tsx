@@ -13,7 +13,12 @@ import { EndScreen, ResumeScreen } from "../runner/Screens.tsx";
  */
 export function TestRunPage() {
   const { attemptId } = useParams({ from: "/test/tests/$attemptId" });
-  const attempt = useGetAttempt(Number(attemptId));
+  // Read again only when the runner asks (time up, handed in, "Start"):
+  // a read on window focus would reset the clock in the middle of a hand-in.
+  // The time stays in step through the answers to the saves.
+  const attempt = useGetAttempt(Number(attemptId), {
+    query: { refetchOnWindowFocus: false },
+  });
   const { refetch } = attempt;
   if (attempt.isPending) {
     return <Loading />;
