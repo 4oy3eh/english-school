@@ -1,6 +1,6 @@
 //! Student routes: the student's tests and joining one. Joining makes the
-//! attempt on the exam's version published at that moment; the runner and
-//! its timer are step 3.2.
+//! attempt on the exam's version published at that moment and starts its
+//! time; the attempt itself is in `crate::attempts`.
 
 use std::collections::BTreeMap;
 
@@ -16,6 +16,10 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{TAG, internal_error, papers_minutes, read_papers};
 use crate::{
     AppState,
+    attempts::{
+        ledger::{Attempts, times},
+        time::Time,
+    },
     auth::{AuthSession, Role},
     db,
     exams::{
@@ -39,10 +43,29 @@ pub fn routes() -> OpenApiRouter<AppState> {
 enum Standing {
     /// It opens later.
     Upcoming,
-    /// It is open and the student may join.
+    /// It is open and the student may start it.
     Open,
-    /// The student joined.
-    Joined,
+    /// The student started it and the time runs.
+    Running,
+    /// The time stopped and the teacher gave minutes: they run once the
+    /// student presses "Start".
+    Waiting,
+    /// The student started it and the time stopped for good.
+    Finished,
+}
+
+impl Standing {
+    /// Where a test stands: by the attempt's `time` once started, else by
+    /// whether it is `open`.
+    const fn of(time: Option<Time>, open: bool) -> Self {
+        match time {
+            Some(Time::Running { .. }) => Self::Running,
+            Some(time) if time.may_resume() => Self::Waiting,
+            Some(_) => Self::Finished,
+            None if open => Self::Open,
+            None => Self::Upcoming,
+        }
+    }
 }
 
 /// A test of the logged-in student.
@@ -56,7 +79,8 @@ struct MyAssignment {
     level: Level,
     /// The papers sat, in Cambridge order.
     papers: Vec<Paper>,
-    /// The student's minutes: the test's and the student's extra ones.
+    /// The student's minutes: the test's (as they were at the start, once
+    /// started) and the student's extra ones.
     minutes: u16,
     /// It opens at this time, RFC 3339 in UTC.
     #[schema(format = DateTime)]
@@ -68,8 +92,9 @@ struct MyAssignment {
     standing: Standing,
 }
 
-/// The logged-in student's tests that have not closed, the first to open
-/// first. A test whose exam is not published shows only once joined.
+/// The logged-in student's tests that have not closed, and those closed
+/// whose attempt still runs or waits for "Start", the first to open
+/// first. A test whose exam is not published shows only once started.
 #[utoipa::path(
     get,
     path = "/api/my/assignments",
@@ -91,53 +116,57 @@ async fn my_assignments(
         .map_err(|error| internal_error("list a student's tests", &*error))
 }
 
-/// The tests of `student` that have not closed.
+/// The tests of `student` that have not closed, or whose attempt runs or
+/// waits.
 async fn student_assignments(
     state: &AppState,
     student: i64,
 ) -> Result<Vec<MyAssignment>, db::Error> {
     let mut connection = state.pool.acquire().await?;
-    // The level of the version joined, else of the published one.
+    // The level of the version started, else of the published one.
     let rows = sqlx::query!(
         r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, s.extra_minutes,
+                  t.id AS "attempt_id?", t.minutes AS "attempt_minutes?",
                   to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "opens_at!",
                   to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "closes_at!",
-                  a.opens_at <= now() AS "open!", (t.id IS NOT NULL) AS "joined!",
+                  a.opens_at <= now() AS "open!", a.closes_at <= now() AS "closed!",
                   coalesce(j.level, p.level) AS "level!"
            FROM assignment_students s
            JOIN assignments a ON a.id = s.assignment_id
            LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id
            LEFT JOIN exam_versions j ON j.id = t.version_id
            LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'
-           WHERE s.student_id = $1 AND a.closes_at > now() AND coalesce(j.id, p.id) IS NOT NULL
+           WHERE s.student_id = $1 AND (a.closes_at > now() OR t.id IS NOT NULL)
+               AND coalesce(j.id, p.id) IS NOT NULL
            ORDER BY a.opens_at, a.id"#,
         student
     )
     .fetch_all(&mut *connection)
     .await?;
     let stored = stored_minutes(&mut connection, None).await?;
+    let (times, _) = times(&mut connection, Attempts::OfStudent(student)).await?;
     let no_minutes = BTreeMap::new();
     let mut assignments = Vec::with_capacity(rows.len());
     for row in rows {
+        let time = row.attempt_id.and_then(|attempt| times.get(&attempt));
+        let standing = Standing::of(time.copied(), row.open);
+        if row.closed && matches!(standing, Standing::Finished) {
+            continue;
+        }
         let level = from_text(&row.level)?;
         let papers = read_papers(&row.papers)?;
         let exam_stored = stored.get(&row.exam_id).unwrap_or(&no_minutes);
-        let test_minutes = (row.minutes.and_then(|minutes| u16::try_from(minutes).ok()))
-            .unwrap_or_else(|| papers_minutes(level, &papers, exam_stored));
+        let fixed = row.attempt_minutes.or(row.minutes);
         let extra = u16::try_from(row.extra_minutes).unwrap_or_default();
         assignments.push(MyAssignment {
             id: row.id,
             title: row.title,
+            minutes: test_minutes(fixed, level, &papers, exam_stored).saturating_add(extra),
             level,
             papers,
-            minutes: test_minutes.saturating_add(extra),
             opens_at: row.opens_at,
             closes_at: row.closes_at,
-            standing: match (row.joined, row.open) {
-                (true, _) => Standing::Joined,
-                (false, true) => Standing::Open,
-                (false, false) => Standing::Upcoming,
-            },
+            standing,
         });
     }
     Ok(assignments)
@@ -172,7 +201,7 @@ async fn join_assignment(
     Path(id): Path<i64>,
 ) -> Result<(StatusCode, Json<Attempt>), StatusCode> {
     let student = login::require(&auth, Role::Student).await?;
-    let failed = |error: sqlx::Error| internal_error("join a test", &error);
+    let failed = |error: db::Error| internal_error("join a test", &*error);
     if let Some(attempt_id) = attempt_of(&state, id, student.id).await.map_err(failed)? {
         return Ok((StatusCode::OK, Json(Attempt { attempt_id })));
     }
@@ -200,7 +229,7 @@ async fn join_assignment(
     )
     .fetch_optional(&state.pool)
     .await
-    .map_err(failed)?;
+    .map_err(|error| failed(error.into()))?;
     Err(if assigned.is_some() {
         StatusCode::CONFLICT
     } else {
@@ -209,40 +238,69 @@ async fn join_assignment(
 }
 
 /// The student's attempt at test `id`, when there is one.
-async fn attempt_of(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar!(
+async fn attempt_of(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, db::Error> {
+    Ok(sqlx::query_scalar!(
         "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND student_id = $2",
         id,
         student
     )
     .fetch_optional(&state.pool)
-    .await
+    .await?)
 }
 
 /// Makes the student's attempt at test `id` when the student is in it, it
 /// is open and its exam is published; `None` otherwise or when an attempt
-/// exists. The test's row is locked, so a teacher's change of its exam
-/// waits for the join, or the join sees the change.
-async fn start_attempt(
-    state: &AppState,
-    id: i64,
-    student: i64,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar!(
-        "WITH target AS (
-             SELECT a.id, v.id AS version_id
-             FROM assignments a
-             JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2
-             JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'
-             WHERE a.id = $1 AND a.opens_at <= now() AND now() < a.closes_at
-             FOR SHARE OF a)
-         INSERT INTO exam_attempts (assignment_id, student_id, version_id)
-         SELECT id, $2, version_id FROM target
-         ON CONFLICT (assignment_id, student_id) DO NOTHING
-         RETURNING id",
+/// exists. The attempt keeps the test's minutes of now. The test's row is
+/// locked, so a teacher's change of its exam or minutes waits for the
+/// join, or the join sees the change.
+async fn start_attempt(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, db::Error> {
+    let mut transaction = state.pool.begin().await?;
+    let target = sqlx::query!(
+        "SELECT a.minutes, a.papers, a.exam_id, v.id AS version_id, v.level
+         FROM assignments a
+         JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2
+         JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'
+         WHERE a.id = $1 AND a.opens_at <= now() AND now() < a.closes_at
+         FOR SHARE OF a",
         id,
         student
     )
-    .fetch_optional(&state.pool)
-    .await
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let Some(target) = target else {
+        return Ok(None);
+    };
+    let level = from_text(&target.level)?;
+    let papers = read_papers(&target.papers)?;
+    let stored = stored_minutes(&mut transaction, Some(target.exam_id)).await?;
+    let exam_stored = stored.get(&target.exam_id).cloned().unwrap_or_default();
+    let minutes = test_minutes(target.minutes, level, &papers, &exam_stored);
+    let minutes = i16::try_from(minutes).unwrap_or(i16::MAX);
+    let attempt = sqlx::query_scalar!(
+        "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (assignment_id, student_id) DO NOTHING
+         RETURNING id",
+        id,
+        student,
+        target.version_id,
+        minutes
+    )
+    .fetch_optional(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(attempt)
+}
+
+/// A test's minutes: `fixed` when set (the test's, or the attempt's from
+/// its start), else the exam's minutes of `papers`.
+fn test_minutes(
+    fixed: Option<i16>,
+    level: Level,
+    papers: &[Paper],
+    stored: &BTreeMap<Paper, u16>,
+) -> u16 {
+    fixed
+        .and_then(|minutes| u16::try_from(minutes).ok())
+        .unwrap_or_else(|| papers_minutes(level, papers, stored))
 }

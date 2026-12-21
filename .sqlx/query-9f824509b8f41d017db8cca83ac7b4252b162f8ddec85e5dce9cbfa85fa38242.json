@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM exam_attempts t JOIN exam_versions v ON v.id = t.version_id\n               WHERE t.student_id = $1 AND v.exam_id = $2\n           ) AS \"sits!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sits!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9f824509b8f41d017db8cca83ac7b4252b162f8ddec85e5dce9cbfa85fa38242"
+}

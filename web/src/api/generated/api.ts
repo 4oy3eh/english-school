@@ -42,6 +42,19 @@ export interface Address {
 }
 
 /**
+ * An answer as the runner saves it.
+ */
+export interface AnswerInput {
+  /** The answer: an option key or the text typed; empty clears it. */
+  answer: string;
+  /**
+   * The client's counter for this item, more than the saved one: a
+   * save with a lower one (a retry arriving late) changes nothing.
+   */
+  revision: number;
+}
+
+/**
  * How the room answers the questions.
  */
 export type AnswerMode = (typeof AnswerMode)[keyof typeof AnswerMode];
@@ -71,16 +84,53 @@ export interface AnswerView {
 }
 
 /**
+ * Why the time stopped.
+ */
+export type Ending = (typeof Ending)[keyof typeof Ending];
+
+export const Ending = {
+  submitted: "submitted",
+  time_up: "time_up",
+} as const;
+
+/**
+ * An attempt's time as the API gives it.
+ */
+export type AttemptTime =
+  | {
+      /** When the time runs out, RFC 3339 in UTC. */
+      deadline: string;
+      /**
+       * Milliseconds left when the server answered: a client counts
+       * from this, not from its own clock.
+       */
+      remaining_ms: number;
+      state: "running";
+    }
+  | {
+      /**
+       * The minutes given.
+       * @minimum 0
+       */
+      minutes: number;
+      state: "waiting";
+    }
+  | {
+      /** Why it stopped. */
+      ending: Ending;
+      state: "finished";
+    };
+
+/**
  * A student of a test.
  */
 export interface AssignedStudent {
+  attempt?: AttemptTime | null;
   /**
    * Minutes the student gets on top of the test's.
    * @minimum 0
    */
   extra_minutes: number;
-  /** Whether the student joined: such a student stays in the test. */
-  joined: boolean;
   /** The student's id. */
   student_id: number;
 }
@@ -207,6 +257,327 @@ export interface Attempt {
 }
 
 /**
+ * An answer saved to an item.
+ */
+export interface SavedAnswer {
+  /** The answer: an option key or the text typed. */
+  answer: string;
+  /** The item. */
+  item_id: number;
+  /** The client's counter it was saved with: the next save sends more. */
+  revision: number;
+}
+
+/**
+ * One option of a single-choice item.
+ */
+export type ChoiceOption =
+  | {
+      /** The letter the answer key names. */
+      key: string;
+      kind: "text";
+      /** The option's text. */
+      text: string;
+    }
+  | {
+      /**
+       * Text for screen readers.
+       * @nullable
+       */
+      alt?: string | null;
+      /** Asset id of the picture. */
+      asset_id: string;
+      /** The letter the answer key names. */
+      key: string;
+      kind: "image";
+    };
+
+/**
+ * What a drawing asks for.
+ */
+export type DrawingMode = (typeof DrawingMode)[keyof typeof DrawingMode];
+
+export const DrawingMode = {
+  region: "region",
+  lines: "lines",
+} as const;
+
+/**
+ * A question without its answer key, rubric or marks. Reading an
+ * [`Item`]'s JSON as this type drops them: serde skips fields it does not
+ * know.
+ */
+export type PublicItem =
+  | {
+      /**
+       * Asset id of a picture shown with the question.
+       * @nullable
+       */
+      image?: string | null;
+      item_type: "single_choice";
+      /** The options, in the attempt's own order when the item shuffles. */
+      options: ChoiceOption[];
+      /** The question. */
+      prompt: string;
+    }
+  | {
+      /**
+       * Asset id of a picture shown with the gap.
+       * @nullable
+       */
+      image?: string | null;
+      item_type: "gap_fill";
+      /**
+       * Most words the answer may have.
+       * @minimum 0
+       * @nullable
+       */
+      max_words?: number | null;
+      /** The answer is a number. */
+      numeric: boolean;
+      /** The sentence or note with the gap. */
+      prompt: string;
+      /**
+       * Word formation: the word the answer is made from.
+       * @nullable
+       */
+      stem_word?: string | null;
+    }
+  | {
+      item_type: "matching";
+      /** The question. */
+      prompt: string;
+    }
+  | {
+      /** The text after the gap. */
+      after_gap: string;
+      /** The text before the gap. */
+      before_gap: string;
+      /** The second sentence with its gap marker. */
+      gapped_sentence: string;
+      item_type: "key_word_transformation";
+      /** The word the answer must use unchanged. */
+      key_word: string;
+      /**
+       * Most words of the answer, key word included.
+       * @minimum 0
+       */
+      max_words: number;
+      /**
+       * Fewest words of the answer, key word included.
+       * @minimum 0
+       */
+      min_words: number;
+      /** The sentence to transform. */
+      prompt: string;
+    }
+  | {
+      /** What the text must cover. */
+      bullet_points: string[];
+      item_type: "open_writing";
+      /** One of a "choose one task" group. */
+      optional: boolean;
+      /** The task. */
+      prompt: string;
+      /**
+       * Fewest words asked for.
+       * @minimum 0
+       */
+      word_min: number;
+    }
+  | {
+      /** Asset id of the line art. */
+      asset_id: string;
+      item_type: "colour_task";
+      /** The colours offered. */
+      palette: string[];
+      /** The task. */
+      prompt: string;
+    }
+  | {
+      /**
+       * Asset id of a picture of the row.
+       * @nullable
+       */
+      image?: string | null;
+      item_type: "mark_toggle";
+      /** The row. */
+      prompt: string;
+    }
+  | {
+      /** Asset id of the picture under the drawing. */
+      asset_id: string;
+      item_type: "drawing";
+      /** What the drawing asks for. */
+      mode: DrawingMode;
+      /** The task. */
+      prompt: string;
+    };
+
+/**
+ * An item of a test as its student sees it.
+ */
+export interface StudentItem {
+  /** Item id: the answers name it. */
+  id: number;
+  /** The question without its key. */
+  item: PublicItem;
+}
+
+/**
+ * The skill a section's marks are reported under, when it is not its
+ * paper: B2–C2 Reading and Use of English parts 2–4 are in the Reading
+ * paper but reported as Use of English.
+ */
+export type ReportedSkill = (typeof ReportedSkill)[keyof typeof ReportedSkill];
+
+export const ReportedSkill = {
+  reading: "reading",
+  use_of_english: "use_of_english",
+  listening: "listening",
+  writing: "writing",
+} as const;
+
+/**
+ * The paper a section belongs to.
+ */
+export type Skill = (typeof Skill)[keyof typeof Skill];
+
+export const Skill = {
+  reading: "reading",
+  listening: "listening",
+  writing: "writing",
+} as const;
+
+/**
+ * The recording of a listening matching part (C1 and C2 Listening Part
+ * 4: two tasks over one recording).
+ */
+export interface Recording {
+  /**
+   * Asset id of the recording. Consecutive sections with the same one
+   * share it.
+   */
+  asset_id: string;
+  /**
+   * Asset id of the instructions clip played before it.
+   * @nullable
+   */
+  preview_asset_id?: string | null;
+}
+
+/**
+ * One option of a matching pool (A–H), shared by the section's items.
+ */
+export interface PoolOption {
+  /**
+   * Asset id of a picture shown with the option.
+   * @nullable
+   */
+  image?: string | null;
+  /** The letter the items answer with. */
+  key: string;
+  /** The option's text. */
+  text: string;
+}
+
+/**
+ * What every item of a section refers to: a text, a recording, pictures or
+ * a pool of options.
+ */
+export type Stimulus =
+  | {
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "passage_text";
+      /** The passage; line breaks are kept. */
+      text: string;
+    }
+  | {
+      /** Asset id of the recording. */
+      asset_id: string;
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "audio_asset";
+      /**
+       * Asset id of the instructions clip played before it.
+       * @nullable
+       */
+      preview_asset_id?: string | null;
+    }
+  | {
+      /** Asset ids of the pictures. */
+      asset_ids: string[];
+      kind: "image_set";
+    }
+  | {
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "gapped_text";
+      /** The passage with its gap markers. */
+      text: string;
+    }
+  | {
+      audio?: Recording | null;
+      /** Each option fits at most one item (one option is left over). */
+      each_option_once: boolean;
+      /** Asset ids of pictures shown with it. */
+      images?: string[];
+      kind: "matching_pool";
+      /** The options. */
+      options: PoolOption[];
+      /** An optional passage above the options. */
+      text?: string;
+    };
+
+/**
+ * A section of a test as its student sees it.
+ */
+export interface StudentSection {
+  /** Section id. */
+  id: number;
+  /** Its items in order. */
+  items: StudentItem[];
+  /** The paper it is sat in. */
+  paper: Paper;
+  reported_skill?: ReportedSkill | null;
+  /** The skill it tests. */
+  skill: Skill;
+  /** The passage, recording, pictures or pool its items refer to. */
+  stimulus: Stimulus;
+  /** Its title, such as "Part 1". */
+  title: string;
+}
+
+/**
+ * An attempt as its student sees it.
+ */
+export interface AttemptView {
+  /** The answers saved so far. */
+  answers: SavedAnswer[];
+  /**
+   * The exam: its pictures and recordings are at
+   * `/api/exams/{exam_id}/assets/{name}`.
+   */
+  exam_id: number;
+  /** Attempt id. */
+  id: number;
+  /** The exam's level. */
+  level: Level;
+  /**
+   * The part last on the screen: a reload resumes there.
+   * @nullable
+   */
+  section_id?: number | null;
+  /** The parts of the test's papers, without answer keys. */
+  sections: StudentSection[];
+  /** Where the time stands. */
+  time: AttemptTime;
+  /** The test's title. */
+  title: string;
+}
+
+/**
  * Where the recording is.
  */
 export interface AudioView {
@@ -240,30 +611,6 @@ export interface CardText {
   /** The prompt, for example the English word; not empty. */
   front: string;
 }
-
-/**
- * One option of a single-choice item.
- */
-export type ChoiceOption =
-  | {
-      /** The letter the answer key names. */
-      key: string;
-      kind: "text";
-      /** The option's text. */
-      text: string;
-    }
-  | {
-      /**
-       * Text for screen readers.
-       * @nullable
-       */
-      alt?: string | null;
-      /** Asset id of the picture. */
-      asset_id: string;
-      /** The letter the answer key names. */
-      key: string;
-      kind: "image";
-    };
 
 /**
  * Who may switch sections, play, pause, seek and check.
@@ -364,16 +711,6 @@ export interface Deck {
   /** Topic, as the students see it. */
   title: string;
 }
-
-/**
- * What a drawing asks for.
- */
-export type DrawingMode = (typeof DrawingMode)[keyof typeof DrawingMode];
-
-export const DrawingMode = {
-  region: "region",
-  lines: "lines",
-} as const;
 
 /**
  * A zone of a picture the ink should fall into.
@@ -717,112 +1054,6 @@ export interface ExamItem {
 }
 
 /**
- * The skill a section's marks are reported under, when it is not its
- * paper: B2–C2 Reading and Use of English parts 2–4 are in the Reading
- * paper but reported as Use of English.
- */
-export type ReportedSkill = (typeof ReportedSkill)[keyof typeof ReportedSkill];
-
-export const ReportedSkill = {
-  reading: "reading",
-  use_of_english: "use_of_english",
-  listening: "listening",
-  writing: "writing",
-} as const;
-
-/**
- * The paper a section belongs to.
- */
-export type Skill = (typeof Skill)[keyof typeof Skill];
-
-export const Skill = {
-  reading: "reading",
-  listening: "listening",
-  writing: "writing",
-} as const;
-
-/**
- * The recording of a listening matching part (C1 and C2 Listening Part
- * 4: two tasks over one recording).
- */
-export interface Recording {
-  /**
-   * Asset id of the recording. Consecutive sections with the same one
-   * share it.
-   */
-  asset_id: string;
-  /**
-   * Asset id of the instructions clip played before it.
-   * @nullable
-   */
-  preview_asset_id?: string | null;
-}
-
-/**
- * One option of a matching pool (A–H), shared by the section's items.
- */
-export interface PoolOption {
-  /**
-   * Asset id of a picture shown with the option.
-   * @nullable
-   */
-  image?: string | null;
-  /** The letter the items answer with. */
-  key: string;
-  /** The option's text. */
-  text: string;
-}
-
-/**
- * What every item of a section refers to: a text, a recording, pictures or
- * a pool of options.
- */
-export type Stimulus =
-  | {
-      /** Asset ids of pictures shown with it. */
-      images?: string[];
-      kind: "passage_text";
-      /** The passage; line breaks are kept. */
-      text: string;
-    }
-  | {
-      /** Asset id of the recording. */
-      asset_id: string;
-      /** Asset ids of pictures shown with it. */
-      images?: string[];
-      kind: "audio_asset";
-      /**
-       * Asset id of the instructions clip played before it.
-       * @nullable
-       */
-      preview_asset_id?: string | null;
-    }
-  | {
-      /** Asset ids of the pictures. */
-      asset_ids: string[];
-      kind: "image_set";
-    }
-  | {
-      /** Asset ids of pictures shown with it. */
-      images?: string[];
-      kind: "gapped_text";
-      /** The passage with its gap markers. */
-      text: string;
-    }
-  | {
-      audio?: Recording | null;
-      /** Each option fits at most one item (one option is left over). */
-      each_option_once: boolean;
-      /** Asset ids of pictures shown with it. */
-      images?: string[];
-      kind: "matching_pool";
-      /** The options. */
-      options: PoolOption[];
-      /** An optional passage above the options. */
-      text?: string;
-    };
-
-/**
  * A part of the exam: one stimulus and its items.
  */
 export interface Section {
@@ -1106,7 +1337,9 @@ export type Standing = (typeof Standing)[keyof typeof Standing];
 export const Standing = {
   upcoming: "upcoming",
   open: "open",
-  joined: "joined",
+  running: "running",
+  waiting: "waiting",
+  finished: "finished",
 } as const;
 
 /**
@@ -1120,7 +1353,8 @@ export interface MyAssignment {
   /** The exam's level. */
   level: Level;
   /**
-   * The student's minutes: the test's and the student's extra ones.
+   * The student's minutes: the test's (as they were at the start, once
+   * started) and the student's extra ones.
    * @minimum 0
    */
   minutes: number;
@@ -1311,6 +1545,14 @@ export interface SectionContent {
 }
 
 /**
+ * The part on the student's screen.
+ */
+export interface SectionInput {
+  /** The section shown. */
+  section_id: number;
+}
+
+/**
  * A message from the room to a client.
  */
 export type ServerMessage =
@@ -1343,6 +1585,17 @@ export interface Student {
   locked: boolean;
   /** Login name. */
   username: string;
+}
+
+/**
+ * Minutes given to a student.
+ */
+export interface TimeInput {
+  /**
+   * 1 to 600.
+   * @minimum 0
+   */
+  minutes: number;
 }
 
 /**
@@ -1891,9 +2144,10 @@ export const getUpdateAssignmentUrl = (id: number) => {
 };
 
 /**
- * @summary Changes a test. Once a student joined, its exam and papers stay and
-that student stays; the title, minutes, window, other students and
-extra minutes still change.
+ * @summary Changes a test. Once a student started, its exam and papers stay, and
+that student stays with their extra minutes; the title, minutes (for
+students who have not started), window, other students and their extra
+minutes still change.
  */
 export const updateAssignment = async (
   id: number,
@@ -1956,9 +2210,10 @@ export type UpdateAssignmentMutationError = void;
 export type UpdateAssignmentMutationVariables = { id: number; data: AssignmentInput };
 
 /**
- * @summary Changes a test. Once a student joined, its exam and papers stay and
-that student stays; the title, minutes, window, other students and
-extra minutes still change.
+ * @summary Changes a test. Once a student started, its exam and papers stay, and
+that student stays with their extra minutes; the title, minutes (for
+students who have not started), window, other students and their extra
+minutes still change.
  */
 export const useUpdateAssignment = <TError = void, TContext = unknown>(
   options?: {
@@ -2104,6 +2359,132 @@ export const useDeleteAssignment = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getDeleteAssignmentMutationOptions(options), queryClient);
+};
+
+export type giveTimeResponse200 = {
+  data: AttemptTime;
+  status: 200;
+};
+
+export type giveTimeResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type giveTimeResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type giveTimeResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type giveTimeResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type giveTimeResponseSuccess = giveTimeResponse200 & {
+  headers: Headers;
+};
+export type giveTimeResponseError = (
+  | giveTimeResponse401
+  | giveTimeResponse403
+  | giveTimeResponse404
+  | giveTimeResponse422
+) & {
+  headers: Headers;
+};
+
+export type giveTimeResponse = giveTimeResponseSuccess | giveTimeResponseError;
+
+export const getGiveTimeUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/time`;
+};
+
+/**
+ * @summary Gives minutes to the attempt of a student of a test.
+ */
+export const giveTime = async (
+  id: number,
+  studentId: number,
+  timeInput: TimeInput,
+  options?: RequestInit,
+): Promise<giveTimeResponse> => {
+  const res = await fetch(getGiveTimeUrl(id, studentId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(timeInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: giveTimeResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as giveTimeResponse;
+};
+
+export const getGiveTimeMutationKey = () => ["giveTime"] as const;
+
+export const getGiveTimeMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof giveTime>>,
+    TError,
+    GiveTimeMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof giveTime>>,
+  TError,
+  GiveTimeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGiveTimeMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof giveTime>>,
+    GiveTimeMutationVariables
+  > = (props) => {
+    const { id, studentId, data } = props ?? {};
+
+    return giveTime(id, studentId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GiveTimeMutationResult = NonNullable<Awaited<ReturnType<typeof giveTime>>>;
+export type GiveTimeMutationBody = TimeInput;
+export type GiveTimeMutationError = void;
+export type GiveTimeMutationVariables = { id: number; studentId: number; data: TimeInput };
+
+/** @summary Gives minutes to the attempt of a student of a test. */
+export const useGiveTime = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof giveTime>>,
+      TError,
+      GiveTimeMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof giveTime>>,
+  TError,
+  GiveTimeMutationVariables,
+  TContext
+> => {
+  return useMutation(getGiveTimeMutationOptions(options), queryClient);
 };
 
 export type dueCardsResponse200 = {
@@ -4131,9 +4512,9 @@ export const getGetAssetUrl = (id: number, name: string) => {
 };
 
 /**
- * @summary A picture or recording of an exam, for teachers and for the students of
-an open lesson room on it. Range requests are answered, so the audio
-player can seek.
+ * @summary A picture or recording of an exam, for teachers, for the students of an
+open lesson room on it and for students with an attempt at a test of
+it. Range requests are answered, so the audio player can seek.
  */
 export const getAsset = async (
   id: number,
@@ -4195,9 +4576,9 @@ export type GetAssetQueryResult = NonNullable<Awaited<ReturnType<typeof getAsset
 export type GetAssetQueryError = void;
 
 /**
- * @summary A picture or recording of an exam, for teachers and for the students of
-an open lesson room on it. Range requests are answered, so the audio
-player can seek.
+ * @summary A picture or recording of an exam, for teachers, for the students of an
+open lesson room on it and for students with an attempt at a test of
+it. Range requests are answered, so the audio player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -4219,9 +4600,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam, for teachers and for the students of
-an open lesson room on it. Range requests are answered, so the audio
-player can seek.
+ * @summary A picture or recording of an exam, for teachers, for the students of an
+open lesson room on it and for students with an attempt at a test of
+it. Range requests are answered, so the audio player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -4243,9 +4624,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam, for teachers and for the students of
-an open lesson room on it. Range requests are answered, so the audio
-player can seek.
+ * @summary A picture or recording of an exam, for teachers, for the students of an
+open lesson room on it and for students with an attempt at a test of
+it. Range requests are answered, so the audio player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -4259,9 +4640,9 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAsset>>, TError>;
 };
 /**
- * @summary A picture or recording of an exam, for teachers and for the students of
-an open lesson room on it. Range requests are answered, so the audio
-player can seek.
+ * @summary A picture or recording of an exam, for teachers, for the students of an
+open lesson room on it and for students with an attempt at a test of
+it. Range requests are answered, so the audio player can seek.
  */
 export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError = void>(
   id: number,
@@ -7830,8 +8211,9 @@ export const getMyAssignmentsUrl = () => {
 };
 
 /**
- * @summary The logged-in student's tests that have not closed, the first to open
-first. A test whose exam is not published shows only once joined.
+ * @summary The logged-in student's tests that have not closed, and those closed
+whose attempt still runs or waits for "Start", the first to open
+first. A test whose exam is not published shows only once started.
  */
 export const myAssignments = async (options?: RequestInit): Promise<myAssignmentsResponse> => {
   const res = await fetch(getMyAssignmentsUrl(), {
@@ -7875,8 +8257,9 @@ export type MyAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof myA
 export type MyAssignmentsQueryError = void;
 
 /**
- * @summary The logged-in student's tests that have not closed, the first to open
-first. A test whose exam is not published shows only once joined.
+ * @summary The logged-in student's tests that have not closed, and those closed
+whose attempt still runs or waits for "Start", the first to open
+first. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options: {
@@ -7896,8 +8279,9 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
 };
 /**
- * @summary The logged-in student's tests that have not closed, the first to open
-first. A test whose exam is not published shows only once joined.
+ * @summary The logged-in student's tests that have not closed, and those closed
+whose attempt still runs or waits for "Start", the first to open
+first. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {
@@ -7917,8 +8301,9 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
 };
 /**
- * @summary The logged-in student's tests that have not closed, the first to open
-first. A test whose exam is not published shows only once joined.
+ * @summary The logged-in student's tests that have not closed, and those closed
+whose attempt still runs or waits for "Start", the first to open
+first. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {
@@ -7930,8 +8315,9 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
 };
 /**
- * @summary The logged-in student's tests that have not closed, the first to open
-first. A test whose exam is not published shows only once joined.
+ * @summary The logged-in student's tests that have not closed, and those closed
+whose attempt still runs or waits for "Start", the first to open
+first. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {
@@ -8083,6 +8469,697 @@ export const useJoinAssignment = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getJoinAssignmentMutationOptions(options), queryClient);
+};
+
+export type getAttemptResponse200 = {
+  data: AttemptView;
+  status: 200;
+};
+
+export type getAttemptResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getAttemptResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getAttemptResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getAttemptResponseSuccess = getAttemptResponse200 & {
+  headers: Headers;
+};
+export type getAttemptResponseError = (
+  | getAttemptResponse401
+  | getAttemptResponse403
+  | getAttemptResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAttemptResponse = getAttemptResponseSuccess | getAttemptResponseError;
+
+export const getGetAttemptUrl = (id: number) => {
+  return `/api/my/attempts/${id}`;
+};
+
+/**
+ * @summary The logged-in student's attempt: the exam without keys, the answers and
+the time.
+ */
+export const getAttempt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<getAttemptResponse> => {
+  const res = await fetch(getGetAttemptUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAttemptResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getAttemptResponse;
+};
+
+export const getGetAttemptQueryKey = (id: number) => {
+  const queryKey = [`/api/my/attempts/${id}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAttempt>>, void>;
+};
+
+export const getGetAttemptQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAttempt>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAttemptQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttempt>>> = ({ signal }) =>
+    getAttempt(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+  };
+};
+
+export type GetAttemptQueryResult = NonNullable<Awaited<ReturnType<typeof getAttempt>>>;
+export type GetAttemptQueryError = void;
+
+/**
+ * @summary The logged-in student's attempt: the exam without keys, the answers and
+the time.
+ */
+export function useGetAttempt<TData = Awaited<ReturnType<typeof getAttempt>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttempt>>,
+          TError,
+          Awaited<ReturnType<typeof getAttempt>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+};
+/**
+ * @summary The logged-in student's attempt: the exam without keys, the answers and
+the time.
+ */
+export function useGetAttempt<TData = Awaited<ReturnType<typeof getAttempt>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttempt>>,
+          TError,
+          Awaited<ReturnType<typeof getAttempt>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+};
+/**
+ * @summary The logged-in student's attempt: the exam without keys, the answers and
+the time.
+ */
+export function useGetAttempt<TData = Awaited<ReturnType<typeof getAttempt>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+};
+/**
+ * @summary The logged-in student's attempt: the exam without keys, the answers and
+the time.
+ */
+export function useGetAttempt<TData = Awaited<ReturnType<typeof getAttempt>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttempt>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+} {
+  const queryOptions = getGetAttemptQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAttempt>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type saveAnswerResponse200 = {
+  data: AttemptTime;
+  status: 200;
+};
+
+export type saveAnswerResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type saveAnswerResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type saveAnswerResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type saveAnswerResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type saveAnswerResponse413 = {
+  data: void;
+  status: 413;
+};
+
+export type saveAnswerResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type saveAnswerResponseSuccess = saveAnswerResponse200 & {
+  headers: Headers;
+};
+export type saveAnswerResponseError = (
+  | saveAnswerResponse401
+  | saveAnswerResponse403
+  | saveAnswerResponse404
+  | saveAnswerResponse409
+  | saveAnswerResponse413
+  | saveAnswerResponse422
+) & {
+  headers: Headers;
+};
+
+export type saveAnswerResponse = saveAnswerResponseSuccess | saveAnswerResponseError;
+
+export const getSaveAnswerUrl = (id: number, itemId: number) => {
+  return `/api/my/attempts/${id}/answers/${itemId}`;
+};
+
+/**
+ * @summary Saves the student's answer to an item of the attempt, while its time
+runs and for a few seconds after it ran out.
+ */
+export const saveAnswer = async (
+  id: number,
+  itemId: number,
+  answerInput: AnswerInput,
+  options?: RequestInit,
+): Promise<saveAnswerResponse> => {
+  const res = await fetch(getSaveAnswerUrl(id, itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(answerInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveAnswerResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as saveAnswerResponse;
+};
+
+export const getSaveAnswerMutationKey = () => ["saveAnswer"] as const;
+
+export const getSaveAnswerMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveAnswer>>,
+    TError,
+    SaveAnswerMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveAnswer>>,
+  TError,
+  SaveAnswerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveAnswerMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveAnswer>>,
+    SaveAnswerMutationVariables
+  > = (props) => {
+    const { id, itemId, data } = props ?? {};
+
+    return saveAnswer(id, itemId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveAnswerMutationResult = NonNullable<Awaited<ReturnType<typeof saveAnswer>>>;
+export type SaveAnswerMutationBody = AnswerInput;
+export type SaveAnswerMutationError = void;
+export type SaveAnswerMutationVariables = { id: number; itemId: number; data: AnswerInput };
+
+/**
+ * @summary Saves the student's answer to an item of the attempt, while its time
+runs and for a few seconds after it ran out.
+ */
+export const useSaveAnswer = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveAnswer>>,
+      TError,
+      SaveAnswerMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveAnswer>>,
+  TError,
+  SaveAnswerMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveAnswerMutationOptions(options), queryClient);
+};
+
+export type resumeAttemptResponse200 = {
+  data: AttemptTime;
+  status: 200;
+};
+
+export type resumeAttemptResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type resumeAttemptResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type resumeAttemptResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type resumeAttemptResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type resumeAttemptResponseSuccess = resumeAttemptResponse200 & {
+  headers: Headers;
+};
+export type resumeAttemptResponseError = (
+  | resumeAttemptResponse401
+  | resumeAttemptResponse403
+  | resumeAttemptResponse404
+  | resumeAttemptResponse409
+) & {
+  headers: Headers;
+};
+
+export type resumeAttemptResponse = resumeAttemptResponseSuccess | resumeAttemptResponseError;
+
+export const getResumeAttemptUrl = (id: number) => {
+  return `/api/my/attempts/${id}/resume`;
+};
+
+/**
+ * @summary Starts the attempt again: the minutes the teacher gave after its time
+stopped run from now.
+ */
+export const resumeAttempt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<resumeAttemptResponse> => {
+  const res = await fetch(getResumeAttemptUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resumeAttemptResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as resumeAttemptResponse;
+};
+
+export const getResumeAttemptMutationKey = () => ["resumeAttempt"] as const;
+
+export const getResumeAttemptMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resumeAttempt>>,
+    TError,
+    ResumeAttemptMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resumeAttempt>>,
+  TError,
+  ResumeAttemptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getResumeAttemptMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resumeAttempt>>,
+    ResumeAttemptMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return resumeAttempt(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResumeAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof resumeAttempt>>>;
+
+export type ResumeAttemptMutationError = void;
+export type ResumeAttemptMutationVariables = { id: number };
+
+/**
+ * @summary Starts the attempt again: the minutes the teacher gave after its time
+stopped run from now.
+ */
+export const useResumeAttempt = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resumeAttempt>>,
+      TError,
+      ResumeAttemptMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resumeAttempt>>,
+  TError,
+  ResumeAttemptMutationVariables,
+  TContext
+> => {
+  return useMutation(getResumeAttemptMutationOptions(options), queryClient);
+};
+
+export type showSectionResponse200 = {
+  data: AttemptTime;
+  status: 200;
+};
+
+export type showSectionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type showSectionResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type showSectionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type showSectionResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type showSectionResponseSuccess = showSectionResponse200 & {
+  headers: Headers;
+};
+export type showSectionResponseError = (
+  | showSectionResponse401
+  | showSectionResponse403
+  | showSectionResponse404
+  | showSectionResponse409
+) & {
+  headers: Headers;
+};
+
+export type showSectionResponse = showSectionResponseSuccess | showSectionResponseError;
+
+export const getShowSectionUrl = (id: number) => {
+  return `/api/my/attempts/${id}/section`;
+};
+
+/**
+ * @summary Records the part on the student's screen: a reload resumes there, and
+the first time a part is shown starts the response time of its items.
+ */
+export const showSection = async (
+  id: number,
+  sectionInput: SectionInput,
+  options?: RequestInit,
+): Promise<showSectionResponse> => {
+  const res = await fetch(getShowSectionUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(sectionInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: showSectionResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as showSectionResponse;
+};
+
+export const getShowSectionMutationKey = () => ["showSection"] as const;
+
+export const getShowSectionMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof showSection>>,
+    TError,
+    ShowSectionMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof showSection>>,
+  TError,
+  ShowSectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getShowSectionMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof showSection>>,
+    ShowSectionMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return showSection(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ShowSectionMutationResult = NonNullable<Awaited<ReturnType<typeof showSection>>>;
+export type ShowSectionMutationBody = SectionInput;
+export type ShowSectionMutationError = void;
+export type ShowSectionMutationVariables = { id: number; data: SectionInput };
+
+/**
+ * @summary Records the part on the student's screen: a reload resumes there, and
+the first time a part is shown starts the response time of its items.
+ */
+export const useShowSection = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof showSection>>,
+      TError,
+      ShowSectionMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof showSection>>,
+  TError,
+  ShowSectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getShowSectionMutationOptions(options), queryClient);
+};
+
+export type submitAttemptResponse200 = {
+  data: AttemptTime;
+  status: 200;
+};
+
+export type submitAttemptResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type submitAttemptResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type submitAttemptResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type submitAttemptResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type submitAttemptResponseSuccess = submitAttemptResponse200 & {
+  headers: Headers;
+};
+export type submitAttemptResponseError = (
+  | submitAttemptResponse401
+  | submitAttemptResponse403
+  | submitAttemptResponse404
+  | submitAttemptResponse409
+) & {
+  headers: Headers;
+};
+
+export type submitAttemptResponse = submitAttemptResponseSuccess | submitAttemptResponseError;
+
+export const getSubmitAttemptUrl = (id: number) => {
+  return `/api/my/attempts/${id}/submit`;
+};
+
+/**
+ * @summary Submits the attempt: its time stops; minutes left are not kept.
+ */
+export const submitAttempt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<submitAttemptResponse> => {
+  const res = await fetch(getSubmitAttemptUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: submitAttemptResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as submitAttemptResponse;
+};
+
+export const getSubmitAttemptMutationKey = () => ["submitAttempt"] as const;
+
+export const getSubmitAttemptMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitAttempt>>,
+    TError,
+    SubmitAttemptMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitAttempt>>,
+  TError,
+  SubmitAttemptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSubmitAttemptMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitAttempt>>,
+    SubmitAttemptMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return submitAttempt(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof submitAttempt>>>;
+
+export type SubmitAttemptMutationError = void;
+export type SubmitAttemptMutationVariables = { id: number };
+
+/** @summary Submits the attempt: its time stops; minutes left are not kept. */
+export const useSubmitAttempt = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof submitAttempt>>,
+      TError,
+      SubmitAttemptMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof submitAttempt>>,
+  TError,
+  SubmitAttemptMutationVariables,
+  TContext
+> => {
+  return useMutation(getSubmitAttemptMutationOptions(options), queryClient);
 };
 
 export type getNetworkResponse200 = {

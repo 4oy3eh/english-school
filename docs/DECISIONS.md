@@ -959,9 +959,61 @@ for `npx`):
   end-to-end tests fake `/api/network`, since opening the shared test
   server would bind the developer's real addresses.
 
+## Exam runner (step 3.2, 2026-12-21)
+
+- The screen copies Cambridge's digital exam (candidates' FAQ, January
+  2025: <https://www.cambridgeenglish.org/Images/696254-faqs-digital-cambridge-english-qualifications.pdf>):
+  a timer at the top in whole minutes, minutes and seconds in the last 5,
+  red in the last one, and it can be hidden; answers change at any time
+  before the end; an unanswered question is marked in the navigator;
+  highlighting in Reading; a live word count in Writing; volume in
+  Listening, no pause, each track twice. Young Learners (Pre A1 Starters,
+  A1 Movers digital FAQ, 2024): twice too, Task 4 as often as wanted
+  (<https://www.cambridgeenglish.org/Images/722414-cambridge-english-qualifications-for-young-learners-faqs.pdf>).
+- One timer for the whole test (owner). The time is a ledger, not a
+  stored deadline: at the start the attempt keeps the test's minutes then
+  (the bank's when the test has none) and the student's extra minutes
+  then; `attempt_time_events` adds the teacher's grants, the student's
+  "Start" after a stop, and the submit, each at the server's clock with
+  the attempt row locked. One pure function reads the ledger and the
+  current time: the first run ends at the earlier of start + the test's
+  minutes and the close time, plus the extra minutes; a grant during a run
+  moves its end; after a stop (time up or a submit) grants wait, and
+  "Start" runs them from then. Minutes left at a submit are not given
+  back. Changes of the test's minutes reach only students who have not
+  started.
+- The close time cuts only the test's own minutes; extra minutes and
+  minutes given later run in full, past it (owner, 2026-12-21: otherwise
+  an attempt cannot be reopened after the window). The old version did the
+  same: a reopen with minutes overrode the window's hard close.
+- The teacher gives time with "Give time" on the student's row of the
+  test (owner); the form's extra minutes change only before the student
+  starts (`409` after), so a figure fixed in a form never reopens a test
+  without a word.
+- The client gets the time left in milliseconds with each answer, not
+  only a deadline, so a phone with a wrong clock counts right (the old
+  runner counted from the device's clock). Saves are taken while the
+  attempt runs and up to 10 s after its time ran out (requests on the
+  way); never after a submit.
+- An answer is stored per item with the client's revision number; an
+  older revision arriving late (a retry) is ignored. Domain rule 3's
+  events (correct or not, response time) are written by grading in step
+  3.3, when correctness is known; `answer_events.correct` is required.
+  The response time comes from the first time the part was shown, which
+  the runner reports with the part on screen (also where a reload
+  resumes).
+- The student's exam has no keys, rubrics or marking notes (owner,
+  2026-12-21): the domain rule below dropping the old "keys never reach
+  the client" stays for the lesson room, where the check reveals them.
+  Single-choice options with `shuffle_options` come in an order of the
+  attempt's own, the same after a reload.
+- Attempts made before step 3.2 have no stored minutes: they count as
+  over, and the teacher gives time.
+
 ## Domain rules
 
-- The old rule "correct answers never reach the client" is dropped.
+- The old rule "correct answers never reach the client" is dropped for
+  the lesson room; a test sat alone gets its exam without keys (step 3.2).
 - Content goes draft → preview → published after a human approves it.
 - Timer by mode: exam and mock exam yes; discussion lesson no; flashcards never.
 - Every answer is an event with its response time; response time affects

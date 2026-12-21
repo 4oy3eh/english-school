@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.minutes, a.papers, a.exam_id, v.id AS version_id, v.level\n         FROM assignments a\n         JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2\n         JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'\n         WHERE a.id = $1 AND a.opens_at <= now() AND now() < a.closes_at\n         FOR SHARE OF a",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "papers",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "papers"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8a57679b0f7112ea9cddbd6810be4ed561c2c4fd87a66d8e35e17cde453cd10b"
+}

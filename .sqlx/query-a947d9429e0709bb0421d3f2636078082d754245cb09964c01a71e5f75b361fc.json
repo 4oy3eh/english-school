@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.section_id FROM exam_items i JOIN exam_sections s ON s.id = i.section_id\n         WHERE i.id = $1 AND s.version_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "section_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_items",
+            "name": "section_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a947d9429e0709bb0421d3f2636078082d754245cb09964c01a71e5f75b361fc"
+}

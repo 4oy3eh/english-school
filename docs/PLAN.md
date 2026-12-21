@@ -29,7 +29,7 @@ Update this table in the PR that finishes a step.
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
-| 3.2 | Not started | 2.4, 3.1 | 4.1 |
+| 3.2 | In progress: 3.2a (the attempt's time and answers on the server) | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
@@ -284,18 +284,28 @@ The exam as students take it, split from the lesson.
   runs, its deadline moves by them. When its time is over, they wait: the
   student opens the test, presses "Start", and the added minutes run from
   then, the answers kept and the test resumed where it stopped. This
-  logic gets tests of its own (the owner asked), and the step decides
-  whether added minutes may pass the test's close time.
+  logic gets tests of its own (the owner asked). The close time cuts only
+  the test's own minutes; the student's extra minutes and minutes given
+  later always run in full, even past it (owner). The teacher gives
+  minutes with "Give time" on the student's row of the test; the form's
+  extra minutes change only before the student starts (owner).
 - Screen like the Cambridge digital exam: one part per screen, question
   navigator, review tick, unanswered marked, review screen before submit,
   highlighting, word counter, volume.
 - Answers saved with retry and a visible saved state; a reload resumes the
   attempt.
-- Listening as a server state machine first (tracks in order, play limits,
+- Listening as a server state machine first (tracks in order, the order
+  strict as in Cambridge while the other parts stay free (owner), play limits,
   locks, a sound check, progress that survives a reload, resume or skip a
   failed track), then its UI.
 - Done when tests cover the deadline, a reload mid-exam, a failed track,
   and a play limit that a reload cannot reset.
+- Split in four PRs (owner, 2026-12-21): 3.2a the attempt's time and
+  answers on the server (the time ledger and its tests, saving, submit,
+  "Give time", the exam without its keys); 3.2b the runner screen and the
+  attempt's state in the teacher's test; 3.2c Listening (the state
+  machine, then its UI); 3.2d the tests of "Done when" (into 3.2c if
+  small). `docs/DECISIONS.md`, "Exam runner".
 
 ### Step 3.3. Grading and results
 

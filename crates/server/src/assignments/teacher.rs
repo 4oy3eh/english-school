@@ -8,9 +8,15 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+use sqlx::PgConnection;
+
 use super::{TAG, internal_error, papers_minutes, published_exams, read_papers};
 use crate::{
     AppState,
+    attempts::{
+        ledger::{Attempts, times},
+        time::AttemptTime,
+    },
     auth::{AuthSession, Role},
     db,
     exams::{
@@ -67,8 +73,9 @@ struct AssignedStudent {
     student_id: i64,
     /// Minutes the student gets on top of the test's.
     extra_minutes: u16,
-    /// Whether the student joined: such a student stays in the test.
-    joined: bool,
+    /// The student's attempt's time once started (such a student stays in
+    /// the test); `null` before.
+    attempt: Option<AttemptTime>,
 }
 
 /// Every test, the latest to open first.
@@ -111,7 +118,7 @@ async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error>
     )
     .fetch_all(&mut *connection)
     .await?;
-    let mut students = assigned_students(state).await?;
+    let mut students = assigned_students(&mut connection).await?;
     let stored = stored_minutes(&mut connection, None).await?;
     let no_minutes = BTreeMap::new();
     let mut assignments = Vec::with_capacity(rows.len());
@@ -137,30 +144,32 @@ async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error>
     Ok(assignments)
 }
 
-/// The students of every test, by test, each list by username.
+/// The students of every test, by test, each list by username, with the
+/// time of their attempts.
 async fn assigned_students(
-    state: &AppState,
+    connection: &mut PgConnection,
 ) -> Result<HashMap<i64, Vec<AssignedStudent>>, sqlx::Error> {
     let rows = sqlx::query!(
-        r#"SELECT s.assignment_id, s.student_id, s.extra_minutes,
-                  (t.id IS NOT NULL) AS "joined!"
+        r#"SELECT s.assignment_id, s.student_id, s.extra_minutes, t.id AS "attempt_id?"
            FROM assignment_students s
            JOIN users u ON u.id = s.student_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
            ORDER BY lower(u.username)"#
     )
-    .fetch_all(&state.pool)
+    .fetch_all(&mut *connection)
     .await?;
+    let (times, now_ms) = times(connection, Attempts::All).await?;
     let mut by_assignment: HashMap<i64, Vec<AssignedStudent>> = HashMap::new();
     for row in rows {
+        let time = row.attempt_id.and_then(|attempt| times.get(&attempt));
         by_assignment
             .entry(row.assignment_id)
             .or_default()
             .push(AssignedStudent {
                 student_id: row.student_id,
                 extra_minutes: u16::try_from(row.extra_minutes).unwrap_or_default(),
-                joined: row.joined,
+                attempt: time.map(|time| AttemptTime::new(*time, now_ms)),
             });
     }
     Ok(by_assignment)

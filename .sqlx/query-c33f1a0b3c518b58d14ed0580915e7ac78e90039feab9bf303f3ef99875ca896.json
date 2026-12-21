@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM assignment_students s\n               JOIN exam_attempts t\n                   ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n               JOIN UNNEST($2::bigint[], $3::smallint[]) AS given (student_id, extra_minutes)\n                   ON given.student_id = s.student_id\n               WHERE s.assignment_id = $1 AND given.extra_minutes <> s.extra_minutes\n           ) AS \"changed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c33f1a0b3c518b58d14ed0580915e7ac78e90039feab9bf303f3ef99875ca896"
+}

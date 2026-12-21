@@ -3,6 +3,28 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the attempt's time and answers on the server (step 3.2a)
+
+- `server`: an attempt's time is a ledger read at the server's clock: the
+  test's minutes (cut by the close time) plus the student's extra ones;
+  minutes the teacher gives move a running attempt's end, or wait for the
+  student's "Start" once the time stopped, even after the test closed.
+  The rules are one pure function with tests of their own.
+- `server`: `/api/my/attempts/{id}` gives the student the test's papers
+  without answer keys, the answers saved and the time; answers are saved
+  per item with a revision (a late retry does not replace a newer one),
+  until the time stops; the part on screen is kept for a reload; submit
+  and "Start" again. `POST /api/assignments/{id}/students/{student_id}/time`
+  gives a student minutes.
+- `server`: starting a test keeps the test's minutes of that moment; a
+  started student's extra minutes no longer change (`409`). The teacher's
+  list shows each attempt's time instead of "joined"; "My tests" shows a
+  started test as running, waiting for "Start" or finished, and keeps a
+  closed test while its attempt runs or waits. A student sitting a test
+  gets the exam's pictures and recordings.
+- `web`: the extra minutes of a student who started are read-only in the
+  test's form.
+
 ## 2026-12-21 — the classroom network (step 3.1c)
 
 - `web`: "Network: open" or "Network: closed" at the foot of a teacher's

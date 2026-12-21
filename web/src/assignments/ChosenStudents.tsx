@@ -17,7 +17,7 @@ import { MAX_MINUTES, validMinutes } from "./draft.ts";
 /**
  * The chosen students, each with the extra minutes they get on top of the
  * test's (a student who needs more time) and a button that takes them out;
- * a student who started stays.
+ * a student who started stays with their extra minutes.
  */
 export function ChosenStudents({
   students,
@@ -112,6 +112,7 @@ function ChosenRow({
           max={MAX_MINUTES}
           aria-invalid={!validMinutes(extra, 0)}
           value={extra}
+          disabled={started}
           onChange={(event) => onExtra(event.target.value)}
         />
       </TableCell>

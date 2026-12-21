@@ -103,7 +103,7 @@ function TestRow({ test }: { test: Assignment }) {
 /** How many of the test's students started, or that it has none. */
 function StartedCount({ test }: { test: Assignment }) {
   const total = test.students.length;
-  const started = test.students.filter((student) => student.joined).length;
+  const started = test.students.filter((student) => student.attempt !== null).length;
   if (total === 0) {
     return (
       <span className="text-muted-foreground">

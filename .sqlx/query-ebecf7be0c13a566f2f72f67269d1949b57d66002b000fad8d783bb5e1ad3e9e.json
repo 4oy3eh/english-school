@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.assignment_id, s.student_id, s.extra_minutes,\n                  (t.id IS NOT NULL) AS \"joined!\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           ORDER BY lower(u.username)",
+  "query": "SELECT s.assignment_id, s.student_id, s.extra_minutes, t.id AS \"attempt_id?\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           ORDER BY lower(u.username)",
   "describe": {
     "columns": [
       {
@@ -38,9 +38,14 @@
       },
       {
         "ordinal": 3,
-        "name": "joined!",
-        "type_info": "Bool",
-        "origin": "Expression"
+        "name": "attempt_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "id"
+          }
+        }
       }
     ],
     "parameters": {
@@ -50,8 +55,8 @@
       false,
       false,
       false,
-      null
+      false
     ]
   },
-  "hash": "cd376993c68a9441daca03c9e98eaf33be84e62b6a1c1bffcbda381ff1fa6af8"
+  "hash": "ebecf7be0c13a566f2f72f67269d1949b57d66002b000fad8d783bb5e1ad3e9e"
 }

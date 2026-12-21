@@ -4,6 +4,7 @@
 //! [`db::Database`] and serves the [`router`]; everything testable lives here.
 
 pub mod assignments;
+pub mod attempts;
 pub mod auth;
 pub mod db;
 pub mod exams;
@@ -105,6 +106,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(lessons::routes())
         .merge(students::routes())
         .merge(assignments::routes())
+        .merge(attempts::routes())
         .merge(network::routes())
         .split_for_parts()
 }
@@ -172,54 +174,60 @@ mod tests {
         Ok(())
     }
 
+    /// Every route of the API, in the OpenAPI document's order.
+    const API_ROUTES: [&str; 46] = [
+        "/api/assignments",
+        "/api/assignments/exams",
+        "/api/assignments/{id}",
+        "/api/assignments/{id}/students/{student_id}/time",
+        "/api/cards/due",
+        "/api/cards/{id}/review",
+        "/api/decks",
+        "/api/decks/{id}/cards",
+        "/api/decks/{id}/cards/{card_id}",
+        "/api/exams",
+        "/api/exams/import",
+        "/api/exams/{id}",
+        "/api/exams/{id}/assets",
+        "/api/exams/{id}/assets/{name}",
+        "/api/exams/{id}/copy",
+        "/api/exams/{id}/draft",
+        "/api/exams/{id}/draft/items/{item_id}",
+        "/api/exams/{id}/draft/order",
+        "/api/exams/{id}/draft/sections",
+        "/api/exams/{id}/draft/sections/{section_id}",
+        "/api/exams/{id}/draft/sections/{section_id}/items",
+        "/api/exams/{id}/draft/sections/{section_id}/order",
+        "/api/exams/{id}/export",
+        "/api/exams/{id}/papers",
+        "/api/exams/{id}/publish",
+        "/api/exams/{id}/unpublish",
+        "/api/groups",
+        "/api/groups/{id}",
+        "/api/lessons",
+        "/api/lessons/{id}/exam",
+        "/api/lessons/{id}/ws",
+        "/api/login",
+        "/api/logout",
+        "/api/me",
+        "/api/my/assignments",
+        "/api/my/assignments/{id}/join",
+        "/api/my/attempts/{id}",
+        "/api/my/attempts/{id}/answers/{item_id}",
+        "/api/my/attempts/{id}/resume",
+        "/api/my/attempts/{id}/section",
+        "/api/my/attempts/{id}/submit",
+        "/api/network",
+        "/api/network/qr",
+        "/api/students",
+        "/api/students/{id}/lock",
+        "/api/students/{id}/password",
+    ];
+
     #[test]
     fn openapi_lists_every_api_route() {
         let document = super::openapi();
         let paths: Vec<&str> = document.paths.paths.keys().map(String::as_str).collect();
-        assert_eq!(
-            paths,
-            [
-                "/api/assignments",
-                "/api/assignments/exams",
-                "/api/assignments/{id}",
-                "/api/cards/due",
-                "/api/cards/{id}/review",
-                "/api/decks",
-                "/api/decks/{id}/cards",
-                "/api/decks/{id}/cards/{card_id}",
-                "/api/exams",
-                "/api/exams/import",
-                "/api/exams/{id}",
-                "/api/exams/{id}/assets",
-                "/api/exams/{id}/assets/{name}",
-                "/api/exams/{id}/copy",
-                "/api/exams/{id}/draft",
-                "/api/exams/{id}/draft/items/{item_id}",
-                "/api/exams/{id}/draft/order",
-                "/api/exams/{id}/draft/sections",
-                "/api/exams/{id}/draft/sections/{section_id}",
-                "/api/exams/{id}/draft/sections/{section_id}/items",
-                "/api/exams/{id}/draft/sections/{section_id}/order",
-                "/api/exams/{id}/export",
-                "/api/exams/{id}/papers",
-                "/api/exams/{id}/publish",
-                "/api/exams/{id}/unpublish",
-                "/api/groups",
-                "/api/groups/{id}",
-                "/api/lessons",
-                "/api/lessons/{id}/exam",
-                "/api/lessons/{id}/ws",
-                "/api/login",
-                "/api/logout",
-                "/api/me",
-                "/api/my/assignments",
-                "/api/my/assignments/{id}/join",
-                "/api/network",
-                "/api/network/qr",
-                "/api/students",
-                "/api/students/{id}/lock",
-                "/api/students/{id}/password",
-            ]
-        );
+        assert_eq!(paths, API_ROUTES);
     }
 }
