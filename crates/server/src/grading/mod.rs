@@ -14,10 +14,14 @@ mod words;
 
 pub use choose_one::{Role, Task, choose_one};
 
+use serde::Serialize;
+
 use crate::exams::{content::Level, item::Item};
 
-/// Why an item got its marks, for the teacher; the page words it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why an item got its marks, for the teacher; the page words it. Stored
+/// as JSON with its `code`, such as `{"code": "halves", "right": 1}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
 pub enum Note {
     /// No answer.
     Blank,

@@ -60,6 +60,7 @@ async fn serve() -> Result<(), db::Error> {
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
         database.pool().clone(),
     )));
+    tokio::spawn(server::results::sweep_forever(database.pool().clone()));
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let addr = listener.local_addr()?;

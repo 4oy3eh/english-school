@@ -15,6 +15,7 @@ pub mod grading;
 pub mod lessons;
 pub mod login;
 pub mod network;
+pub mod results;
 pub mod students;
 pub mod throttle;
 

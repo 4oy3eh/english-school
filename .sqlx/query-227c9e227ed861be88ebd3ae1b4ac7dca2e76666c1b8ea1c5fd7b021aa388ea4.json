@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO attempt_gradings (attempt_id, stopped_ms, graded_at)\n         VALUES ($1, $2, clock_timestamp())\n         ON CONFLICT (attempt_id) DO UPDATE\n             SET stopped_ms = EXCLUDED.stopped_ms, graded_at = EXCLUDED.graded_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "227c9e227ed861be88ebd3ae1b4ac7dca2e76666c1b8ea1c5fd7b021aa388ea4"
+}

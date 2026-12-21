@@ -3,8 +3,8 @@
 Marking answers by the answer key (step 3.3a), ported from the old
 version's `app/grading/` and checked against the Cambridge handbooks. Pure
 functions: no clock, no database, nothing from the integrity data. The
-exam runner's grading job (step 3.3b) and the lesson room both use
-`grade`, so a lesson and an exam mark an answer the same way.
+grading of attempts (`../results/`, step 3.3b) and the lesson room both
+use `grade`, so a lesson and an exam mark an answer the same way.
 
 Spelling must be right everywhere, Listening included (owner,
 2026-12-21): an answer is right when it is in the key, and an answer not

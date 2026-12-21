@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT stopped_ms, (extract(epoch FROM graded_at) * 1000)::bigint AS \"graded_ms!\"\n           FROM attempt_gradings WHERE attempt_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stopped_ms",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_gradings",
+            "name": "stopped_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "graded_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "077f4b1b6ee9a1bd47ead1b35dc5980a6af7d3b0bca5d729ffaf6e3913e4df2e"
+}
