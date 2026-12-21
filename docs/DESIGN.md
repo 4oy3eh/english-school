@@ -88,13 +88,14 @@ appear in the navigation; the rest arrive with their step.
 | Role | Section | Route | Screen |
 |---|---|---|---|
 | Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row (copy as a draft, export as `.zip`, unpublish, delete), import in a dialog |
-| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only); Students 3.1, Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
+| | An exam: Preview · Edit · Results | `/teacher/exams/$examId` (+ `/edit`, `/results`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only); Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
+| | Tests: an exam given to students in a window of time | `/teacher/tests` (+ `/new`, `/$testId`) | done (step 3.1b): a table of tests with a menu (edit, delete after a question), the form on its own page (exam, papers, minutes, window, students found by level and group, extra minutes each) |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
-| | My exams, an exam | `/exams`, `/exams/$attemptId` (focus frame) | steps 3.1, 3.2 |
+| | My tests, a test | `/tests`, `/tests/$attemptId` (focus frame) | My tests done (step 3.1b): each test with its papers, window and time, "Start" after a question; the test itself step 3.2 |
 | Both | A live lesson | `/lessons/$lessonId` (focus frame) | done |
 
 Where a page sits under a section, a breadcrumb names the way back (Exams
@@ -128,6 +129,15 @@ A list's search, filters and sort live in the page address, so the back
 button and a shared link show the same list; each filter is a labelled
 select that offers only values the list has, and a list the filters empty
 says so with "Clear the filters".
+
+A date and time is chosen with the browser's `datetime-local` field
+(through `TextField`, with its label); its words and format follow the
+browser's language, like the file control. Times show through `Intl` in
+the interface language, a window as one range ("22 Dec, 09:00 – 11:00").
+
+A form too big for a window (a test: an exam, papers, minutes, two times,
+filters and a list of students) is a page of its own under its section,
+with a breadcrumb and "Save" and "Back" at its foot.
 
 Files are chosen with a button that opens the browser's file control,
 which stays hidden: its words follow the browser's language, not the
