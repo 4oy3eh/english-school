@@ -51,7 +51,7 @@ export function Runner({
         title={attempt.title}
         remainingMs={time.remaining}
         saveState={time.saver.state()}
-        onReview={() => place.review(true)}
+        onReview={place.reviewing ? undefined : () => place.review(true)}
       />
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
         {time.ending ? <EndingNote /> : null}

@@ -105,6 +105,16 @@ async function handInAttempt(
   return "done";
 }
 
+/**
+ * The parts grouped by paper, each paper where its first part is and the
+ * parts of a paper in their order: an exam may list a paper's sections
+ * between another's, but a test sits one paper after the other.
+ */
+export function inPaperOrder<T extends { paper: string }>(sections: T[]): T[] {
+  const papers = [...new Set(sections.map((section) => section.paper))];
+  return papers.flatMap((paper) => sections.filter((section) => section.paper === paper));
+}
+
 /** Index of the part a reload resumes at, else the first. */
 function startPart(attempt: AttemptView): number {
   return Math.max(

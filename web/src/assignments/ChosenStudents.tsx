@@ -58,7 +58,7 @@ export function ChosenStudents({
                 <Trans>Extra minutes</Trans>
               </TableHead>
               <TableHead>
-                <Trans>Test</Trans>
+                <Trans>Attempt</Trans>
               </TableHead>
               <TableHead>
                 <Trans>Take out</Trans>

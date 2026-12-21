@@ -246,7 +246,8 @@ A newer feature is judged by what its absence does:
 ## The test runner
 
 A student's test (`/tests/$attemptId`, step 3.2b) has no sections and no
-shell: its own sticky bar on top holds "My tests" (the time keeps
+shell: its own bar on top (sticky from `md` up; on a phone it would take
+a quarter of the screen, so it scrolls away) holds "My tests" (the time keeps
 running), the test's title as the page's `h1`, the time left, whether
 the answers are saved, and "Review and hand in".
 
@@ -257,7 +258,9 @@ the answers are saved, and "Review and hand in".
   never announced as it changes.
 - **Saving:** "Saved", "Saving…" or "Not saved. Trying again…", each with
   an icon, in a polite live region. No save button.
-- **Parts:** one part per screen; "Previous part" and "Next part" under
+- **Parts:** one part per screen, grouped by paper (an exam may list a
+  paper's sections between another's; a test sits one paper after the
+  other); "Previous part" and "Next part" under
   it, "Review and hand in" after the last. Under each question "Review
   later" (pressed while flagged).
 - **Navigator:** beside the part from `md` up, under it on a phone: the
@@ -272,6 +275,6 @@ the answers are saved, and "Review and hand in".
 - **End:** "You handed in the test." or "The time is up.", both with
   "Your answers are saved." and the way back to "My tests". Minutes the
   teacher gave after the end show as "Start (10 min)".
-- **Highlighting:** over a part's text, "Highlight the selected text" and
+- **Highlighting:** under the part's title, over its text, "Highlight the selected text" and
   "Clear the highlights"; the highlight is a token (`--highlight`, the
   text stays `foreground` on it).

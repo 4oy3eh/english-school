@@ -32,7 +32,8 @@ function hasKeys(section: Section | StudentSection): section is Section {
  * it). `showAnswers` adds the answer key and the marks when the section
  * has them (the teacher's preview, a checked section in a lesson); a
  * student's test comes without them. `stimulusRef` gets the element
- * around the stimulus (the runner paints highlights in it). `renderAudio` replaces the plain
+ * around the stimulus (the runner paints highlights in it), and
+ * `beforeStimulus` goes between the title and the stimulus (its tools). `renderAudio` replaces the plain
  * player of the section's recording; `itemExtra` adds content under an
  * item.
  */
@@ -44,6 +45,7 @@ export function ExamSection({
   renderAudio,
   itemExtra,
   stimulusRef,
+  beforeStimulus,
 }: {
   examId: number;
   section: Section | StudentSection;
@@ -52,6 +54,7 @@ export function ExamSection({
   renderAudio?: (src: string) => ReactNode;
   itemExtra?: (itemId: number) => ReactNode;
   stimulusRef?: Ref<HTMLDivElement>;
+  beforeStimulus?: ReactNode;
 }) {
   const local = useLocalAnswers();
   const answers = answering ?? local;
@@ -72,6 +75,7 @@ export function ExamSection({
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <SectionHeading section={section} />
+      {beforeStimulus}
       <div ref={stimulusRef}>
         <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
       </div>

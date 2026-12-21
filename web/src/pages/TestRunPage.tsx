@@ -4,6 +4,7 @@ import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 import { useGetAttempt } from "../api/generated/api.ts";
 import { Runner } from "../runner/Runner.tsx";
+import { inPaperOrder } from "../runner/useAttempt.ts";
 import { EndScreen, ResumeScreen } from "../runner/Screens.tsx";
 
 /**
@@ -55,7 +56,7 @@ export function TestRunPage() {
       return (
         <Runner
           key={data.id}
-          attempt={data}
+          attempt={{ ...data, sections: inPaperOrder(data.sections) }}
           server={{ remainingMs: time.remaining_ms, syncedAt: attempt.dataUpdatedAt }}
           onEnded={refetch}
         />

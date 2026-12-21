@@ -321,6 +321,10 @@ msgstr "Any status"
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "At least 8 characters. It is shown so you can give it to the student."
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Attempt"
+msgstr "Attempt"
+
 #: src/runner/ReviewScreen.tsx
 msgid "Back to my answers"
 msgstr "Back to my answers"
@@ -1726,7 +1730,6 @@ msgstr "Take out"
 msgid "Task"
 msgstr "Task"
 
-#: src/assignments/ChosenStudents.tsx
 #: src/assignments/TestTable.tsx
 msgid "Test"
 msgstr "Test"

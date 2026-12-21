@@ -14,7 +14,9 @@ const TEXT_LINK = "text-primary underline-offset-4 hover:underline";
 /**
  * The bar on top of a running test: the way back to "My tests" (the time
  * keeps running), the test's title, the time left, whether the answers
- * are saved, and "Review and hand in".
+ * are saved, and "Review and hand in" (not on the review itself). Sticky
+ * from `md` up; on a phone it would take a quarter of the screen, so it
+ * scrolls away there (the warnings still show under it).
  */
 export function RunnerBar({
   title,
@@ -25,21 +27,23 @@ export function RunnerBar({
   title: string;
   remainingMs: number;
   saveState: SaveState;
-  onReview: () => void;
+  onReview: (() => void) | undefined;
 }) {
   return (
-    <header className="sticky top-0 z-10 border-b bg-background">
+    <header className="z-10 border-b bg-background md:sticky md:top-0">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
         <Link to="/tests" className={`inline-flex items-center gap-1 ${TEXT_LINK}`}>
           <ArrowLeft aria-hidden className="size-4" />
           <Trans>My tests</Trans>
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">{title}</h1>
+        <h1 className="min-w-0 flex-1 text-xl font-semibold break-words">{title}</h1>
         <TimeLeft remainingMs={remainingMs} />
         <SaveStatus state={saveState} />
-        <Button onClick={onReview}>
-          <Trans>Review and hand in</Trans>
-        </Button>
+        {onReview ? (
+          <Button onClick={onReview}>
+            <Trans>Review and hand in</Trans>
+          </Button>
+        ) : null}
       </div>
       <TimeWarning remainingMs={remainingMs} />
     </header>

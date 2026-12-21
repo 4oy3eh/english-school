@@ -60,20 +60,22 @@ export function PartView({
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="flex min-w-0 flex-col gap-6">
-        {hasText(section) ? (
-          <HighlightTools
-            key={section.id}
-            container={stimulus}
-            attemptId={attemptId}
-            sectionId={section.id}
-          />
-        ) : null}
         <ExamSection
           examId={examId}
           section={section}
           showAnswers={false}
           answering={answering}
           stimulusRef={stimulus}
+          beforeStimulus={
+            hasText(section) ? (
+              <HighlightTools
+                key={section.id}
+                container={stimulus}
+                attemptId={attemptId}
+                sectionId={section.id}
+              />
+            ) : null
+          }
           itemExtra={(itemId) => (
             <FlagButton flagged={marks.flags.has(itemId)} onToggle={() => onFlag(itemId)} />
           )}

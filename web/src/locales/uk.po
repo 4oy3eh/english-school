@@ -321,6 +321,10 @@ msgstr "Будь-який статус"
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "Щонайменше 8 символів. Пароль видно, щоб ви могли передати його учневі."
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Attempt"
+msgstr "Спроба"
+
 #: src/runner/ReviewScreen.tsx
 msgid "Back to my answers"
 msgstr "Повернутися до відповідей"
@@ -1726,7 +1730,6 @@ msgstr "Прибрати"
 msgid "Task"
 msgstr "Завдання"
 
-#: src/assignments/ChosenStudents.tsx
 #: src/assignments/TestTable.tsx
 msgid "Test"
 msgstr "Тест"
