@@ -1013,9 +1013,7 @@ for `npx`):
   and highlights are kept in the student's browser only, a personal note
   lost on another device. Highlights cover a part's text (the passage),
   not the questions, whose fields change the text around them; without
-  the CSS Custom Highlight API no tools show. Listening parts play
-  through the plain player until the listening state machine of step
-  3.2c replaces it; no real exam with Listening runs before then.
+  the CSS Custom Highlight API no tools show.
 - Typed answers are sent a second after the typing stops and on leaving
   the field, so a time-up loses at most a second of typing; the lesson
   room keeps sending on Enter or blur only. A failed save is retried
@@ -1023,6 +1021,28 @@ for `npx`):
   says so when it cannot.
 - "Continue the test" in "My tests" joins again: the join gives the
   attempt made before, so the list needs no attempt id.
+- Listening (step 3.2c) is a server state machine, the old version's
+  rules kept (its `delivery/audio.py`, and the five reworks in its
+  changelog): the Listening paper's parts are grouped into tracks (a part
+  with another recording starts one; the same recording or none continues
+  it); tracks play strictly in order, as in Cambridge, while the other
+  papers' parts stay free (owner); a track opens once the one before
+  ended or was skipped, and its start closes the ones before. The server
+  keeps per attempt and track the plays started, where the player stands
+  and how far it got (reported every 5 s), so a reload neither resets a
+  play limit nor loses the place: a play cut by a reload or by the browser
+  goes on where it stopped without spending a play; the second load error
+  in a row skips the track ("Tell your teacher"), so a broken file never
+  freezes the parts after it.
+- A recording's `plays` is how many times a student may start it; when
+  the exam has none, 1 (owner, 2026-12-21): a Cambridge file already holds
+  both hearings ("Now listen again"), so one play of it is the digital
+  exam's "each track twice", and every imported exam has `plays: 1`.
+  `locked: false` makes a recording free (pause, rewind, as often as
+  wanted), set in the editor for Young Learners' Task 4 (owner); a free
+  track opens the next once started. A locked one has no pause, only the
+  volume. The student starts each track with "Play the recording" (owner):
+  no autoplay for a browser to block.
 
 ## Domain rules
 
