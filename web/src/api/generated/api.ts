@@ -30,6 +30,18 @@ export interface AddedCards {
 }
 
 /**
+ * One address of the PC that students open.
+ */
+export interface Address {
+  /** The network adapter ("Wi-Fi", "Ethernet"); empty when unknown. */
+  interface: string;
+  /** The IPv4 address. */
+  ip: string;
+  /** The login page at this address: what the QR code holds. */
+  url: string;
+}
+
+/**
  * How the room answers the questions.
  */
 export type AnswerMode = (typeof AnswerMode)[keyof typeof AnswerMode];
@@ -1123,6 +1135,29 @@ export interface MyAssignment {
 }
 
 /**
+ * Whether students on the network reach the app, and where.
+ */
+export interface NetworkState {
+  /** The addresses students open; empty while closed. */
+  addresses: Address[];
+  /**
+   * The server is on the network by its configuration (`SERVER_ADDR`);
+   * the switch cannot close it.
+   */
+  fixed: boolean;
+  /** Students on the network reach the app. */
+  open: boolean;
+}
+
+/**
+ * The switch's new position.
+ */
+export interface NetworkSwitch {
+  /** `true` opens the app to the network, `false` closes it. */
+  open: boolean;
+}
+
+/**
  * Cards to add, in order.
  */
 export interface NewCards {
@@ -1321,6 +1356,11 @@ export interface UploadRefused {
 export type DueCardsParams = {
   /** Only this deck (topic); all of the student's decks when absent. */
   deck_id?: number;
+};
+
+export type QrCodeParams = {
+  /** One of the addresses of [`NetworkState`]. */
+  ip: string;
 };
 
 const getHeaders = (
@@ -8044,6 +8084,432 @@ export const useJoinAssignment = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getJoinAssignmentMutationOptions(options), queryClient);
 };
+
+export type getNetworkResponse200 = {
+  data: NetworkState;
+  status: 200;
+};
+
+export type getNetworkResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getNetworkResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getNetworkResponseSuccess = getNetworkResponse200 & {
+  headers: Headers;
+};
+export type getNetworkResponseError = (getNetworkResponse401 | getNetworkResponse403) & {
+  headers: Headers;
+};
+
+export type getNetworkResponse = getNetworkResponseSuccess | getNetworkResponseError;
+
+export const getGetNetworkUrl = () => {
+  return `/api/network`;
+};
+
+/**
+ * @summary Whether the app is open to the network, and its addresses.
+ */
+export const getNetwork = async (options?: RequestInit): Promise<getNetworkResponse> => {
+  const res = await fetch(getGetNetworkUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getNetworkResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getNetworkResponse;
+};
+
+export const getGetNetworkQueryKey = () => {
+  const queryKey = [`/api/network`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getNetwork>>, void>;
+};
+
+export const getGetNetworkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNetwork>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetNetworkQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getNetwork>>> = ({ signal }) =>
+    getNetwork({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getNetwork>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError> };
+};
+
+export type GetNetworkQueryResult = NonNullable<Awaited<ReturnType<typeof getNetwork>>>;
+export type GetNetworkQueryError = void;
+
+/** @summary Whether the app is open to the network, and its addresses. */
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetwork>>,
+          TError,
+          Awaited<ReturnType<typeof getNetwork>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError>;
+};
+/** @summary Whether the app is open to the network, and its addresses. */
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetwork>>,
+          TError,
+          Awaited<ReturnType<typeof getNetwork>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError>;
+};
+/** @summary Whether the app is open to the network, and its addresses. */
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError>;
+};
+/** @summary Whether the app is open to the network, and its addresses. */
+export function useGetNetwork<TData = Awaited<ReturnType<typeof getNetwork>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetwork>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError>;
+} {
+  const queryOptions = getGetNetworkQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNetwork>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setNetworkResponse200 = {
+  data: NetworkState;
+  status: 200;
+};
+
+export type setNetworkResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setNetworkResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setNetworkResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setNetworkResponseSuccess = setNetworkResponse200 & {
+  headers: Headers;
+};
+export type setNetworkResponseError = (
+  | setNetworkResponse401
+  | setNetworkResponse403
+  | setNetworkResponse409
+) & {
+  headers: Headers;
+};
+
+export type setNetworkResponse = setNetworkResponseSuccess | setNetworkResponseError;
+
+export const getSetNetworkUrl = () => {
+  return `/api/network`;
+};
+
+/**
+ * @summary Opens the app to the network or closes it, without a restart.
+ */
+export const setNetwork = async (
+  networkSwitch: NetworkSwitch,
+  options?: RequestInit,
+): Promise<setNetworkResponse> => {
+  const res = await fetch(getSetNetworkUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(networkSwitch),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setNetworkResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setNetworkResponse;
+};
+
+export const getSetNetworkMutationKey = () => ["setNetwork"] as const;
+
+export const getSetNetworkMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setNetwork>>,
+    TError,
+    SetNetworkMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setNetwork>>,
+  TError,
+  SetNetworkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetNetworkMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setNetwork>>,
+    SetNetworkMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setNetwork(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetNetworkMutationResult = NonNullable<Awaited<ReturnType<typeof setNetwork>>>;
+export type SetNetworkMutationBody = NetworkSwitch;
+export type SetNetworkMutationError = void;
+export type SetNetworkMutationVariables = { data: NetworkSwitch };
+
+/** @summary Opens the app to the network or closes it, without a restart. */
+export const useSetNetwork = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setNetwork>>,
+      TError,
+      SetNetworkMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setNetwork>>,
+  TError,
+  SetNetworkMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetNetworkMutationOptions(options), queryClient);
+};
+
+export type qrCodeResponse200 = {
+  data: Blob;
+  status: 200;
+};
+
+export type qrCodeResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type qrCodeResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type qrCodeResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type qrCodeResponseSuccess = qrCodeResponse200 & {
+  headers: Headers;
+};
+export type qrCodeResponseError = (qrCodeResponse401 | qrCodeResponse403 | qrCodeResponse404) & {
+  headers: Headers;
+};
+
+export type qrCodeResponse = qrCodeResponseSuccess | qrCodeResponseError;
+
+export const getQrCodeUrl = (params: QrCodeParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/network/qr?${stringifiedParams}` : `/api/network/qr`;
+};
+
+/**
+ * @summary The QR code of the login page at one of the app's open addresses, as
+SVG, dark on light whatever the theme so every phone reads it.
+ */
+export const qrCode = async (
+  params: QrCodeParams,
+  options?: RequestInit,
+): Promise<qrCodeResponse> => {
+  const res = await fetch(getQrCodeUrl(params), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+  const data: qrCodeResponse["data"] = body as qrCodeResponse["data"];
+  return { data, status: res.status, headers: res.headers } as qrCodeResponse;
+};
+
+export const getQrCodeQueryKey = (params?: QrCodeParams) => {
+  const queryKey = [`/api/network/qr`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof qrCode>>, void>;
+};
+
+export const getQrCodeQueryOptions = <TData = Awaited<ReturnType<typeof qrCode>>, TError = void>(
+  params: QrCodeParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof qrCode>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getQrCodeQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof qrCode>>> = ({ signal }) =>
+    qrCode(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof qrCode>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError> };
+};
+
+export type QrCodeQueryResult = NonNullable<Awaited<ReturnType<typeof qrCode>>>;
+export type QrCodeQueryError = void;
+
+/**
+ * @summary The QR code of the login page at one of the app's open addresses, as
+SVG, dark on light whatever the theme so every phone reads it.
+ */
+export function useQrCode<TData = Awaited<ReturnType<typeof qrCode>>, TError = void>(
+  params: QrCodeParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof qrCode>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof qrCode>>,
+          TError,
+          Awaited<ReturnType<typeof qrCode>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError>;
+};
+/**
+ * @summary The QR code of the login page at one of the app's open addresses, as
+SVG, dark on light whatever the theme so every phone reads it.
+ */
+export function useQrCode<TData = Awaited<ReturnType<typeof qrCode>>, TError = void>(
+  params: QrCodeParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof qrCode>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof qrCode>>,
+          TError,
+          Awaited<ReturnType<typeof qrCode>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError>;
+};
+/**
+ * @summary The QR code of the login page at one of the app's open addresses, as
+SVG, dark on light whatever the theme so every phone reads it.
+ */
+export function useQrCode<TData = Awaited<ReturnType<typeof qrCode>>, TError = void>(
+  params: QrCodeParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof qrCode>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError>;
+};
+/**
+ * @summary The QR code of the login page at one of the app's open addresses, as
+SVG, dark on light whatever the theme so every phone reads it.
+ */
+export function useQrCode<TData = Awaited<ReturnType<typeof qrCode>>, TError = void>(
+  params: QrCodeParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof qrCode>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError>;
+} {
+  const queryOptions = getQrCodeQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof qrCode>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type listStudentsResponse200 = {
   data: Student[];

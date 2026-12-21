@@ -62,6 +62,7 @@ async fn serve() -> Result<(), db::Error> {
     )));
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    let addr = listener.local_addr()?;
     tracing::info!(%addr, "server listening; press Ctrl+C or close this window to stop");
     #[cfg(feature = "bundle")]
     open_browser(addr);
@@ -70,9 +71,12 @@ async fn serve() -> Result<(), db::Error> {
         config,
         data_dir.join(exams::ASSETS_DIR),
     )?;
+    state.network.set_local(addr);
+    let network = state.network.clone();
     axum::serve(listener, server::router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    network.close();
 
     database.stop().await?;
     tracing::info!("server stopped");

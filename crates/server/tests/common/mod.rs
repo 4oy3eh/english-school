@@ -4,7 +4,10 @@
 
 use std::{
     path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use axum::{
@@ -19,6 +22,7 @@ use server::{
     auth::{self, Role},
     db,
     flashcards::Config,
+    network::Network,
     router,
 };
 use tower::ServiceExt;
@@ -55,7 +59,16 @@ pub struct App {
 
 impl App {
     /// Starts the database, creates the users and builds the router.
+    #[allow(
+        dead_code,
+        reason = "the network tests start with a switch of their own, not with this"
+    )]
     pub async fn start() -> Result<Self, db::Error> {
+        Self::start_with_network(Network::default()).await
+    }
+
+    /// [`App::start`] with the classroom network switch `network`.
+    pub async fn start_with_network(network: Network) -> Result<Self, db::Error> {
         let database = db::Database::temporary().await?;
         db::migrate(database.pool()).await?;
         let pool = database.pool();
@@ -69,11 +82,9 @@ impl App {
             std::process::id(),
             NEXT_APP.fetch_add(1, Ordering::Relaxed)
         ));
-        let router = router(AppState::new(
-            pool.clone(),
-            Config::default(),
-            assets_dir.clone(),
-        )?);
+        let mut state = AppState::new(pool.clone(), Config::default(), assets_dir.clone())?;
+        state.network = Arc::new(network);
+        let router = router(state);
         Ok(Self {
             database,
             router,

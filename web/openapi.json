@@ -2066,6 +2066,106 @@
         }
       }
     },
+    "/api/network": {
+      "get": {
+        "tags": ["network"],
+        "summary": "Whether the app is open to the network, and its addresses.",
+        "operationId": "get_network",
+        "responses": {
+          "200": {
+            "description": "The network state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      },
+      "put": {
+        "tags": ["network"],
+        "summary": "Opens the app to the network or closes it, without a restart.",
+        "operationId": "set_network",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The new network state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "409": {
+            "description": "No address of the PC could be opened"
+          }
+        }
+      }
+    },
+    "/api/network/qr": {
+      "get": {
+        "tags": ["network"],
+        "summary": "The QR code of the login page at one of the app's open addresses, as\nSVG, dark on light whatever the theme so every phone reads it.",
+        "operationId": "qr_code",
+        "parameters": [
+          {
+            "name": "ip",
+            "in": "query",
+            "description": "One of the addresses of [`NetworkState`].",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The QR code",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not an address the app is open on"
+          }
+        }
+      }
+    },
     "/api/students": {
       "get": {
         "tags": ["students"],
@@ -2227,6 +2327,25 @@
               "format": "int64"
             },
             "description": "The new cards' ids."
+          }
+        }
+      },
+      "Address": {
+        "type": "object",
+        "description": "One address of the PC that students open.",
+        "required": ["interface", "ip", "url"],
+        "properties": {
+          "interface": {
+            "type": "string",
+            "description": "The network adapter (\"Wi-Fi\", \"Ethernet\"); empty when unknown."
+          },
+          "ip": {
+            "type": "string",
+            "description": "The IPv4 address."
+          },
+          "url": {
+            "type": "string",
+            "description": "The login page at this address: what the QR code holds."
           }
         }
       },
@@ -3664,6 +3783,39 @@
           "title": {
             "type": "string",
             "description": "Its title."
+          }
+        }
+      },
+      "NetworkState": {
+        "type": "object",
+        "description": "Whether students on the network reach the app, and where.",
+        "required": ["open", "fixed", "addresses"],
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "description": "The addresses students open; empty while closed."
+          },
+          "fixed": {
+            "type": "boolean",
+            "description": "The server is on the network by its configuration (`SERVER_ADDR`);\nthe switch cannot close it."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Students on the network reach the app."
+          }
+        }
+      },
+      "NetworkSwitch": {
+        "type": "object",
+        "description": "The switch's new position.",
+        "required": ["open"],
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "`true` opens the app to the network, `false` closes it."
           }
         }
       },
