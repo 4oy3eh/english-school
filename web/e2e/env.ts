@@ -54,6 +54,8 @@ export interface Seed {
   examId: number;
   /** An open lesson on it, with the student invited. */
   lessonId: number;
+  /** A test of it, open now, given to the student. */
+  testId: number;
 }
 
 /** Reads the seeded ids; the setup project wrote them. */

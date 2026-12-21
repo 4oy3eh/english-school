@@ -31,6 +31,10 @@ msgstr "{0, plural, one {Не больше # слова.} few {Не больше
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Напишите не меньше # слова.} few {Напишите не меньше # слов.} many {Напишите не меньше # слов.} other {Напишите не меньше # слова.}}"
 
+#: src/assignments/ChosenStudents.tsx
+msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
+msgstr "{count, plural, =0 {Ученики не выбраны} one {Выбран # ученик} few {Выбрано # ученика} many {Выбрано # учеников} other {Выбрано # ученика}}"
+
 #: src/bank/ImportDialog.tsx
 msgid "{count, plural, one {# chosen file is not used by the exam and was left out:} other {# chosen files are not used by the exam and were left out:}}"
 msgstr "{count, plural, one {# выбранный файл не нужен экзамену и не сохранён:} few {# выбранных файла не нужны экзамену и не сохранены:} many {# выбранных файлов не нужны экзамену и не сохранены:} other {# выбранного файла не нужны экзамену и не сохранены:}}"
@@ -95,6 +99,18 @@ msgstr "по баллу за каждую половину"
 msgid "A new password for {username}"
 msgstr "Новый пароль для {username}"
 
+#: src/assignments/TestTable.tsx
+msgid "A student has started this test, so it stays."
+msgstr "Ученик уже начал этот тест, поэтому тест остаётся."
+
+#: src/assignments/TestForm.tsx
+msgid "A student has started this test, so its exam, papers and started students stay. Reload the page."
+msgstr "Ученик уже начал этот тест, поэтому его экзамен, части и начавшие ученики не меняются. Обновите страницу."
+
+#: src/assignments/TestFields.tsx
+msgid "A student has started, so the exam and its papers stay."
+msgstr "Ученик уже начал, поэтому экзамен и его части не меняются."
+
 #: src/exam/items/parts.tsx
 msgid "A teacher marks this task, so it is answered in an exam, not in a lesson."
 msgstr "Это задание проверяет учитель, поэтому на него отвечают на экзамене, а не на уроке."
@@ -103,6 +119,7 @@ msgstr "Это задание проверяет учитель, поэтому 
 msgid "Accounts"
 msgstr "Аккаунты"
 
+#: src/assignments/TestTable.tsx
 #: src/pages/ExamsPage.tsx
 #: src/students/GroupTable.tsx
 #: src/students/StudentTable.tsx
@@ -113,6 +130,7 @@ msgstr "Действия"
 msgid "Actions for {name}"
 msgstr "Действия с «{name}»"
 
+#: src/assignments/TestTable.tsx
 #: src/bank/ExamActions.tsx
 msgid "Actions for {title}"
 msgstr "Действия с «{title}»"
@@ -186,6 +204,11 @@ msgstr "Добавьте его кнопкой «Добавить раздел»
 msgid "AI, checked by the teacher"
 msgstr "ИИ, затем учитель"
 
+#: src/assignments/StudentPicker.tsx
+msgid "All groups"
+msgstr "Все группы"
+
+#: src/assignments/StudentPicker.tsx
 #: src/bank/BankFilters.tsx
 msgid "All levels"
 msgstr "Все уровни"
@@ -262,6 +285,10 @@ msgstr "Любой статус"
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "Не меньше 8 символов. Пароль виден, чтобы вы могли передать его ученику."
 
+#: src/assignments/TestForm.tsx
+msgid "Back to tests"
+msgstr "К тестам"
+
 #: src/bank/ImportDialog.tsx
 msgid "Back to the bank"
 msgstr "К списку экзаменов"
@@ -271,6 +298,7 @@ msgid "Back to topics"
 msgstr "Назад к темам"
 
 #: src/exam/ExamHeader.tsx
+#: src/pages/TestFormPage.tsx
 msgid "Breadcrumb"
 msgstr "Путь"
 
@@ -322,6 +350,22 @@ msgstr "Выбрать папку…"
 msgid "Choose a topic."
 msgstr "Выбери тему."
 
+#: src/assignments/StudentPicker.tsx
+msgid "Choose all shown"
+msgstr "Выбрать всех показанных"
+
+#: src/assignments/TestFields.tsx
+msgid "Choose an exam"
+msgstr "Выберите экзамен"
+
+#: src/assignments/TestForm.tsx
+msgid "Choose an exam."
+msgstr "Выберите экзамен."
+
+#: src/assignments/TestForm.tsx
+msgid "Choose at least one paper."
+msgstr "Выберите хотя бы одну часть."
+
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
 msgstr "Выберите одно из заданий этой части."
@@ -341,6 +385,10 @@ msgstr "Выберите файл экзамена (.json) и картинки �
 #: src/bank/ImportDialog.tsx
 msgid "Choose the exam file…"
 msgstr "Выбрать файл экзамена…"
+
+#: src/assignments/StudentPicker.tsx
+msgid "Choose the students"
+msgstr "Выберите учеников"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
@@ -365,6 +413,10 @@ msgstr "Закрыть без них"
 #: src/exam/items/DrawDialog.tsx
 msgid "Close without your changes?"
 msgstr "Закрыть без ваших изменений?"
+
+#: src/assignments/TestFields.tsx
+msgid "Closes"
+msgstr "Закрывается"
 
 #: src/editor/TaskFields.tsx
 msgid "Colour {number}"
@@ -432,6 +484,7 @@ msgstr "Создать аккаунт"
 msgid "Deck"
 msgstr "Колода"
 
+#: src/assignments/TestTable.tsx
 #: src/bank/ExamActions.tsx
 #: src/students/GroupTable.tsx
 msgid "Delete"
@@ -472,6 +525,14 @@ msgstr "Удалить раздел"
 #: src/editor/SectionEditor.tsx
 msgid "Delete the section {title}?"
 msgstr "Удалить раздел «{title}»?"
+
+#: src/assignments/TestTable.tsx
+msgid "Delete the test"
+msgstr "Удалить тест"
+
+#: src/assignments/TestTable.tsx
+msgid "Delete the test {title}?"
+msgstr "Удалить тест «{title}»?"
 
 #: src/bank/ExamDialogs.tsx
 msgid "Deleting failed. Reload the page."
@@ -530,6 +591,7 @@ msgstr "Каждая часть длится от 1 до 600 минут."
 msgid "Each student answers alone, then check together"
 msgstr "Каждый ученик отвечает сам, потом проверяем вместе"
 
+#: src/assignments/TestTable.tsx
 #: src/exam/ExamHeader.tsx
 #: src/students/GroupTable.tsx
 msgid "Edit"
@@ -572,9 +634,14 @@ msgstr "Каждый отвечает за себя."
 msgid "Everyone has control."
 msgstr "Управляют все."
 
+#: src/assignments/TestFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Exam"
 msgstr "Экзамен"
+
+#: src/assignments/TestTable.tsx
+msgid "exam not published"
+msgstr "экзамен не опубликован"
 
 #: src/exam/ExamHeader.tsx
 msgid "Exam pages"
@@ -590,9 +657,25 @@ msgstr "Экзамены"
 msgid "Export (.zip)"
 msgstr "Экспорт (.zip)"
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Extra minutes"
+msgstr "Дополнительные минуты"
+
+#: src/assignments/ChosenStudents.tsx
+msgid "Extra minutes for {username}"
+msgstr "Дополнительные минуты для {username}"
+
+#: src/assignments/TestForm.tsx
+msgid "Extra minutes must be a whole number from 0 to 600."
+msgstr "Дополнительные минуты — целое число от 0 до 600."
+
 #: src/editor/TaskFields.tsx
 msgid "Fewest words"
 msgstr "Слов не меньше"
+
+#: src/assignments/TestForm.tsx
+msgid "Fill in when the test opens and when it closes."
+msgstr "Укажите, когда тест открывается и когда закрывается."
 
 #: src/editor/names.tsx
 msgid "Fill the gap"
@@ -612,6 +695,10 @@ msgstr "Дать управление всем"
 msgid "Give the student the username and the password."
 msgstr "Передайте ученику имя пользователя и пароль."
 
+#: src/assignments/TestForm.tsx
+msgid "Give the test a title."
+msgstr "Дайте тесту название."
+
 #: src/pages/StudyPage.tsx
 msgid "Given <0>{date}</0>"
 msgstr "Выдано <0>{date}</0>"
@@ -620,6 +707,7 @@ msgstr "Выдано <0>{date}</0>"
 msgid "Go to the start page"
 msgstr "На главную"
 
+#: src/assignments/StudentPicker.tsx
 #: src/students/GroupTable.tsx
 msgid "Group"
 msgstr "Группа"
@@ -669,6 +757,14 @@ msgstr "Инструкция перед ней"
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
 msgstr "Экзамен вернётся в черновики: урок по нему не начать, пока учитель снова его не опубликует."
 
+#: src/pages/MyTestsPage.tsx
+msgid "It is not open yet."
+msgstr "Тест ещё не открыт."
+
+#: src/pages/TestFormPage.tsx
+msgid "Its exam is not published any more. Publish it again or choose another exam."
+msgstr "Его экзамен больше не опубликован. Опубликуйте его снова или выберите другой экзамен."
+
 #: src/editor/SectionEditor.tsx
 msgid "Its paper"
 msgstr "Его часть"
@@ -676,6 +772,10 @@ msgstr "Его часть"
 #: src/students/GroupTable.tsx
 msgid "Its students keep their accounts."
 msgstr "Аккаунты её учеников останутся."
+
+#: src/assignments/TestTable.tsx
+msgid "Its students will not see it any more. The exam stays in the bank."
+msgstr "Ученики больше его не увидят. Экзамен останется в банке."
 
 #: src/editor/ItemEditor.tsx
 msgid "Its text and answer key leave this draft."
@@ -725,6 +825,10 @@ msgstr "Оставить вопрос"
 msgid "Keep the section"
 msgstr "Оставить раздел"
 
+#: src/assignments/TestTable.tsx
+msgid "Keep the test"
+msgstr "Оставить тест"
+
 #: src/editor/TaskFields.tsx
 msgid "Key word"
 msgstr "Ключевое слово"
@@ -762,6 +866,7 @@ msgstr "Уроки"
 msgid "Let in now"
 msgstr "Впустить сейчас"
 
+#: src/assignments/StudentPicker.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
 #: src/pages/ExamsPage.tsx
@@ -819,6 +924,10 @@ msgstr "Главное меню"
 msgid "Make one with “New group”: a name, a level and its students."
 msgstr "Создайте её кнопкой «Новая группа»: название, уровень и ученики."
 
+#: src/pages/TestsPage.tsx
+msgid "Make one with “New test”: choose a published exam, the time and the students."
+msgstr "Создайте его кнопкой «Новый тест»: выберите опубликованный экзамен, время и учеников."
+
 #: src/exam/items/MarkRowItem.tsx
 msgid "mark it"
 msgstr "отметить"
@@ -857,6 +966,10 @@ msgstr "Баллы идут в"
 msgid "Match an option"
 msgstr "Сопоставить с вариантом"
 
+#: src/assignments/TestFields.tsx
+msgid "Minutes for the whole test"
+msgstr "Минуты на весь тест"
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "Missing words"
 msgstr "Пропущенные слова"
@@ -889,6 +1002,11 @@ msgstr "Переместить раздел вниз"
 #: src/editor/SectionEditor.tsx
 msgid "Move the section up"
 msgstr "Переместить раздел вверх"
+
+#: src/pages/MyTestsPage.tsx
+#: src/shell/sections.tsx
+msgid "My tests"
+msgstr "Мои тесты"
 
 #: src/students/GroupDialog.tsx
 msgid "Name"
@@ -923,6 +1041,11 @@ msgstr "Новый раздел"
 msgid "New student"
 msgstr "Новый ученик"
 
+#: src/pages/TestFormPage.tsx
+#: src/pages/TestsPage.tsx
+msgid "New test"
+msgstr "Новый тест"
+
 #: src/pages/StudyPage.tsx
 msgid "Next"
 msgstr "Дальше"
@@ -955,9 +1078,14 @@ msgstr "Сейчас для вас нет открытых уроков."
 msgid "No sections yet"
 msgstr "Разделов пока нет"
 
+#: src/assignments/TestTable.tsx
 #: src/students/GroupTable.tsx
 msgid "no students"
 msgstr "нет учеников"
+
+#: src/assignments/StudentPicker.tsx
+msgid "No students here. Create their accounts or groups in Students."
+msgstr "Здесь нет учеников. Создайте их учётные записи или группы в разделе «Ученики»."
 
 #: src/pages/StudentsPage.tsx
 msgid "No students yet."
@@ -966,6 +1094,14 @@ msgstr "Учеников пока нет."
 #: src/students/GroupDialog.tsx
 msgid "No students yet. Create their accounts first."
 msgstr "Учеников пока нет. Сначала создайте их аккаунты."
+
+#: src/pages/MyTestsPage.tsx
+msgid "No tests for you now."
+msgstr "Сейчас тестов нет."
+
+#: src/pages/TestsPage.tsx
+msgid "No tests yet."
+msgstr "Тестов пока нет."
 
 #: src/pages/ExamsPage.tsx
 msgid "no year"
@@ -999,6 +1135,10 @@ msgstr "Не совсем. Правильный ответ:"
 msgid "Not saved: the server did not take the change."
 msgstr "Не сохранено: сервер не принял изменение."
 
+#: src/pages/MyTestsPage.tsx
+msgid "Not yet"
+msgstr "Пока нет"
+
 #: src/pages/StudyPage.tsx
 msgid "Nothing to review now."
 msgstr "Сейчас повторять нечего."
@@ -1019,9 +1159,21 @@ msgstr "Задание на выбор: если его не выполнили,
 msgid "online"
 msgstr "в сети"
 
+#: src/assignments/TestTable.tsx
+msgid "Open"
+msgstr "Открыт"
+
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Открыть экзамен"
+
+#: src/pages/MyTestsPage.tsx
+msgid "Open: {when}. Time: {time}."
+msgstr "Открыт: {when}. Время: {time}."
+
+#: src/assignments/TestFields.tsx
+msgid "Opens"
+msgstr "Открывается"
 
 #: src/editor/ItemFields.tsx
 #: src/editor/StimulusFields.tsx
@@ -1057,6 +1209,7 @@ msgstr "Страница не найдена"
 msgid "Paper"
 msgstr "Часть"
 
+#: src/assignments/TestFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Papers"
 msgstr "Части"
@@ -1224,6 +1377,10 @@ msgstr "Сохранить группу"
 msgid "Save the minutes"
 msgstr "Сохранить минуты"
 
+#: src/assignments/TestForm.tsx
+msgid "Save the test"
+msgstr "Сохранить тест"
+
 #: src/cards/DeckCards.tsx
 #: src/editor/EditorBlock.tsx
 #: src/exam/PaperMinutesForm.tsx
@@ -1284,6 +1441,14 @@ msgstr "Часть изменений не дошла до сервера. Ес�
 msgid "Sort by"
 msgstr "Сортировка"
 
+#: src/pages/MyTestsPage.tsx
+msgid "Start"
+msgstr "Начать"
+
+#: src/pages/MyTestsPage.tsx
+msgid "Start {title}?"
+msgstr "Начать «{title}»?"
+
 #: src/lesson/StartLesson.tsx
 msgid "Start a lesson on this exam"
 msgstr "Начать урок по этому экзамену"
@@ -1296,6 +1461,18 @@ msgstr "Начните урок с экзамена: откройте его в 
 msgid "Start the lesson"
 msgstr "Начать урок"
 
+#: src/pages/MyTestsPage.tsx
+msgid "Start the test"
+msgstr "Начать тест"
+
+#: src/assignments/ChosenStudents.tsx
+msgid "started"
+msgstr "тест начат"
+
+#: src/assignments/TestTable.tsx
+msgid "Started: {started} of {total}"
+msgstr "Начали: {started} из {total}"
+
 #: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Status"
@@ -1305,6 +1482,11 @@ msgstr "Статус"
 msgid "Stay in the editor"
 msgstr "Остаться в редакторе"
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Student"
+msgstr "Ученик"
+
+#: src/assignments/TestTable.tsx
 #: src/lesson/StartLesson.tsx
 #: src/pages/StudentsPage.tsx
 #: src/pages/TeacherCardsPage.tsx
@@ -1330,13 +1512,31 @@ msgstr "Ученики тоже могут переключать разделы
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Ученики больше её не увидят. Их ответы на неё сохранятся."
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Take {username} out of the test"
+msgstr "Убрать {username} из теста"
+
 #: src/pages/LessonPage.tsx
 msgid "Take control back"
 msgstr "Забрать управление"
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Take out"
+msgstr "Убрать"
+
 #: src/editor/ItemFields.tsx
 msgid "Task"
 msgstr "Задание"
+
+#: src/assignments/TestTable.tsx
+msgid "Test"
+msgstr "Тест"
+
+#: src/pages/TestFormPage.tsx
+#: src/pages/TestsPage.tsx
+#: src/shell/sections.tsx
+msgid "Tests"
+msgstr "Тесты"
 
 #: src/editor/StimulusFields.tsx
 msgid "Text (leave it empty for separate questions)"
@@ -1422,6 +1622,10 @@ msgstr "Экзамен не импортируется. Исправьте фа�
 msgid "The exam is in the bank as a draft"
 msgstr "Экзамен добавлен как черновик"
 
+#: src/assignments/TestForm.tsx
+msgid "The exam is not published any more. Choose another exam."
+msgstr "Экзамен больше не опубликован. Выберите другой экзамен."
+
 #: src/editor/MetaBlock.tsx
 msgid "The exam needs a title."
 msgstr "У экзамена должно быть название."
@@ -1429,6 +1633,10 @@ msgstr "У экзамена должно быть название."
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "Экзамен, его картинки и записи удалятся навсегда. Это нельзя отменить."
+
+#: src/assignments/TestFields.tsx
+msgid "The exam's time."
+msgstr "Время экзамена."
 
 #: src/cards/CardImport.tsx
 msgid "The file could not be read. Choose it again."
@@ -1474,6 +1682,10 @@ msgstr "Урок завершён."
 msgid "the lines shown"
 msgstr "показанные линии"
 
+#: src/assignments/TestForm.tsx
+msgid "The minutes must be a whole number from 1 to 600."
+msgstr "Минуты — целое число от 1 до 600."
+
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "Новый раздел показывает"
@@ -1518,7 +1730,9 @@ msgstr "Сервер недоступен. Обновите страницу."
 msgid "The server cannot be reached. The answer was not saved."
 msgstr "Сервер недоступен. Ответ не сохранён."
 
+#: src/assignments/TestForm.tsx
 #: src/pages/LoginPage.tsx
+#: src/pages/MyTestsPage.tsx
 #: src/students/GroupDialog.tsx
 #: src/students/NewStudentDialog.tsx
 msgid "The server cannot be reached. Try again."
@@ -1551,6 +1765,18 @@ msgstr "Учитель"
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "Управляет учитель."
+
+#: src/assignments/TestForm.tsx
+msgid "The test must close after it opens."
+msgstr "Тест должен закрываться позже, чем открывается."
+
+#: src/assignments/TestTable.tsx
+msgid "The test was not deleted. Reload the page."
+msgstr "Тест не удалён. Обновите страницу."
+
+#: src/assignments/TestForm.tsx
+msgid "The test was not saved. Reload the page and try again."
+msgstr "Тест не сохранён. Обновите страницу и попробуйте ещё раз."
 
 #: src/pages/ExamEditPage.tsx
 #: src/pages/ExamPreviewPage.tsx
@@ -1593,6 +1819,15 @@ msgstr "Эта страница для пользователей."
 msgid "This row should be marked"
 msgstr "Эту строку нужно отметить"
 
+#: src/pages/MyTestsPage.tsx
+msgid "This test is not open now. Ask your teacher."
+msgstr "Этот тест сейчас закрыт. Спросите учителя."
+
+#: src/assignments/TestTable.tsx
+msgid "Time"
+msgstr "Время"
+
+#: src/assignments/TestForm.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
 msgid "Title"
@@ -1679,6 +1914,10 @@ msgstr "Используйте от {fewest} до {most} слов, включа�
 msgid "Use of English"
 msgstr "Use of English"
 
+#: src/assignments/TestFields.tsx
+msgid "Use the exam's time: {examTime}"
+msgstr "Вернуть время экзамена: {examTime}"
+
 #: src/exam/items/MatchingItem.tsx
 msgid "used"
 msgstr "занято"
@@ -1724,6 +1963,10 @@ msgstr "Что каким цветом раскрасить (для учител
 #: src/exam/items/DrawDialog.tsx
 msgid "What you drew since you opened the picture is lost."
 msgstr "То, что вы нарисовали после открытия картинки, пропадёт."
+
+#: src/pages/MyTestsPage.tsx
+msgid "When your teacher gives you a test, it appears here."
+msgstr "Когда учитель назначит тест, он появится здесь."
 
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
@@ -1776,9 +2019,17 @@ msgstr "Год"
 msgid "Year, newest first"
 msgstr "Год, сначала новые"
 
+#: src/pages/MyTestsPage.tsx
+msgid "You have started this test."
+msgstr "Тест начат."
+
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твой ответ: {typed}"
+
+#: src/pages/MyTestsPage.tsx
+msgid "Your time starts now: {time}."
+msgstr "Время пойдёт сразу: {time}."
 
 #: src/editor/TaskFields.tsx
 msgid "Zones to draw in: {zones}"
