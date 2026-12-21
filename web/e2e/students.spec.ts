@@ -141,6 +141,9 @@ test("wrong passwords make a login wait until the teacher lets the student in", 
   page,
   browser,
 }, testInfo) => {
+  // Twelve password checks: Argon2 in the debug server takes 2–4 s each
+  // while the whole gate runs, more than the default 30 s in all.
+  test.setTimeout(90_000);
   const username = nameOf("gleb", testInfo);
   const created = await page.request.post("/api/students", {
     data: { username, password: FIRST },
