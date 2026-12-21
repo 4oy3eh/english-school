@@ -323,11 +323,14 @@ async fn copy_exam(
 
 /// Inserts the copy of exam `id` with a draft of its current version and
 /// its minutes; returns the new exam's id, `None` when `id` does not exist.
+/// The exam's row stays locked, so two copies made at once take different
+/// ids.
 async fn insert_copy(connection: &mut PgConnection, id: i64) -> Result<Option<i64>, sqlx::Error> {
     let Some(current) = sqlx::query!(
         "SELECT e.source_id, v.id, v.title FROM exams e
          JOIN exam_versions v ON v.exam_id = e.id
-         WHERE e.id = $1 ORDER BY v.number DESC LIMIT 1",
+         WHERE e.id = $1 ORDER BY v.number DESC LIMIT 1
+         FOR UPDATE OF e",
         id
     )
     .fetch_optional(&mut *connection)

@@ -467,3 +467,19 @@ async fn a_discarded_draft_brings_the_published_version_back() -> Result<(), db:
     assert_eq!(draft["version"], 2);
     bank.app.stop().await
 }
+
+#[tokio::test]
+async fn copies_made_at_once_get_their_own_ids() -> Result<(), db::Error> {
+    let bank = Bank::start().await?;
+    let copies = (0..6).map(|_| bank.call("POST", "/copy", None));
+    let mut ids = Vec::new();
+    for copy in futures_util::future::join_all(copies).await {
+        let (status, created) = copy?;
+        assert_eq!(status, StatusCode::CREATED, "{created}");
+        ids.push(created["id"].as_i64().unwrap_or_default());
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 6);
+    bank.app.stop().await
+}

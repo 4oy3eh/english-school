@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.source_id, v.id, v.title FROM exams e\n         JOIN exam_versions v ON v.exam_id = e.id\n         WHERE e.id = $1 ORDER BY v.number DESC LIMIT 1",
+  "query": "SELECT e.source_id, v.id, v.title FROM exams e\n         JOIN exam_versions v ON v.exam_id = e.id\n         WHERE e.id = $1 ORDER BY v.number DESC LIMIT 1\n         FOR UPDATE OF e",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "2d2c4ba43a839b04dcf6103292557742becba0f785dfbf01d1ee1ab76570b14f"
+  "hash": "a4454d2bb7f96768cb1b31bfe550983af3dc4d692bd135701e61cdb04a82adc5"
 }
