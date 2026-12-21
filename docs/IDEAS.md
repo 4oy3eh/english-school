@@ -44,6 +44,7 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Answer in turn in a live lesson | planned | Students answer one by one; after each answer the class discusses it together. Part of the "together" mode (`PLAN.md` step 5.2). |
 | Explanations of answers | planned | Drafted by a Claude Code skill, approved by the teacher; first on random items to learn their length and accuracy, then at breakpoints, then live in a lesson (`PLAN.md` step 4.3). |
 | The lesson room as a shared document | idea | Like a shared Google Doc or whiteboard: everyone in the room can write, but what each person may do depends on their role. The teacher gives and takes away rights during the lesson; an admin (or a teacher) sets default rights in a panel, so it happens automatically. Needs an admin role, which does not exist yet. |
+| Draw the key of a drawing on its picture | idea | The editor (step 2.4c) changes a drawing's task, picture and marks; its key (zones, lines) is shown but changed through export and import. A tool to mark the zones and lines on the picture itself would replace that (owner, 2026-12-21). |
 | Exam and online lesson as separate things | planned | An exam is taken alone and graded; a lesson is run by a teacher. The old version only had exams. |
 
 ## Understanding each student

@@ -767,6 +767,47 @@ for `npx`):
   conflict detection for now (owner, 2026-12-21).
 - The minutes stay per exam (how it is run, not content); a paper a
   draft adds without stored minutes gets the official ones.
+- 2.4b is split again (owner, 2026-12-21): 2.4b the editor page with the
+  single choice, gap fill and matching questions; 2.4c the other item
+  types and "Copy as a draft" in the bank. Until 2.4c the other types show
+  in the preview beside the form with a note.
+- Autosave per block (the title, a section, a question): a block is sent a
+  second after the typing stops and at once when focus leaves it, one save
+  at a time, and says where it stands in words with an icon ("Saving…",
+  "Saved", "Not saved" with "Retry"). A silent autosave cannot be told
+  from no saving, and a failure must be loud
+  (<https://www.saasui.design/blog/saas-autosave-save-states-ux-patterns>,
+  <https://blog.codeminer42.com/auto-saving-forms-done-right-1-2/>).
+  Another section opens only once the open one is saved.
+- Leaving the editor first sends what is not saved yet; only a change the
+  server did not take asks "Leave the editor?". Closing or reloading the
+  tab with such a change gets the browser's own question. TanStack
+  Router's `useBlocker` with `shouldBlockFn`, `enableBeforeUnload` and
+  `withResolver`
+  (<https://tanstack.com/router/latest/docs/framework/react/guide/navigation-blocking>).
+- Opening the editor of a published exam changes nothing: "Edit as a new
+  draft" starts the draft, so looking never makes a version.
+- A draft of a published exam may be discarded after a question
+  (`DELETE /api/exams/{id}/draft`, owner 2026-12-21); a draft that is the
+  exam's only version is refused, the teacher deletes the exam instead.
+- Publishing waits until nothing is left to fix and every block is saved.
+- New files are uploaded one at a time from the field that uses them
+  (`POST /api/exams/{id}/assets`); a name in use gets a number
+  (`sign-2.png`), so a file a published version shows is never replaced.
+  A field chooses from the exam's files of its kind (picture or
+  recording) instead of a typed name.
+- Keys are chosen, not typed: the correct option from the letters, a
+  matching key from the pool's letters. An option keeps its letter when
+  another is removed, and a new one gets the letter after the last, so
+  the keys items name never move.
+- Sections and questions move with "up" and "down" buttons (keyboard
+  first, no dragging); a question moves only where the section leaves its
+  order free (`Section.fixed_order` from the server).
+- The drawing item's key (zones, lines) stays read-only in the editor and
+  is changed through export and import; a tool to draw it on the picture
+  is an idea in `IDEAS.md` (owner, 2026-12-21).
+- What the student sees of the chosen section stands beside the form from
+  1536 px and under it below that; it shows the saved content.
 
 ## Domain rules
 

@@ -27,7 +27,7 @@ Update this table in the PR that finishes a step.
 | 2.1 | Done (every item type and field; colouring and drawing in a full-screen window) | 1.2 | 2.3 |
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
-| 2.4 | 2.4a done (versions and the editing API); 2.4b, the editor page, next | 2.1 | 2.2 |
+| 2.4 | 2.4a and 2.4b done (versions, the editing API, the editor page); 2.4c, the other item types and copying, next | 2.1 | 2.2 |
 | 3.1 | Not started | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
@@ -230,10 +230,14 @@ data for them is made by hand or by Claude when needed.
   new draft version.
 - Done when tests cover autosave, a published exam edited into a new
   version, and old answers still pointing to the old one.
-- Split in two PRs (owner, 2026-12-21): 2.4a the versions and the editing
-  API, tested on the server; 2.4b the editor page (forms for every stimulus
-  and item type, autosave, the unsaved-changes guard, uploads of new
-  files). `docs/DECISIONS.md`, "Content versions".
+- Split in three PRs (owner, 2026-12-21): 2.4a the versions and the
+  editing API, tested on the server; 2.4b the editor page (autosave, the
+  unsaved-changes guard, uploads of new files, discarding a draft, the
+  title, the sections with every stimulus kind, and the single choice, gap
+  fill and matching questions); 2.4c the other item types (key word
+  transformation, writing, colouring, mark the rows, drawing without its
+  key) and "Copy as a draft" in the bank. `docs/DECISIONS.md`, "Content
+  versions".
 
 ## Stage 3. Exam: taken alone, graded
 

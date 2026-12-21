@@ -88,7 +88,7 @@ appear in the navigation; the rest arrive with their step.
 | Role | Section | Route | Screen |
 |---|---|---|---|
 | Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row, import in a dialog, export as `.zip` |
-| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit step 2.4, Students 3.1, Results 3.3 |
+| | An exam: Preview · Edit · Students · Results | `/teacher/exams/$examId` (+ `/edit`, `/students`, `/results`) | Preview done (with the minutes of each paper); Edit done for the title, sections and three question types (step 2.4b), the rest in 2.4c; Students 3.1, Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | later (`IDEAS.md`; groups are needed by step 3.1) |
@@ -144,6 +144,26 @@ and ticked), the picture as large as the screen allows, and "Close" and
 "Done" at the bottom; "Close" after changes asks first. Only students
 draw, so the window and its question carry the student theme themselves
 (they open in a portal, outside the preview's student frame).
+
+## Editing content
+
+The exam editor saves itself; there is no "Save" button:
+
+- Each block (the title, a section, a question) is sent a second after
+  the typing stops and when focus leaves it. Under the block, its state in
+  words with an icon: "Saving…", "Saved", or "Not saved" with "Retry".
+- Leaving the page first sends what is left; only a change the server did
+  not take asks "Leave the editor?" ("Stay in the editor", "Leave without
+  them").
+- Keys are chosen from what exists (a letter, a file of the exam), never
+  typed in a format; a list of answers is a field per answer with "Add"
+  and a remove button each.
+- What stops publishing shows next to where it is ("To fix before
+  publishing:"), and the section list marks the section with an icon and
+  "to fix"; "Publish" stays off until nothing is left.
+- Order changes with "up" and "down" buttons, not by dragging.
+- Beside the form from 1536 px (under it below that), what the student
+  sees of the section, in the student's theme.
 
 ## Banned defaults
 
