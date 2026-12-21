@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exam_sections SET title = $2, skill = $3, reported_skill = $4, stimulus = $5\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "112d928ffd22030821371d910f53dcce5748b84ae93c73ced80dd35ef4df4a59"
+}

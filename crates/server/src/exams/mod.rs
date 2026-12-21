@@ -1,20 +1,25 @@
 //! Cambridge exams as content: imported from the previous version's export
-//! as drafts, previewed by a teacher with the answers, and published.
+//! as drafts, edited, previewed by a teacher with the answers, and
+//! published. An exam has content versions; a published one never changes.
 //!
 //! - [`content`]: levels, papers and the stimulus of a section, shared by
 //!   the importer and the API.
 //! - [`item`]: the item types with their answer keys and checks;
 //!   [`drawing`]: the answer key of a drawing.
-//! - [`exam`]: one exam read back with its sections and items.
+//! - [`exam`]: one version of an exam read back with its sections, items
+//!   and what stops it from being published.
 //! - [`import`]: `server import-exam`, the file check and the transaction;
 //!   `upload`: the same import from the browser, with its size limits.
 //! - `export`: an exam as a `.zip` the import takes back.
 //! - [`papers`]: the paper of a section and the minutes of each paper.
-//! - `teacher`: the `/api/exams` routes that read and publish;
-//!   `manage`: those that unpublish, delete and set the minutes.
+//! - `teacher`: the `/api/exams` routes that read;
+//!   `manage`: those that unpublish, delete and set the minutes;
+//!   `versions`: start a draft, publish it, copy an exam;
+//!   `edit`: change the draft.
 
 pub mod content;
 pub mod drawing;
+mod edit;
 pub mod exam;
 mod export;
 pub mod import;
@@ -23,11 +28,12 @@ mod manage;
 pub mod papers;
 mod teacher;
 mod upload;
+mod versions;
 
 use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;
 
-pub use exam::{Exam, ExamItem, Section, load_exam};
+pub use exam::{Exam, ExamItem, Problem, Section, Which, load_exam};
 pub use import::{AssetFiles, ImportError, Imported, import_exam, import_text};
 pub use upload::{FILE_LIMIT, UPLOAD_LIMIT};
 
@@ -48,6 +54,8 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(manage::routes())
         .merge(upload::routes())
         .merge(export::routes())
+        .merge(versions::routes())
+        .merge(edit::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

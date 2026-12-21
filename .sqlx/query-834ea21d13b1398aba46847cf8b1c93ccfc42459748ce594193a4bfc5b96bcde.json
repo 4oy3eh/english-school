@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, title, skill, reported_skill, stimulus\n         FROM exam_sections WHERE exam_id = $1 ORDER BY position",
+  "query": "SELECT id, title, skill, reported_skill, stimulus\n         FROM exam_sections WHERE version_id = $1 ORDER BY position",
   "describe": {
     "columns": [
       {
@@ -72,5 +72,5 @@
       false
     ]
   },
-  "hash": "b9310bd1a99cb16bf5c35305da3fc7a6dd1218f2fee0e543771dd6f1aad41b22"
+  "hash": "834ea21d13b1398aba46847cf8b1c93ccfc42459748ce594193a4bfc5b96bcde"
 }

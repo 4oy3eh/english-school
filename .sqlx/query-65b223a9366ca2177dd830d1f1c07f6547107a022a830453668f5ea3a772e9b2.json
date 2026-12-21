@@ -1,28 +1,28 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT published_by FROM exams WHERE id = $1",
+  "query": "INSERT INTO exams (source_id) VALUES ($1) RETURNING id",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "published_by",
+        "name": "id",
         "type_info": "Int8",
         "origin": {
           "Table": {
             "table": "exams",
-            "name": "published_by"
+            "name": "id"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Int8"
+        "Text"
       ]
     },
     "nullable": [
-      true
+      false
     ]
   },
-  "hash": "04b0b3b1b888a8660df90a3e24e7250271ed23fe1e5124ff7911b36f01b70a10"
+  "hash": "65b223a9366ca2177dd830d1f1c07f6547107a022a830453668f5ea3a772e9b2"
 }

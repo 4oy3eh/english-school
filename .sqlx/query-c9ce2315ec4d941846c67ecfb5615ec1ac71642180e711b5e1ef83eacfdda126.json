@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT stimulus FROM exam_sections WHERE id = $1 AND version_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stimulus",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "stimulus"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c9ce2315ec4d941846c67ecfb5615ec1ac71642180e711b5e1ef83eacfdda126"
+}

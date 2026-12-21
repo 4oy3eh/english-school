@@ -73,6 +73,18 @@ pub enum Status {
     Published,
 }
 
+/// Where a content version of an exam stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum VersionState {
+    /// Being edited; at most one per exam.
+    Draft,
+    /// What students get; at most one per exam.
+    Published,
+    /// Was published; kept unchanged because answers point to its items.
+    Retired,
+}
+
 /// One option of a matching pool (A–H), shared by the section's items.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct PoolOption {
@@ -202,6 +214,20 @@ impl Stimulus {
         }
     }
 
+    /// Whether the items under it keep their order: a passage, a gapped
+    /// text, a recording, pictures or a pool number the items in its own
+    /// order. Only an empty passage (a section of standalone questions)
+    /// leaves the order free, as in the old version.
+    #[must_use]
+    pub fn fixes_item_order(&self) -> bool {
+        match self {
+            Self::PassageText { text, images } | Self::GappedText { text, images } => {
+                !text.trim().is_empty() || !images.is_empty()
+            }
+            Self::AudioAsset { .. } | Self::ImageSet { .. } | Self::MatchingPool { .. } => true,
+        }
+    }
+
     /// Keys of the matching pool's options; empty for other stimuli.
     #[must_use]
     pub fn pool_keys(&self) -> Vec<&str> {
@@ -264,6 +290,21 @@ mod tests {
         assert_eq!(pool.recording(), Some("part4.mp3"));
         assert_eq!(pool.assets(), ["a.png", "part4.mp3", "intro.mp3"]);
         assert_eq!(pool.pool_keys(), ["A", "B"]);
+        assert!(pool.fixes_item_order());
+        Ok(())
+    }
+
+    #[test]
+    fn only_standalone_questions_change_order() -> Result<(), serde_json::Error> {
+        let order = |stimulus| {
+            serde_json::from_value::<Stimulus>(stimulus).map(|stimulus| stimulus.fixes_item_order())
+        };
+        assert!(!order(json!({ "kind": "passage_text", "text": "  " }))?);
+        assert!(order(json!({ "kind": "passage_text", "text": "Read." }))?);
+        assert!(order(
+            json!({ "kind": "gapped_text", "text": "", "images": ["a.png"] })
+        )?);
+        assert!(order(json!({ "kind": "image_set", "asset_ids": [] }))?);
         Ok(())
     }
 }

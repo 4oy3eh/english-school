@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH retired AS (\n               UPDATE exam_versions SET state = 'retired'\n               WHERE exam_id = $1 AND state = 'published')\n           SELECT 1 AS \"one!\" FROM exams WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "one!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "73aaedc80460091eed56780bed7f2afb8055af63846afe9f0ed81e3aa0cfc699"
+}

@@ -358,7 +358,7 @@
     "/api/exams": {
       "get": {
         "tags": ["exams"],
-        "summary": "Every exam of the school, newest first.",
+        "summary": "Every exam of the school, newest first, as its current version: the\ndraft when there is one.",
         "operationId": "list_exams",
         "responses": {
           "200": {
@@ -451,7 +451,7 @@
     "/api/exams/{id}": {
       "get": {
         "tags": ["exams"],
-        "summary": "One exam for the teacher's preview: what students will see, plus the\nanswers.",
+        "summary": "The current version of an exam, for the teacher's preview and the\neditor: what students will see, plus the answers and what stops it from\nbeing published.",
         "operationId": "get_exam",
         "parameters": [
           {
@@ -489,7 +489,7 @@
       },
       "delete": {
         "tags": ["exams"],
-        "summary": "Deletes an exam with its sections, items, pictures and recordings.\nRefused once a student answered any of its items: answers are events\nthat analytics and history are built on (domain rule 3).",
+        "summary": "Deletes an exam with its versions, sections, items, pictures and\nrecordings. Refused once a student answered any item of any version: answers are events\nthat analytics and history are built on (domain rule 3).",
         "operationId": "delete_exam",
         "parameters": [
           {
@@ -579,6 +579,567 @@
         }
       }
     },
+    "/api/exams/{id}/copy": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Copies an exam as a new one: a draft of its current version, with its\nminutes and its own copies of the files. Its id is the old one with\n`-copy` (then `-copy-2`, ...), its title ends with \"(copy)\".",
+        "operationId": "copy_exam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The copy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Sets the title, level and year of the draft.",
+        "operationId": "set_meta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamMeta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          },
+          "422": {
+            "description": "A blank title or a year outside 1900–2099"
+          }
+        }
+      },
+      "post": {
+        "tags": ["exams"],
+        "summary": "The draft of an exam, to be edited: the one it has, else a new one\ncopied from its current version (new section and item ids, so the\nanswers to the published version keep pointing to it).",
+        "operationId": "start_draft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/items/{item_id}": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Sets an item of the draft: its question and answer key.",
+        "operationId": "set_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Item"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such item in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["exams"],
+        "summary": "Removes an item of the draft.",
+        "operationId": "delete_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such item in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/order": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Puts the sections of the draft in the order given.",
+        "operationId": "order_sections",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Every section id of the draft once, in the new order",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          },
+          "422": {
+            "description": "Not every section of the draft once"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/sections": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Adds a section without items at the end of the draft.",
+        "operationId": "add_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The new section",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/sections/{section_id}": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Sets the title, skill and stimulus of a section of the draft.",
+        "operationId": "set_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "description": "Section id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such section in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["exams"],
+        "summary": "Removes a section of the draft with its items.",
+        "operationId": "delete_section",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "description": "Section id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such section in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/sections/{section_id}/items": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Adds an item at the end of a section of the draft.",
+        "operationId": "add_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "description": "Section id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Item"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The new item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such section in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/draft/sections/{section_id}/order": {
+      "put": {
+        "tags": ["exams"],
+        "summary": "Puts the items of a section of the draft in the order given. Refused\nwhere the stimulus numbers the items in its own order\n([`Stimulus::fixes_item_order`]).",
+        "operationId": "order_items",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "description": "Section id in the draft",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Every item id of the section once, in the new order",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam, or no such section in its draft"
+          },
+          "409": {
+            "description": "The exam has no draft, or the stimulus fixes the order"
+          },
+          "422": {
+            "description": "Not every item of the section once"
+          }
+        }
+      }
+    },
     "/api/exams/{id}/export": {
       "get": {
         "tags": ["exams"],
@@ -627,7 +1188,7 @@
     "/api/exams/{id}/papers": {
       "put": {
         "tags": ["exams"],
-        "summary": "Sets the minutes of every paper of an exam; the whole test takes their\nsum. A published exam may change too: the minutes are how it is run,\nnot its content.",
+        "summary": "Sets the minutes of every paper of an exam's current version; the whole\ntest takes their sum. A published exam may change too: the minutes are\nhow it is run, not its content, so they belong to the exam.",
         "operationId": "set_paper_minutes",
         "parameters": [
           {
@@ -676,7 +1237,7 @@
     "/api/exams/{id}/publish": {
       "post": {
         "tags": ["exams"],
-        "summary": "Publishes a draft after the teacher's preview: from now on students can\nget it.",
+        "summary": "Publishes the draft after the teacher's preview: students get it from\nnow on, and the version they got before is retired. An exam without a\ndraft and with nothing published gets its newest version back.",
         "operationId": "publish_exam",
         "parameters": [
           {
@@ -704,7 +1265,20 @@
             "description": "No such exam"
           },
           "409": {
-            "description": "The exam is published already"
+            "description": "Published already, with no draft"
+          },
+          "422": {
+            "description": "The draft has problems to fix",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Problem"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -712,7 +1286,7 @@
     "/api/exams/{id}/unpublish": {
       "post": {
         "tags": ["exams"],
-        "summary": "Takes a published exam back to the drafts: students can no longer get\nit until a teacher publishes it again. A draft stays a draft.",
+        "summary": "Takes a published exam away from students: its published version is\nretired until a teacher publishes the exam again. An exam with nothing\npublished stays as it is.",
         "operationId": "unpublish_exam",
         "parameters": [
           {
@@ -728,7 +1302,7 @@
         ],
         "responses": {
           "204": {
-            "description": "The exam is a draft"
+            "description": "Nothing of the exam is published"
           },
           "401": {
             "description": "No session"
@@ -801,7 +1375,7 @@
             "description": "Not a teacher"
           },
           "409": {
-            "description": "The exam is a draft"
+            "description": "Nothing of the exam is published"
           },
           "422": {
             "description": "No such exam, no students, or an id that is not a student"
@@ -1443,8 +2017,18 @@
       },
       "Exam": {
         "type": "object",
-        "description": "An exam with every section and item, answer key included.",
-        "required": ["id", "title", "level", "status", "papers", "sections"],
+        "description": "A version of an exam with every section and item, answer key included.",
+        "required": [
+          "id",
+          "version",
+          "state",
+          "status",
+          "title",
+          "level",
+          "papers",
+          "sections",
+          "problems"
+        ],
         "properties": {
           "id": {
             "type": "integer",
@@ -1462,6 +2046,13 @@
             },
             "description": "The papers with their minutes, in Cambridge order."
           },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "description": "What must be fixed before this version is published; empty when it\nmay be."
+          },
           "sections": {
             "type": "array",
             "items": {
@@ -1469,13 +2060,22 @@
             },
             "description": "The sections in exam order."
           },
+          "state": {
+            "$ref": "#/components/schemas/VersionState",
+            "description": "Where this version stands."
+          },
           "status": {
             "$ref": "#/components/schemas/Status",
-            "description": "Draft or published."
+            "description": "Whether students can get the exam: one of its versions is published."
           },
           "title": {
             "type": "string",
-            "description": "Title, as imported."
+            "description": "Title."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of this version: 1, 2, ... in the order they were made."
           },
           "year": {
             "type": ["integer", "null"],
@@ -1497,6 +2097,26 @@
           "item": {
             "$ref": "#/components/schemas/Item",
             "description": "The question and its answer key."
+          }
+        }
+      },
+      "ExamMeta": {
+        "type": "object",
+        "description": "The title, level and year of a draft.",
+        "required": ["title", "level"],
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "Cambridge level."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title; not blank."
+          },
+          "year": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The year of the paper, 1900–2099, when known."
           }
         }
       },
@@ -1528,15 +2148,15 @@
           "sections": {
             "type": "integer",
             "format": "int64",
-            "description": "Number of sections."
+            "description": "Number of sections of the current version."
           },
           "status": {
             "$ref": "#/components/schemas/Status",
-            "description": "Draft or published."
+            "description": "Published when one of its versions is, else a draft."
           },
           "title": {
             "type": "string",
-            "description": "Title, as imported."
+            "description": "Title of the current version."
           },
           "year": {
             "type": ["integer", "null"],
@@ -2202,6 +2822,27 @@
           }
         }
       },
+      "Problem": {
+        "type": "object",
+        "description": "Something that stops a version from being published, with where it is.",
+        "required": ["reason"],
+        "properties": {
+          "item": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The item it is in; none for the section's stimulus or the exam."
+          },
+          "reason": {
+            "type": "string",
+            "description": "What is wrong, in English."
+          },
+          "section": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The section it is in; none for the exam as a whole."
+          }
+        }
+      },
       "Recording": {
         "type": "object",
         "description": "The recording of a listening matching part (C1 and C2 Listening Part\n4: two tasks over one recording).",
@@ -2364,6 +3005,36 @@
             "$ref": "#/components/schemas/Paper",
             "description": "The paper it is sat in."
           },
+          "reported_skill": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReportedSkill",
+                "description": "The skill its marks are reported under, when not its paper's."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skill": {
+            "$ref": "#/components/schemas/Skill",
+            "description": "The skill of the paper it belongs to."
+          },
+          "stimulus": {
+            "$ref": "#/components/schemas/Stimulus",
+            "description": "What the items refer to."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title, such as \"Listening Part 2\"."
+          }
+        }
+      },
+      "SectionContent": {
+        "type": "object",
+        "description": "A section of a draft without its items.",
+        "required": ["title", "skill", "stimulus"],
+        "properties": {
           "reported_skill": {
             "oneOf": [
               {
@@ -2647,6 +3318,11 @@
             "description": "Login name."
           }
         }
+      },
+      "VersionState": {
+        "type": "string",
+        "description": "Where a content version of an exam stands.",
+        "enum": ["draft", "published", "retired"]
       },
       "Zone": {
         "oneOf": [

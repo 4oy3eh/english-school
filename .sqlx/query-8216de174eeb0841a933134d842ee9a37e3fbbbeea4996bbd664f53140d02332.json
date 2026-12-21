@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exam_items (section_id, position, content)\n             SELECT s.id, (SELECT count(*)::int FROM exam_items WHERE section_id = s.id), $3\n             FROM exam_sections s WHERE s.id = $1 AND s.version_id = $2\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_items",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8216de174eeb0841a933134d842ee9a37e3fbbbeea4996bbd664f53140d02332"
+}

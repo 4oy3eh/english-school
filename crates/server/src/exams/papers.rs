@@ -108,6 +108,32 @@ pub const fn official_minutes(level: Level, paper: Paper) -> Option<u16> {
     }
 }
 
+/// Minutes of a reasoning test until a teacher sets them: it has no
+/// official time.
+pub const IQ_MINUTES: u16 = 60;
+
+/// The minutes of each of `papers` at `level`, in Cambridge order: the
+/// `stored` ones, else the official ones, else [`IQ_MINUTES`]. A draft may
+/// have a paper the exam has no minutes for yet.
+#[must_use]
+pub fn with_minutes(
+    level: Level,
+    papers: &[Paper],
+    stored: &BTreeMap<Paper, u16>,
+) -> Vec<PaperMinutes> {
+    let mut papers = papers.to_vec();
+    papers.sort_unstable();
+    papers
+        .into_iter()
+        .map(|paper| PaperMinutes {
+            paper,
+            minutes: (stored.get(&paper).copied())
+                .or_else(|| official_minutes(level, paper))
+                .unwrap_or(IQ_MINUTES),
+        })
+        .collect()
+}
+
 /// Why the minutes of an exam cannot be set.
 #[derive(Debug, PartialEq, Eq)]
 pub enum MinutesError {
@@ -292,6 +318,25 @@ mod tests {
         assert_eq!(
             initial_minutes(Level::A2Key, &papers, Some(&given), None),
             Err(MinutesError::WrongPapers)
+        );
+    }
+
+    #[test]
+    fn a_paper_without_stored_minutes_takes_the_official_ones() {
+        let stored = BTreeMap::from([(Paper::Listening, 30), (Paper::Writing, 99)]);
+        let papers = [Paper::Listening, Paper::ReadingWriting];
+        let minutes = |each: Vec<PaperMinutes>| {
+            (each.into_iter())
+                .map(|paper| (paper.paper, paper.minutes))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            minutes(with_minutes(Level::A2Key, &papers, &stored)),
+            [(Paper::ReadingWriting, 60), (Paper::Listening, 30)]
+        );
+        assert_eq!(
+            minutes(with_minutes(Level::Iq, &[Paper::Iq], &stored)),
+            [(Paper::Iq, IQ_MINUTES)]
         );
     }
 }

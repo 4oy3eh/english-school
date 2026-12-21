@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.level, array_agg(s.skill ORDER BY s.position) FILTER (WHERE s.id IS NOT NULL)\n                  AS skills\n           FROM exam_versions v LEFT JOIN exam_sections s ON s.version_id = v.id\n           WHERE v.id = (SELECT id FROM exam_versions WHERE exam_id = $1\n                         ORDER BY number DESC LIMIT 1)\n           GROUP BY v.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "skills",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "afd9a655352a9d5439860638305e322f88aac071b4e8aa0ebf401f6ca0cf4cf4"
+}

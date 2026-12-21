@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, title, skill, reported_skill, stimulus FROM exam_sections\n         WHERE exam_id = $1 ORDER BY position",
+  "query": "SELECT s.id, s.title, s.skill, s.reported_skill, s.stimulus FROM exam_sections s\n         JOIN exam_versions v ON v.id = s.version_id\n         WHERE v.exam_id = $1 AND v.number = $2 ORDER BY s.position",
   "describe": {
     "columns": [
       {
@@ -61,7 +61,8 @@
     ],
     "parameters": {
       "Left": [
-        "Int8"
+        "Int8",
+        "Int4"
       ]
     },
     "nullable": [
@@ -72,5 +73,5 @@
       false
     ]
   },
-  "hash": "532d85e0d1a79a485c83de18969570f523b01884fa557adec21ef35927cdee49"
+  "hash": "b011210d5cc785923d0c787c7415c56f6508c159e66d884a2224436da18e03fa"
 }
