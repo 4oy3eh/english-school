@@ -51,7 +51,7 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 
 | Idea | Status | Notes |
 |---|---|---|
-| Groups of students | idea | A teacher puts students into groups (several students per group); a group has a name and a level. Exams and lessons can then be given to a whole group (`PLAN.md` step 3.1 already assigns to groups). Starting a lesson: level filter → group → its students (`PLAN.md` step 5.1). |
+| Groups of students | done | Step 3.1a: the teacher's Students section, groups shared by the school. A teacher puts students into groups (several students per group); a group has a name and a level. Exams and lessons can then be given to a whole group (`PLAN.md` step 3.1 already assigns to groups). Starting a lesson: level filter → group → its students (`PLAN.md` step 5.1). |
 | A level per student and per skill | idea | Each student has an overall English level, split by skill: vocabulary, speaking, listening, reading and writing. Shown in the teacher's "Students" section. |
 | The teacher's view of flashcards | idea | For the teacher, "Flashcards" is not practice: it shows every student's words with statistics per word, and is where Quizlet sets are added. |
 | Pace reader | idea | Watches a student's flow through a task: where they slow down, hesitate, go back or loop on the same thing, to find the "breakpoints" where it gets hard. |

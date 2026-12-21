@@ -14,6 +14,7 @@ import { ExamsPage } from "./pages/ExamsPage.tsx";
 import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
 import { AppShell } from "./shell/AppShell.tsx";
@@ -116,6 +117,12 @@ const teacherCardsRoute = createRoute({
   component: TeacherCardsPage,
 });
 
+const teacherStudentsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/students",
+  component: StudentsPage,
+});
+
 const studyRoute = createRoute({
   getParentRoute: () => studentRoute,
   path: "/cards",
@@ -155,6 +162,7 @@ export function createAppRouter(queryClient: QueryClient) {
           examPreviewRoute,
           examEditRoute,
           teacherCardsRoute,
+          teacherStudentsRoute,
         ]),
         studentRoute.addChildren([studyRoute]),
         lessonsRoute,

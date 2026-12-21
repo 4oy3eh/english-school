@@ -91,17 +91,35 @@ msgstr "За цим іспитом іде урок. Спершу заверші�
 msgid "a mark for each half"
 msgstr "по балу за кожну половину"
 
+#: src/students/PasswordDialog.tsx
+msgid "A new password for {username}"
+msgstr "Новий пароль для {username}"
+
 #: src/exam/items/parts.tsx
 msgid "A teacher marks this task, so it is answered in an exam, not in a lesson."
 msgstr "Це завдання перевіряє вчитель, тому на нього відповідають на іспиті, а не на уроці."
 
+#: src/pages/StudentsPage.tsx
+msgid "Accounts"
+msgstr "Акаунти"
+
 #: src/pages/ExamsPage.tsx
+#: src/students/GroupTable.tsx
+#: src/students/StudentTable.tsx
 msgid "Actions"
 msgstr "Дії"
+
+#: src/students/GroupTable.tsx
+msgid "Actions for {name}"
+msgstr "Дії з «{name}»"
 
 #: src/bank/ExamActions.tsx
 msgid "Actions for {title}"
 msgstr "Дії з «{title}»"
+
+#: src/students/StudentTable.tsx
+msgid "Actions for {username}"
+msgstr "Дії з «{username}»"
 
 #: src/editor/TaskFields.tsx
 msgid "Add a colour"
@@ -188,6 +206,14 @@ msgstr "також"
 msgid "An English colour name, such as red, or a code, such as #ff8800."
 msgstr "Назва кольору англійською, наприклад red, або код, наприклад #ff8800."
 
+#: src/students/NewStudentDialog.tsx
+msgid "Another account has this username. Choose another one."
+msgstr "Це ім’я користувача вже зайняте. Виберіть інше."
+
+#: src/students/GroupDialog.tsx
+msgid "Another group has this name. Choose another one."
+msgstr "Група з такою назвою вже є. Виберіть іншу."
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Відповідь {number}, перша половина {entry}"
@@ -231,6 +257,10 @@ msgstr "Відповіді за частину балів"
 #: src/bank/BankFilters.tsx
 msgid "Any status"
 msgstr "Будь-який статус"
+
+#: src/students/NewStudentDialog.tsx
+msgid "At least 8 characters. It is shown so you can give it to the student."
+msgstr "Щонайменше 8 символів. Пароль видно, щоб ви могли передати його учневі."
 
 #: src/bank/ImportDialog.tsx
 msgid "Back to the bank"
@@ -323,6 +353,8 @@ msgstr "Скинути фільтри"
 #: src/bank/CopyFailedDialog.tsx
 #: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "Close"
 msgstr "Закрити"
 
@@ -384,15 +416,24 @@ msgstr "Правильний варіант"
 msgid "Correct."
 msgstr "Правильно."
 
+#: src/pages/StudentsPage.tsx
+msgid "Create an account with “New student” and give the student its password."
+msgstr "Створіть акаунт кнопкою «Новий учень» і передайте учневі пароль."
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Create deck and add words"
 msgstr "Створити колоду й додати слова"
+
+#: src/students/NewStudentDialog.tsx
+msgid "Create the account"
+msgstr "Створити акаунт"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Deck"
 msgstr "Колода"
 
 #: src/bank/ExamActions.tsx
+#: src/students/GroupTable.tsx
 msgid "Delete"
 msgstr "Видалити"
 
@@ -411,6 +452,14 @@ msgstr "Видалити запитання {number}?"
 #: src/bank/ExamDialogs.tsx
 msgid "Delete the exam"
 msgstr "Видалити іспит"
+
+#: src/students/GroupTable.tsx
+msgid "Delete the group"
+msgstr "Видалити групу"
+
+#: src/students/GroupTable.tsx
+msgid "Delete the group {name}?"
+msgstr "Видалити групу «{name}»?"
 
 #: src/editor/ItemEditor.tsx
 msgid "Delete the question"
@@ -482,12 +531,17 @@ msgid "Each student answers alone, then check together"
 msgstr "Кожен учень відповідає сам, потім перевіряємо разом"
 
 #: src/exam/ExamHeader.tsx
+#: src/students/GroupTable.tsx
 msgid "Edit"
 msgstr "Редагування"
 
 #: src/editor/VersionBar.tsx
 msgid "Edit as a new draft"
 msgstr "Редагувати як нову чернетку"
+
+#: src/students/GroupDialog.tsx
+msgid "Edit the group"
+msgstr "Змінити групу"
 
 #: src/pages/LessonPage.tsx
 msgid "End the lesson"
@@ -554,6 +608,10 @@ msgstr "Картки"
 msgid "Give control to everyone"
 msgstr "Дати керування всім"
 
+#: src/students/NewStudentDialog.tsx
+msgid "Give the student the username and the password."
+msgstr "Передайте учневі ім’я користувача і пароль."
+
 #: src/pages/StudyPage.tsx
 msgid "Given <0>{date}</0>"
 msgstr "Видано <0>{date}</0>"
@@ -561,6 +619,15 @@ msgstr "Видано <0>{date}</0>"
 #: src/shell/frames.tsx
 msgid "Go to the start page"
 msgstr "На головну"
+
+#: src/students/GroupTable.tsx
+msgid "Group"
+msgstr "Група"
+
+#: src/pages/StudentsPage.tsx
+#: src/students/StudentTable.tsx
+msgid "Groups"
+msgstr "Групи"
 
 #: src/pages/LessonPage.tsx
 msgid "Home"
@@ -606,6 +673,10 @@ msgstr "Іспит повернеться до чернеток: урок за �
 msgid "Its paper"
 msgstr "Його частина"
 
+#: src/students/GroupTable.tsx
+msgid "Its students keep their accounts."
+msgstr "Акаунти її учнів залишаться."
+
 #: src/editor/ItemEditor.tsx
 msgid "Its text and answer key leave this draft."
 msgstr "Його текст і відповідь буде видалено з цієї чернетки."
@@ -634,9 +705,17 @@ msgstr "Залишити чернетку"
 msgid "Keep the exam"
 msgstr "Залишити іспит"
 
+#: src/students/GroupTable.tsx
+msgid "Keep the group"
+msgstr "Залишити групу"
+
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
 msgstr "Продовжити урок"
+
+#: src/students/PasswordDialog.tsx
+msgid "Keep the old password"
+msgstr "Залишити старий пароль"
 
 #: src/editor/ItemEditor.tsx
 msgid "Keep the question"
@@ -679,9 +758,15 @@ msgstr "Вийти без них"
 msgid "Lessons"
 msgstr "Уроки"
 
+#: src/students/StudentTable.tsx
+msgid "Let in now"
+msgstr "Впустити зараз"
+
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
 #: src/pages/ExamsPage.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/GroupTable.tsx
 msgid "Level"
 msgstr "Рівень"
 
@@ -729,6 +814,10 @@ msgstr "Ви увійшли як вчитель."
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Головне меню"
+
+#: src/pages/StudentsPage.tsx
+msgid "Make one with “New group”: a name, a level and its students."
+msgstr "Створіть її кнопкою «Нова група»: назва, рівень і учні."
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "mark it"
@@ -801,6 +890,10 @@ msgstr "Перемістити розділ вниз"
 msgid "Move the section up"
 msgstr "Перемістити розділ вгору"
 
+#: src/students/GroupDialog.tsx
+msgid "Name"
+msgstr "Назва"
+
 #: src/cards/DeckCards.tsx
 msgid "New card"
 msgstr "Нова картка"
@@ -814,9 +907,21 @@ msgstr "Нові картки з “{0}”"
 msgid "New deck…"
 msgstr "Нова колода…"
 
+#: src/students/GroupDialog.tsx
+msgid "New group"
+msgstr "Нова група"
+
+#: src/students/StudentTable.tsx
+msgid "New password"
+msgstr "Новий пароль"
+
 #: src/editor/ExamEditor.tsx
 msgid "New section"
 msgstr "Новий розділ"
+
+#: src/students/NewStudentDialog.tsx
+msgid "New student"
+msgstr "Новий учень"
 
 #: src/pages/StudyPage.tsx
 msgid "Next"
@@ -834,6 +939,14 @@ msgstr "Жоден іспит не підходить під фільтри."
 msgid "No exams yet."
 msgstr "Іспитів поки немає."
 
+#: src/students/StudentTable.tsx
+msgid "no group"
+msgstr "без групи"
+
+#: src/pages/StudentsPage.tsx
+msgid "No groups yet."
+msgstr "Груп поки немає."
+
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
 msgstr "Зараз для вас немає відкритих уроків."
@@ -841,6 +954,18 @@ msgstr "Зараз для вас немає відкритих уроків."
 #: src/editor/ExamEditor.tsx
 msgid "No sections yet"
 msgstr "Розділів поки немає"
+
+#: src/students/GroupTable.tsx
+msgid "no students"
+msgstr "немає учнів"
+
+#: src/pages/StudentsPage.tsx
+msgid "No students yet."
+msgstr "Учнів поки немає."
+
+#: src/students/GroupDialog.tsx
+msgid "No students yet. Create their accounts first."
+msgstr "Учнів поки немає. Спершу створіть їхні акаунти."
 
 #: src/pages/ExamsPage.tsx
 msgid "no year"
@@ -861,6 +986,10 @@ msgstr "Поки немає."
 #: src/editor/ItemFields.tsx
 msgid "Not chosen"
 msgstr "Не вибрано"
+
+#: src/students/StudentTable.tsx
+msgid "Not done. Try again."
+msgstr "Не вийшло. Спробуйте ще раз."
 
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
@@ -941,6 +1070,7 @@ msgid "Partial answer {number}"
 msgstr "Часткова відповідь {number}"
 
 #: src/pages/LoginPage.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "Password"
 msgstr "Пароль"
 
@@ -1086,6 +1216,10 @@ msgstr "Повторити"
 msgid "Row"
 msgstr "Рядок"
 
+#: src/students/GroupDialog.tsx
+msgid "Save the group"
+msgstr "Зберегти групу"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Save the minutes"
 msgstr "Зберегти хвилини"
@@ -1125,6 +1259,10 @@ msgstr "Розділи"
 #: src/editor/ItemFields.tsx
 msgid "Sentence to transform"
 msgstr "Речення для трансформації"
+
+#: src/students/PasswordDialog.tsx
+msgid "Set the new password"
+msgstr "Встановити новий пароль"
 
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
@@ -1168,7 +1306,11 @@ msgid "Stay in the editor"
 msgstr "Залишитися в редакторі"
 
 #: src/lesson/StartLesson.tsx
+#: src/pages/StudentsPage.tsx
 #: src/pages/TeacherCardsPage.tsx
+#: src/shell/sections.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/GroupTable.tsx
 msgid "Students"
 msgstr "Учні"
 
@@ -1215,6 +1357,10 @@ msgstr "Текст із пропусками"
 #: src/editor/StimulusFields.tsx
 msgid "Text with numbered gaps"
 msgstr "Текст із пронумерованими пропусками"
+
+#: src/students/NewStudentDialog.tsx
+msgid "The account was not created. Try again."
+msgstr "Акаунт не створено. Спробуйте ще раз."
 
 #: src/exam/items/DrawingItem.tsx
 msgid "The answer drawn on the picture"
@@ -1304,6 +1450,14 @@ msgstr "Файл не завантажено."
 msgid "The files take over 300 MB together. Choose only the ones this exam uses."
 msgstr "Разом файли понад 300 МБ. Виберіть лише ті, що потрібні цьому іспиту."
 
+#: src/students/GroupTable.tsx
+msgid "The group was not deleted. Reload the page."
+msgstr "Групу не видалено. Оновіть сторінку."
+
+#: src/students/GroupDialog.tsx
+msgid "The group was not saved. Reload the page and try again."
+msgstr "Групу не збережено. Оновіть сторінку і спробуйте ще раз."
+
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
 msgstr "Ключове слово рахується. Якщо залишити порожнім, діють ліміти рівня іспиту."
@@ -1323,6 +1477,10 @@ msgstr "показані лінії"
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "Новий розділ показує"
+
+#: src/students/PasswordDialog.tsx
+msgid "The password was not changed. Try again."
+msgstr "Пароль не змінено. Спробуйте ще раз."
 
 #: src/editor/TaskFields.tsx
 msgid "The picture and the answer key change by exporting the exam and importing it."
@@ -1361,6 +1519,8 @@ msgid "The server cannot be reached. The answer was not saved."
 msgstr "Сервер недоступний. Відповідь не збережено."
 
 #: src/pages/LoginPage.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "The server cannot be reached. Try again."
 msgstr "Сервер недоступний. Спробуйте ще раз."
 
@@ -1375,6 +1535,10 @@ msgstr "Помилка сервера. Відповідь не збережен�
 #: src/pages/LoginPage.tsx
 msgid "The server failed. Try again."
 msgstr "Помилка сервера. Спробуйте ще раз."
+
+#: src/students/PasswordDialog.tsx
+msgid "The student is logged out everywhere and logs in with the new password."
+msgstr "Учень вийде на всіх пристроях і увійде з новим паролем."
 
 #: src/lesson/StartLesson.tsx
 msgid "The students cannot be loaded. Reload the page."
@@ -1450,6 +1614,10 @@ msgstr "Виправити перед публікацією:"
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Забагато ліній. Скасуйте частину або очистьте малюнок."
 
+#: src/pages/LoginPage.tsx
+msgid "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
+msgstr "Забагато неправильних паролів. Зачекайте хвилину або попросіть учителя впустити вас."
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
 msgstr "Тема"
@@ -1516,6 +1684,8 @@ msgid "used"
 msgstr "зайнято"
 
 #: src/pages/LoginPage.tsx
+#: src/students/NewStudentDialog.tsx
+#: src/students/StudentTable.tsx
 msgid "Username"
 msgstr "Ім’я користувача"
 
@@ -1526,6 +1696,10 @@ msgstr "Версію {version} не опубліковано. Під час ре
 #: src/editor/VersionBar.tsx
 msgid "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
 msgstr "Версію {version} опубліковано, за нею йдуть уроки. Під час редагування з’явиться чернетка версії {next}; уроки йдуть за версією {version}, доки ви не опублікуєте чернетку."
+
+#: src/students/StudentTable.tsx
+msgid "Waits after wrong passwords"
+msgstr "Чекає після неправильних паролів"
 
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"

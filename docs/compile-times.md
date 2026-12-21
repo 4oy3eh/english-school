@@ -59,6 +59,7 @@ Seconds, median of three runs.
 | 2.3a exam bank | 6.8 |
 | 2.3b exam import | 4.7 |
 | 2.4a exam versions | 19.6 ⚠ |
+| 3.1a students and groups | 9.1 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -99,6 +100,10 @@ Seconds, median of three runs.
   from 6.1 to 8.4 s and the `server` binary, rebuilt after any change in
   the lib, from 8.2 to 9.7 s, in step with about 1000 new lines (two
   modules, `exams/versions.rs` and `exams/edit.rs`) and no dependency.
+- Step 3.1a: runs 9.2, 8.8, 9.1 s, under the 10 s line. A module of two
+  files in `server` (`students/`) and `throttle.rs`, no dependency. `main`
+  was not measured the same hour, so how much of the rise from about 6 s
+  is the step and how much the machine is not known.
 
 ## Earlier full measurements (steps 0 to 3)
 

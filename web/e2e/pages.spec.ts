@@ -54,6 +54,12 @@ async function waitForStudents(page: Page): Promise<void> {
   await expect(page.getByRole("checkbox", { name: "student", exact: true })).toBeVisible();
 }
 
+/** Opens the form of a new group and waits for its students. */
+async function openGroupForm(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "New group" }).click();
+  await expect(page.getByRole("checkbox", { name: "student", exact: true })).toBeVisible();
+}
+
 /** Waits for the room's sections, shown once the room is joined. */
 async function waitForRoom(page: Page): Promise<void> {
   await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
@@ -84,6 +90,14 @@ const PAGES: PageCheck[] = [
     path: (seed) => `/teacher/exams/${seed.examId}`,
     heading: EXAM_TITLE,
     reach: waitForStudents,
+  },
+  { name: "students", role: "teacher", path: () => "/teacher/students", heading: "Students" },
+  {
+    name: "new group form",
+    role: "teacher",
+    path: () => "/teacher/students",
+    heading: "Students",
+    reach: openGroupForm,
   },
   { name: "study topics", role: "student", path: () => "/cards", heading: "Flashcards" },
   {

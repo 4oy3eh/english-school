@@ -17,6 +17,7 @@ const SECTIONS: Record<Role, SectionCheck[]> = {
     { link: "Exams", path: /\/teacher\/exams$/, heading: "Exams" },
     { link: "Lessons", path: /\/lessons$/, heading: "Lessons" },
     { link: "Flashcards", path: /\/teacher\/cards$/, heading: "Flashcards" },
+    { link: "Students", path: /\/teacher\/students$/, heading: "Students" },
   ],
   student: [
     { link: "Flashcards", path: /\/cards$/, heading: "Flashcards" },

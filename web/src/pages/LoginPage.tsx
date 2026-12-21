@@ -15,6 +15,15 @@ function useLoginThenHome(onFailure: (reason: string) => void) {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const failureText = (status: number) => {
+    if (status === 401) {
+      return t`Wrong username or password.`;
+    }
+    if (status === 429) {
+      return t`Too many wrong passwords. Wait a minute, or ask your teacher to let you in.`;
+    }
+    return t`The server failed. Try again.`;
+  };
   return useLogin({
     mutation: {
       onSuccess: async (response) => {
@@ -26,9 +35,7 @@ function useLoginThenHome(onFailure: (reason: string) => void) {
           await navigate({ to: "/" });
           return;
         }
-        onFailure(
-          status === 401 ? t`Wrong username or password.` : t`The server failed. Try again.`,
-        );
+        onFailure(failureText(status));
       },
       onError: () => onFailure(t`The server cannot be reached. Try again.`),
     },
