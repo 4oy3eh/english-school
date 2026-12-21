@@ -31,6 +31,10 @@ msgstr "{0, plural, one {Не більше # слова.} few {Не більше
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Напишіть щонайменше # слово.} few {Напишіть щонайменше # слова.} many {Напишіть щонайменше # слів.} other {Напишіть щонайменше # слова.}}"
 
+#: src/runner/QuestionNav.tsx
+msgid "{answered} of {total}"
+msgstr "{answered} з {total}"
+
 #: src/assignments/ChosenStudents.tsx
 msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
 msgstr "{count, plural, =0 {Учнів не вибрано} one {Вибрано # учня} few {Вибрано # учні} many {Вибрано # учнів} other {Вибрано # учня}}"
@@ -51,6 +55,18 @@ msgstr "{current} (немає файлу)"
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# картка} few {# картки} many {# карток} other {# картки}}"
 
+#: src/runner/ReviewScreen.tsx
+msgid "{flagged, plural, =0 {} one {# question is flagged to review.} other {# questions are flagged to review.}}"
+msgstr "{flagged, plural, =0 {} one {# питання позначене, щоб повернутися.} few {# питання позначені, щоб повернутися.} many {# питань позначені, щоб повернутися.} other {# питання позначені, щоб повернутися.}}"
+
+#: src/assignments/GiveTime.tsx
+msgid "{given} given, not started yet"
+msgstr "дано {given}, ще не розпочато"
+
+#: src/runner/RunnerBar.tsx
+msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
+msgstr "{minutes, plural, one {Залишилася # хвилина.} few {Залишилося # хвилини.} many {Залишилося # хвилин.} other {Залишилося # хвилини.}}"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "{paperName}, minutes"
 msgstr "{paperName}, хвилин"
@@ -70,6 +86,14 @@ msgstr "{problems, plural, one {# проблему треба виправити
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# картка} few {# картки} many {# карток} other {# картки}})"
+
+#: src/runner/ReviewScreen.tsx
+msgid "{unanswered, plural, =0 {} one {# question has no answer.} other {# questions have no answer.}}"
+msgstr "{unanswered, plural, =0 {} one {# питання без відповіді.} few {# питання без відповіді.} many {# питань без відповіді.} other {# питання без відповіді.}}"
+
+#: src/runner/ReviewScreen.tsx
+msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
+msgstr "{unanswered, plural, =0 {На всі питання є відповіді.} one {# питання без відповіді.} few {# питання без відповіді.} many {# питань без відповіді.} other {# питання без відповіді.}}"
 
 #: src/cards/CardImport.tsx
 msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
@@ -200,6 +224,10 @@ msgstr "Додати картки з файлу…"
 msgid "Add one with “Add a section”."
 msgstr "Додайте його кнопкою «Додати розділ»."
 
+#: src/runner/ReviewScreen.tsx
+msgid "After this you cannot change your answers."
+msgstr "Після цього відповіді змінити не можна."
+
 #: src/editor/TaskFields.tsx
 msgid "AI, checked by the teacher"
 msgstr "ШІ, потім учитель"
@@ -265,9 +293,17 @@ msgstr "Відповідати разом"
 msgid "Answer:"
 msgstr "Відповідь:"
 
+#: src/runner/QuestionNav.tsx
+msgid "answered"
+msgstr "є відповідь"
+
 #: src/pages/LessonPage.tsx
 msgid "Answering together."
 msgstr "Відповідаємо разом."
+
+#: src/assignments/GiveTime.tsx
+msgid "answering, {left} left"
+msgstr "відповідає, залишилося {left}"
 
 #: src/lesson/StartLesson.tsx
 msgid "Answers"
@@ -285,6 +321,18 @@ msgstr "Будь-який статус"
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "Щонайменше 8 символів. Пароль видно, щоб ви могли передати його учневі."
 
+#: src/assignments/ChosenStudents.tsx
+msgid "Attempt"
+msgstr "Спроба"
+
+#: src/runner/ReviewScreen.tsx
+msgid "Back to my answers"
+msgstr "Повернутися до відповідей"
+
+#: src/runner/Screens.tsx
+msgid "Back to My tests"
+msgstr "Назад до моїх тестів"
+
 #: src/assignments/TestForm.tsx
 msgid "Back to tests"
 msgstr "До тестів"
@@ -292,6 +340,10 @@ msgstr "До тестів"
 #: src/bank/ImportDialog.tsx
 msgid "Back to the bank"
 msgstr "До списку іспитів"
+
+#: src/runner/ReviewScreen.tsx
+msgid "Back to the test"
+msgstr "Назад до тесту"
 
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
@@ -402,9 +454,15 @@ msgstr "Очистити"
 msgid "Clear the filters"
 msgstr "Скинути фільтри"
 
+#: src/runner/PartView.tsx
+msgid "Clear the highlights"
+msgstr "Прибрати виділення"
+
+#: src/assignments/GiveTime.tsx
 #: src/bank/CopyFailedDialog.tsx
 #: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
+#: src/runner/RunnerBar.tsx
 #: src/students/GroupDialog.tsx
 #: src/students/NewStudentDialog.tsx
 msgid "Close"
@@ -442,6 +500,10 @@ msgstr "Кольори"
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
 msgstr "Зазирни пізніше."
+
+#: src/pages/MyTestsPage.tsx
+msgid "Continue the test"
+msgstr "Продовжити тест"
 
 #: src/bank/ExamActions.tsx
 msgid "Copy as a draft"
@@ -691,9 +753,17 @@ msgstr "Заповнити пропуск"
 msgid "Flashcards"
 msgstr "Картки"
 
+#: src/assignments/GiveTime.tsx
+msgid "Give {username} more time"
+msgstr "Дати {username} ще час"
+
 #: src/pages/LessonPage.tsx
 msgid "Give control to everyone"
 msgstr "Дати керування всім"
+
+#: src/assignments/GiveTime.tsx
+msgid "Give the minutes"
+msgstr "Дати хвилини"
 
 #: src/students/NewStudentDialog.tsx
 msgid "Give the student the username and the password."
@@ -702,6 +772,10 @@ msgstr "Передайте учневі ім’я користувача і па
 #: src/assignments/TestForm.tsx
 msgid "Give the test a title."
 msgstr "Дайте тесту назву."
+
+#: src/assignments/GiveTime.tsx
+msgid "Give time"
+msgstr "Дати час"
 
 #: src/pages/StudyPage.tsx
 msgid "Given <0>{date}</0>"
@@ -721,6 +795,34 @@ msgstr "Група"
 msgid "Groups"
 msgstr "Групи"
 
+#: src/runner/ReviewScreen.tsx
+msgid "Hand in"
+msgstr "Здати"
+
+#: src/runner/ReviewScreen.tsx
+msgid "Hand in the test"
+msgstr "Здати тест"
+
+#: src/runner/ReviewScreen.tsx
+msgid "Hand in the test?"
+msgstr "Здати тест?"
+
+#: src/assignments/GiveTime.tsx
+msgid "handed in"
+msgstr "здано"
+
+#: src/runner/RunnerBar.tsx
+msgid "Hide the time"
+msgstr "Сховати час"
+
+#: src/runner/PartView.tsx
+msgid "Highlight the selected text"
+msgstr "Виділити вибраний текст"
+
+#: src/runner/PartView.tsx
+msgid "Highlighting"
+msgstr "Виділення"
+
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "На головну"
@@ -736,6 +838,10 @@ msgstr "Якщо Windows заблокувала програму, адмініс
 #: src/network/NetworkPanel.tsx
 msgid "If students cannot open the address"
 msgstr "Якщо учні не можуть відкрити адресу"
+
+#: src/assignments/GiveTime.tsx
+msgid "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
+msgstr "Якщо тест триває, він закінчиться пізніше. Якщо час вийшов, учень почне ці хвилини в «Моїх тестах», відповіді збережуться."
 
 #: src/bank/ImportDialog.tsx
 msgid "Import an exam"
@@ -978,6 +1084,10 @@ msgstr "Бали йдуть до"
 msgid "Match an option"
 msgstr "Зіставити з варіантом"
 
+#: src/assignments/GiveTime.tsx
+msgid "Minutes (1–{MAX_MINUTES})"
+msgstr "Хвилини (1–{MAX_MINUTES})"
+
 #: src/assignments/TestFields.tsx
 msgid "Minutes for the whole test"
 msgstr "Хвилини на весь тест"
@@ -1016,6 +1126,7 @@ msgid "Move the section up"
 msgstr "Перемістити розділ вгору"
 
 #: src/pages/MyTestsPage.tsx
+#: src/runner/RunnerBar.tsx
 #: src/shell/sections.tsx
 msgid "My tests"
 msgstr "Мої тести"
@@ -1069,6 +1180,10 @@ msgstr "Новий тест"
 #: src/pages/StudyPage.tsx
 msgid "Next"
 msgstr "Далі"
+
+#: src/runner/PartView.tsx
+msgid "Next part"
+msgstr "Наступна частина"
 
 #: src/bank/ImportDialog.tsx
 msgid "No exam file chosen"
@@ -1139,6 +1254,10 @@ msgstr "Немає"
 msgid "None yet."
 msgstr "Поки немає."
 
+#: src/runner/QuestionNav.tsx
+msgid "not answered"
+msgstr "немає відповіді"
+
 #: src/editor/ItemFields.tsx
 msgid "Not chosen"
 msgstr "Не вибрано"
@@ -1154,6 +1273,14 @@ msgstr "Не зовсім. Правильна відповідь:"
 #: src/editor/EditorBlock.tsx
 msgid "Not saved: the server did not take the change."
 msgstr "Не збережено: сервер не прийняв зміну."
+
+#: src/runner/RunnerBar.tsx
+msgid "Not saved. Trying again…"
+msgstr "Не збережено. Пробую ще раз…"
+
+#: src/assignments/GiveTime.tsx
+msgid "not started"
+msgstr "не починав"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
@@ -1234,6 +1361,10 @@ msgstr "Частини та хвилини"
 msgid "Partial answer {number}"
 msgstr "Часткова відповідь {number}"
 
+#: src/runner/QuestionNav.tsx
+msgid "Parts and questions"
+msgstr "Частини й питання"
+
 #: src/pages/LoginPage.tsx
 #: src/students/NewStudentDialog.tsx
 msgid "Password"
@@ -1297,6 +1428,10 @@ msgstr "Пункт {number}"
 msgid "Preview"
 msgstr "Попередній перегляд"
 
+#: src/runner/PartView.tsx
+msgid "Previous part"
+msgstr "Попередня частина"
+
 #: src/editor/VersionBar.tsx
 msgid "Publish"
 msgstr "Опублікувати"
@@ -1325,6 +1460,18 @@ msgstr "Запитання"
 #: src/editor/ItemEditor.tsx
 msgid "Question {number}"
 msgstr "Запитання {number}"
+
+#: src/runner/QuestionNav.tsx
+msgid "Question {number}, {state}"
+msgstr "Питання {number}, {state}"
+
+#: src/runner/QuestionNav.tsx
+msgid "Question {number}, {state}, to review"
+msgstr "Питання {number}, {state}, повернутися"
+
+#: src/runner/QuestionNav.tsx
+msgid "Questions of {partTitle}"
+msgstr "Питання: {partTitle}"
 
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
@@ -1381,6 +1528,19 @@ msgstr "Видалити картку “{front}”?"
 msgid "Retry"
 msgstr "Повторити"
 
+#: src/runner/PartView.tsx
+#: src/runner/RunnerBar.tsx
+msgid "Review and hand in"
+msgstr "Перевірити й здати"
+
+#: src/runner/PartView.tsx
+msgid "Review later"
+msgstr "Повернутися пізніше"
+
+#: src/runner/ReviewScreen.tsx
+msgid "Review your answers"
+msgstr "Перевірте відповіді"
+
 #: src/editor/ItemFields.tsx
 msgid "Row"
 msgstr "Рядок"
@@ -1400,6 +1560,7 @@ msgstr "Зберегти тест"
 #: src/cards/DeckCards.tsx
 #: src/editor/EditorBlock.tsx
 #: src/exam/PaperMinutesForm.tsx
+#: src/runner/RunnerBar.tsx
 msgid "Saved"
 msgstr "Збережено"
 
@@ -1407,7 +1568,12 @@ msgstr "Збережено"
 msgid "Saving the minutes failed. Reload the page."
 msgstr "Не вдалося зберегти хвилини. Оновіть сторінку."
 
+#: src/runner/Runner.tsx
+msgid "Saving your answers…"
+msgstr "Зберігаю відповіді…"
+
 #: src/editor/EditorBlock.tsx
+#: src/runner/RunnerBar.tsx
 msgid "Saving…"
 msgstr "Зберігається…"
 
@@ -1441,6 +1607,10 @@ msgstr "Встановити новий пароль"
 msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
 msgstr "Покажіть учням адресу мережі класу; решта належать до VPN або віртуального адаптера."
 
+#: src/runner/RunnerBar.tsx
+msgid "Show the time"
+msgstr "Показати час"
+
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 msgstr "Показано: {shownCount} з {totalCount}. Відкрийте чернетку, щоб перевірити й опублікувати її."
@@ -1453,6 +1623,10 @@ msgstr "Показує: {shows}"
 msgid "Shuffle the options for each student"
 msgstr "Перемішувати варіанти для кожного учня"
 
+#: src/runner/ReviewScreen.tsx
+msgid "Some answers are not saved yet. Check the connection and try again."
+msgstr "Частина відповідей ще не збережена. Перевірте з'єднання і спробуйте знову."
+
 #: src/editor/UnsavedGuard.tsx
 msgid "Some changes did not reach the server. If you leave now, they are lost; if you stay, press “Retry” next to them."
 msgstr "Частина змін не дійшла до сервера. Якщо вийти зараз, вони зникнуть; якщо залишитися, натисніть «Повторити» поруч із ними."
@@ -1464,6 +1638,10 @@ msgstr "Сортування"
 #: src/pages/MyTestsPage.tsx
 msgid "Start"
 msgstr "Почати"
+
+#: src/runner/Screens.tsx
+msgid "Start ({time})"
+msgstr "Почати ({time})"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Start {title}?"
@@ -1484,10 +1662,6 @@ msgstr "Почати урок"
 #: src/pages/MyTestsPage.tsx
 msgid "Start the test"
 msgstr "Почати тест"
-
-#: src/assignments/ChosenStudents.tsx
-msgid "started"
-msgstr "тест почато"
 
 #: src/assignments/TestTable.tsx
 msgid "Started: {started} of {total}"
@@ -1766,9 +1940,12 @@ msgstr "Сервер недоступний. Оновіть сторінку."
 msgid "The server cannot be reached. The answer was not saved."
 msgstr "Сервер недоступний. Відповідь не збережено."
 
+#: src/assignments/GiveTime.tsx
 #: src/assignments/TestForm.tsx
 #: src/pages/LoginPage.tsx
 #: src/pages/MyTestsPage.tsx
+#: src/runner/ReviewScreen.tsx
+#: src/runner/Screens.tsx
 #: src/students/GroupDialog.tsx
 #: src/students/NewStudentDialog.tsx
 msgid "The server cannot be reached. Try again."
@@ -1822,6 +1999,14 @@ msgstr "Тест не видалено. Оновіть сторінку."
 msgid "The test was not saved. Reload the page and try again."
 msgstr "Тест не збережено. Оновіть сторінку і спробуйте ще раз."
 
+#: src/runner/Screens.tsx
+msgid "The time is up. Your answers are saved."
+msgstr "Час вийшов. Відповіді збережено."
+
+#: src/assignments/GiveTime.tsx
+msgid "The time was not given. Reload the page and try again."
+msgstr "Час не додано. Оновіть сторінку і спробуйте знову."
+
 #: src/network/NetworkPanel.tsx
 msgid "Their phones must be on the same Wi-Fi as this computer."
 msgstr "Їхні телефони мають бути в тій самій мережі Wi-Fi, що й цей комп'ютер."
@@ -1830,6 +2015,10 @@ msgstr "Їхні телефони мають бути в тій самій ме�
 #: src/pages/ExamPreviewPage.tsx
 msgid "There is no such exam."
 msgstr "Такого іспиту немає."
+
+#: src/pages/TestRunPage.tsx
+msgid "There is no such test of yours. Open it from My tests."
+msgstr "Такого вашого тесту немає. Відкрийте його з «Моїх тестів»."
 
 #: src/shell/frames.tsx
 msgid "This address leads nowhere."
@@ -1871,6 +2060,14 @@ msgstr "Цей рядок треба позначити"
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
 
+#: src/assignments/GiveTime.tsx
+msgid "time is up"
+msgstr "час вийшов"
+
+#: src/runner/RunnerBar.tsx
+msgid "Time left: {text}"
+msgstr "Залишилося: {text}"
+
 #: src/assignments/TestForm.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
@@ -1888,6 +2085,10 @@ msgstr "виправити"
 #: src/editor/Problems.tsx
 msgid "To fix before publishing:"
 msgstr "Виправити перед публікацією:"
+
+#: src/runner/QuestionNav.tsx
+msgid "to review"
+msgstr "повернутися"
 
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
@@ -2071,13 +2272,21 @@ msgstr "Рік"
 msgid "Year, newest first"
 msgstr "Рік, спершу нові"
 
+#: src/runner/Screens.tsx
+msgid "You handed in the test. Your answers are saved."
+msgstr "Ви здали тест. Відповіді збережено."
+
 #: src/pages/MyTestsPage.tsx
-msgid "You have started this test."
-msgstr "Тест почато."
+msgid "You have finished this test."
+msgstr "Ви закінчили цей тест."
 
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твоя відповідь: {typed}"
+
+#: src/runner/Screens.tsx
+msgid "Your teacher gave you more time: {time}. Your answers are kept."
+msgstr "Учитель дав вам ще час: {time}. Ваші відповіді збережено."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Your time starts now: {time}."

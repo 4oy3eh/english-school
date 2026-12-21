@@ -1009,6 +1009,20 @@ for `npx`):
   attempt's own, the same after a reload.
 - Attempts made before step 3.2 have no stored minutes: they count as
   over, and the teacher gives time.
+- The runner screen (step 3.2b, owner 2026-12-21): "Review later" flags
+  and highlights are kept in the student's browser only, a personal note
+  lost on another device. Highlights cover a part's text (the passage),
+  not the questions, whose fields change the text around them; without
+  the CSS Custom Highlight API no tools show. Listening parts play
+  through the plain player until the listening state machine of step
+  3.2c replaces it; no real exam with Listening runs before then.
+- Typed answers are sent a second after the typing stops and on leaving
+  the field, so a time-up loses at most a second of typing; the lesson
+  room keeps sending on Enter or blur only. A failed save is retried
+  after 1, 2, 4 … 30 s; handing in waits until everything is saved and
+  says so when it cannot.
+- "Continue the test" in "My tests" joins again: the join gives the
+  attempt made before, so the list needs no attempt id.
 
 ## Domain rules
 

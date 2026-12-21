@@ -106,7 +106,7 @@ appear in the navigation; the rest arrive with their step.
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
-| | My tests, a test | `/tests`, `/tests/$attemptId` (focus frame) | My tests done (step 3.1b): each test with its papers, window and time, "Start" after a question; the test itself step 3.2 |
+| | My tests, a test | `/tests`, `/tests/$attemptId` (focus frame) | My tests done (step 3.1b): each test with its papers, window and time, "Start" after a question, "Continue the test" once started; the test done (step 3.2b, "The test runner" below) |
 | Both | A live lesson | `/lessons/$lessonId` (focus frame) | done |
 
 Where a page sits under a section, a breadcrumb names the way back (Exams
@@ -242,3 +242,39 @@ A newer feature is judged by what its absence does:
   and the key word transformation's field inside its sentence.
 - The lesson's two screens follow Pear Deck and Nearpod (`PLAN.md`
   step 5.2).
+
+## The test runner
+
+A student's test (`/tests/$attemptId`, step 3.2b) has no sections and no
+shell: its own bar on top (sticky from `md` up; on a phone it would take
+a quarter of the screen, so it scrolls away) holds "My tests" (the time keeps
+running), the test's title as the page's `h1`, the time left, whether
+the answers are saved, and "Review and hand in".
+
+- **Time:** whole minutes ("Time left: 42 min"), minutes and seconds in
+  the last 5, red in the last minute; "Hide the time" hides only the
+  number. "10 minutes left." and "2 minutes left." show under the bar
+  (`role="alert"`) even with the time hidden, until closed. The time is
+  never announced as it changes.
+- **Saving:** "Saved", "Saving…" or "Not saved. Trying again…", each with
+  an icon, in a polite live region. No save button.
+- **Parts:** one part per screen, grouped by paper (an exam may list a
+  paper's sections between another's; a test sits one paper after the
+  other); "Previous part" and "Next part" under
+  it, "Review and hand in" after the last. Under each question "Review
+  later" (pressed while flagged).
+- **Navigator:** beside the part from `md` up, under it on a phone: the
+  current part's questions as numbered buttons (answered: filled, with a
+  tick; flagged: a flag; both also in the button's name), then the parts
+  under their paper with "2 of 5" answered. A legend says what the marks
+  mean.
+- **Review:** what has no answer and what is flagged, every part's
+  buttons (a tap opens the question), "Back to the test" and "Hand in the
+  test", which asks "Hand in the test?" and shows inside why it could not
+  ("Some answers are not saved yet.").
+- **End:** "You handed in the test." or "The time is up.", both with
+  "Your answers are saved." and the way back to "My tests". Minutes the
+  teacher gave after the end show as "Start (10 min)".
+- **Highlighting:** under the part's title, over its text, "Highlight the selected text" and
+  "Clear the highlights"; the highlight is a token (`--highlight`, the
+  text stays `foreground` on it).

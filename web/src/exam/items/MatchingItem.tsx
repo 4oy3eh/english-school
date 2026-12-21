@@ -6,30 +6,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Item } from "../../api/generated/api.ts";
-import { type FieldProps, ItemMeta, PromptedField } from "./parts.tsx";
-
-/** A matching question (one variant of the generated `Item`). */
-type Matching = Extract<Item, { item_type: "matching" }>;
+import { type FieldProps, ItemMeta, type KeyedOf, PromptedField, type PublicOf } from "./parts.tsx";
 
 /**
  * A matching question: its prompt and a choice of a pool letter. Letters
  * in `used` (taken by another question of a pool whose options fit once)
- * are greyed out and cannot be chosen.
+ * are greyed out and cannot be chosen. `keyed` (the question with its
+ * key) adds the key and the marks.
  */
 export function MatchingItem({
   item,
   keys,
   used,
-  showAnswers,
+  keyed,
   ...field
-}: FieldProps & { item: Matching; keys: string[]; used: string[]; showAnswers: boolean }) {
+}: FieldProps & {
+  item: PublicOf<"matching">;
+  keyed: KeyedOf<"matching"> | undefined;
+  keys: string[];
+  used: string[];
+}) {
   return (
     <PromptedField
       name={field.name}
       prompt={item.prompt}
-      answer={showAnswers ? item.correct : undefined}
-      after={showAnswers ? <ItemMeta points={item.points} /> : null}
+      answer={keyed?.correct}
+      after={keyed ? <ItemMeta points={keyed.points} /> : null}
     >
       <MatchSelect keys={keys} used={used} {...field} />
     </PromptedField>

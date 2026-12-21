@@ -1,6 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,24 +10,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Student } from "../api/generated/api.ts";
+import type { AttemptTime, Student } from "../api/generated/api.ts";
 import { MAX_MINUTES, validMinutes } from "./draft.ts";
+import { AttemptState, GiveTimeButton } from "./GiveTime.tsx";
 
 /**
  * The chosen students, each with the extra minutes they get on top of the
- * test's (a student who needs more time) and a button that takes them out;
- * a student who started stays with their extra minutes.
+ * test's (a student who needs more time), where their attempt stands, and
+ * a button that takes them out; a student who started stays with their
+ * extra minutes and gets "Give time" (a saved test only: `testId`).
  */
 export function ChosenStudents({
+  testId,
   students,
   chosen,
-  started,
+  attempts,
   onExtra,
   onRemove,
 }: {
+  testId: number | null;
   students: Student[];
   chosen: ReadonlyMap<number, string>;
-  started: ReadonlySet<number>;
+  attempts: ReadonlyMap<number, AttemptTime>;
   onExtra: (id: number, text: string) => void;
   onRemove: (id: number) => void;
 }) {
@@ -55,6 +58,9 @@ export function ChosenStudents({
                 <Trans>Extra minutes</Trans>
               </TableHead>
               <TableHead>
+                <Trans>Attempt</Trans>
+              </TableHead>
+              <TableHead>
                 <Trans>Take out</Trans>
               </TableHead>
             </TableRow>
@@ -63,9 +69,11 @@ export function ChosenStudents({
             {[...chosen].map(([id, extra]) => (
               <ChosenRow
                 key={id}
+                testId={testId}
+                studentId={id}
                 username={usernames.get(id) ?? String(id)}
                 extra={extra}
-                started={started.has(id)}
+                attempt={attempts.get(id)}
                 onExtra={(text) => onExtra(id, text)}
                 onRemove={() => onRemove(id)}
               />
@@ -77,30 +85,33 @@ export function ChosenStudents({
   );
 }
 
-/** One chosen student: the name, whether they started, the extra minutes, "take out". */
+/**
+ * One chosen student: the name, the extra minutes, where the attempt
+ * stands with "Give time" once started, "take out".
+ */
 function ChosenRow({
+  testId,
+  studentId,
   username,
   extra,
-  started,
+  attempt,
   onExtra,
   onRemove,
 }: {
+  testId: number | null;
+  studentId: number;
   username: string;
   extra: string;
-  started: boolean;
+  attempt: AttemptTime | undefined;
   onExtra: (text: string) => void;
   onRemove: () => void;
 }) {
   const { t } = useLingui();
+  const started = attempt !== undefined;
   return (
     <TableRow>
       <TableCell className="whitespace-normal">
         <span className="font-medium">{username}</span>
-        {started ? (
-          <Badge variant="secondary" className="ml-2">
-            <Trans>started</Trans>
-          </Badge>
-        ) : null}
       </TableCell>
       <TableCell>
         <Input
@@ -115,6 +126,14 @@ function ChosenRow({
           disabled={started}
           onChange={(event) => onExtra(event.target.value)}
         />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <div className="flex flex-wrap items-center gap-2">
+          <AttemptState attempt={attempt} />
+          {started && testId !== null ? (
+            <GiveTimeButton testId={testId} studentId={studentId} username={username} />
+          ) : null}
+        </div>
       </TableCell>
       <TableCell>
         <Button

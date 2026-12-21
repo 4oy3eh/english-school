@@ -3,9 +3,10 @@
 // browsers, and a student not given it sees nothing and is refused. Once a
 // student started, the exam stays and the test is not deleted. Each test
 // uses names of its own viewport, so the viewports can run side by side.
-import { type Browser, type Page, type TestInfo, expect, test } from "@playwright/test";
+import { type Browser, type Page, expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { WEB_URL, storageStateOf } from "./env.ts";
+import { createStudent as createAccount, logInAs as logIn, nameOf } from "./accounts.ts";
+import { storageStateOf } from "./env.ts";
 import { EXAM_TITLE } from "./exam.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -13,18 +14,9 @@ test.use({ storageState: storageStateOf("teacher") });
 /** Password of the accounts these tests make, new for each run. */
 const PASSWORD = randomUUID();
 
-/** A name no other test or viewport uses. */
-function nameOf(base: string, testInfo: TestInfo): string {
-  return `${base}-${testInfo.project.name}`;
-}
-
-/** Creates a student account as the teacher; its id. */
-async function createStudent(page: Page, username: string): Promise<number> {
-  const response = await page.request.post("/api/students", {
-    data: { username, password: PASSWORD },
-  });
-  expect(response.status(), `create ${username}`).toBe(201);
-  return ((await response.json()) as { id: number }).id;
+/** Creates a student account with {@link PASSWORD} as the teacher; its id. */
+function createStudent(page: Page, username: string): Promise<number> {
+  return createAccount(page, username, PASSWORD);
 }
 
 /** Creates a group of `studentIds` as the teacher. */
@@ -35,17 +27,9 @@ async function createGroup(page: Page, name: string, studentIds: number[]): Prom
   expect(response.status(), `create ${name}`).toBe(201);
 }
 
-/** Logs in through the login page in a new browser context, without the teacher's session. */
+/** Logs in with {@link PASSWORD} in a browser of its own; the student's first page. */
 async function logInAs(browser: Browser, username: string): Promise<Page> {
-  const context = await browser.newContext({
-    baseURL: WEB_URL,
-    storageState: { cookies: [], origins: [] },
-  });
-  const page = await context.newPage();
-  await page.goto("/login");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  const page = await logIn(browser, username, PASSWORD);
   await expect(page.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   return page;
 }
@@ -71,7 +55,7 @@ async function giveTest(page: Page, title: string, group: string): Promise<void>
   await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
 }
 
-/** Starts the test `title` from "My tests" as a student. */
+/** Starts the test `title` from "My tests" as a student: the test opens. */
 async function startTest(page: Page, title: string): Promise<void> {
   await page.getByRole("link", { name: "My tests" }).click();
   const item = page.getByRole("listitem").filter({ hasText: title });
@@ -79,7 +63,7 @@ async function startTest(page: Page, title: string): Promise<void> {
   const dialog = page.getByRole("alertdialog", { name: `Start ${title}?` });
   await expect(dialog).toContainText("35 min");
   await dialog.getByRole("button", { name: "Start the test" }).click();
-  await expect(item.getByText("You have started this test.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
 test("two students of a group start a test and another student is refused", async ({

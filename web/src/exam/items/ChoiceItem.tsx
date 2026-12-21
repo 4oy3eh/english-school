@@ -2,31 +2,39 @@ import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { ChoiceOption, Item } from "../../api/generated/api.ts";
+import type { ChoiceOption } from "../../api/generated/api.ts";
 import { IMAGE, assetUrl } from "../assets.ts";
-import { CorrectMark, type FieldProps, Images, ItemMeta } from "./parts.tsx";
-
-/** A single-choice question (one variant of the generated `Item`). */
-type SingleChoice = Extract<Item, { item_type: "single_choice" }>;
+import {
+  CorrectMark,
+  type FieldProps,
+  Images,
+  ItemMeta,
+  type KeyedOf,
+  type PublicOf,
+} from "./parts.tsx";
 
 /**
  * A single-choice question: its prompt and picture, then one radio per
- * option in the printed order. `showAnswers` marks the key and adds the
+ * option in the order given. `keyed` (the question with its key) marks the key and adds the
  * marks and whether the options are shuffled for each student.
  */
 export function ChoiceItem({
   examId,
   item,
-  showAnswers,
+  keyed,
   name,
   value,
   onChange,
   disabled,
-}: FieldProps & { examId: number; item: SingleChoice; showAnswers: boolean }) {
+}: FieldProps & {
+  examId: number;
+  item: PublicOf<"single_choice">;
+  keyed: KeyedOf<"single_choice"> | undefined;
+}) {
   const { t } = useLingui();
   const { prompt, image, options } = item;
   const promptId = useId();
-  const correct = showAnswers ? item.correct : undefined;
+  const correct = keyed?.correct;
   return (
     <div className="flex flex-col gap-2">
       <p id={promptId} className="whitespace-pre-wrap">
@@ -50,10 +58,10 @@ export function ChoiceItem({
           </Label>
         ))}
       </RadioGroup>
-      {showAnswers ? (
+      {keyed ? (
         <ItemMeta
-          points={item.points}
-          notes={item.shuffle_options ? [t`options shuffled for each student`] : []}
+          points={keyed.points}
+          notes={keyed.shuffle_options ? [t`options shuffled for each student`] : []}
         />
       ) : null}
     </div>

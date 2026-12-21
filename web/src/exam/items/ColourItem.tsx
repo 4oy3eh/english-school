@@ -1,24 +1,33 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Item } from "../../api/generated/api.ts";
-import { Answer, type FieldProps, Images, ItemMeta, NotInLesson } from "./parts.tsx";
+import {
+  Answer,
+  type FieldProps,
+  Images,
+  ItemMeta,
+  type KeyedOf,
+  NotInLesson,
+  type PublicOf,
+} from "./parts.tsx";
 import { PictureAnswer } from "./PictureAnswer.tsx";
-
-/** A colouring task (one variant of the generated `Item`). */
-type Colouring = Extract<Item, { item_type: "colour_task" }>;
 
 /**
  * A picture to colour (Young Learners): the task, then the picture, which
  * opens the drawing window with the task's colours and an eraser. Without
  * `takesAnswer` (a lesson) only the picture and why it takes no answer.
- * `showAnswers` adds the key, the marks and who marks it.
+ * `keyed` (the task with its key) adds the key, the marks and who marks it.
  */
 export function ColourItem({
   examId,
   item,
-  showAnswers,
+  keyed,
   takesAnswer,
   ...field
-}: FieldProps & { examId: number; item: Colouring; showAnswers: boolean; takesAnswer: boolean }) {
+}: FieldProps & {
+  examId: number;
+  item: PublicOf<"colour_task">;
+  keyed: KeyedOf<"colour_task"> | undefined;
+  takesAnswer: boolean;
+}) {
   const { t } = useLingui();
   return (
     <div className="flex flex-col gap-2">
@@ -37,10 +46,10 @@ export function ColourItem({
           <NotInLesson />
         </>
       )}
-      {showAnswers ? (
+      {keyed ? (
         <>
-          {item.key ? <Answer text={item.key} /> : null}
-          <ItemMeta points={item.points} notes={[t`marked by the teacher`]} />
+          {keyed.key ? <Answer text={keyed.key} /> : null}
+          <ItemMeta points={keyed.points} notes={[t`marked by the teacher`]} />
         </>
       ) : null}
     </div>

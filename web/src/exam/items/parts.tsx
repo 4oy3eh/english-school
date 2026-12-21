@@ -3,8 +3,15 @@ import { CircleCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { Item, PublicItem } from "../../api/generated/api.ts";
 import { IMAGE, assetUrl } from "../assets.ts";
 import { useDraft } from "./useDraft.ts";
+
+/** A question of one type as the student's test gives it: without its key. */
+export type PublicOf<T extends PublicItem["item_type"]> = Extract<PublicItem, { item_type: T }>;
+
+/** A question of one type with its key, rubric and marks (the teacher's pages, a lesson). */
+export type KeyedOf<T extends Item["item_type"]> = Extract<Item, { item_type: T }>;
 
 /** What every answer field of an item gets: its name, value and handlers. */
 export interface FieldProps {

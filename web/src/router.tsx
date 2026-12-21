@@ -19,6 +19,7 @@ import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
 import { EditTestPage, NewTestPage } from "./pages/TestFormPage.tsx";
+import { TestRunPage } from "./pages/TestRunPage.tsx";
 import { TestsPage } from "./pages/TestsPage.tsx";
 import { AppShell } from "./shell/AppShell.tsx";
 import { homeOf, requireMe } from "./shell/auth.ts";
@@ -176,6 +177,29 @@ const lessonRoute = createRoute({
   component: LessonPage,
 });
 
+/**
+ * A student's running test: the whole screen, no sections, the runner's
+ * own bar on top; students only, anyone else goes to their own first
+ * section.
+ */
+const testRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "test",
+  beforeLoad: async ({ context }) => {
+    const me = await requireMe(context.queryClient);
+    if (me.role !== "student") {
+      throw redirect({ to: homeOf(me.role) });
+    }
+    return { me };
+  },
+});
+
+const testRunRoute = createRoute({
+  getParentRoute: () => testRoute,
+  path: "/tests/$attemptId",
+  component: TestRunPage,
+});
+
 /** The app's routes, defined in code (no file-based routing plugin). */
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
@@ -198,6 +222,7 @@ export function createAppRouter(queryClient: QueryClient) {
         lessonsRoute,
       ]),
       focusRoute.addChildren([lessonRoute]),
+      testRoute.addChildren([testRunRoute]),
     ]),
     context: { queryClient },
     defaultPendingComponent: Loading,

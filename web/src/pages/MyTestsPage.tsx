@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, ClipboardList, Play } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowRight, CircleCheck, ClipboardList, Play } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Loading } from "@/components/states/Loading";
@@ -86,30 +87,67 @@ function TestItem({ test }: { test: MyAssignment }) {
   );
 }
 
-/** What the student can do now: start an open test, wait for one, or see it started. */
+/**
+ * What the student can do now: wait for a test, start an open one, go on
+ * with a started one (also one whose time stopped and that got more
+ * minutes: the test asks to start them), or see it finished.
+ */
 function TestStep({ test }: { test: MyAssignment }) {
-  if (test.standing !== "open" && test.standing !== "upcoming") {
-    return (
-      <p className="flex items-center gap-2 font-medium">
-        <CircleCheck aria-hidden className="size-5 text-success" />
-        <Trans>You have started this test.</Trans>
-      </p>
-    );
+  switch (test.standing) {
+    case "upcoming":
+      return (
+        <p className="text-muted-foreground">
+          <Trans>It is not open yet.</Trans>
+        </p>
+      );
+    case "open":
+      return <StartButton test={test} />;
+    case "running":
+    case "waiting":
+      return <ContinueButton test={test} />;
+    case "finished":
+      return (
+        <p className="flex items-center gap-2 font-medium">
+          <CircleCheck aria-hidden className="size-5 text-success" />
+          <Trans>You have finished this test.</Trans>
+        </p>
+      );
   }
-  if (test.standing === "upcoming") {
-    return (
-      <p className="text-muted-foreground">
-        <Trans>It is not open yet.</Trans>
-      </p>
-    );
-  }
-  return <StartButton test={test} />;
+}
+
+/** "Continue": the test's page, found through joining again (it gives the same attempt). */
+function ContinueButton({ test }: { test: MyAssignment }) {
+  const navigate = useNavigate();
+  const join = useJoinAssignment({
+    mutation: {
+      onSuccess: async (response) => {
+        if (response.status === 200 || response.status === 201) {
+          const attemptId = String(response.data.attempt_id);
+          await navigate({ to: "/tests/$attemptId", params: { attemptId } });
+        }
+      },
+    },
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <JoinProblem failed={join.isError} status={join.data?.status} />
+      <Button
+        className="self-start"
+        disabled={join.isPending}
+        onClick={() => join.mutate({ id: test.id })}
+      >
+        <Trans>Continue the test</Trans>
+        <ArrowRight aria-hidden />
+      </Button>
+    </div>
+  );
 }
 
 /** "Start" and the question before it: the time starts once the test does. */
 function StartButton({ test }: { test: MyAssignment }) {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const join = useJoinAssignment({
     mutation: {
@@ -117,6 +155,8 @@ function StartButton({ test }: { test: MyAssignment }) {
         if (response.status === 200 || response.status === 201) {
           setAsking(false);
           await queryClient.invalidateQueries({ queryKey: getMyAssignmentsQueryKey() });
+          const attemptId = String(response.data.attempt_id);
+          await navigate({ to: "/tests/$attemptId", params: { attemptId } });
         }
       },
     },

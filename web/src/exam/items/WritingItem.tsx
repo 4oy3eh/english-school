@@ -2,12 +2,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { Item } from "../../api/generated/api.ts";
-import { type FieldProps, ItemMeta, NotInLesson } from "./parts.tsx";
+import { type FieldProps, ItemMeta, type KeyedOf, NotInLesson, type PublicOf } from "./parts.tsx";
 import { useDraft } from "./useDraft.ts";
-
-/** A writing task (one variant of the generated `Item`). */
-type Writing = Extract<Item, { item_type: "open_writing" }>;
 
 /** Words in a text: runs of characters between spaces, as Cambridge counts. */
 function countWords(text: string): number {
@@ -17,15 +13,19 @@ function countWords(text: string): number {
 /**
  * A writing task: the task, its points and the fewest words, then a text
  * area with a live word count (as on the Cambridge digital exam). Without
- * `takesAnswer` (a lesson) the text area is left out. `showAnswers` adds
+ * `takesAnswer` (a lesson) the text area is left out. `keyed` (the task with its guide) adds
  * the marking guide, the marks and who marks it.
  */
 export function WritingItem({
   item,
-  showAnswers,
+  keyed,
   takesAnswer,
   ...field
-}: FieldProps & { item: Writing; showAnswers: boolean; takesAnswer: boolean }) {
+}: FieldProps & {
+  item: PublicOf<"open_writing">;
+  keyed: KeyedOf<"open_writing"> | undefined;
+  takesAnswer: boolean;
+}) {
   return (
     <div className="flex flex-col gap-2">
       {item.optional ? (
@@ -58,7 +58,7 @@ export function WritingItem({
         />
       </p>
       {takesAnswer ? <WritingArea {...field} /> : <NotInLesson />}
-      {showAnswers ? <MarkingGuide item={item} /> : null}
+      {keyed ? <MarkingGuide item={keyed} /> : null}
     </div>
   );
 }
@@ -88,7 +88,7 @@ function WritingArea({ name, value, onChange, disabled }: FieldProps) {
 }
 
 /** The teacher's part of a writing task: the guide, the marks, who marks. */
-function MarkingGuide({ item }: { item: Writing }) {
+function MarkingGuide({ item }: { item: KeyedOf<"open_writing"> }) {
   const { t } = useLingui();
   const marker =
     item.grade_mode === "llm" ? t`marked by AI, checked by the teacher` : t`marked by the teacher`;
