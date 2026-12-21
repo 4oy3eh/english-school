@@ -155,7 +155,7 @@ pub fn turn(tracks: &[Track], progress: &[Progress], index: usize) -> Turn {
 /// What a student's player reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(tag = "action", rename_all = "snake_case")]
-pub enum Event {
+pub enum PlayerEvent {
     /// Starts a play: spends one.
     Start,
     /// Goes on with a stopped play (after a refusal of the browser or a
@@ -180,7 +180,7 @@ pub enum Event {
     },
 }
 
-impl Event {
+impl PlayerEvent {
     /// Whether its position is from 0 to [`MAX_POSITION_MS`].
     #[must_use]
     pub const fn position_ok(self) -> bool {
@@ -216,7 +216,7 @@ pub fn apply(
     tracks: &[Track],
     progress: &[Progress],
     index: usize,
-    event: Event,
+    event: PlayerEvent,
 ) -> Result<Progress, Refusal> {
     let (Some(track), Some(&now)) = (tracks.get(index), progress.get(index)) else {
         return Err(Refusal::NotItsTurn);
@@ -225,16 +225,16 @@ pub fn apply(
         return Err(Refusal::NotItsTurn);
     }
     match event {
-        Event::Start => start(track, now),
-        Event::Resume => match now.phase {
+        PlayerEvent::Start => start(track, now),
+        PlayerEvent::Resume => match now.phase {
             Phase::Playing | Phase::Stopped => Ok(Progress {
                 phase: Phase::Playing,
                 ..now
             }),
             Phase::Ready | Phase::Ended | Phase::Skipped => Err(Refusal::NotNow),
         },
-        Event::Progress { position_ms } => Ok(moved(now, position_ms)),
-        Event::Ended => Ok(match now.phase {
+        PlayerEvent::Progress { position_ms } => Ok(moved(now, position_ms)),
+        PlayerEvent::Ended => Ok(match now.phase {
             Phase::Playing => Progress {
                 phase: Phase::Ended,
                 position_ms: 0,
@@ -243,14 +243,14 @@ pub fn apply(
             },
             _ => now,
         }),
-        Event::Stopped { position_ms } => Ok(match now.phase {
+        PlayerEvent::Stopped { position_ms } => Ok(match now.phase {
             Phase::Playing => Progress {
                 phase: Phase::Stopped,
                 ..moved(now, position_ms)
             },
             _ => now,
         }),
-        Event::Error { position_ms } => failed(now, position_ms),
+        PlayerEvent::Error { position_ms } => failed(now, position_ms),
     }
 }
 

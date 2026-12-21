@@ -18,7 +18,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{
     TAG, internal_error,
     ledger::locked_time,
-    listening::{Event, Phase, Progress, Refusal, Track, Turn, apply, tracks, turn},
+    listening::{Phase, PlayerEvent, Progress, Refusal, Track, Turn, apply, tracks, turn},
     student::{Owned, owned},
 };
 use crate::{
@@ -174,7 +174,7 @@ async fn store(
         ("id" = i64, Path, description = "Attempt id"),
         ("section_id" = i64, Path, description = "The part that starts the track"),
     ),
-    request_body = Event,
+    request_body = PlayerEvent,
     responses(
         (status = OK, description = "Recorded, or late and changing nothing: every track", body = Vec<TrackView>),
         (status = UNAUTHORIZED, description = "No session"),
@@ -188,7 +188,7 @@ async fn play_track(
     auth: AuthSession,
     State(state): State<AppState>,
     Path((id, section_id)): Path<(i64, i64)>,
-    Json(event): Json<Event>,
+    Json(event): Json<PlayerEvent>,
 ) -> Result<Json<Vec<TrackView>>, StatusCode> {
     let student = login::require(&auth, Role::Student).await?;
     if !event.position_ok() {
@@ -219,7 +219,7 @@ async fn moved(
     id: i64,
     student: i64,
     section: i64,
-    event: Event,
+    event: PlayerEvent,
 ) -> Result<Moved, db::Error> {
     let mut transaction = state.pool.begin().await?;
     let Some(attempt) = owned(&mut transaction, id, student).await? else {
@@ -276,31 +276,34 @@ async fn listening_tracks(
 
 /// Logs a start, a stop, an error or a skip: the teacher's question "why did
 /// the recording not play" is answered from the log.
-fn log_change(attempt: i64, section: i64, event: Event, now: Progress) {
+fn log_change(attempt: i64, section: i64, event: PlayerEvent, now: Progress) {
     match event {
-        Event::Error { .. } if now.phase == Phase::Skipped => {
+        PlayerEvent::Error { .. } if now.phase == Phase::Skipped => {
             tracing::warn!(
                 attempt,
                 section,
                 "listening: a track failed twice and was skipped"
             );
         }
-        Event::Error { .. } => {
+        PlayerEvent::Error { .. } => {
             tracing::warn!(attempt, section, "listening: a track failed to load");
         }
-        Event::Start | Event::Resume | Event::Stopped { .. } | Event::Ended => tracing::info!(
+        PlayerEvent::Start
+        | PlayerEvent::Resume
+        | PlayerEvent::Stopped { .. }
+        | PlayerEvent::Ended => tracing::info!(
             attempt,
             section,
             ?event,
             plays_started = now.plays_started,
             "listening: track changed"
         ),
-        Event::Progress { .. } => {}
+        PlayerEvent::Progress { .. } => {}
     }
 }
 
 /// Logs a refused report: a page out of step with the server.
-fn log_refusal(attempt: i64, section: i64, event: Event, refusal: Refusal) {
+fn log_refusal(attempt: i64, section: i64, event: PlayerEvent, refusal: Refusal) {
     tracing::info!(
         attempt,
         section,

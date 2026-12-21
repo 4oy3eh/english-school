@@ -2408,7 +2408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Event"
+                "$ref": "#/components/schemas/PlayerEvent"
               }
             }
           },
@@ -3485,92 +3485,6 @@
         "description": "Why the time stopped.",
         "enum": ["submitted", "time_up"]
       },
-      "Event": {
-        "oneOf": [
-          {
-            "type": "object",
-            "description": "Starts a play: spends one.",
-            "required": ["action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["start"]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "Goes on with a stopped play (after a refusal of the browser or a\nreload) from where it stopped: spends none.",
-            "required": ["action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["resume"]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "How far the play got.",
-            "required": ["position_ms", "action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["progress"]
-              },
-              "position_ms": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Milliseconds from the start of the recording."
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "The play reached the end.",
-            "required": ["action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["ended"]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "The browser stopped the play (the screen locked, the page closed).",
-            "required": ["position_ms", "action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["stopped"]
-              },
-              "position_ms": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Milliseconds from the start of the recording."
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "The recording failed to load or to decode.",
-            "required": ["position_ms", "action"],
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": ["error"]
-              },
-              "position_ms": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Milliseconds from the start of the recording."
-              }
-            }
-          }
-        ],
-        "description": "What a student's player reports."
-      },
       "Exam": {
         "type": "object",
         "description": "A version of an exam with every section and item, answer key included.",
@@ -4582,6 +4496,92 @@
         "type": "string",
         "description": "Where a track's player stands.",
         "enum": ["ready", "playing", "stopped", "ended", "skipped"]
+      },
+      "PlayerEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Starts a play: spends one.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["start"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Goes on with a stopped play (after a refusal of the browser or a\nreload) from where it stopped: spends none.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["resume"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "How far the play got.",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["progress"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The play reached the end.",
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["ended"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The browser stopped the play (the screen locked, the page closed).",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["stopped"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The recording failed to load or to decode.",
+            "required": ["position_ms", "action"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["error"]
+              },
+              "position_ms": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Milliseconds from the start of the recording."
+              }
+            }
+          }
+        ],
+        "description": "What a student's player reports."
       },
       "PoolOption": {
         "type": "object",

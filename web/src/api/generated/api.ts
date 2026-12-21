@@ -890,35 +890,6 @@ export interface DueCard {
 }
 
 /**
- * What a student's player reports.
- */
-export type Event =
-  | {
-      action: "start";
-    }
-  | {
-      action: "resume";
-    }
-  | {
-      action: "progress";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    }
-  | {
-      action: "ended";
-    }
-  | {
-      action: "stopped";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    }
-  | {
-      action: "error";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    };
-
-/**
  * A paper with its minutes.
  */
 export interface PaperMinutes {
@@ -1570,6 +1541,35 @@ export interface Person {
   /** Username. */
   username: string;
 }
+
+/**
+ * What a student's player reports.
+ */
+export type PlayerEvent =
+  | {
+      action: "start";
+    }
+  | {
+      action: "resume";
+    }
+  | {
+      action: "progress";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "ended";
+    }
+  | {
+      action: "stopped";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "error";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    };
 
 /**
  * The student's answer to one card. No timer is shown: the times are
@@ -9326,14 +9326,14 @@ far it got, its end, a stop or a load error.
 export const playTrack = async (
   id: number,
   sectionId: number,
-  event: Event,
+  playerEvent: PlayerEvent,
   options?: RequestInit,
 ): Promise<playTrackResponse> => {
   const res = await fetch(getPlayTrackUrl(id, sectionId), {
     ...options,
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(event),
+    body: JSON.stringify(playerEvent),
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
@@ -9378,9 +9378,9 @@ export const getPlayTrackMutationOptions = <TError = void, TContext = unknown>(o
 };
 
 export type PlayTrackMutationResult = NonNullable<Awaited<ReturnType<typeof playTrack>>>;
-export type PlayTrackMutationBody = Event;
+export type PlayTrackMutationBody = PlayerEvent;
 export type PlayTrackMutationError = void;
-export type PlayTrackMutationVariables = { id: number; sectionId: number; data: Event };
+export type PlayTrackMutationVariables = { id: number; sectionId: number; data: PlayerEvent };
 
 /**
  * @summary What the student's player reports about a track: a start, a resume, how
