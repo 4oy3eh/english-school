@@ -1159,17 +1159,9 @@ msgstr "One of the tasks to choose from: left blank, it is not marked"
 msgid "online"
 msgstr "online"
 
-#: src/assignments/TestTable.tsx
-msgid "Open"
-msgstr "Open"
-
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Open the preview"
-
-#: src/pages/MyTestsPage.tsx
-msgid "Open: {when}. Time: {time}."
-msgstr "Open: {when}. Time: {time}."
 
 #: src/assignments/TestFields.tsx
 msgid "Opens"
@@ -1823,10 +1815,6 @@ msgstr "This row should be marked"
 msgid "This test is not open now. Ask your teacher."
 msgstr "This test is not open now. Ask your teacher."
 
-#: src/assignments/TestTable.tsx
-msgid "Time"
-msgstr "Time"
-
 #: src/assignments/TestForm.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
@@ -1964,6 +1952,10 @@ msgstr "What to colour how (for the teacher)"
 msgid "What you drew since you opened the picture is lost."
 msgstr "What you drew since you opened the picture is lost."
 
+#: src/assignments/TestTable.tsx
+msgid "When"
+msgstr "When"
+
 #: src/pages/MyTestsPage.tsx
 msgid "When your teacher gives you a test, it appears here."
 msgstr "When your teacher gives you a test, it appears here."
@@ -1971,6 +1963,10 @@ msgstr "When your teacher gives you a test, it appears here."
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
 msgstr "When your teacher starts a lesson, it appears here."
+
+#: src/pages/MyTestsPage.tsx
+msgid "When: {when}. Time: {time}."
+msgstr "When: {when}. Time: {time}."
 
 #: src/editor/TaskFields.tsx
 msgid "Who marks it"

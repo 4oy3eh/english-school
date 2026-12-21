@@ -40,12 +40,9 @@ export function TestTable({ tests }: { tests: Assignment[] }) {
             <Trans>Test</Trans>
           </TableHead>
           <TableHead>
-            <Trans>Open</Trans>
+            <Trans>When</Trans>
           </TableHead>
-          <TableHead>
-            <Trans>Time</Trans>
-          </TableHead>
-          <TableHead>
+          <TableHead className="hidden md:table-cell">
             <Trans>Students</Trans>
           </TableHead>
           <TableHead aria-label={t`Actions`} />
@@ -60,11 +57,13 @@ export function TestTable({ tests }: { tests: Assignment[] }) {
   );
 }
 
-/** One test: its title (a link to its form) over its exam, and the rest. */
+/**
+ * One test: its title (a link to its form) over its exam, its window over
+ * its minutes, and how many started. On a phone the students go under the
+ * exam, so the table needs no sideways scroll.
+ */
 function TestRow({ test }: { test: Assignment }) {
   const { i18n } = useLingui();
-  const total = test.students.length;
-  const started = test.students.filter((student) => student.joined).length;
   return (
     <TableRow>
       <TableCell className="whitespace-normal">
@@ -76,29 +75,46 @@ function TestRow({ test }: { test: Assignment }) {
           {test.title}
         </Link>
         <div className="text-muted-foreground">{test.exam_title}</div>
+        <div className="md:hidden">
+          <StartedCount test={test} />
+        </div>
         {test.exam_published ? null : (
           <Badge variant="outline">
             <Trans>exam not published</Trans>
           </Badge>
         )}
       </TableCell>
-      <TableCell>{windowText(test.opens_at, test.closes_at, i18n.locale)}</TableCell>
-      <TableCell>{minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}</TableCell>
       <TableCell className="whitespace-normal">
-        {total === 0 ? (
-          <span className="text-muted-foreground">
-            <Trans>no students</Trans>
-          </span>
-        ) : (
-          <Trans>
-            Started: {started} of {total}
-          </Trans>
-        )}
+        <div>{windowText(test.opens_at, test.closes_at, i18n.locale)}</div>
+        <div className="text-muted-foreground">
+          {minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}
+        </div>
+      </TableCell>
+      <TableCell className="hidden whitespace-normal md:table-cell">
+        <StartedCount test={test} />
       </TableCell>
       <TableCell className="text-right">
         <TestActions test={test} />
       </TableCell>
     </TableRow>
+  );
+}
+
+/** How many of the test's students started, or that it has none. */
+function StartedCount({ test }: { test: Assignment }) {
+  const total = test.students.length;
+  const started = test.students.filter((student) => student.joined).length;
+  if (total === 0) {
+    return (
+      <span className="text-muted-foreground">
+        <Trans>no students</Trans>
+      </span>
+    );
+  }
+  return (
+    <Trans>
+      Started: {started} of {total}
+    </Trans>
   );
 }
 

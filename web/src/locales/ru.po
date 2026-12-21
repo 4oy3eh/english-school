@@ -1159,17 +1159,9 @@ msgstr "Задание на выбор: если его не выполнили,
 msgid "online"
 msgstr "в сети"
 
-#: src/assignments/TestTable.tsx
-msgid "Open"
-msgstr "Открыт"
-
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Открыть экзамен"
-
-#: src/pages/MyTestsPage.tsx
-msgid "Open: {when}. Time: {time}."
-msgstr "Открыт: {when}. Время: {time}."
 
 #: src/assignments/TestFields.tsx
 msgid "Opens"
@@ -1823,10 +1815,6 @@ msgstr "Эту строку нужно отметить"
 msgid "This test is not open now. Ask your teacher."
 msgstr "Этот тест сейчас закрыт. Спросите учителя."
 
-#: src/assignments/TestTable.tsx
-msgid "Time"
-msgstr "Время"
-
 #: src/assignments/TestForm.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
@@ -1964,6 +1952,10 @@ msgstr "Что каким цветом раскрасить (для учител
 msgid "What you drew since you opened the picture is lost."
 msgstr "То, что вы нарисовали после открытия картинки, пропадёт."
 
+#: src/assignments/TestTable.tsx
+msgid "When"
+msgstr "Когда"
+
 #: src/pages/MyTestsPage.tsx
 msgid "When your teacher gives you a test, it appears here."
 msgstr "Когда учитель назначит тест, он появится здесь."
@@ -1971,6 +1963,10 @@ msgstr "Когда учитель назначит тест, он появитс
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
 msgstr "Когда учитель начнёт урок, он появится здесь."
+
+#: src/pages/MyTestsPage.tsx
+msgid "When: {when}. Time: {time}."
+msgstr "Когда: {when}. Время: {time}."
 
 #: src/editor/TaskFields.tsx
 msgid "Who marks it"

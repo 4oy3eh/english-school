@@ -86,7 +86,7 @@ function PaperChecks({
         <Trans>Papers</Trans>
       </legend>
       {exam.papers.map(({ paper, minutes }) => (
-        <Label key={paper} className="font-normal">
+        <Label key={paper} className="font-normal has-data-disabled:opacity-50">
           <Checkbox
             checked={papers.includes(paper)}
             disabled={locked}

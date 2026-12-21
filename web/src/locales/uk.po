@@ -1159,17 +1159,9 @@ msgstr "Завдання на вибір: якщо його не виконал�
 msgid "online"
 msgstr "у мережі"
 
-#: src/assignments/TestTable.tsx
-msgid "Open"
-msgstr "Відкрито"
-
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Відкрити іспит"
-
-#: src/pages/MyTestsPage.tsx
-msgid "Open: {when}. Time: {time}."
-msgstr "Відкрито: {when}. Час: {time}."
 
 #: src/assignments/TestFields.tsx
 msgid "Opens"
@@ -1823,10 +1815,6 @@ msgstr "Цей рядок треба позначити"
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
 
-#: src/assignments/TestTable.tsx
-msgid "Time"
-msgstr "Час"
-
 #: src/assignments/TestForm.tsx
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
@@ -1964,6 +1952,10 @@ msgstr "Що яким кольором розфарбувати (для вчит
 msgid "What you drew since you opened the picture is lost."
 msgstr "Те, що ви намалювали після відкриття малюнка, зникне."
 
+#: src/assignments/TestTable.tsx
+msgid "When"
+msgstr "Коли"
+
 #: src/pages/MyTestsPage.tsx
 msgid "When your teacher gives you a test, it appears here."
 msgstr "Коли вчитель призначить тест, він з'явиться тут."
@@ -1971,6 +1963,10 @@ msgstr "Коли вчитель призначить тест, він з'яви�
 #: src/pages/LessonsPage.tsx
 msgid "When your teacher starts a lesson, it appears here."
 msgstr "Коли вчитель почне урок, він з'явиться тут."
+
+#: src/pages/MyTestsPage.tsx
+msgid "When: {when}. Time: {time}."
+msgstr "Коли: {when}. Час: {time}."
 
 #: src/editor/TaskFields.tsx
 msgid "Who marks it"

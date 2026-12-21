@@ -130,7 +130,7 @@ function StudentChecks({
   return (
     <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto py-2 sm:grid-cols-2 lg:grid-cols-3">
       {shown.map((student) => (
-        <Label key={student.id} className="font-normal">
+        <Label key={student.id} className="font-normal has-data-disabled:opacity-50">
           <Checkbox
             checked={chosen.has(student.id)}
             disabled={started.has(student.id)}

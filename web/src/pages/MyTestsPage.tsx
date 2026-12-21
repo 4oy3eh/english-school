@@ -78,7 +78,7 @@ function TestItem({ test }: { test: MyAssignment }) {
       </p>
       <p>
         <Trans>
-          Open: {when}. Time: {time}.
+          When: {when}. Time: {time}.
         </Trans>
       </p>
       <TestStep test={test} />
