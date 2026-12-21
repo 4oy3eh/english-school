@@ -3,20 +3,29 @@
 //!
 //! - [`time`]: the pure rules of the timer, tested in `time_tests.rs`;
 //! - [`ledger`]: the time read from and written to the database;
+//! - [`listening`]: the pure rules of the listening tracks, tested in
+//!   `listening_tests.rs`;
+//! - `tracks`: the tracks' progress read from and written to the database;
 //! - `view`: the exam as the student gets it, without keys;
 //! - `student`: reading the attempt, saving answers, the part on screen,
 //!   submit and "Start" again;
 //! - `teacher`: "Give time".
 
 pub mod ledger;
+pub mod listening;
 mod student;
 mod teacher;
 pub mod time;
+mod tracks;
 mod view;
 
 #[cfg(test)]
 #[path = "time_tests.rs"]
 mod time_tests;
+
+#[cfg(test)]
+#[path = "listening_tests.rs"]
+mod listening_tests;
 
 use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;
@@ -30,7 +39,9 @@ const TAG: &str = "attempts";
 /// login layer around the router.
 #[must_use]
 pub fn routes() -> OpenApiRouter<AppState> {
-    student::routes().merge(teacher::routes())
+    (student::routes())
+        .merge(tracks::routes())
+        .merge(teacher::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

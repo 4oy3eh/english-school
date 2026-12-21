@@ -7,6 +7,8 @@
 //! (`contracts/content.py` there). Fields the server does not use yet are
 //! ignored here but kept in the database (`exam_sections.stimulus`).
 
+use std::num::NonZeroU8;
+
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -107,6 +109,37 @@ pub struct Recording {
     /// Asset id of the instructions clip played before it.
     #[serde(default)]
     pub preview_asset_id: Option<String>,
+    /// How many times a student may start it.
+    #[serde(default = "one_play")]
+    #[schema(value_type = u8, minimum = 1, required = true)]
+    pub plays: NonZeroU8,
+    /// No pause, no seeking, plays counted; unlocked, the student plays it
+    /// freely.
+    #[serde(default = "locked")]
+    #[schema(required = true)]
+    pub locked: bool,
+}
+
+/// One play: a Cambridge recording already holds both hearings ("Now
+/// listen again"), so one play of the file is the exam's "twice".
+const fn one_play() -> NonZeroU8 {
+    NonZeroU8::MIN
+}
+
+/// A recording is locked unless the exam says otherwise.
+const fn locked() -> bool {
+    true
+}
+
+/// How a section's recording plays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Playback<'stimulus> {
+    /// Asset id of the recording.
+    pub asset_id: &'stimulus str,
+    /// How many times a student may start it.
+    pub plays: NonZeroU8,
+    /// No pause, no seeking, plays counted.
+    pub locked: bool,
 }
 
 /// What every item of a section refers to: a text, a recording, pictures or
@@ -129,6 +162,15 @@ pub enum Stimulus {
         /// Asset id of the instructions clip played before it.
         #[serde(default)]
         preview_asset_id: Option<String>,
+        /// How many times a student may start it.
+        #[serde(default = "one_play")]
+        #[schema(value_type = u8, minimum = 1, required = true)]
+        plays: NonZeroU8,
+        /// No pause, no seeking, plays counted; unlocked, the student
+        /// plays it freely (Young Learners' Task 4).
+        #[serde(default = "locked")]
+        #[schema(required = true)]
+        locked: bool,
         /// Asset ids of pictures shown with it.
         #[serde(default)]
         images: Vec<String>,
@@ -180,6 +222,7 @@ impl Stimulus {
                     asset_id,
                     preview_asset_id,
                     images,
+                    ..
                 } => images
                     .iter()
                     .chain([asset_id])
@@ -202,14 +245,27 @@ impl Stimulus {
         names.into_iter().map(String::as_str).collect()
     }
 
-    /// The recording the section plays, if any.
+    /// The recording the section plays and how, if any.
     #[must_use]
-    pub fn recording(&self) -> Option<&str> {
+    pub fn playback(&self) -> Option<Playback<'_>> {
         match self {
-            Self::AudioAsset { asset_id, .. } => Some(asset_id),
+            Self::AudioAsset {
+                asset_id,
+                plays,
+                locked,
+                ..
+            } => Some(Playback {
+                asset_id,
+                plays: *plays,
+                locked: *locked,
+            }),
             Self::MatchingPool {
                 audio: Some(audio), ..
-            } => Some(&audio.asset_id),
+            } => Some(Playback {
+                asset_id: &audio.asset_id,
+                plays: audio.plays,
+                locked: audio.locked,
+            }),
             _ => None,
         }
     }
@@ -287,10 +343,36 @@ mod tests {
             "audio": { "kind": "audio_asset", "asset_id": "part4.mp3", "plays": 1,
                        "preview_asset_id": "intro.mp3" }
         }))?;
-        assert_eq!(pool.recording(), Some("part4.mp3"));
+        let playback = pool
+            .playback()
+            .map(|playback| (playback.asset_id, playback.plays.get()));
+        assert_eq!(playback, Some(("part4.mp3", 1)));
         assert_eq!(pool.assets(), ["a.png", "part4.mp3", "intro.mp3"]);
         assert_eq!(pool.pool_keys(), ["A", "B"]);
         assert!(pool.fixes_item_order());
+        Ok(())
+    }
+
+    #[test]
+    fn a_recording_plays_once_locked_unless_it_says_otherwise() -> Result<(), serde_json::Error> {
+        let playback = |stimulus| {
+            serde_json::from_value::<Stimulus>(stimulus).map(|stimulus| {
+                stimulus
+                    .playback()
+                    .map(|playback| (playback.plays.get(), playback.locked))
+            })
+        };
+        let talk = json!({ "kind": "audio_asset", "asset_id": "talk.mp3" });
+        assert_eq!(playback(talk)?, Some((1, true)));
+        let free =
+            json!({ "kind": "audio_asset", "asset_id": "a.mp3", "plays": 2, "locked": false });
+        assert_eq!(playback(free)?, Some((2, false)));
+        assert_eq!(
+            playback(json!({ "kind": "passage_text", "text": "Read." }))?,
+            None
+        );
+        let never = json!({ "kind": "audio_asset", "asset_id": "a.mp3", "plays": 0 });
+        assert!(serde_json::from_value::<Stimulus>(never).is_err());
         Ok(())
     }
 
