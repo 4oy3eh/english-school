@@ -59,6 +59,142 @@ export interface AnswerView {
 }
 
 /**
+ * A student of a test.
+ */
+export interface AssignedStudent {
+  /**
+   * Minutes the student gets on top of the test's.
+   * @minimum 0
+   */
+  extra_minutes: number;
+  /** Whether the student joined: such a student stays in the test. */
+  joined: boolean;
+  /** The student's id. */
+  student_id: number;
+}
+
+/**
+ * Cambridge level of an exam (`IQ` is the old version's reasoning test).
+ */
+export type Level = (typeof Level)[keyof typeof Level];
+
+export const Level = {
+  PRE_A1_STARTERS: "PRE_A1_STARTERS",
+  A1_MOVERS: "A1_MOVERS",
+  A2_FLYERS: "A2_FLYERS",
+  A2_KEY: "A2_KEY",
+  B1_PRELIMINARY: "B1_PRELIMINARY",
+  B2_FIRST: "B2_FIRST",
+  C1_ADVANCED: "C1_ADVANCED",
+  C2_PROFICIENCY: "C2_PROFICIENCY",
+  IQ: "IQ",
+} as const;
+
+/**
+ * A paper of an exam, sat in one go.
+ */
+export type Paper = (typeof Paper)[keyof typeof Paper];
+
+export const Paper = {
+  reading_writing: "reading_writing",
+  reading: "reading",
+  reading_use_of_english: "reading_use_of_english",
+  writing: "writing",
+  listening: "listening",
+  iq: "iq",
+} as const;
+
+/**
+ * A test: an exam given to students in a window of time.
+ */
+export interface Assignment {
+  /** Until before this time, RFC 3339 in UTC. */
+  closes_at: string;
+  /** The exam it uses. */
+  exam_id: number;
+  /**
+   * The exam's minutes of the papers together.
+   * @minimum 0
+   */
+  exam_minutes: number;
+  /** Whether the exam is published; students join only then. */
+  exam_published: boolean;
+  /** The exam's title: of its published version, else of its newest one. */
+  exam_title: string;
+  /** Test id. */
+  id: number;
+  /** The exam's level, from the same version. */
+  level: Level;
+  /**
+   * The whole test's minutes when the teacher set them; `null`: the
+   * exam's minutes of the papers (`exam_minutes`).
+   * @minimum 0
+   * @nullable
+   */
+  minutes?: number | null;
+  /** Students join from this time, RFC 3339 in UTC. */
+  opens_at: string;
+  /** The papers sat, in Cambridge order. */
+  papers: Paper[];
+  /** Its students, by username. */
+  students: AssignedStudent[];
+  /** Its title, such as "A2 Key for group 1". */
+  title: string;
+}
+
+/**
+ * A student of a test as it is saved.
+ */
+export interface StudentInput {
+  /**
+   * Minutes on top of the test's, 0 to 600.
+   * @minimum 0
+   */
+  extra_minutes: number;
+  /** The student's id. */
+  student_id: number;
+}
+
+/**
+ * A test as the teacher saves it: every field at once.
+ */
+export interface AssignmentInput {
+  /** Until before this time, after `opens_at`. */
+  closes_at: string;
+  /** The exam; it must be published. */
+  exam_id: number;
+  /**
+   * The whole test's minutes, 1 to 600; `null` for the exam's minutes of
+   * the papers.
+   * @minimum 0
+   * @nullable
+   */
+  minutes?: number | null;
+  /**
+   * Students join from this time: RFC 3339, such as
+   * `2026-12-22T09:00:00Z`.
+   */
+  opens_at: string;
+  /**
+   * The papers sat: at least one, each a paper of the exam's published
+   * version.
+   */
+  papers: Paper[];
+  /** The students, each once. */
+  students: StudentInput[];
+  /** Title, not empty, such as "A2 Key for group 1". */
+  title: string;
+}
+
+/**
+ * The student's attempt at a test.
+ */
+export interface Attempt {
+  /** Attempt id. */
+  attempt_id: number;
+}
+
+/**
  * Where the recording is.
  */
 export interface AudioView {
@@ -324,37 +460,6 @@ export interface DueCard {
   /** Card id, for the review. */
   id: number;
 }
-
-/**
- * Cambridge level of an exam (`IQ` is the old version's reasoning test).
- */
-export type Level = (typeof Level)[keyof typeof Level];
-
-export const Level = {
-  PRE_A1_STARTERS: "PRE_A1_STARTERS",
-  A1_MOVERS: "A1_MOVERS",
-  A2_FLYERS: "A2_FLYERS",
-  A2_KEY: "A2_KEY",
-  B1_PRELIMINARY: "B1_PRELIMINARY",
-  B2_FIRST: "B2_FIRST",
-  C1_ADVANCED: "C1_ADVANCED",
-  C2_PROFICIENCY: "C2_PROFICIENCY",
-  IQ: "IQ",
-} as const;
-
-/**
- * A paper of an exam, sat in one go.
- */
-export type Paper = (typeof Paper)[keyof typeof Paper];
-
-export const Paper = {
-  reading_writing: "reading_writing",
-  reading: "reading",
-  reading_use_of_english: "reading_use_of_english",
-  writing: "writing",
-  listening: "listening",
-  iq: "iq",
-} as const;
 
 /**
  * A paper with its minutes.
@@ -818,6 +923,25 @@ export interface ExamMeta {
 }
 
 /**
+ * An exam a test may use: a published one, as published.
+ */
+export interface ExamOption {
+  /** Exam id. */
+  id: number;
+  /** Its level. */
+  level: Level;
+  /** Its papers with the exam's minutes, in Cambridge order. */
+  papers: PaperMinutes[];
+  /** Title of the published version. */
+  title: string;
+  /**
+   * The year of the paper, when known.
+   * @nullable
+   */
+  year?: number | null;
+}
+
+/**
  * An exam in the list.
  */
 export interface ExamSummary {
@@ -960,6 +1084,42 @@ export interface Me {
   role: Role;
   /** Login name as it was created. */
   username: string;
+}
+
+/**
+ * Where a test stands for the student.
+ */
+export type Standing = (typeof Standing)[keyof typeof Standing];
+
+export const Standing = {
+  upcoming: "upcoming",
+  open: "open",
+  joined: "joined",
+} as const;
+
+/**
+ * A test of the logged-in student.
+ */
+export interface MyAssignment {
+  /** It closes at this time. */
+  closes_at: string;
+  /** Test id, to join it. */
+  id: number;
+  /** The exam's level. */
+  level: Level;
+  /**
+   * The student's minutes: the test's and the student's extra ones.
+   * @minimum 0
+   */
+  minutes: number;
+  /** It opens at this time, RFC 3339 in UTC. */
+  opens_at: string;
+  /** The papers sat, in Cambridge order. */
+  papers: Paper[];
+  /** Where it stands. */
+  standing: Standing;
+  /** Its title. */
+  title: string;
 }
 
 /**
@@ -1211,6 +1371,699 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
     });
   }
   return result;
+};
+
+export type listAssignmentsResponse200 = {
+  data: Assignment[];
+  status: 200;
+};
+
+export type listAssignmentsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listAssignmentsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listAssignmentsResponseSuccess = listAssignmentsResponse200 & {
+  headers: Headers;
+};
+export type listAssignmentsResponseError = (
+  | listAssignmentsResponse401
+  | listAssignmentsResponse403
+) & {
+  headers: Headers;
+};
+
+export type listAssignmentsResponse = listAssignmentsResponseSuccess | listAssignmentsResponseError;
+
+export const getListAssignmentsUrl = () => {
+  return `/api/assignments`;
+};
+
+/**
+ * @summary Every test, the latest to open first.
+ */
+export const listAssignments = async (options?: RequestInit): Promise<listAssignmentsResponse> => {
+  const res = await fetch(getListAssignmentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAssignmentsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listAssignmentsResponse;
+};
+
+export const getListAssignmentsQueryKey = () => {
+  const queryKey = [`/api/assignments`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAssignments>>, void>;
+};
+
+export const getListAssignmentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAssignments>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAssignmentsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAssignments>>> = ({ signal }) =>
+    listAssignments({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAssignments>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError> };
+};
+
+export type ListAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAssignments>>>;
+export type ListAssignmentsQueryError = void;
+
+/** @summary Every test, the latest to open first. */
+export function useListAssignments<
+  TData = Awaited<ReturnType<typeof listAssignments>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof listAssignments>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
+};
+/** @summary Every test, the latest to open first. */
+export function useListAssignments<
+  TData = Awaited<ReturnType<typeof listAssignments>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof listAssignments>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
+};
+/** @summary Every test, the latest to open first. */
+export function useListAssignments<
+  TData = Awaited<ReturnType<typeof listAssignments>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
+};
+/** @summary Every test, the latest to open first. */
+export function useListAssignments<
+  TData = Awaited<ReturnType<typeof listAssignments>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
+} {
+  const queryOptions = getListAssignmentsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type createAssignmentResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type createAssignmentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type createAssignmentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type createAssignmentResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type createAssignmentResponseSuccess = createAssignmentResponse201 & {
+  headers: Headers;
+};
+export type createAssignmentResponseError = (
+  | createAssignmentResponse401
+  | createAssignmentResponse403
+  | createAssignmentResponse422
+) & {
+  headers: Headers;
+};
+
+export type createAssignmentResponse =
+  | createAssignmentResponseSuccess
+  | createAssignmentResponseError;
+
+export const getCreateAssignmentUrl = () => {
+  return `/api/assignments`;
+};
+
+/**
+ * @summary Creates a test.
+ */
+export const createAssignment = async (
+  assignmentInput: AssignmentInput,
+  options?: RequestInit,
+): Promise<createAssignmentResponse> => {
+  const res = await fetch(getCreateAssignmentUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(assignmentInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createAssignmentResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as createAssignmentResponse;
+};
+
+export const getCreateAssignmentMutationKey = () => ["createAssignment"] as const;
+
+export const getCreateAssignmentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAssignment>>,
+    TError,
+    CreateAssignmentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAssignment>>,
+  TError,
+  CreateAssignmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateAssignmentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAssignment>>,
+    CreateAssignmentMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAssignment(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAssignment>>
+>;
+export type CreateAssignmentMutationBody = AssignmentInput;
+export type CreateAssignmentMutationError = void;
+export type CreateAssignmentMutationVariables = { data: AssignmentInput };
+
+/** @summary Creates a test. */
+export const useCreateAssignment = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createAssignment>>,
+      TError,
+      CreateAssignmentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createAssignment>>,
+  TError,
+  CreateAssignmentMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateAssignmentMutationOptions(options), queryClient);
+};
+
+export type listExamOptionsResponse200 = {
+  data: ExamOption[];
+  status: 200;
+};
+
+export type listExamOptionsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listExamOptionsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listExamOptionsResponseSuccess = listExamOptionsResponse200 & {
+  headers: Headers;
+};
+export type listExamOptionsResponseError = (
+  | listExamOptionsResponse401
+  | listExamOptionsResponse403
+) & {
+  headers: Headers;
+};
+
+export type listExamOptionsResponse = listExamOptionsResponseSuccess | listExamOptionsResponseError;
+
+export const getListExamOptionsUrl = () => {
+  return `/api/assignments/exams`;
+};
+
+/**
+ * @summary The published exams, by title: the exams a test may use.
+ */
+export const listExamOptions = async (options?: RequestInit): Promise<listExamOptionsResponse> => {
+  const res = await fetch(getListExamOptionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listExamOptionsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listExamOptionsResponse;
+};
+
+export const getListExamOptionsQueryKey = () => {
+  const queryKey = [`/api/assignments/exams`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExamOptions>>, void>;
+};
+
+export const getListExamOptionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExamOptions>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamOptions>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListExamOptionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listExamOptions>>> = ({ signal }) =>
+    listExamOptions({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExamOptions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError> };
+};
+
+export type ListExamOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listExamOptions>>>;
+export type ListExamOptionsQueryError = void;
+
+/** @summary The published exams, by title: the exams a test may use. */
+export function useListExamOptions<
+  TData = Awaited<ReturnType<typeof listExamOptions>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamOptions>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExamOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listExamOptions>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError>;
+};
+/** @summary The published exams, by title: the exams a test may use. */
+export function useListExamOptions<
+  TData = Awaited<ReturnType<typeof listExamOptions>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamOptions>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExamOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listExamOptions>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError>;
+};
+/** @summary The published exams, by title: the exams a test may use. */
+export function useListExamOptions<
+  TData = Awaited<ReturnType<typeof listExamOptions>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamOptions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError>;
+};
+/** @summary The published exams, by title: the exams a test may use. */
+export function useListExamOptions<
+  TData = Awaited<ReturnType<typeof listExamOptions>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamOptions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError>;
+} {
+  const queryOptions = getListExamOptionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamOptions>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type updateAssignmentResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type updateAssignmentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type updateAssignmentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type updateAssignmentResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type updateAssignmentResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type updateAssignmentResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type updateAssignmentResponseSuccess = updateAssignmentResponse204 & {
+  headers: Headers;
+};
+export type updateAssignmentResponseError = (
+  | updateAssignmentResponse401
+  | updateAssignmentResponse403
+  | updateAssignmentResponse404
+  | updateAssignmentResponse409
+  | updateAssignmentResponse422
+) & {
+  headers: Headers;
+};
+
+export type updateAssignmentResponse =
+  | updateAssignmentResponseSuccess
+  | updateAssignmentResponseError;
+
+export const getUpdateAssignmentUrl = (id: number) => {
+  return `/api/assignments/${id}`;
+};
+
+/**
+ * @summary Changes a test. Once a student joined, its exam and papers stay and
+that student stays; the title, minutes, window, other students and
+extra minutes still change.
+ */
+export const updateAssignment = async (
+  id: number,
+  assignmentInput: AssignmentInput,
+  options?: RequestInit,
+): Promise<updateAssignmentResponse> => {
+  const res = await fetch(getUpdateAssignmentUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(assignmentInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateAssignmentResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as updateAssignmentResponse;
+};
+
+export const getUpdateAssignmentMutationKey = () => ["updateAssignment"] as const;
+
+export const getUpdateAssignmentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAssignment>>,
+    TError,
+    UpdateAssignmentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAssignment>>,
+  TError,
+  UpdateAssignmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateAssignmentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAssignment>>,
+    UpdateAssignmentMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateAssignment(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAssignment>>
+>;
+export type UpdateAssignmentMutationBody = AssignmentInput;
+export type UpdateAssignmentMutationError = void;
+export type UpdateAssignmentMutationVariables = { id: number; data: AssignmentInput };
+
+/**
+ * @summary Changes a test. Once a student joined, its exam and papers stay and
+that student stays; the title, minutes, window, other students and
+extra minutes still change.
+ */
+export const useUpdateAssignment = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateAssignment>>,
+      TError,
+      UpdateAssignmentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateAssignment>>,
+  TError,
+  UpdateAssignmentMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateAssignmentMutationOptions(options), queryClient);
+};
+
+export type deleteAssignmentResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteAssignmentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type deleteAssignmentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type deleteAssignmentResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type deleteAssignmentResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type deleteAssignmentResponseSuccess = deleteAssignmentResponse204 & {
+  headers: Headers;
+};
+export type deleteAssignmentResponseError = (
+  | deleteAssignmentResponse401
+  | deleteAssignmentResponse403
+  | deleteAssignmentResponse404
+  | deleteAssignmentResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteAssignmentResponse =
+  | deleteAssignmentResponseSuccess
+  | deleteAssignmentResponseError;
+
+export const getDeleteAssignmentUrl = (id: number) => {
+  return `/api/assignments/${id}`;
+};
+
+/**
+ * @summary Deletes a test no student joined.
+ */
+export const deleteAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<deleteAssignmentResponse> => {
+  const res = await fetch(getDeleteAssignmentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteAssignmentResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as deleteAssignmentResponse;
+};
+
+export const getDeleteAssignmentMutationKey = () => ["deleteAssignment"] as const;
+
+export const getDeleteAssignmentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAssignment>>,
+    TError,
+    DeleteAssignmentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAssignment>>,
+  TError,
+  DeleteAssignmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteAssignmentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAssignment>>,
+    DeleteAssignmentMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAssignment(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAssignment>>
+>;
+
+export type DeleteAssignmentMutationError = void;
+export type DeleteAssignmentMutationVariables = { id: number };
+
+/** @summary Deletes a test no student joined. */
+export const useDeleteAssignment = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteAssignment>>,
+      TError,
+      DeleteAssignmentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAssignment>>,
+  TError,
+  DeleteAssignmentMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteAssignmentMutationOptions(options), queryClient);
 };
 
 export type dueCardsResponse200 = {
@@ -2815,7 +3668,8 @@ export const getDeleteExamUrl = (id: number) => {
 /**
  * @summary Deletes an exam with its versions, sections, items, pictures and
 recordings. Refused once a student answered any item of any version: answers are events
-that analytics and history are built on (domain rule 3).
+that analytics and history are built on (domain rule 3); and while a
+test uses it (the foreign key of `assignments`).
  */
 export const deleteExam = async (
   id: number,
@@ -2875,7 +3729,8 @@ export type DeleteExamMutationVariables = { id: number };
 /**
  * @summary Deletes an exam with its versions, sections, items, pictures and
 recordings. Refused once a student answered any item of any version: answers are events
-that analytics and history are built on (domain rule 3).
+that analytics and history are built on (domain rule 3); and while a
+test uses it (the foreign key of `assignments`).
  */
 export const useDeleteExam = <TError = void, TContext = unknown>(
   options?: {
@@ -6905,6 +7760,290 @@ export function useMe<TData = Awaited<ReturnType<typeof me>>, TError = void>(
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type myAssignmentsResponse200 = {
+  data: MyAssignment[];
+  status: 200;
+};
+
+export type myAssignmentsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type myAssignmentsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type myAssignmentsResponseSuccess = myAssignmentsResponse200 & {
+  headers: Headers;
+};
+export type myAssignmentsResponseError = (myAssignmentsResponse401 | myAssignmentsResponse403) & {
+  headers: Headers;
+};
+
+export type myAssignmentsResponse = myAssignmentsResponseSuccess | myAssignmentsResponseError;
+
+export const getMyAssignmentsUrl = () => {
+  return `/api/my/assignments`;
+};
+
+/**
+ * @summary The logged-in student's tests that have not closed, the first to open
+first. A test whose exam is not published shows only once joined.
+ */
+export const myAssignments = async (options?: RequestInit): Promise<myAssignmentsResponse> => {
+  const res = await fetch(getMyAssignmentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: myAssignmentsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as myAssignmentsResponse;
+};
+
+export const getMyAssignmentsQueryKey = () => {
+  const queryKey = [`/api/my/assignments`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof myAssignments>>, void>;
+};
+
+export const getMyAssignmentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof myAssignments>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof myAssignments>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getMyAssignmentsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof myAssignments>>> = ({ signal }) =>
+    myAssignments({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof myAssignments>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError> };
+};
+
+export type MyAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof myAssignments>>>;
+export type MyAssignmentsQueryError = void;
+
+/**
+ * @summary The logged-in student's tests that have not closed, the first to open
+first. A test whose exam is not published shows only once joined.
+ */
+export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof myAssignments>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof myAssignments>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
+};
+/**
+ * @summary The logged-in student's tests that have not closed, the first to open
+first. A test whose exam is not published shows only once joined.
+ */
+export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof myAssignments>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof myAssignments>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
+};
+/**
+ * @summary The logged-in student's tests that have not closed, the first to open
+first. A test whose exam is not published shows only once joined.
+ */
+export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof myAssignments>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
+};
+/**
+ * @summary The logged-in student's tests that have not closed, the first to open
+first. A test whose exam is not published shows only once joined.
+ */
+export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof myAssignments>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
+} {
+  const queryOptions = getMyAssignmentsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myAssignments>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type joinAssignmentResponse200 = {
+  data: Attempt;
+  status: 200;
+};
+
+export type joinAssignmentResponse201 = {
+  data: Attempt;
+  status: 201;
+};
+
+export type joinAssignmentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type joinAssignmentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type joinAssignmentResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type joinAssignmentResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type joinAssignmentResponseSuccess = (
+  | joinAssignmentResponse200
+  | joinAssignmentResponse201
+) & {
+  headers: Headers;
+};
+export type joinAssignmentResponseError = (
+  | joinAssignmentResponse401
+  | joinAssignmentResponse403
+  | joinAssignmentResponse404
+  | joinAssignmentResponse409
+) & {
+  headers: Headers;
+};
+
+export type joinAssignmentResponse = joinAssignmentResponseSuccess | joinAssignmentResponseError;
+
+export const getJoinAssignmentUrl = (id: number) => {
+  return `/api/my/assignments/${id}/join`;
+};
+
+/**
+ * @summary Joins a test: makes the student's attempt on the exam's published
+version, or returns the one made before.
+ */
+export const joinAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<joinAssignmentResponse> => {
+  const res = await fetch(getJoinAssignmentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: joinAssignmentResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as joinAssignmentResponse;
+};
+
+export const getJoinAssignmentMutationKey = () => ["joinAssignment"] as const;
+
+export const getJoinAssignmentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinAssignment>>,
+    TError,
+    JoinAssignmentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof joinAssignment>>,
+  TError,
+  JoinAssignmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getJoinAssignmentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof joinAssignment>>,
+    JoinAssignmentMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return joinAssignment(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type JoinAssignmentMutationResult = NonNullable<Awaited<ReturnType<typeof joinAssignment>>>;
+
+export type JoinAssignmentMutationError = void;
+export type JoinAssignmentMutationVariables = { id: number };
+
+/**
+ * @summary Joins a test: makes the student's attempt on the exam's published
+version, or returns the one made before.
+ */
+export const useJoinAssignment = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof joinAssignment>>,
+      TError,
+      JoinAssignmentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof joinAssignment>>,
+  TError,
+  JoinAssignmentMutationVariables,
+  TContext
+> => {
+  return useMutation(getJoinAssignmentMutationOptions(options), queryClient);
+};
 
 export type listStudentsResponse200 = {
   data: Student[];

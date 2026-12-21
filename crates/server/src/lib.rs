@@ -3,6 +3,7 @@
 //! The binary in `main.rs` only reads the configuration, starts the
 //! [`db::Database`] and serves the [`router`]; everything testable lives here.
 
+pub mod assignments;
 pub mod auth;
 pub mod db;
 pub mod exams;
@@ -99,6 +100,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(exams::routes())
         .merge(lessons::routes())
         .merge(students::routes())
+        .merge(assignments::routes())
         .split_for_parts()
 }
 
@@ -172,6 +174,9 @@ mod tests {
         assert_eq!(
             paths,
             [
+                "/api/assignments",
+                "/api/assignments/exams",
+                "/api/assignments/{id}",
                 "/api/cards/due",
                 "/api/cards/{id}/review",
                 "/api/decks",
@@ -202,6 +207,8 @@ mod tests {
                 "/api/login",
                 "/api/logout",
                 "/api/me",
+                "/api/my/assignments",
+                "/api/my/assignments/{id}/join",
                 "/api/students",
                 "/api/students/{id}/lock",
                 "/api/students/{id}/password",
