@@ -126,6 +126,8 @@ fn broken_items_are_refused() {
                 "gapped_sentence": "no gap here", "answers": [{ "part_a": ["x"], "part_b": ["y"] }] }),
         json!({ "item_type": "key_word_transformation", "prompt": "p", "key_word": "K",
                 "gapped_sentence": "a ___ b", "answers": [{ "part_a": [], "part_b": ["y"] }] }),
+        json!({ "item_type": "key_word_transformation", "prompt": "p", "key_word": "K",
+                "gapped_sentence": "a ___ b", "answers": [{ "part_a": [" "], "part_b": ["y"] }] }),
         json!({ "item_type": "open_writing", "prompt": "p", "word_min": 0, "rubric": "r" }),
         json!({ "item_type": "colour_task", "prompt": "p", "asset_id": "a.png",
                 "palette": ["red; background: url(x)"] }),
@@ -174,5 +176,25 @@ fn answers_are_checked_unless_a_person_marks_them() -> Result<(), String> {
     }))
     .map_err(|error| error.to_string())?;
     assert_eq!(writing.check_answer("Dear Ann"), None);
+    Ok(())
+}
+
+#[test]
+fn a_blank_accepted_answer_accepts_nothing() -> Result<(), String> {
+    let kwt: Item = serde_json::from_value(json!({
+        "item_type": "key_word_transformation", "prompt": "p", "key_word": "IDEA",
+        "gapped_sentence": "I ____.",
+        "answers": [{ "part_a": ["it is", " "], "part_b": ["a good idea", ""] }]
+    }))
+    .map_err(|error| error.to_string())?;
+    assert_eq!(kwt.check_answer("a good idea"), Some(false));
+    assert_eq!(kwt.check_answer("it is"), Some(false));
+    assert_eq!(kwt.check_answer("it is a good idea"), Some(true));
+    let gap: Item = serde_json::from_value(json!({
+        "item_type": "gap_fill", "prompt": "p", "accepted": ["cat", ""], "accepted_variants": [" "]
+    }))
+    .map_err(|error| error.to_string())?;
+    assert_eq!(gap.check_answer(""), Some(false));
+    assert_eq!(gap.check_answer("cat"), Some(true));
     Ok(())
 }
