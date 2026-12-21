@@ -923,6 +923,42 @@ for `npx`):
   window. The exam's "Students" tab of `docs/DESIGN.md` is dropped: tests
   have their own section.
 
+## Classroom network (step 3.1c, 2026-12-21)
+
+- The server listens on `127.0.0.1` only unless `SERVER_ADDR` says
+  otherwise. A teacher opens the app to the classroom network without a
+  restart; it starts closed on every run (owner, 2026-12-21: nothing is
+  open to a network at home, and opening it is one click), so no setting
+  is stored. The switch sits at the foot of the teacher's sidebar, with
+  its state in words on every page (owner).
+- Opening binds each IPv4 address of the PC on the server's port, not
+  `0.0.0.0`. Windows lets a socket on `0.0.0.0:X` and one on
+  `127.0.0.1:X` live side by side (the specific one wins for its address:
+  <https://learn.microsoft.com/en-us/archive/blogs/wndp/changes-in-socket-bind>,
+  <https://learn.microsoft.com/en-us/windows/win32/winsock/using-so-reuseaddr-and-so-exclusiveaddruse>),
+  but Linux refuses the second bind, and the always-on server of later
+  steps may run Linux. Closing stops the listeners: no new connections;
+  those already open (a live lesson's WebSocket) end on their own.
+- The QR code holds the login page at the chosen address
+  (`http://<ip>:<port>/login`); the server draws it as SVG (`qrcode`, no
+  `image` dependency) only for an address it is open on, so the endpoint
+  cannot be used to draw arbitrary text. Every address is listed with its
+  adapter's name, since a VPN or a virtual adapter adds addresses the
+  phones cannot reach.
+- Windows Firewall (<https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules>):
+  the first time an app listens on the network, Windows asks; an
+  administrator's "Allow access" makes allow rules, while a refusal, a
+  closed prompt or any answer from an account that is not an
+  administrator makes block rules, and a block rule wins over an allow
+  rule. Hence the note in the window: allow it with an administrator's
+  account; if blocked, an administrator allows English School in "Allow an
+  app or feature through Windows Defender Firewall". The rule is per exe
+  path, so a moved exe asks again.
+- The server's tests list `127.0.0.2` (a loopback address) as the PC's
+  address, so a real listener opens without a firewall prompt; the
+  end-to-end tests fake `/api/network`, since opening the shared test
+  server would bind the developer's real addresses.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

@@ -28,7 +28,7 @@ Update this table in the PR that finishes a step.
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
-| 3.1 | In progress: 3.1a done (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b done (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt) | 2.3 | 4.1 |
+| 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
