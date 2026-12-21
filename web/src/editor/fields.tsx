@@ -104,7 +104,8 @@ export function CheckField({
 /**
  * A list of short texts, such as the accepted answers: a field per entry
  * with a button that removes it, and one that adds an empty entry.
- * `entryLabel` names entry `n` (1-based) for screen readers.
+ * `entryLabel` names entry `n` (1-based) for screen readers; `before`
+ * shows something in front of an entry, such as a colour swatch.
  */
 export function TextList({
   id,
@@ -113,6 +114,7 @@ export function TextList({
   onChange,
   entryLabel,
   addLabel,
+  before,
 }: {
   id: string;
   label: ReactNode;
@@ -120,6 +122,7 @@ export function TextList({
   onChange: (values: string[]) => void;
   entryLabel: (number: number) => string;
   addLabel: ReactNode;
+  before?: (value: string) => ReactNode;
 }) {
   const { t } = useLingui();
   return (
@@ -136,6 +139,7 @@ export function TextList({
           return (
             // Entries have no id of their own: the position is their key.
             <li key={index} className="flex items-center gap-2">
+              {before?.(value)}
               <Input
                 id={`${id}-${index}`}
                 aria-label={name}

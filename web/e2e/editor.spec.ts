@@ -1,7 +1,8 @@
 // The exam editor: a published exam is edited into a new draft version and
 // published; a question without a key holds publishing back until it is
 // fixed; a change the server refuses keeps the teacher in the editor until
-// it is saved; a picture is uploaded under a free name. Each test edits its
+// it is saved; a picture is uploaded under a free name; every item type has
+// its form, and new ones are filled until they publish. Each test edits its
 // own copy of the seeded exam (`POST /api/exams/{id}/copy`), so the seeded
 // one and the lesson on it stay as they are.
 import { type Page, expect } from "@playwright/test";
@@ -35,6 +36,13 @@ async function pickSection(page: Page, title: string): Promise<void> {
     .getByRole("button", { name: title })
     .click();
   await expect(page.getByRole("heading", { level: 2, name: title }).first()).toBeVisible();
+}
+
+/** Adds a question of `type` at the end of the open section. */
+async function addQuestion(page: Page, type: string): Promise<void> {
+  await page.getByRole("combobox", { name: "Type of the new question" }).click();
+  await page.getByRole("option", { name: type, exact: true }).click();
+  await page.getByRole("button", { name: "Add a question" }).click();
 }
 
 test("a published exam is edited into version 2 and published", async ({ page, viewport }) => {
@@ -128,4 +136,74 @@ test("a picture is uploaded under a free name", async ({ page, viewport }) => {
     /sign-2\.png/u,
   );
   await expect(question.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+});
+
+test("every type of question has its form", async ({ page, viewport, cdpPort }) => {
+  test.skip((viewport?.width ?? 0) < 1024, "Runs once, at desktop width");
+  const id = await copyExam(page);
+  await openEditor(page, id);
+
+  await pickSection(page, "Reading Part 5");
+  const transformation = page.getByRole("region", { name: "Question 1" });
+  await expect(transformation.getByRole("textbox", { name: "Key word" })).toHaveValue("IDEA");
+  await expect(
+    transformation.getByRole("textbox", { name: "Answer 1, first half 1" }),
+  ).not.toHaveValue("");
+  expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
+
+  await pickSection(page, "Writing Part 1");
+  await expect(page.getByRole("combobox", { name: "Who marks it" })).toBeVisible();
+  await pickSection(page, "Listening Part 5");
+  await expect(page.getByRole("textbox", { name: "Colour 1" })).not.toHaveValue("");
+
+  await pickSection(page, "Reasoning");
+  const row = page.getByRole("region", { name: "Question 1" });
+  await expect(row.getByRole("checkbox", { name: "This row should be marked" })).toBeVisible();
+  await expect(row.getByRole("spinbutton", { name: "Marks" })).toHaveCount(0);
+  const drawing = page.getByRole("region", { name: "Question 3" });
+  await expect(drawing.getByText("Answer key", { exact: true })).toBeVisible();
+  expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
+  expect(await impeccableFindings(page, cdpPort), "Impeccable findings").toEqual([]);
+
+  // A drawing is not offered: its key is changed by export and import.
+  await page.getByRole("combobox", { name: "Type of the new question" }).click();
+  await expect(page.getByRole("option")).toHaveText([
+    "Choose one option",
+    "Fill the gap",
+    "Key word transformation",
+    "Writing",
+    "Colour the picture",
+    "Mark the row",
+  ]);
+});
+
+test("new questions of the other types are filled until they publish", async ({
+  page,
+  viewport,
+}) => {
+  test.skip((viewport?.width ?? 0) < 1024, "Runs once, at desktop width");
+  const id = await copyExam(page);
+  await openEditor(page, id);
+  const publish = page.getByRole("button", { name: "Publish" });
+
+  await pickSection(page, "Reading Part 5");
+  await addQuestion(page, "Key word transformation");
+  const added = page.getByRole("region", { name: "Question 3" });
+  await expect(added.getByText("To fix before publishing:")).toBeVisible();
+  await expect(publish).toBeDisabled();
+  await added.getByRole("textbox", { name: "Key word" }).fill("IDEA");
+  await added.getByRole("textbox", { name: "Second sentence with the gap" }).fill("It ____ plan.");
+  await added.getByRole("textbox", { name: "Answer 1, first half 1" }).fill("is a");
+  await added.getByRole("textbox", { name: "Answer 1, second half 1" }).fill("good idea");
+  await expect(added.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(added.getByText("To fix before publishing:")).toBeHidden();
+
+  await pickSection(page, "Writing Part 1");
+  await addQuestion(page, "Writing");
+  const writing = page.getByRole("region", { name: "Question 2" });
+  await expect(writing.getByText("To fix before publishing:")).toBeVisible();
+  await writing.getByRole("spinbutton", { name: "Fewest words" }).fill("100");
+  await expect(writing.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(writing.getByText("To fix before publishing:")).toBeHidden();
+  await expect(publish).toBeEnabled();
 });

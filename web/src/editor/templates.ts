@@ -22,24 +22,37 @@ export const STIMULUS_KINDS = [
   "matching_pool",
 ] as const satisfies readonly Stimulus["kind"][];
 
-/** The item types the editor has forms for. */
-const EDITED_TYPES = [
+/**
+ * The item types a teacher may add. A drawing is not among them: its key
+ * is a set of zones on the picture, changed only by export and import.
+ */
+const ADDABLE_TYPES = [
   "single_choice",
   "gap_fill",
   "matching",
+  "key_word_transformation",
+  "open_writing",
+  "colour_task",
+  "mark_toggle",
 ] as const satisfies readonly Item["item_type"][];
 
-/** An item type with a form in the editor. */
-export type EditedType = (typeof EDITED_TYPES)[number];
-
-/** Whether the editor has a form for `item`. */
-export function isEdited(item: Item): item is Extract<Item, { item_type: EditedType }> {
-  return (EDITED_TYPES as readonly string[]).includes(item.item_type);
-}
+/** An item type a teacher may add. */
+export type AddableType = (typeof ADDABLE_TYPES)[number];
 
 /** The types a new item of a section over `stimulus` may have: matching needs a pool. */
-export function typesFor(stimulus: Stimulus): EditedType[] {
-  return EDITED_TYPES.filter((type) => type !== "matching" || stimulus.kind === "matching_pool");
+export function typesFor(stimulus: Stimulus): AddableType[] {
+  return ADDABLE_TYPES.filter((type) => type !== "matching" || stimulus.kind === "matching_pool");
+}
+
+/** The item of type `T`. */
+export type ItemOf<T extends Item["item_type"]> = Extract<Item, { item_type: T }>;
+
+/**
+ * Whether `text` is a colour the server takes: a lower-case CSS name or
+ * `#` with 3 or 6 hex digits. Only such a text reaches a swatch's style.
+ */
+export function isColour(text: string): boolean {
+  return /^#([\da-f]{3}|[\da-f]{6})$/i.test(text) || /^[a-z]+$/.test(text);
 }
 
 /** An empty stimulus of `kind`. */
@@ -62,8 +75,11 @@ export function newSection(title: string, skill: Skill, kind: Stimulus["kind"]):
   return { title, skill, reported_skill: null, stimulus: emptyStimulus(kind) };
 }
 
-/** A new item of `type`, its key still empty. */
-export function newItem(type: EditedType): Item {
+/**
+ * A new item of `type`, its key still empty. A key word transformation's
+ * word limits of 0 are filled from the exam's level when it is read.
+ */
+export function newItem(type: AddableType): Item {
   switch (type) {
     case "single_choice":
       return {
@@ -91,6 +107,49 @@ export function newItem(type: EditedType): Item {
       };
     case "matching":
       return { item_type: type, prompt: "", correct: "", points: 1 };
+    default:
+      return newOtherItem(type);
+  }
+}
+
+/** A new item of one of the types without options or gaps. */
+function newOtherItem(type: Exclude<AddableType, "single_choice" | "gap_fill" | "matching">): Item {
+  switch (type) {
+    case "key_word_transformation":
+      return {
+        item_type: type,
+        prompt: "",
+        key_word: "",
+        gapped_sentence: "",
+        before_gap: "",
+        after_gap: "",
+        answers: [{ part_a: [""], part_b: [""] }],
+        min_words: 0,
+        max_words: 0,
+        points: 2,
+      };
+    case "open_writing":
+      return {
+        item_type: type,
+        prompt: "",
+        bullet_points: [],
+        word_min: 0,
+        grade_mode: "manual",
+        optional: false,
+        rubric: "",
+        points: 5,
+      };
+    case "colour_task":
+      return {
+        item_type: type,
+        prompt: "",
+        asset_id: "",
+        palette: ["blue", "green", "red", "brown"],
+        key: "",
+        points: 5,
+      };
+    case "mark_toggle":
+      return { item_type: type, prompt: "", image: null, correct: false };
   }
 }
 

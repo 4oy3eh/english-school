@@ -25,7 +25,7 @@ import { ProblemList } from "./Problems.tsx";
 import { StimulusFields } from "./StimulusFields.tsx";
 import { useEditorNames } from "./names.tsx";
 import { useAutosave } from "./saves.ts";
-import { type EditedType, moved, newItem, typesFor } from "./templates.ts";
+import { type AddableType, moved, newItem, typesFor } from "./templates.ts";
 import { type Change, useChange, useRefreshExam } from "./useChange.ts";
 
 /** The value of the reported-skill select for "the paper's own skill". */
@@ -179,7 +179,7 @@ function AddItem({
 }) {
   const names = useEditorNames();
   const types = typesFor(section.stimulus);
-  const [type, setType] = useState<EditedType>(types[0] ?? "single_choice");
+  const [type, setType] = useState<AddableType>(types[0] ?? "single_choice");
   const items = Object.fromEntries(types.map((each) => [each, names.itemType[each]]));
   return (
     <div className="flex flex-wrap items-end gap-3 border-t pt-4">
@@ -188,7 +188,7 @@ function AddItem({
         label={<Trans>Type of the new question</Trans>}
         items={items}
         value={type}
-        onPick={(picked) => setType(picked as EditedType)}
+        onPick={(picked) => setType(picked as AddableType)}
       />
       <Button
         type="button"
