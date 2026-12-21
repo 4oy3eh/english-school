@@ -91,17 +91,35 @@ msgstr "A lesson on this exam is open. End the lesson first."
 msgid "a mark for each half"
 msgstr "a mark for each half"
 
+#: src/students/PasswordDialog.tsx
+msgid "A new password for {username}"
+msgstr "A new password for {username}"
+
 #: src/exam/items/parts.tsx
 msgid "A teacher marks this task, so it is answered in an exam, not in a lesson."
 msgstr "A teacher marks this task, so it is answered in an exam, not in a lesson."
 
+#: src/pages/StudentsPage.tsx
+msgid "Accounts"
+msgstr "Accounts"
+
 #: src/pages/ExamsPage.tsx
+#: src/students/GroupTable.tsx
+#: src/students/StudentTable.tsx
 msgid "Actions"
 msgstr "Actions"
+
+#: src/students/GroupTable.tsx
+msgid "Actions for {name}"
+msgstr "Actions for {name}"
 
 #: src/bank/ExamActions.tsx
 msgid "Actions for {title}"
 msgstr "Actions for {title}"
+
+#: src/students/StudentTable.tsx
+msgid "Actions for {username}"
+msgstr "Actions for {username}"
 
 #: src/editor/TaskFields.tsx
 msgid "Add a colour"
@@ -188,6 +206,14 @@ msgstr "also"
 msgid "An English colour name, such as red, or a code, such as #ff8800."
 msgstr "An English colour name, such as red, or a code, such as #ff8800."
 
+#: src/students/NewStudentDialog.tsx
+msgid "Another account has this username. Choose another one."
+msgstr "Another account has this username. Choose another one."
+
+#: src/students/GroupDialog.tsx
+msgid "Another group has this name. Choose another one."
+msgstr "Another group has this name. Choose another one."
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Answer {number}, first half {entry}"
@@ -231,6 +257,10 @@ msgstr "Answers worth part of the marks"
 #: src/bank/BankFilters.tsx
 msgid "Any status"
 msgstr "Any status"
+
+#: src/students/NewStudentDialog.tsx
+msgid "At least 8 characters. It is shown so you can give it to the student."
+msgstr "At least 8 characters. It is shown so you can give it to the student."
 
 #: src/bank/ImportDialog.tsx
 msgid "Back to the bank"
@@ -323,6 +353,8 @@ msgstr "Clear the filters"
 #: src/bank/CopyFailedDialog.tsx
 #: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -384,15 +416,24 @@ msgstr "Correct option"
 msgid "Correct."
 msgstr "Correct."
 
+#: src/pages/StudentsPage.tsx
+msgid "Create an account with “New student” and give the student its password."
+msgstr "Create an account with “New student” and give the student its password."
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Create deck and add words"
 msgstr "Create deck and add words"
+
+#: src/students/NewStudentDialog.tsx
+msgid "Create the account"
+msgstr "Create the account"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Deck"
 msgstr "Deck"
 
 #: src/bank/ExamActions.tsx
+#: src/students/GroupTable.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -411,6 +452,14 @@ msgstr "Delete question {number}?"
 #: src/bank/ExamDialogs.tsx
 msgid "Delete the exam"
 msgstr "Delete the exam"
+
+#: src/students/GroupTable.tsx
+msgid "Delete the group"
+msgstr "Delete the group"
+
+#: src/students/GroupTable.tsx
+msgid "Delete the group {name}?"
+msgstr "Delete the group {name}?"
 
 #: src/editor/ItemEditor.tsx
 msgid "Delete the question"
@@ -482,12 +531,17 @@ msgid "Each student answers alone, then check together"
 msgstr "Each student answers alone, then check together"
 
 #: src/exam/ExamHeader.tsx
+#: src/students/GroupTable.tsx
 msgid "Edit"
 msgstr "Edit"
 
 #: src/editor/VersionBar.tsx
 msgid "Edit as a new draft"
 msgstr "Edit as a new draft"
+
+#: src/students/GroupDialog.tsx
+msgid "Edit the group"
+msgstr "Edit the group"
 
 #: src/pages/LessonPage.tsx
 msgid "End the lesson"
@@ -554,6 +608,10 @@ msgstr "Flashcards"
 msgid "Give control to everyone"
 msgstr "Give control to everyone"
 
+#: src/students/NewStudentDialog.tsx
+msgid "Give the student the username and the password."
+msgstr "Give the student the username and the password."
+
 #: src/pages/StudyPage.tsx
 msgid "Given <0>{date}</0>"
 msgstr "Given <0>{date}</0>"
@@ -561,6 +619,15 @@ msgstr "Given <0>{date}</0>"
 #: src/shell/frames.tsx
 msgid "Go to the start page"
 msgstr "Go to the start page"
+
+#: src/students/GroupTable.tsx
+msgid "Group"
+msgstr "Group"
+
+#: src/pages/StudentsPage.tsx
+#: src/students/StudentTable.tsx
+msgid "Groups"
+msgstr "Groups"
 
 #: src/pages/LessonPage.tsx
 msgid "Home"
@@ -606,6 +673,10 @@ msgstr "It goes back to the drafts: no lesson can start on it until a teacher pu
 msgid "Its paper"
 msgstr "Its paper"
 
+#: src/students/GroupTable.tsx
+msgid "Its students keep their accounts."
+msgstr "Its students keep their accounts."
+
 #: src/editor/ItemEditor.tsx
 msgid "Its text and answer key leave this draft."
 msgstr "Its text and answer key leave this draft."
@@ -634,9 +705,17 @@ msgstr "Keep the draft"
 msgid "Keep the exam"
 msgstr "Keep the exam"
 
+#: src/students/GroupTable.tsx
+msgid "Keep the group"
+msgstr "Keep the group"
+
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
 msgstr "Keep the lesson"
+
+#: src/students/PasswordDialog.tsx
+msgid "Keep the old password"
+msgstr "Keep the old password"
 
 #: src/editor/ItemEditor.tsx
 msgid "Keep the question"
@@ -679,9 +758,15 @@ msgstr "Leave without them"
 msgid "Lessons"
 msgstr "Lessons"
 
+#: src/students/StudentTable.tsx
+msgid "Let in now"
+msgstr "Let in now"
+
 #: src/bank/BankFilters.tsx
 #: src/editor/MetaBlock.tsx
 #: src/pages/ExamsPage.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/GroupTable.tsx
 msgid "Level"
 msgstr "Level"
 
@@ -726,9 +811,17 @@ msgstr "Logged in as a student."
 msgid "Logged in as a teacher."
 msgstr "Logged in as a teacher."
 
+#: src/students/StudentTable.tsx
+msgid "Login"
+msgstr "Login"
+
 #: src/shell/AppShell.tsx
 msgid "Main"
 msgstr "Main"
+
+#: src/pages/StudentsPage.tsx
+msgid "Make one with “New group”: a name, a level and its students."
+msgstr "Make one with “New group”: a name, a level and its students."
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "mark it"
@@ -801,6 +894,10 @@ msgstr "Move the section down"
 msgid "Move the section up"
 msgstr "Move the section up"
 
+#: src/students/GroupDialog.tsx
+msgid "Name"
+msgstr "Name"
+
 #: src/cards/DeckCards.tsx
 msgid "New card"
 msgstr "New card"
@@ -814,9 +911,21 @@ msgstr "New cards from “{0}”"
 msgid "New deck…"
 msgstr "New deck…"
 
+#: src/students/GroupDialog.tsx
+msgid "New group"
+msgstr "New group"
+
+#: src/students/StudentTable.tsx
+msgid "New password"
+msgstr "New password"
+
 #: src/editor/ExamEditor.tsx
 msgid "New section"
 msgstr "New section"
+
+#: src/students/NewStudentDialog.tsx
+msgid "New student"
+msgstr "New student"
 
 #: src/pages/StudyPage.tsx
 msgid "Next"
@@ -834,6 +943,14 @@ msgstr "No exam matches the filters."
 msgid "No exams yet."
 msgstr "No exams yet."
 
+#: src/students/StudentTable.tsx
+msgid "no group"
+msgstr "no group"
+
+#: src/pages/StudentsPage.tsx
+msgid "No groups yet."
+msgstr "No groups yet."
+
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
 msgstr "No lesson is open for you now."
@@ -841,6 +958,18 @@ msgstr "No lesson is open for you now."
 #: src/editor/ExamEditor.tsx
 msgid "No sections yet"
 msgstr "No sections yet"
+
+#: src/students/GroupTable.tsx
+msgid "no students"
+msgstr "no students"
+
+#: src/pages/StudentsPage.tsx
+msgid "No students yet."
+msgstr "No students yet."
+
+#: src/students/GroupDialog.tsx
+msgid "No students yet. Create their accounts first."
+msgstr "No students yet. Create their accounts first."
 
 #: src/pages/ExamsPage.tsx
 msgid "no year"
@@ -861,6 +990,10 @@ msgstr "None yet."
 #: src/editor/ItemFields.tsx
 msgid "Not chosen"
 msgstr "Not chosen"
+
+#: src/students/StudentTable.tsx
+msgid "Not done. Try again."
+msgstr "Not done. Try again."
 
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
@@ -941,6 +1074,7 @@ msgid "Partial answer {number}"
 msgstr "Partial answer {number}"
 
 #: src/pages/LoginPage.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "Password"
 msgstr "Password"
 
@@ -1086,6 +1220,10 @@ msgstr "Retry"
 msgid "Row"
 msgstr "Row"
 
+#: src/students/GroupDialog.tsx
+msgid "Save the group"
+msgstr "Save the group"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Save the minutes"
 msgstr "Save the minutes"
@@ -1125,6 +1263,10 @@ msgstr "Sections"
 #: src/editor/ItemFields.tsx
 msgid "Sentence to transform"
 msgstr "Sentence to transform"
+
+#: src/students/PasswordDialog.tsx
+msgid "Set the new password"
+msgstr "Set the new password"
 
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
@@ -1168,7 +1310,11 @@ msgid "Stay in the editor"
 msgstr "Stay in the editor"
 
 #: src/lesson/StartLesson.tsx
+#: src/pages/StudentsPage.tsx
 #: src/pages/TeacherCardsPage.tsx
+#: src/shell/sections.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/GroupTable.tsx
 msgid "Students"
 msgstr "Students"
 
@@ -1215,6 +1361,10 @@ msgstr "Text with gaps"
 #: src/editor/StimulusFields.tsx
 msgid "Text with numbered gaps"
 msgstr "Text with numbered gaps"
+
+#: src/students/NewStudentDialog.tsx
+msgid "The account was not created. Try again."
+msgstr "The account was not created. Try again."
 
 #: src/exam/items/DrawingItem.tsx
 msgid "The answer drawn on the picture"
@@ -1304,6 +1454,14 @@ msgstr "The file was not uploaded."
 msgid "The files take over 300 MB together. Choose only the ones this exam uses."
 msgstr "The files take over 300 MB together. Choose only the ones this exam uses."
 
+#: src/students/GroupTable.tsx
+msgid "The group was not deleted. Reload the page."
+msgstr "The group was not deleted. Reload the page."
+
+#: src/students/GroupDialog.tsx
+msgid "The group was not saved. Reload the page and try again."
+msgstr "The group was not saved. Reload the page and try again."
+
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
 msgstr "The key word counts. Left empty, the limits of the exam's level apply."
@@ -1323,6 +1481,10 @@ msgstr "the lines shown"
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "The new section shows"
+
+#: src/students/PasswordDialog.tsx
+msgid "The password was not changed. Try again."
+msgstr "The password was not changed. Try again."
 
 #: src/editor/TaskFields.tsx
 msgid "The picture and the answer key change by exporting the exam and importing it."
@@ -1361,6 +1523,8 @@ msgid "The server cannot be reached. The answer was not saved."
 msgstr "The server cannot be reached. The answer was not saved."
 
 #: src/pages/LoginPage.tsx
+#: src/students/GroupDialog.tsx
+#: src/students/NewStudentDialog.tsx
 msgid "The server cannot be reached. Try again."
 msgstr "The server cannot be reached. Try again."
 
@@ -1375,6 +1539,10 @@ msgstr "The server failed. The answer was not saved."
 #: src/pages/LoginPage.tsx
 msgid "The server failed. Try again."
 msgstr "The server failed. Try again."
+
+#: src/students/PasswordDialog.tsx
+msgid "The student is logged out everywhere and logs in with the new password."
+msgstr "The student is logged out everywhere and logs in with the new password."
 
 #: src/lesson/StartLesson.tsx
 msgid "The students cannot be loaded. Reload the page."
@@ -1450,6 +1618,10 @@ msgstr "To fix before publishing:"
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Too many lines. Undo some or clear the picture."
 
+#: src/pages/LoginPage.tsx
+msgid "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
+msgstr "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
 msgstr "Topic"
@@ -1516,6 +1688,8 @@ msgid "used"
 msgstr "used"
 
 #: src/pages/LoginPage.tsx
+#: src/students/NewStudentDialog.tsx
+#: src/students/StudentTable.tsx
 msgid "Username"
 msgstr "Username"
 
@@ -1526,6 +1700,10 @@ msgstr "Version {version} is not published. Editing makes version {next} as a dr
 #: src/editor/VersionBar.tsx
 msgid "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
 msgstr "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
+
+#: src/students/StudentTable.tsx
+msgid "Waits after wrong passwords"
+msgstr "Waits after wrong passwords"
 
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"
