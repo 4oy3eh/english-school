@@ -92,9 +92,9 @@ struct ImportedExam {
     unused: Vec<String>,
 }
 
-/// Why an import was refused, for the teacher who prepared the file.
+/// Why an upload was refused, for the teacher who prepared the file.
 #[derive(Serialize, ToSchema)]
-struct ImportRefused {
+pub(super) struct UploadRefused {
     /// What is wrong, in English, such as a missing picture's name.
     reason: String,
 }
@@ -110,9 +110,9 @@ struct ImportRefused {
         (status = CREATED, description = "The exam is a draft", body = ImportedExam),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
-        (status = CONFLICT, description = "An exam with this id is imported already", body = ImportRefused),
-        (status = PAYLOAD_TOO_LARGE, description = "A file over 50 MB or a request over 300 MB", body = ImportRefused),
-        (status = UNPROCESSABLE_ENTITY, description = "Not a valid exam, or a file it refers to is missing", body = ImportRefused),
+        (status = CONFLICT, description = "An exam with this id is imported already", body = UploadRefused),
+        (status = PAYLOAD_TOO_LARGE, description = "A file over 50 MB or a request over 300 MB", body = UploadRefused),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a valid exam, or a file it refers to is missing", body = UploadRefused),
     ),
 )]
 async fn import_upload(
@@ -201,7 +201,7 @@ async fn receive(
 
 /// The last part of a sent file name: a browser sends the files of a
 /// chosen folder with their path inside it (`assets/sign.png`).
-fn base_name(sent: &str) -> String {
+pub(super) fn base_name(sent: &str) -> String {
     sent.rsplit(['/', '\\'])
         .next()
         .unwrap_or_default()
@@ -245,8 +245,8 @@ async fn read_exam(mut field: Field<'_>) -> Result<String, Response> {
 
 /// Writes the file `name` to `path` chunk by chunk, at most
 /// [`FILE_LIMIT`] bytes.
-async fn save(mut field: Field<'_>, name: &str, path: &Path) -> Result<(), Response> {
-    let failed = |error: std::io::Error| internal_error("import exam", &error).into_response();
+pub(super) async fn save(mut field: Field<'_>, name: &str, path: &Path) -> Result<(), Response> {
+    let failed = |error: std::io::Error| internal_error("upload exam file", &error).into_response();
     let mut file = tokio::fs::File::create(path).await.map_err(failed)?;
     let mut size = 0;
     while let Some(chunk) = field
@@ -267,22 +267,22 @@ async fn save(mut field: Field<'_>, name: &str, path: &Path) -> Result<(), Respo
 }
 
 /// Removes the uploads off the async threads; a folder that cannot be
-/// removed is logged, the import's outcome is what the teacher gets.
-async fn remove_uploads(dir: TempDir) {
+/// removed is logged, the upload's outcome is what the teacher gets.
+pub(super) async fn remove_uploads(dir: TempDir) {
     let path: PathBuf = dir.path().to_owned();
     match tokio::task::spawn_blocking(move || dir.close()).await {
         Ok(Ok(())) => {}
         Ok(Err(error)) => {
-            tracing::warn!(%error, path = %path.display(), "import exam: cannot remove the uploads");
+            tracing::warn!(%error, path = %path.display(), "upload: cannot remove the uploads");
         }
         Err(error) => {
-            tracing::warn!(%error, path = %path.display(), "import exam: cannot remove the uploads");
+            tracing::warn!(%error, path = %path.display(), "upload: cannot remove the uploads");
         }
     }
 }
 
 /// The answer to a broken or too large form: the status axum gives it.
-fn multipart_refused(error: &MultipartError) -> Response {
+pub(super) fn multipart_refused(error: &MultipartError) -> Response {
     refused(error.status(), error.body_text())
 }
 
@@ -300,13 +300,13 @@ fn import_refused(error: &ImportError) -> Response {
 }
 
 /// `422` with `reason`.
-fn unprocessable(reason: &str) -> Response {
+pub(super) fn unprocessable(reason: &str) -> Response {
     refused(StatusCode::UNPROCESSABLE_ENTITY, reason.to_owned())
 }
 
 /// `status` with the reason as JSON.
-fn refused(status: StatusCode, reason: String) -> Response {
-    (status, Json(ImportRefused { reason })).into_response()
+pub(super) fn refused(status: StatusCode, reason: String) -> Response {
+    (status, Json(UploadRefused { reason })).into_response()
 }
 
 #[cfg(test)]

@@ -2,7 +2,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { FileJson, FolderOpen, Images, Upload } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
+import { useState } from "react";
+import { PickButton } from "@/components/PickButton";
 import { Problem } from "@/components/states/Problem";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -15,7 +16,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   type ImportedExam,
   getListExamsQueryKey,
@@ -133,54 +133,6 @@ function ImportHeader() {
         </Trans>
       </DialogDescription>
     </DialogHeader>
-  );
-}
-
-/**
- * A button that opens the browser's file chooser, which stays hidden: its
- * words follow the browser's language, not the app's.
- */
-function PickButton({
-  icon,
-  label,
-  accept,
-  multiple = false,
-  folder = false,
-  onPick,
-}: {
-  icon: ReactNode;
-  label: ReactNode;
-  accept?: string;
-  multiple?: boolean;
-  folder?: boolean;
-  onPick: (files: File[]) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const pick = (event: ChangeEvent<HTMLInputElement>) => {
-    onPick([...(event.target.files ?? [])]);
-    // Cleared, so the same files can be chosen again after a fix.
-    event.target.value = "";
-  };
-  return (
-    <>
-      <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-        {icon}
-        {label}
-      </Button>
-      <Input
-        ref={(element) => {
-          input.current = element;
-          if (element !== null) {
-            element.webkitdirectory = folder;
-          }
-        }}
-        type="file"
-        className="hidden"
-        accept={accept}
-        multiple={multiple}
-        onChange={pick}
-      />
-    </>
   );
 }
 

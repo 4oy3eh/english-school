@@ -709,6 +709,11 @@ export type Stimulus =
  * A part of the exam: one stimulus and its items.
  */
 export interface Section {
+  /**
+   * The items keep the order the stimulus numbers them in; only a
+   * section of standalone questions may reorder them.
+   */
+  fixed_order: boolean;
   /** Section id. */
   id: number;
   /** The items in order. */
@@ -778,6 +783,26 @@ export interface Exam {
 }
 
 /**
+ * What a file of an exam is.
+ */
+export type FileKind = (typeof FileKind)[keyof typeof FileKind];
+
+export const FileKind = {
+  picture: "picture",
+  recording: "recording",
+} as const;
+
+/**
+ * A picture or recording of an exam.
+ */
+export interface ExamFile {
+  /** Picture or recording. */
+  kind: FileKind;
+  /** The name the stimulus and the items use. */
+  name: string;
+}
+
+/**
  * The title, level and year of a draft.
  */
 export interface ExamMeta {
@@ -821,6 +846,14 @@ export interface ExamSummary {
 }
 
 /**
+ * The form of a file upload, as the OpenAPI document describes it.
+ */
+export interface FileForm {
+  /** The picture or recording. */
+  file: Blob | File;
+}
+
+/**
  * FSRS grade of one review.
  */
 export type Grade = (typeof Grade)[keyof typeof Grade];
@@ -840,14 +873,6 @@ export interface ImportForm {
   assets: (Blob | File)[];
   /** The exam file (JSON). */
   exam: Blob | File;
-}
-
-/**
- * Why an import was refused, for the teacher who prepared the file.
- */
-export interface ImportRefused {
-  /** What is wrong, in English, such as a missing picture's name. */
-  reason: string;
 }
 
 /**
@@ -1072,6 +1097,14 @@ export interface Student {
   id: number;
   /** Login name. */
   username: string;
+}
+
+/**
+ * Why an upload was refused, for the teacher who prepared the file.
+ */
+export interface UploadRefused {
+  /** What is wrong, in English, such as a missing picture's name. */
+  reason: string;
 }
 
 export type DueCardsParams = {
@@ -2390,17 +2423,17 @@ export type importUploadResponse403 = {
 };
 
 export type importUploadResponse409 = {
-  data: ImportRefused;
+  data: UploadRefused;
   status: 409;
 };
 
 export type importUploadResponse413 = {
-  data: ImportRefused;
+  data: UploadRefused;
   status: 413;
 };
 
 export type importUploadResponse422 = {
-  data: ImportRefused;
+  data: UploadRefused;
   status: 422;
 };
 
@@ -2450,7 +2483,7 @@ export const importUpload = async (
 export const getImportUploadMutationKey = () => ["importUpload"] as const;
 
 export const getImportUploadMutationOptions = <
-  TError = void | ImportRefused,
+  TError = void | UploadRefused,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2487,14 +2520,14 @@ export const getImportUploadMutationOptions = <
 
 export type ImportUploadMutationResult = NonNullable<Awaited<ReturnType<typeof importUpload>>>;
 export type ImportUploadMutationBody = ImportForm;
-export type ImportUploadMutationError = void | ImportRefused;
+export type ImportUploadMutationError = void | UploadRefused;
 export type ImportUploadMutationVariables = { data: ImportForm };
 
 /**
  * @summary Imports an exam as a draft from its JSON file and the pictures and
 recordings it refers to, matched by file name.
  */
-export const useImportUpload = <TError = void | ImportRefused, TContext = unknown>(
+export const useImportUpload = <TError = void | UploadRefused, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof importUpload>>,
@@ -2811,6 +2844,302 @@ export const useDeleteExam = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getDeleteExamMutationOptions(options), queryClient);
+};
+
+export type listFilesResponse200 = {
+  data: ExamFile[];
+  status: 200;
+};
+
+export type listFilesResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listFilesResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listFilesResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type listFilesResponseSuccess = listFilesResponse200 & {
+  headers: Headers;
+};
+export type listFilesResponseError = (
+  | listFilesResponse401
+  | listFilesResponse403
+  | listFilesResponse404
+) & {
+  headers: Headers;
+};
+
+export type listFilesResponse = listFilesResponseSuccess | listFilesResponseError;
+
+export const getListFilesUrl = (id: number) => {
+  return `/api/exams/${id}/assets`;
+};
+
+/**
+ * @summary The pictures and recordings of an exam, by name.
+ */
+export const listFiles = async (id: number, options?: RequestInit): Promise<listFilesResponse> => {
+  const res = await fetch(getListFilesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listFilesResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listFilesResponse;
+};
+
+export const getListFilesQueryKey = (id: number) => {
+  const queryKey = [`/api/exams/${id}/assets`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listFiles>>, void>;
+};
+
+export const getListFilesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFiles>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListFilesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listFiles>>> = ({ signal }) =>
+    listFiles(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+  };
+};
+
+export type ListFilesQueryResult = NonNullable<Awaited<ReturnType<typeof listFiles>>>;
+export type ListFilesQueryError = void;
+
+/** @summary The pictures and recordings of an exam, by name. */
+export function useListFiles<TData = Awaited<ReturnType<typeof listFiles>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFiles>>,
+          TError,
+          Awaited<ReturnType<typeof listFiles>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+};
+/** @summary The pictures and recordings of an exam, by name. */
+export function useListFiles<TData = Awaited<ReturnType<typeof listFiles>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFiles>>,
+          TError,
+          Awaited<ReturnType<typeof listFiles>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+};
+/** @summary The pictures and recordings of an exam, by name. */
+export function useListFiles<TData = Awaited<ReturnType<typeof listFiles>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+};
+/** @summary The pictures and recordings of an exam, by name. */
+export function useListFiles<TData = Awaited<ReturnType<typeof listFiles>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listFiles>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+} {
+  const queryOptions = getListFilesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFiles>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type uploadFileResponse201 = {
+  data: ExamFile;
+  status: 201;
+};
+
+export type uploadFileResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type uploadFileResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type uploadFileResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type uploadFileResponse413 = {
+  data: UploadRefused;
+  status: 413;
+};
+
+export type uploadFileResponse422 = {
+  data: UploadRefused;
+  status: 422;
+};
+
+export type uploadFileResponseSuccess = uploadFileResponse201 & {
+  headers: Headers;
+};
+export type uploadFileResponseError = (
+  | uploadFileResponse401
+  | uploadFileResponse403
+  | uploadFileResponse404
+  | uploadFileResponse413
+  | uploadFileResponse422
+) & {
+  headers: Headers;
+};
+
+export type uploadFileResponse = uploadFileResponseSuccess | uploadFileResponseError;
+
+export const getUploadFileUrl = (id: number) => {
+  return `/api/exams/${id}/assets`;
+};
+
+/**
+ * @summary Adds a picture or recording to an exam under the name it was sent with,
+or with a number when that name is in use.
+ */
+export const uploadFile = async (
+  id: number,
+  fileForm: FileForm,
+  options?: RequestInit,
+): Promise<uploadFileResponse> => {
+  const formData = new FormData();
+  formData.append(`file`, fileForm.file);
+
+  const res = await fetch(getUploadFileUrl(id), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: uploadFileResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as uploadFileResponse;
+};
+
+export const getUploadFileMutationKey = () => ["uploadFile"] as const;
+
+export const getUploadFileMutationOptions = <
+  TError = void | UploadRefused,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadFile>>,
+    TError,
+    UploadFileMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadFile>>,
+  TError,
+  UploadFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadFileMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadFile>>,
+    UploadFileMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return uploadFile(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadFileMutationResult = NonNullable<Awaited<ReturnType<typeof uploadFile>>>;
+export type UploadFileMutationBody = FileForm;
+export type UploadFileMutationError = void | UploadRefused;
+export type UploadFileMutationVariables = { id: number; data: FileForm };
+
+/**
+ * @summary Adds a picture or recording to an exam under the name it was sent with,
+or with a number when that name is in use.
+ */
+export const useUploadFile = <TError = void | UploadRefused, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadFile>>,
+      TError,
+      UploadFileMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadFile>>,
+  TError,
+  UploadFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadFileMutationOptions(options), queryClient);
 };
 
 export type getAssetResponse200 = {
@@ -3378,6 +3707,136 @@ export const useStartDraft = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getStartDraftMutationOptions(options), queryClient);
+};
+
+export type discardDraftResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type discardDraftResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type discardDraftResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type discardDraftResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type discardDraftResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type discardDraftResponseSuccess = discardDraftResponse204 & {
+  headers: Headers;
+};
+export type discardDraftResponseError = (
+  | discardDraftResponse401
+  | discardDraftResponse403
+  | discardDraftResponse404
+  | discardDraftResponse409
+) & {
+  headers: Headers;
+};
+
+export type discardDraftResponse = discardDraftResponseSuccess | discardDraftResponseError;
+
+export const getDiscardDraftUrl = (id: number) => {
+  return `/api/exams/${id}/draft`;
+};
+
+/**
+ * @summary Throws the draft away: the exam goes back to its newest other version,
+as it was before the draft was started. Refused when the draft is the
+exam's only version (an imported exam): the teacher deletes the exam
+instead.
+ */
+export const discardDraft = async (
+  id: number,
+  options?: RequestInit,
+): Promise<discardDraftResponse> => {
+  const res = await fetch(getDiscardDraftUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: discardDraftResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as discardDraftResponse;
+};
+
+export const getDiscardDraftMutationKey = () => ["discardDraft"] as const;
+
+export const getDiscardDraftMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof discardDraft>>,
+    TError,
+    DiscardDraftMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof discardDraft>>,
+  TError,
+  DiscardDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDiscardDraftMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof discardDraft>>,
+    DiscardDraftMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return discardDraft(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DiscardDraftMutationResult = NonNullable<Awaited<ReturnType<typeof discardDraft>>>;
+
+export type DiscardDraftMutationError = void;
+export type DiscardDraftMutationVariables = { id: number };
+
+/**
+ * @summary Throws the draft away: the exam goes back to its newest other version,
+as it was before the draft was started. Refused when the draft is the
+exam's only version (an imported exam): the teacher deletes the exam
+instead.
+ */
+export const useDiscardDraft = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof discardDraft>>,
+      TError,
+      DiscardDraftMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof discardDraft>>,
+  TError,
+  DiscardDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getDiscardDraftMutationOptions(options), queryClient);
 };
 
 export type setItemResponse204 = {

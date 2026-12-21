@@ -73,6 +73,11 @@
               // Start of a card block's input ids (`card-<id>`).
               "idPrefix",
               "aria-current",
+              // Which tab of an exam's pages is shown (`current="edit"`),
+              // and the kind of an exam file a field takes
+              // (`kind="picture"`): fixed sets.
+              "current",
+              "kind",
               "value",
               "to",
               "from",
@@ -98,6 +103,9 @@
               "onPick",
               "onAnswerMode",
               "onControl",
+              // An editor block's key in the page's save registry
+              // (`useAutosave("meta", …)`).
+              "useAutosave",
               "document.getElementById",
               "Error",
               "console.error"

@@ -8,6 +8,7 @@ import {
 import { Loading } from "@/components/states/Loading";
 import { validateBankSearch } from "./bank/bankSearch.ts";
 import { RouteFailure } from "@/components/states/Problem";
+import { ExamEditPage } from "./pages/ExamEditPage.tsx";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
 import { LessonPage } from "./pages/LessonPage.tsx";
@@ -103,6 +104,12 @@ const examPreviewRoute = createRoute({
   component: ExamPreviewPage,
 });
 
+const examEditRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/exams/$examId/edit",
+  component: ExamEditPage,
+});
+
 const teacherCardsRoute = createRoute({
   getParentRoute: () => teacherRoute,
   path: "/cards",
@@ -146,6 +153,7 @@ export function createAppRouter(queryClient: QueryClient) {
           teacherIndexRoute,
           examsRoute,
           examPreviewRoute,
+          examEditRoute,
           teacherCardsRoute,
         ]),
         studentRoute.addChildren([studyRoute]),

@@ -18,9 +18,20 @@ test.use({ storageState: storageStateOf("teacher") });
 test.describe.configure({ mode: "serial" });
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, "Runs once, at desktop width");
 
-/** The titles of the exams the table shows, in order. */
+/**
+ * The titles of the seeded exams the table shows, in order: the editor's
+ * tests add copies of their own while these run.
+ */
 async function shownTitles(page: Page): Promise<string[]> {
-  return page.getByRole("table").getByRole("link").allTextContents();
+  const titles = await page.getByRole("table").getByRole("link").allTextContents();
+  return titles.filter((title) => title === EXAM_TITLE || title === DRAFT_TITLE);
+}
+
+/** The table row of the exam titled exactly `title` (not its copies). */
+function rowOf(page: Page, title: string) {
+  return page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: title, exact: true }) });
 }
 
 /** Picks `option` in the bank's select labelled `label`. */
@@ -43,7 +54,7 @@ test("the search, the filters and the sort narrow and order the bank", async ({ 
   await expect(page).toHaveURL(/status=draft/u);
 
   // The filters stay when the teacher comes back from a preview.
-  await page.getByRole("link", { name: DRAFT_TITLE }).click();
+  await page.getByRole("link", { name: DRAFT_TITLE, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: DRAFT_TITLE })).toBeVisible();
   await page.goBack();
   await expect.poll(() => shownTitles(page)).toEqual([DRAFT_TITLE]);
@@ -56,7 +67,7 @@ test("the search, the filters and the sort narrow and order the bank", async ({ 
 
 test("the minutes of each paper are set in the preview", async ({ page }) => {
   await page.goto("/teacher/exams");
-  await page.getByRole("link", { name: DRAFT_TITLE }).click();
+  await page.getByRole("link", { name: DRAFT_TITLE, exact: true }).click();
   const sections = page.getByRole("navigation", { name: "Sections" });
   for (const paper of ["Reading", "Writing", "Listening"]) {
     await expect(sections.getByText(paper, { exact: true }).first()).toBeVisible();
@@ -73,28 +84,24 @@ test("the minutes of each paper are set in the preview", async ({ page }) => {
   await expect(page.getByText("Whole test: 131 min.")).toBeVisible();
 
   await page.goto("/teacher/exams");
-  await expect(page.getByRole("row", { name: new RegExp(DRAFT_TITLE, "u") })).toContainText(
-    "Writing 50 min",
-  );
+  await expect(rowOf(page, DRAFT_TITLE)).toContainText("Writing 50 min");
 });
 
 test("an exam a lesson runs on stays published", async ({ page }) => {
   await page.goto("/teacher/exams");
-  await page.getByRole("button", { name: `Actions for ${EXAM_TITLE}` }).click();
+  await page.getByRole("button", { name: `Actions for ${EXAM_TITLE}`, exact: true }).click();
   await page.getByRole("menuitem", { name: "Unpublish" }).click();
   const dialog = page.getByRole("alertdialog", { name: `Unpublish ${EXAM_TITLE}?` });
   await dialog.getByRole("button", { name: "Unpublish" }).click();
   await expect(dialog.getByText("A lesson on this exam is open.")).toBeVisible();
   expect(await axeViolations(page), "axe violations").toEqual([]);
   await dialog.getByRole("button", { name: "Keep it published" }).click();
-  await expect(page.getByRole("row", { name: new RegExp(EXAM_TITLE, "u") })).toContainText(
-    "Published",
-  );
+  await expect(rowOf(page, EXAM_TITLE)).toContainText("Published");
 });
 
 test("a draft is deleted after a question", async ({ page }) => {
   await page.goto("/teacher/exams");
-  const actions = page.getByRole("button", { name: `Actions for ${DRAFT_TITLE}` });
+  const actions = page.getByRole("button", { name: `Actions for ${DRAFT_TITLE}`, exact: true });
   await actions.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog", { name: `Delete ${DRAFT_TITLE}?` });
@@ -110,7 +117,7 @@ test("a draft is deleted after a question", async ({ page }) => {
 
 test("an exam is exported, and a draft imported with its folder", async ({ page }) => {
   await page.goto("/teacher/exams");
-  await page.getByRole("button", { name: `Actions for ${EXAM_TITLE}` }).click();
+  await page.getByRole("button", { name: `Actions for ${EXAM_TITLE}`, exact: true }).click();
   const exported = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: /Export/u }).click();
   expect((await exported).suggestedFilename()).toBe("made-up-a2.zip");

@@ -291,6 +291,19 @@ struct SourceAsset {
     path: PathBuf,
 }
 
+/// The extension of an asset named `name`, lower case: `None` unless the
+/// name is a plain file name (no folders) with an allowed extension.
+pub(super) fn asset_extension(name: &str) -> Option<String> {
+    let path = Path::new(name);
+    if path.file_name().and_then(|file| file.to_str()) != Some(name) {
+        return None;
+    }
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+        .filter(|extension| ASSET_EXTENSIONS.contains(&extension.as_str()))
+}
+
 /// Finds each named asset in `files`. A name must be a plain file name (no
 /// folders) with an allowed extension, and the file must exist.
 fn locate_assets(
@@ -300,13 +313,7 @@ fn locate_assets(
     names
         .iter()
         .map(|name| {
-            let plain = Path::new(name).file_name().and_then(|file| file.to_str()) == Some(name);
-            let extension = Path::new(name)
-                .extension()
-                .and_then(|extension| extension.to_str())
-                .map(str::to_ascii_lowercase)
-                .filter(|extension| ASSET_EXTENSIONS.contains(&extension.as_str()));
-            let (true, Some(extension)) = (plain, extension) else {
+            let Some(extension) = asset_extension(name) else {
                 return Err(ImportError::Invalid(format!(
                     "asset {name}: not an allowed file name"
                 )));

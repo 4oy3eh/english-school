@@ -1,57 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { type ExamSummary, Level, Status } from "../api/generated/api.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
 import { type BankSearch, type BankSort, validateBankSearch, yearsOf } from "./bankSearch.ts";
 
 /** The value of a select that filters nothing. */
 const ALL = "all";
-
-/** A labelled select of `items` (value → label), in the filter row. */
-function FilterSelect({
-  id,
-  label,
-  items,
-  value,
-  onPick,
-}: {
-  id: string;
-  label: ReactNode;
-  items: Record<string, string>;
-  value: string;
-  onPick: (value: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Select
-        items={items}
-        value={value}
-        onValueChange={(picked: string | null) => onPick(picked ?? ALL)}
-      >
-        <SelectTrigger id={id} className="min-w-36">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(items).map(([key, name]) => (
-            <SelectItem key={key} value={key}>
-              {name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
 
 /**
  * The bank's search field, its filters by level, year and status, and the
@@ -92,7 +47,7 @@ export function BankFilters({
         value={search.q ?? ""}
         onChange={(event) => change({ q: event.target.value })}
       />
-      <FilterSelect
+      <SelectField
         id="bank-level"
         label={<Trans>Level</Trans>}
         items={{
@@ -102,21 +57,21 @@ export function BankFilters({
         value={search.level ?? ALL}
         onPick={(level) => change({ level })}
       />
-      <FilterSelect
+      <SelectField
         id="bank-year"
         label={<Trans>Year</Trans>}
         items={years}
         value={search.year === undefined ? ALL : String(search.year)}
         onPick={(year) => change({ year: year === "none" ? year : Number(year) })}
       />
-      <FilterSelect
+      <SelectField
         id="bank-status"
         label={<Trans>Status</Trans>}
         items={{ [ALL]: t`Any status`, [Status.draft]: t`Draft`, [Status.published]: t`Published` }}
         value={search.status ?? ALL}
         onPick={(status) => change({ status })}
       />
-      <FilterSelect
+      <SelectField
         id="bank-sort"
         label={<Trans>Sort by</Trans>}
         items={sorts}

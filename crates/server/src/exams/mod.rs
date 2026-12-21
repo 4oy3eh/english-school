@@ -15,13 +15,15 @@
 //! - `teacher`: the `/api/exams` routes that read;
 //!   `manage`: those that unpublish, delete and set the minutes;
 //!   `versions`: start a draft, publish it, copy an exam;
-//!   `edit`: change the draft.
+//!   `edit`: change the draft;
+//!   `files`: list an exam's files and upload a new one.
 
 pub mod content;
 pub mod drawing;
 mod edit;
 pub mod exam;
 mod export;
+mod files;
 pub mod import;
 pub mod item;
 mod manage;
@@ -56,6 +58,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(export::routes())
         .merge(versions::routes())
         .merge(edit::routes())
+        .merge(files::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

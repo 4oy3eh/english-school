@@ -1,7 +1,7 @@
 //! Integration tests of moving an exam through the browser: a teacher
 //! uploads the exam file with its pictures and recordings, a broken or too
-//! large upload stores nothing, and an exported `.zip` imports back into
-//! the same exam.
+//! large upload stores nothing, an exported `.zip` imports back into the
+//! same exam, and the editor adds one file under a free name.
 //!
 //! The exam is made up and written at run time: the Cambridge papers are
 //! never committed to the public repository.
@@ -44,6 +44,16 @@ async fn upload(
     cookie: &str,
     parts: &[Part<'_>],
 ) -> Result<(StatusCode, Value), db::Error> {
+    post_form(app, cookie, "/api/exams/import", parts).await
+}
+
+/// Posts a multipart form of `parts` to `uri`; status and body.
+async fn post_form(
+    app: &App,
+    cookie: &str,
+    uri: &str,
+    parts: &[Part<'_>],
+) -> Result<(StatusCode, Value), db::Error> {
     let mut body = Vec::new();
     for (field, file_name, bytes) in parts {
         body.extend_from_slice(
@@ -57,7 +67,7 @@ async fn upload(
         body.extend_from_slice(b"\r\n");
     }
     body.extend_from_slice(format!("--{BOUNDARY}--\r\n").as_bytes());
-    let request = Request::post("/api/exams/import")
+    let request = Request::post(uri)
         .header(header::COOKIE, cookie)
         .header(
             header::CONTENT_TYPE,
@@ -85,11 +95,16 @@ fn exam_form<'a>(exam: &'a [u8], extra: &[Part<'a>]) -> Vec<Part<'a>> {
 
 /// Whether a temporary upload folder is left in the assets directory.
 fn uploads_left(assets_dir: &Path) -> Result<bool, db::Error> {
+    Ok(folders_left(assets_dir, ".import-")? || folders_left(assets_dir, ".upload-")?)
+}
+
+/// Whether a folder whose name starts with `prefix` is in `assets_dir`.
+fn folders_left(assets_dir: &Path, prefix: &str) -> Result<bool, db::Error> {
     if !assets_dir.exists() {
         return Ok(false);
     }
     for entry in std::fs::read_dir(assets_dir)? {
-        if entry?.file_name().to_string_lossy().starts_with(".import-") {
+        if entry?.file_name().to_string_lossy().starts_with(prefix) {
             return Ok(true);
         }
     }
@@ -291,5 +306,69 @@ async fn only_teachers_export_existing_exams() -> Result<(), db::Error> {
         .call("GET", "/api/exams/999/export", Some(&teacher), None)
         .await?;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn the_editor_adds_a_file_under_a_free_name() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let cookie = app.login("teacher").await?;
+    let uri = format!("/api/exams/{id}/assets");
+    let (status, stored) = post_form(
+        &app,
+        &cookie,
+        &uri,
+        &[("file", "pics/sign.png", b"new sign")],
+    )
+    .await?;
+    assert_eq!(status, StatusCode::CREATED, "{stored}");
+    assert_eq!(stored, json!({ "name": "sign-2.png", "kind": "picture" }));
+    let (status, files, _) = app.call("GET", &uri, Some(&cookie), None).await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        files,
+        json!([{ "name": "part4.mp3", "kind": "recording" },
+               { "name": "scene.png", "kind": "picture" },
+               { "name": "sign-2.png", "kind": "picture" },
+               { "name": "sign.png", "kind": "picture" },
+               { "name": "talk.mp3", "kind": "recording" }])
+    );
+    // The old file stays as a published version shows it.
+    let request = Request::get(format!("{uri}/sign.png"))
+        .header(header::COOKIE, &cookie)
+        .body(Body::empty())?;
+    let bytes = to_bytes(app.send(request).await?.into_body(), 1 << 20).await?;
+    assert_eq!(&bytes[..], b"a sign");
+    assert!(!uploads_left(&app.assets_dir)?);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_wrong_or_too_large_file_is_refused() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let id = import(&app).await?;
+    let cookie = app.login("teacher").await?;
+    let uri = format!("/api/exams/{id}/assets");
+    let (status, refused) =
+        post_form(&app, &cookie, &uri, &[("file", "notes.txt", b"text")]).await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    let big = vec![0_u8; FILE_LIMIT + 1];
+    let (status, _) = post_form(&app, &cookie, &uri, &[("file", "big.png", &big)]).await?;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    let (status, _) = post_form(
+        &app,
+        &cookie,
+        "/api/exams/999999/assets",
+        &[("file", "a.png", b"a")],
+    )
+    .await?;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let student = app.login("student").await?;
+    let (status, _) = post_form(&app, &student, &uri, &[("file", "a.png", b"a")]).await?;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(!uploads_left(&app.assets_dir)?);
+    let (_, files, _) = app.call("GET", &uri, Some(&cookie), None).await?;
+    assert_eq!(files.as_array().map(Vec::len), Some(4));
     app.stop().await
 }

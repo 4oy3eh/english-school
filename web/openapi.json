@@ -420,7 +420,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRefused"
+                  "$ref": "#/components/schemas/UploadRefused"
                 }
               }
             }
@@ -430,7 +430,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRefused"
+                  "$ref": "#/components/schemas/UploadRefused"
                 }
               }
             }
@@ -440,7 +440,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRefused"
+                  "$ref": "#/components/schemas/UploadRefused"
                 }
               }
             }
@@ -518,6 +518,117 @@
           },
           "409": {
             "description": "Students answered it, or a lesson on it is open"
+          }
+        }
+      }
+    },
+    "/api/exams/{id}/assets": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "The pictures and recordings of an exam, by name.",
+        "operationId": "list_files",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The files, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExamFile"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          }
+        }
+      },
+      "post": {
+        "tags": ["exams"],
+        "summary": "Adds a picture or recording to an exam under the name it was sent with,\nor with a number when that name is in use.",
+        "operationId": "upload_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FileForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The stored file and its name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamFile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "413": {
+            "description": "A file over 50 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No file, or not a picture or recording",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefused"
+                }
+              }
+            }
           }
         }
       }
@@ -702,6 +813,40 @@
           },
           "404": {
             "description": "No such exam"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["exams"],
+        "summary": "Throws the draft away: the exam goes back to its newest other version,\nas it was before the draft was started. Refused when the draft is the\nexam's only version (an imported exam): the teacher deletes the exam\ninstead.",
+        "operationId": "discard_draft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The draft is gone"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          },
+          "409": {
+            "description": "No draft, or the draft is the only version"
           }
         }
       }
@@ -2084,6 +2229,21 @@
           }
         }
       },
+      "ExamFile": {
+        "type": "object",
+        "description": "A picture or recording of an exam.",
+        "required": ["name", "kind"],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FileKind",
+            "description": "Picture or recording."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the stimulus and the items use."
+          }
+        }
+      },
       "ExamItem": {
         "type": "object",
         "description": "An item with its id, which answers refer to.",
@@ -2165,6 +2325,23 @@
           }
         }
       },
+      "FileForm": {
+        "type": "object",
+        "description": "The form of a file upload, as the OpenAPI document describes it.",
+        "required": ["file"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "The picture or recording."
+          }
+        }
+      },
+      "FileKind": {
+        "type": "string",
+        "description": "What a file of an exam is.",
+        "enum": ["picture", "recording"]
+      },
       "Grade": {
         "type": "string",
         "description": "FSRS grade of one review.",
@@ -2192,17 +2369,6 @@
             "type": "string",
             "format": "binary",
             "description": "The exam file (JSON)."
-          }
-        }
-      },
-      "ImportRefused": {
-        "type": "object",
-        "description": "Why an import was refused, for the teacher who prepared the file.",
-        "required": ["reason"],
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "What is wrong, in English, such as a missing picture's name."
           }
         }
       },
@@ -2987,8 +3153,12 @@
       "Section": {
         "type": "object",
         "description": "A part of the exam: one stimulus and its items.",
-        "required": ["id", "title", "skill", "paper", "stimulus", "items"],
+        "required": ["id", "title", "skill", "paper", "stimulus", "fixed_order", "items"],
         "properties": {
+          "fixed_order": {
+            "type": "boolean",
+            "description": "The items keep the order the stimulus numbers them in; only a\nsection of standalone questions may reorder them."
+          },
           "id": {
             "type": "integer",
             "format": "int64",
@@ -3316,6 +3486,17 @@
           "username": {
             "type": "string",
             "description": "Login name."
+          }
+        }
+      },
+      "UploadRefused": {
+        "type": "object",
+        "description": "Why an upload was refused, for the teacher who prepared the file.",
+        "required": ["reason"],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "What is wrong, in English, such as a missing picture's name."
           }
         }
       },

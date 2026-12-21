@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Check } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +13,8 @@ export interface SectionEntry {
   checked?: boolean;
   /** The group it is listed under, such as its paper (exam content). */
   group?: string;
+  /** Whether it has something to fix (the editor); marked with an icon and words. */
+  flagged?: boolean;
 }
 
 /** Props of the section list. */
@@ -68,6 +70,12 @@ function SectionList({
             className="h-auto w-full justify-start py-1.5 text-left whitespace-normal aria-[current=true]:font-semibold"
           >
             {entry.title}
+            {entry.flagged ? (
+              <span className="ml-auto inline-flex items-center gap-1 text-xs font-normal">
+                <CircleAlert aria-hidden className="text-destructive" />
+                <Trans>to fix</Trans>
+              </span>
+            ) : null}
             {entry.checked ? (
               <span className="ml-auto inline-flex items-center gap-1 text-xs font-normal">
                 <Check aria-hidden className="text-success" />

@@ -3,6 +3,28 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the exam editor (step 2.4b)
+
+- `web`: "Edit" next to "Preview" on an exam's page. A published exam is
+  edited as a new draft version ("Edit as a new draft"); lessons keep the
+  published one until the draft is published, and a draft of a published
+  exam can be discarded after a question.
+- `web`: the title, level and year, the sections (every stimulus kind)
+  and the single choice, gap fill and matching questions are edited in
+  forms that save themselves a second after the typing stops, with
+  "Saving…", "Saved" or "Not saved" and "Retry" under each block. Leaving
+  the editor with a change the server did not take asks first.
+- `web`: what stops publishing shows next to its section and question;
+  "Publish" stays off until it is fixed. Sections and questions are added,
+  moved with buttons and deleted after a question; pictures and
+  recordings are chosen from the exam's files or uploaded from the field.
+- `server`: `GET`/`POST /api/exams/{id}/assets` list an exam's files and
+  add one (a name in use gets a number); `DELETE /api/exams/{id}/draft`
+  discards a draft; each section says whether its questions may be
+  reordered (`fixed_order`).
+- `server`: two copies of one exam made at once no longer fail with
+  `500` (both took the same id).
+
 ## 2026-12-21 — exam content versions and the editing API (step 2.4a)
 
 - `server`: an exam has content versions (migration `0009`,

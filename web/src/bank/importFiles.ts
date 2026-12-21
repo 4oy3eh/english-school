@@ -4,7 +4,7 @@
  */
 
 /** Largest picture or recording, in bytes. */
-const FILE_LIMIT = 50 * 1024 * 1024;
+export const FILE_LIMIT = 50 * 1024 * 1024;
 
 /** Largest import: the exam file and every other file together, in bytes. */
 const UPLOAD_LIMIT = 300 * 1024 * 1024;

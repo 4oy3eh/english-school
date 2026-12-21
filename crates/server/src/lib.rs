@@ -174,6 +174,7 @@ mod tests {
                 "/api/exams",
                 "/api/exams/import",
                 "/api/exams/{id}",
+                "/api/exams/{id}/assets",
                 "/api/exams/{id}/assets/{name}",
                 "/api/exams/{id}/copy",
                 "/api/exams/{id}/draft",
