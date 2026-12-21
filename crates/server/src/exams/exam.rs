@@ -56,6 +56,9 @@ pub struct Section {
     pub reported_skill: Option<ReportedSkill>,
     /// What the items refer to.
     pub stimulus: Stimulus,
+    /// The items keep the order the stimulus numbers them in; only a
+    /// section of standalone questions may reorder them.
+    pub fixed_order: bool,
     /// The items in order.
     pub items: Vec<ExamItem>,
 }
@@ -217,13 +220,15 @@ async fn load_sections(
         .into_iter()
         .map(|row| {
             let skill = from_text(&row.skill)?;
+            let stimulus: Stimulus = serde_json::from_value(row.stimulus)?;
             Ok(Section {
                 id: row.id,
                 title: row.title,
                 skill,
                 paper: paper_for(level, skill),
                 reported_skill: row.reported_skill.as_deref().map(from_text).transpose()?,
-                stimulus: serde_json::from_value(row.stimulus)?,
+                fixed_order: stimulus.fixes_item_order(),
+                stimulus,
                 items: by_section.remove(&row.id).unwrap_or_default(),
             })
         })

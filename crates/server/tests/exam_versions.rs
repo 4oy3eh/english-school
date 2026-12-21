@@ -1,8 +1,8 @@
 //! Integration tests of exam versions and the editor's routes: a draft is
 //! changed one field at a time and keeps what the server does not know, a
 //! published exam edited becomes a new draft version while the answers
-//! point to the old one, a draft with problems is not published, and an
-//! exam is copied as a new one with its own files.
+//! point to the old one, a draft with problems is not published, a draft
+//! is thrown away, and an exam is copied as a new one with its own files.
 
 mod common;
 mod exam_fixture;
@@ -193,6 +193,13 @@ async fn items_change_order_only_where_the_stimulus_allows() -> Result<(), db::E
     );
 
     let exam = bank.current().await?;
+    assert_eq!(
+        (
+            &exam["sections"][8]["fixed_order"],
+            &exam["sections"][4]["fixed_order"]
+        ),
+        (&json!(false), &json!(true))
+    );
     assert_eq!(item_id(&exam, 8, 0), items[1]);
     assert_eq!(exam["sections"][8]["items"][1]["item"]["correct"], "A");
     bank.app.stop().await
@@ -421,5 +428,42 @@ async fn edits_need_a_teacher_and_a_draft() -> Result<(), db::Error> {
     bank.status("POST", "/publish", None).await?;
     let status = bank.status("DELETE", "/draft/items/1", None).await?;
     assert_eq!(status, StatusCode::CONFLICT);
+    bank.app.stop().await
+}
+
+#[tokio::test]
+async fn a_discarded_draft_brings_the_published_version_back() -> Result<(), db::Error> {
+    let bank = Bank::start().await?;
+    // The imported draft is the only version: delete the exam instead.
+    assert_eq!(
+        bank.status("DELETE", "/draft", None).await?,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        bank.status("POST", "/publish", None).await?,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        bank.status("DELETE", "/draft", None).await?,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(bank.status("POST", "/draft", None).await?, StatusCode::OK);
+    let meta = json!({ "title": "Spoilt", "level": "A2_KEY", "year": null });
+    assert_eq!(
+        bank.status("PUT", "/draft", Some(meta)).await?,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        bank.status("DELETE", "/draft", None).await?,
+        StatusCode::NO_CONTENT
+    );
+    let exam = bank.current().await?;
+    assert_eq!(
+        (&exam["version"], &exam["state"], &exam["title"]),
+        (&json!(1), &json!("published"), &json!("Made-up A2 test"))
+    );
+    // The next draft takes the free number again.
+    let (_, draft) = bank.call("POST", "/draft", None).await?;
+    assert_eq!(draft["version"], 2);
     bank.app.stop().await
 }

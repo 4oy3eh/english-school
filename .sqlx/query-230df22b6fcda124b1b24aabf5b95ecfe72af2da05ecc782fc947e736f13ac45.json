@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, extension FROM exam_assets WHERE exam_id = $1 ORDER BY name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_assets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "extension",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_assets",
+            "name": "extension"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "230df22b6fcda124b1b24aabf5b95ecfe72af2da05ecc782fc947e736f13ac45"
+}

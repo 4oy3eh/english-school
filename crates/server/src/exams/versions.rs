@@ -1,5 +1,6 @@
 //! Versions of an exam: a draft made from the current version to be
-//! edited, publishing it, and a copy of an exam as a new one.
+//! edited, throwing it away, publishing it, and a copy of an exam as a new
+//! one.
 //!
 //! A version once published is never changed. Publishing a draft retires
 //! the published version, which stays for the answers that point to its
@@ -34,7 +35,7 @@ use crate::{
 /// The version routes with their OpenAPI operations.
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
-        .routes(routes!(start_draft))
+        .routes(routes!(start_draft, discard_draft))
         .routes(routes!(publish_exam))
         .routes(routes!(copy_exam))
 }
@@ -85,6 +86,52 @@ async fn start_draft(
         .ok_or(StatusCode::NOT_FOUND)?;
     transaction.commit().await.map_err(|error| failed(&error))?;
     Ok(Json(exam))
+}
+
+/// Throws the draft away: the exam goes back to its newest other version,
+/// as it was before the draft was started. Refused when the draft is the
+/// exam's only version (an imported exam): the teacher deletes the exam
+/// instead.
+#[utoipa::path(
+    delete,
+    path = "/api/exams/{id}/draft",
+    tag = TAG,
+    params(("id" = i64, Path, description = "Exam id")),
+    responses(
+        (status = NO_CONTENT, description = "The draft is gone"),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "No such exam"),
+        (status = CONFLICT, description = "No draft, or the draft is the only version"),
+    ),
+)]
+async fn discard_draft(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    let failed = |error: sqlx::Error| internal_error("discard a draft", &error);
+    let mut transaction = state.pool.begin().await.map_err(failed)?;
+    let versions = lock_versions(&mut transaction, id).await?;
+    let draft = match versions.as_slice() {
+        [newest, _, ..] if newest.state == "draft" => newest,
+        _ => return Err(StatusCode::CONFLICT),
+    };
+    // Its sections and items go with it (ON DELETE CASCADE); nobody
+    // answered them, since lessons run only the published version.
+    sqlx::query!("DELETE FROM exam_versions WHERE id = $1", draft.id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(failed)?;
+    transaction.commit().await.map_err(failed)?;
+    tracing::info!(
+        exam = id,
+        version = draft.number,
+        teacher = teacher.id,
+        "exam draft discarded"
+    );
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// A version of an exam: id, number and state.
