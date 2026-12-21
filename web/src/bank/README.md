@@ -4,7 +4,8 @@ The exam bank (step 2.3): the teacher finds an exam among all of the
 school's, imports a new one with its files, exports one as a `.zip`, and
 unpublishes or deletes one. `pages/ExamsPage.tsx` shows the
 filters above the table; the preview (`pages/ExamPreviewPage.tsx`) reuses
-the unpublish dialog.
+the unpublish dialog. The question dialog, the file button and the
+labelled select are shared from `components/`.
 
 | File               | What it holds                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

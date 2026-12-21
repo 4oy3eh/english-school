@@ -1,17 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { Problem } from "@/components/states/Problem";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   getGetExamQueryKey,
   getListExamsQueryKey,
@@ -46,50 +35,6 @@ function useRefreshExam(id: number) {
     await queryClient.invalidateQueries({ queryKey: getListExamsQueryKey() });
     await queryClient.invalidateQueries({ queryKey: getGetExamQueryKey(id) });
   };
-}
-
-/**
- * A question before a step that affects students (docs/DESIGN.md): the
- * outcomes as the buttons, and what went wrong inside the dialog.
- */
-function ConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  text,
-  keep,
-  act,
-  pending,
-  problem,
-  onAct,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: ReactNode;
-  text: ReactNode;
-  keep: ReactNode;
-  act: ReactNode;
-  pending: boolean;
-  problem: ReactNode;
-  onAct: () => void;
-}) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{text}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {problem === null ? null : <Problem>{problem}</Problem>}
-        <AlertDialogFooter>
-          <AlertDialogCancel>{keep}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={onAct}>
-            {act}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }
 
 /** Asks before taking a published exam back to the drafts. */
