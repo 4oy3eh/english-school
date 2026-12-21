@@ -66,6 +66,7 @@ Seconds, median of three runs.
 | 3.2b runner screen | 9.8 |
 | 3.2c listening | 15.4 ⚠ |
 | 3.3a grading rules | 6.0 |
+| 3.3b grading job | 7.4 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -135,6 +136,9 @@ Seconds, median of three runs.
 - Step 3.3a: runs 7.7, 6.0, 6.0 s. A module of pure functions in
   `server` (`grading/`, no macros), no dependency; under 10 s, so `main`
   was not measured.
+- Step 3.3b: runs 9.2, 7.4, 7.3 s. A module in `server` (`results/`, nine
+  `sqlx` queries), tokio's `time` feature, no new crate; under 10 s, so
+  `main` was not measured.
 
 ## Earlier full measurements (steps 0 to 3)
 

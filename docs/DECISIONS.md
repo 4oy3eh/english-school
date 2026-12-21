@@ -1093,6 +1093,27 @@ for `npx`):
   around any answer is now ignored, not only around a limited or open one.
   Only writing, colouring and drawing wait for marks: writing by AI (4.2),
   drawing by its old script (7.1).
+- **Grading is a job per stop of the attempt's time** (step 3.3b, owner
+  OK 2026-12-22). A submit grades in its own transaction, before the
+  student hears back; an attempt whose time ran out is graded by a sweep
+  at the server's start and every minute, once the 10 s in which saves
+  are still taken are over. A job queue comes only with AI (4.1). Grading
+  holds the attempt's row (`FOR UPDATE`), so saves wait and a second run
+  finds the stop graded (`attempt_gradings.stopped_ms`): a run twice
+  grades once. The key is the stop, not the attempt, because an attempt
+  reopens (the teacher gives time, or the test's close time moves): a
+  later stop is graded again, the old version's report "per finish".
+- Answer events of an exam (domain rule 3) are written when the attempt
+  is graded: one per answer that is not blank and is marked by the key,
+  correct only with every mark (a partial answer is not), response time
+  from the part's first showing to the answer's last change (as in the
+  lesson room), total time to the stop. After a reopen only the answers
+  changed since the last grading get new events; events are never
+  changed. Writing, colouring and drawing get theirs once marked.
+- What a person marks has no marks yet (`NULL`), so the attempt "waits
+  for the teacher"; no attempt is ever "grading". In a B1 "choose one"
+  group (the optional writing tasks of one part) the written task counts
+  until marks decide; the teacher's switch comes in 3.3c.
 - The reasons of a mark are codes (`Note`), worded by the page in the
   teacher's language, not Russian strings in the server.
 - The lesson room marks answers with the same rules, so a lesson and an
