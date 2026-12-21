@@ -1,7 +1,14 @@
 //! HTTP side of login: the session cookie and the `/api/login`,
 //! `/api/logout` and `/api/me` routes.
 
-use axum::{Json, http::StatusCode, response::IntoResponse};
+use std::time::Instant;
+
+use axum::{
+    Json,
+    extract::State,
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
+};
 use axum_login::{AuthManagerLayer, AuthManagerLayerBuilder};
 use serde::Serialize;
 use sqlx::PgPool;
@@ -74,8 +81,9 @@ pub async fn require(auth: &AuthSession, role: Role) -> Result<User, StatusCode>
     }
 }
 
-/// Checks the credentials and starts a session: `204`, or `401` for an
-/// unknown username or a wrong password (the same answer for both).
+/// Checks the credentials and starts a session: `204`, `401` for an unknown
+/// username or a wrong password (the same answer for both), or `429` while
+/// the username waits after too many failures ([`crate::throttle`]).
 #[utoipa::path(
     post,
     path = "/api/login",
@@ -84,22 +92,41 @@ pub async fn require(auth: &AuthSession, role: Role) -> Result<User, StatusCode>
     responses(
         (status = NO_CONTENT, description = "Logged in; the response sets the session cookie"),
         (status = UNAUTHORIZED, description = "Unknown username or wrong password"),
+        (status = TOO_MANY_REQUESTS, description = "Too many failed logins in a row: try again after `Retry-After` seconds, or ask a teacher to lift the wait"),
     ),
 )]
-async fn login(auth: AuthSession, Json(credentials): Json<Credentials>) -> StatusCode {
+async fn login(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Json(credentials): Json<Credentials>,
+) -> Response {
+    let throttle = &state.login_throttle;
+    let username = credentials.username.clone();
+    if let Some(left) = throttle.wait_left(&username, Instant::now()) {
+        let seconds = left.as_secs().saturating_add(1).to_string();
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, seconds)],
+        )
+            .into_response();
+    }
     let user = match auth.authenticate(credentials).await {
         Ok(Some(user)) => user,
-        Ok(None) => return StatusCode::UNAUTHORIZED,
+        Ok(None) => {
+            throttle.failed(&username, Instant::now());
+            return StatusCode::UNAUTHORIZED.into_response();
+        }
         Err(error) => {
             tracing::error!(%error, "login: cannot check the credentials");
-            return StatusCode::INTERNAL_SERVER_ERROR;
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };
+    throttle.clear(&username);
     match auth.login(&user).await {
-        Ok(()) => StatusCode::NO_CONTENT,
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(error) => {
             tracing::error!(%error, user.id = user.id, "login: cannot start the session");
-            StatusCode::INTERNAL_SERVER_ERROR
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
 }

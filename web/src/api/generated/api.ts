@@ -866,6 +866,32 @@ export const Grade = {
 } as const;
 
 /**
+ * A group of students.
+ */
+export interface Group {
+  /** Group id. */
+  id: number;
+  /** The Cambridge level the group studies for. */
+  level: Level;
+  /** Name, unique regardless of case. */
+  name: string;
+  /** Its students. */
+  student_ids: number[];
+}
+
+/**
+ * A group as the teacher saves it: every field at once.
+ */
+export interface GroupInput {
+  /** A Cambridge level; not the reasoning test (`IQ`). */
+  level: Level;
+  /** Name, unique regardless of case; not empty. */
+  name: string;
+  /** Its students; every id must be a student. */
+  student_ids: number[];
+}
+
+/**
  * The form of an import, as the OpenAPI document describes it.
  */
 export interface ImportForm {
@@ -966,6 +992,24 @@ export interface NewLesson {
   exam_id: number;
   /** Students who may join; every id must be a student. */
   student_ids: number[];
+}
+
+/**
+ * A new password of a student.
+ */
+export interface NewPassword {
+  /** At least 8 characters. */
+  password: string;
+}
+
+/**
+ * A new student account.
+ */
+export interface NewStudent {
+  /** At least 8 characters; the teacher gives it to the student. */
+  password: string;
+  /** Login name; unique regardless of case. */
+  username: string;
 }
 
 /**
@@ -1090,11 +1134,18 @@ export type ServerMessage =
     };
 
 /**
- * A student account a deck can be given to.
+ * A student account.
  */
 export interface Student {
+  /** The groups the student is in. */
+  group_ids: number[];
   /** User id. */
   id: number;
+  /**
+   * Logins of this username wait after too many failures in a row; a
+   * teacher lifts the wait.
+   */
+  locked: boolean;
   /** Login name. */
   username: string;
 }
@@ -5426,6 +5477,514 @@ export const useUnpublishExam = <TError = void, TContext = unknown>(
   return useMutation(getUnpublishExamMutationOptions(options), queryClient);
 };
 
+export type listGroupsResponse200 = {
+  data: Group[];
+  status: 200;
+};
+
+export type listGroupsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listGroupsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listGroupsResponseSuccess = listGroupsResponse200 & {
+  headers: Headers;
+};
+export type listGroupsResponseError = (listGroupsResponse401 | listGroupsResponse403) & {
+  headers: Headers;
+};
+
+export type listGroupsResponse = listGroupsResponseSuccess | listGroupsResponseError;
+
+export const getListGroupsUrl = () => {
+  return `/api/groups`;
+};
+
+/**
+ * @summary Every group, by name.
+ */
+export const listGroups = async (options?: RequestInit): Promise<listGroupsResponse> => {
+  const res = await fetch(getListGroupsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listGroupsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listGroupsResponse;
+};
+
+export const getListGroupsQueryKey = () => {
+  const queryKey = [`/api/groups`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listGroups>>, void>;
+};
+
+export const getListGroupsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGroups>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listGroups>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListGroupsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listGroups>>> = ({ signal }) =>
+    listGroups({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGroups>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError> };
+};
+
+export type ListGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof listGroups>>>;
+export type ListGroupsQueryError = void;
+
+/** @summary Every group, by name. */
+export function useListGroups<TData = Awaited<ReturnType<typeof listGroups>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listGroups>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listGroups>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError>;
+};
+/** @summary Every group, by name. */
+export function useListGroups<TData = Awaited<ReturnType<typeof listGroups>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listGroups>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listGroups>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError>;
+};
+/** @summary Every group, by name. */
+export function useListGroups<TData = Awaited<ReturnType<typeof listGroups>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listGroups>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError>;
+};
+/** @summary Every group, by name. */
+export function useListGroups<TData = Awaited<ReturnType<typeof listGroups>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listGroups>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError>;
+} {
+  const queryOptions = getListGroupsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listGroups>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type createGroupResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type createGroupResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type createGroupResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type createGroupResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type createGroupResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type createGroupResponseSuccess = createGroupResponse201 & {
+  headers: Headers;
+};
+export type createGroupResponseError = (
+  | createGroupResponse401
+  | createGroupResponse403
+  | createGroupResponse409
+  | createGroupResponse422
+) & {
+  headers: Headers;
+};
+
+export type createGroupResponse = createGroupResponseSuccess | createGroupResponseError;
+
+export const getCreateGroupUrl = () => {
+  return `/api/groups`;
+};
+
+/**
+ * @summary Creates a group with its students.
+ */
+export const createGroup = async (
+  groupInput: GroupInput,
+  options?: RequestInit,
+): Promise<createGroupResponse> => {
+  const res = await fetch(getCreateGroupUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(groupInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createGroupResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as createGroupResponse;
+};
+
+export const getCreateGroupMutationKey = () => ["createGroup"] as const;
+
+export const getCreateGroupMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createGroup>>,
+    TError,
+    CreateGroupMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createGroup>>,
+  TError,
+  CreateGroupMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateGroupMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createGroup>>,
+    CreateGroupMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createGroup(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createGroup>>>;
+export type CreateGroupMutationBody = GroupInput;
+export type CreateGroupMutationError = void;
+export type CreateGroupMutationVariables = { data: GroupInput };
+
+/** @summary Creates a group with its students. */
+export const useCreateGroup = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createGroup>>,
+      TError,
+      CreateGroupMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createGroup>>,
+  TError,
+  CreateGroupMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateGroupMutationOptions(options), queryClient);
+};
+
+export type updateGroupResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type updateGroupResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type updateGroupResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type updateGroupResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type updateGroupResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type updateGroupResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type updateGroupResponseSuccess = updateGroupResponse204 & {
+  headers: Headers;
+};
+export type updateGroupResponseError = (
+  | updateGroupResponse401
+  | updateGroupResponse403
+  | updateGroupResponse404
+  | updateGroupResponse409
+  | updateGroupResponse422
+) & {
+  headers: Headers;
+};
+
+export type updateGroupResponse = updateGroupResponseSuccess | updateGroupResponseError;
+
+export const getUpdateGroupUrl = (id: number) => {
+  return `/api/groups/${id}`;
+};
+
+/**
+ * @summary Changes a group's name, level and students.
+ */
+export const updateGroup = async (
+  id: number,
+  groupInput: GroupInput,
+  options?: RequestInit,
+): Promise<updateGroupResponse> => {
+  const res = await fetch(getUpdateGroupUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(groupInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateGroupResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as updateGroupResponse;
+};
+
+export const getUpdateGroupMutationKey = () => ["updateGroup"] as const;
+
+export const getUpdateGroupMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGroup>>,
+    TError,
+    UpdateGroupMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateGroup>>,
+  TError,
+  UpdateGroupMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateGroupMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateGroup>>,
+    UpdateGroupMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateGroup(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateGroupMutationResult = NonNullable<Awaited<ReturnType<typeof updateGroup>>>;
+export type UpdateGroupMutationBody = GroupInput;
+export type UpdateGroupMutationError = void;
+export type UpdateGroupMutationVariables = { id: number; data: GroupInput };
+
+/** @summary Changes a group's name, level and students. */
+export const useUpdateGroup = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateGroup>>,
+      TError,
+      UpdateGroupMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateGroup>>,
+  TError,
+  UpdateGroupMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateGroupMutationOptions(options), queryClient);
+};
+
+export type deleteGroupResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteGroupResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type deleteGroupResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type deleteGroupResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type deleteGroupResponseSuccess = deleteGroupResponse204 & {
+  headers: Headers;
+};
+export type deleteGroupResponseError = (
+  | deleteGroupResponse401
+  | deleteGroupResponse403
+  | deleteGroupResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteGroupResponse = deleteGroupResponseSuccess | deleteGroupResponseError;
+
+export const getDeleteGroupUrl = (id: number) => {
+  return `/api/groups/${id}`;
+};
+
+/**
+ * @summary Deletes a group; its students keep their accounts.
+ */
+export const deleteGroup = async (
+  id: number,
+  options?: RequestInit,
+): Promise<deleteGroupResponse> => {
+  const res = await fetch(getDeleteGroupUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteGroupResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as deleteGroupResponse;
+};
+
+export const getDeleteGroupMutationKey = () => ["deleteGroup"] as const;
+
+export const getDeleteGroupMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGroup>>,
+    TError,
+    DeleteGroupMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteGroup>>,
+  TError,
+  DeleteGroupMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteGroupMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteGroup>>,
+    DeleteGroupMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteGroup(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteGroupMutationResult = NonNullable<Awaited<ReturnType<typeof deleteGroup>>>;
+
+export type DeleteGroupMutationError = void;
+export type DeleteGroupMutationVariables = { id: number };
+
+/** @summary Deletes a group; its students keep their accounts. */
+export const useDeleteGroup = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteGroup>>,
+      TError,
+      DeleteGroupMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteGroup>>,
+  TError,
+  DeleteGroupMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteGroupMutationOptions(options), queryClient);
+};
+
 export type listLessonsResponse200 = {
   data: LessonSummary[];
   status: 200;
@@ -6049,10 +6608,15 @@ export type loginResponse401 = {
   status: 401;
 };
 
+export type loginResponse429 = {
+  data: void;
+  status: 429;
+};
+
 export type loginResponseSuccess = loginResponse204 & {
   headers: Headers;
 };
-export type loginResponseError = loginResponse401 & {
+export type loginResponseError = (loginResponse401 | loginResponse429) & {
   headers: Headers;
 };
 
@@ -6063,8 +6627,9 @@ export const getLoginUrl = () => {
 };
 
 /**
- * @summary Checks the credentials and starts a session: `204`, or `401` for an
-unknown username or a wrong password (the same answer for both).
+ * @summary Checks the credentials and starts a session: `204`, `401` for an unknown
+username or a wrong password (the same answer for both), or `429` while
+the username waits after too many failures ([`crate::throttle`]).
  */
 export const login = async (
   credentials: Credentials,
@@ -6123,8 +6688,9 @@ export type LoginMutationError = void;
 export type LoginMutationVariables = { data: Credentials };
 
 /**
- * @summary Checks the credentials and starts a session: `204`, or `401` for an
-unknown username or a wrong password (the same answer for both).
+ * @summary Checks the credentials and starts a session: `204`, `401` for an unknown
+username or a wrong password (the same answer for both), or `429` while
+the username waits after too many failures ([`crate::throttle`]).
  */
 export const useLogin = <TError = void, TContext = unknown>(
   options?: {
@@ -6476,3 +7042,369 @@ export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type createStudentResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type createStudentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type createStudentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type createStudentResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type createStudentResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type createStudentResponseSuccess = createStudentResponse201 & {
+  headers: Headers;
+};
+export type createStudentResponseError = (
+  | createStudentResponse401
+  | createStudentResponse403
+  | createStudentResponse409
+  | createStudentResponse422
+) & {
+  headers: Headers;
+};
+
+export type createStudentResponse = createStudentResponseSuccess | createStudentResponseError;
+
+export const getCreateStudentUrl = () => {
+  return `/api/students`;
+};
+
+/**
+ * @summary Creates a student account.
+ */
+export const createStudent = async (
+  newStudent: NewStudent,
+  options?: RequestInit,
+): Promise<createStudentResponse> => {
+  const res = await fetch(getCreateStudentUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newStudent),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createStudentResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as createStudentResponse;
+};
+
+export const getCreateStudentMutationKey = () => ["createStudent"] as const;
+
+export const getCreateStudentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStudent>>,
+    TError,
+    CreateStudentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStudent>>,
+  TError,
+  CreateStudentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStudentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStudent>>,
+    CreateStudentMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStudent(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof createStudent>>>;
+export type CreateStudentMutationBody = NewStudent;
+export type CreateStudentMutationError = void;
+export type CreateStudentMutationVariables = { data: NewStudent };
+
+/** @summary Creates a student account. */
+export const useCreateStudent = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStudent>>,
+      TError,
+      CreateStudentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStudent>>,
+  TError,
+  CreateStudentMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateStudentMutationOptions(options), queryClient);
+};
+
+export type liftWaitResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type liftWaitResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type liftWaitResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type liftWaitResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type liftWaitResponseSuccess = liftWaitResponse204 & {
+  headers: Headers;
+};
+export type liftWaitResponseError = (
+  | liftWaitResponse401
+  | liftWaitResponse403
+  | liftWaitResponse404
+) & {
+  headers: Headers;
+};
+
+export type liftWaitResponse = liftWaitResponseSuccess | liftWaitResponseError;
+
+export const getLiftWaitUrl = (id: number) => {
+  return `/api/students/${id}/lock`;
+};
+
+/**
+ * @summary Lifts the wait of a student's logins after failures in a row.
+ */
+export const liftWait = async (id: number, options?: RequestInit): Promise<liftWaitResponse> => {
+  const res = await fetch(getLiftWaitUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: liftWaitResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as liftWaitResponse;
+};
+
+export const getLiftWaitMutationKey = () => ["liftWait"] as const;
+
+export const getLiftWaitMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof liftWait>>,
+    TError,
+    LiftWaitMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof liftWait>>,
+  TError,
+  LiftWaitMutationVariables,
+  TContext
+> => {
+  const mutationKey = getLiftWaitMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof liftWait>>,
+    LiftWaitMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return liftWait(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LiftWaitMutationResult = NonNullable<Awaited<ReturnType<typeof liftWait>>>;
+
+export type LiftWaitMutationError = void;
+export type LiftWaitMutationVariables = { id: number };
+
+/** @summary Lifts the wait of a student's logins after failures in a row. */
+export const useLiftWait = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof liftWait>>,
+      TError,
+      LiftWaitMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof liftWait>>,
+  TError,
+  LiftWaitMutationVariables,
+  TContext
+> => {
+  return useMutation(getLiftWaitMutationOptions(options), queryClient);
+};
+
+export type setPasswordResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type setPasswordResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setPasswordResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setPasswordResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setPasswordResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setPasswordResponseSuccess = setPasswordResponse204 & {
+  headers: Headers;
+};
+export type setPasswordResponseError = (
+  | setPasswordResponse401
+  | setPasswordResponse403
+  | setPasswordResponse404
+  | setPasswordResponse422
+) & {
+  headers: Headers;
+};
+
+export type setPasswordResponse = setPasswordResponseSuccess | setPasswordResponseError;
+
+export const getSetPasswordUrl = (id: number) => {
+  return `/api/students/${id}/password`;
+};
+
+/**
+ * @summary Gives a student a new password: their open sessions end and the wait
+after failed logins is lifted.
+ */
+export const setPassword = async (
+  id: number,
+  newPassword: NewPassword,
+  options?: RequestInit,
+): Promise<setPasswordResponse> => {
+  const res = await fetch(getSetPasswordUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(newPassword),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPasswordResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as setPasswordResponse;
+};
+
+export const getSetPasswordMutationKey = () => ["setPassword"] as const;
+
+export const getSetPasswordMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPassword>>,
+    TError,
+    SetPasswordMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPassword>>,
+  TError,
+  SetPasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetPasswordMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPassword>>,
+    SetPasswordMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setPassword(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof setPassword>>>;
+export type SetPasswordMutationBody = NewPassword;
+export type SetPasswordMutationError = void;
+export type SetPasswordMutationVariables = { id: number; data: NewPassword };
+
+/**
+ * @summary Gives a student a new password: their open sessions end and the wait
+after failed logins is lifted.
+ */
+export const useSetPassword = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setPassword>>,
+      TError,
+      SetPasswordMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setPassword>>,
+  TError,
+  SetPasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetPasswordMutationOptions(options), queryClient);
+};

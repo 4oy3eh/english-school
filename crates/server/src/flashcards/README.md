@@ -14,7 +14,7 @@ and response time (`docs/DECISIONS.md`, "Flashcard grades").
 | `is_correct()` | `grade.rs` | Compares the typed answer with the card, ignoring case and extra whitespace. |
 | `Scheduler` | `schedule.rs` | FSRS-7 with default parameters (`fsrs` crate) plus the `Config`; gives the next memory state and interval. Shared through `AppState`. |
 | due cards, review | `student.rs` | `GET /api/cards/due` (with each deck's title and creation time), `POST /api/cards/{id}/review`; the review writes the event and the new state in one transaction. |
-| students, decks | `teacher.rs` | `GET /api/students`, `GET /api/decks` (card counts leave hidden cards out), `POST /api/decks`. |
+| decks | `teacher.rs` | `GET /api/decks` (card counts leave hidden cards out), `POST /api/decks`. |
 | a deck's cards | `deck_cards.rs` | `GET`/`POST /api/decks/{id}/cards` (list oldest first; add 1 to 1000 cards at once, all or none), `PUT`/`DELETE /api/decks/{id}/cards/{card_id}` (change; remove). Only the deck's own teacher reaches them; anyone else gets `404`. |
 
 How a review is graded:

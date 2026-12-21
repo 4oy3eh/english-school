@@ -255,12 +255,7 @@ pub async fn create_user(
     if username.trim().is_empty() {
         return Err(CreateUserError::EmptyUsername);
     }
-    if password.chars().count() < MIN_PASSWORD_LEN {
-        return Err(CreateUserError::PasswordTooShort);
-    }
-    let hash = tokio::task::spawn_blocking(move || password_auth::generate_hash(password))
-        .await
-        .map_err(|error| CreateUserError::Backend(Error::Hashing(error)))?;
+    let hash = hash_password(password).await?;
     let inserted = sqlx::query_scalar!(
         "INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id",
         username.trim(),
@@ -276,4 +271,38 @@ pub async fn create_user(
         }
         Err(error) => Err(CreateUserError::Backend(Error::Database(error))),
     }
+}
+
+/// Gives the student `student_id` a new password and returns their
+/// username; `None` when no student has this id. Changing the password ends
+/// every session of the account (see [`User::session_auth_hash`]).
+///
+/// # Errors
+///
+/// Refuses a password shorter than [`MIN_PASSWORD_LEN`]; fails when the
+/// database does.
+pub async fn set_student_password(
+    pool: &PgPool,
+    student_id: i64,
+    password: String,
+) -> Result<Option<String>, CreateUserError> {
+    let hash = hash_password(password).await?;
+    sqlx::query_scalar!(
+        "UPDATE users SET password_hash = $2 WHERE id = $1 AND role = 'student' RETURNING username",
+        student_id,
+        hash
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| CreateUserError::Backend(Error::Database(error)))
+}
+
+/// The Argon2id hash of a new password, computed off the async workers.
+async fn hash_password(password: String) -> Result<String, CreateUserError> {
+    if password.chars().count() < MIN_PASSWORD_LEN {
+        return Err(CreateUserError::PasswordTooShort);
+    }
+    tokio::task::spawn_blocking(move || password_auth::generate_hash(password))
+        .await
+        .map_err(|error| CreateUserError::Backend(Error::Hashing(error)))
 }

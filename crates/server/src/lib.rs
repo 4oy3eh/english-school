@@ -11,6 +11,8 @@ pub mod flashcards;
 mod frontend;
 pub mod lessons;
 pub mod login;
+pub mod students;
+pub mod throttle;
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -31,6 +33,8 @@ pub struct AppState {
     pub assets_dir: PathBuf,
     /// The open lesson rooms (in memory).
     pub lessons: Arc<lessons::Rooms>,
+    /// Failed logins per username (in memory).
+    pub login_throttle: Arc<throttle::LoginThrottle>,
 }
 
 impl AppState {
@@ -50,6 +54,7 @@ impl AppState {
             scheduler: Arc::new(flashcards::Scheduler::new(config)?),
             assets_dir,
             lessons: Arc::default(),
+            login_throttle: Arc::default(),
         })
     }
 }
@@ -93,6 +98,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(flashcards::routes())
         .merge(exams::routes())
         .merge(lessons::routes())
+        .merge(students::routes())
         .split_for_parts()
 }
 
@@ -188,6 +194,8 @@ mod tests {
                 "/api/exams/{id}/papers",
                 "/api/exams/{id}/publish",
                 "/api/exams/{id}/unpublish",
+                "/api/groups",
+                "/api/groups/{id}",
                 "/api/lessons",
                 "/api/lessons/{id}/exam",
                 "/api/lessons/{id}/ws",
@@ -195,6 +203,8 @@ mod tests {
                 "/api/logout",
                 "/api/me",
                 "/api/students",
+                "/api/students/{id}/lock",
+                "/api/students/{id}/password",
             ]
         );
     }

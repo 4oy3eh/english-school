@@ -1,4 +1,4 @@
-//! Teacher routes: the students, the teacher's decks and a new deck. The
+//! Teacher routes: the teacher's decks and a new deck. The
 //! cards of a deck are in `deck_cards`.
 
 use axum::{Json, extract::State, http::StatusCode};
@@ -16,44 +16,7 @@ use crate::{
 
 /// The teacher routes with their OpenAPI operations.
 pub fn routes() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new()
-        .routes(routes!(list_students))
-        .routes(routes!(list_decks, create_deck))
-}
-
-/// A student account a deck can be given to.
-#[derive(Serialize, ToSchema)]
-struct Student {
-    /// User id.
-    id: i64,
-    /// Login name.
-    username: String,
-}
-
-/// Every student, by username.
-#[utoipa::path(
-    get,
-    path = "/api/students",
-    tag = TAG,
-    responses(
-        (status = OK, description = "All students", body = Vec<Student>),
-        (status = UNAUTHORIZED, description = "No session"),
-        (status = FORBIDDEN, description = "Not a teacher"),
-    ),
-)]
-async fn list_students(
-    auth: AuthSession,
-    State(state): State<AppState>,
-) -> Result<Json<Vec<Student>>, StatusCode> {
-    login::require(&auth, Role::Teacher).await?;
-    sqlx::query_as!(
-        Student,
-        "SELECT id, username FROM users WHERE role = 'student' ORDER BY lower(username)"
-    )
-    .fetch_all(&state.pool)
-    .await
-    .map(Json)
-    .map_err(|error| internal_error("list students", &error))
+    OpenApiRouter::new().routes(routes!(list_decks, create_deck))
 }
 
 /// A deck (topic) of the logged-in teacher.

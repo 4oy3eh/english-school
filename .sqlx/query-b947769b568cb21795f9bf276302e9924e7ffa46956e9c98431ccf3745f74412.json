@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.username,\n               coalesce(array_agg(m.group_id ORDER BY m.group_id)\n                   FILTER (WHERE m.group_id IS NOT NULL), '{}') AS \"group_ids!\"\n           FROM users u\n           LEFT JOIN group_members m ON m.student_id = u.id\n           WHERE u.role = 'student'\n           GROUP BY u.id\n           ORDER BY lower(u.username)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "group_ids!",
+        "type_info": "Int8Array",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "b947769b568cb21795f9bf276302e9924e7ffa46956e9c98431ccf3745f74412"
+}

@@ -1464,6 +1464,153 @@
         }
       }
     },
+    "/api/groups": {
+      "get": {
+        "tags": ["students"],
+        "summary": "Every group, by name.",
+        "operationId": "list_groups",
+        "responses": {
+          "200": {
+            "description": "All groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Group"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      },
+      "post": {
+        "tags": ["students"],
+        "summary": "Creates a group with its students.",
+        "operationId": "create_group",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The group is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "409": {
+            "description": "Another group has this name"
+          },
+          "422": {
+            "description": "Empty name, the IQ level, or an id that is not a student"
+          }
+        }
+      }
+    },
+    "/api/groups/{id}": {
+      "put": {
+        "tags": ["students"],
+        "summary": "Changes a group's name, level and students.",
+        "operationId": "update_group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Group id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The group is saved"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such group"
+          },
+          "409": {
+            "description": "Another group has this name"
+          },
+          "422": {
+            "description": "Empty name, the IQ level, or an id that is not a student"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["students"],
+        "summary": "Deletes a group; its students keep their accounts.",
+        "operationId": "delete_group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Group id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The group is deleted"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such group"
+          }
+        }
+      }
+    },
     "/api/lessons": {
       "get": {
         "tags": ["lessons"],
@@ -1604,7 +1751,7 @@
     "/api/login": {
       "post": {
         "tags": ["login"],
-        "summary": "Checks the credentials and starts a session: `204`, or `401` for an\nunknown username or a wrong password (the same answer for both).",
+        "summary": "Checks the credentials and starts a session: `204`, `401` for an unknown\nusername or a wrong password (the same answer for both), or `429` while\nthe username waits after too many failures ([`crate::throttle`]).",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -1622,6 +1769,9 @@
           },
           "401": {
             "description": "Unknown username or wrong password"
+          },
+          "429": {
+            "description": "Too many failed logins in a row: try again after `Retry-After` seconds, or ask a teacher to lift the wait"
           }
         }
       }
@@ -1662,7 +1812,7 @@
     },
     "/api/students": {
       "get": {
-        "tags": ["flashcards"],
+        "tags": ["students"],
         "summary": "Every student, by username.",
         "operationId": "list_students",
         "responses": {
@@ -1684,6 +1834,124 @@
           },
           "403": {
             "description": "Not a teacher"
+          }
+        }
+      },
+      "post": {
+        "tags": ["students"],
+        "summary": "Creates a student account.",
+        "operationId": "create_student",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The account is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "409": {
+            "description": "Another account has this username"
+          },
+          "422": {
+            "description": "Empty username, or a password under 8 characters"
+          }
+        }
+      }
+    },
+    "/api/students/{id}/lock": {
+      "delete": {
+        "tags": ["students"],
+        "summary": "Lifts the wait of a student's logins after failures in a row.",
+        "operationId": "lift_wait",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The student's user id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The student may log in now"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No student has this id"
+          }
+        }
+      }
+    },
+    "/api/students/{id}/password": {
+      "put": {
+        "tags": ["students"],
+        "summary": "Gives a student a new password: their open sessions end and the wait\nafter failed logins is lifted.",
+        "operationId": "set_password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The student's user id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPassword"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The password is changed"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No student has this id"
+          },
+          "422": {
+            "description": "A password under 8 characters"
           }
         }
       }
@@ -2352,6 +2620,57 @@
         "description": "Who marks a piece of writing.",
         "enum": ["llm", "manual"]
       },
+      "Group": {
+        "type": "object",
+        "description": "A group of students.",
+        "required": ["id", "name", "level", "student_ids"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Group id."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "The Cambridge level the group studies for."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name, unique regardless of case."
+          },
+          "student_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Its students."
+          }
+        }
+      },
+      "GroupInput": {
+        "type": "object",
+        "description": "A group as the teacher saves it: every field at once.",
+        "required": ["name", "level", "student_ids"],
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "A Cambridge level; not the reasoning test (`IQ`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name, unique regardless of case; not empty."
+          },
+          "student_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Its students; every id must be a student."
+          }
+        }
+      },
       "ImportForm": {
         "type": "object",
         "description": "The form of an import, as the OpenAPI document describes it.",
@@ -2901,6 +3220,32 @@
               "format": "int64"
             },
             "description": "Students who may join; every id must be a student."
+          }
+        }
+      },
+      "NewPassword": {
+        "type": "object",
+        "description": "A new password of a student.",
+        "required": ["password"],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "At least 8 characters."
+          }
+        }
+      },
+      "NewStudent": {
+        "type": "object",
+        "description": "A new student account.",
+        "required": ["username", "password"],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "At least 8 characters; the teacher gives it to the student."
+          },
+          "username": {
+            "type": "string",
+            "description": "Login name; unique regardless of case."
           }
         }
       },
@@ -3475,13 +3820,25 @@
       },
       "Student": {
         "type": "object",
-        "description": "A student account a deck can be given to.",
-        "required": ["id", "username"],
+        "description": "A student account.",
+        "required": ["id", "username", "group_ids", "locked"],
         "properties": {
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The groups the student is in."
+          },
           "id": {
             "type": "integer",
             "format": "int64",
             "description": "User id."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Logins of this username wait after too many failures in a row; a\nteacher lifts the wait."
           },
           "username": {
             "type": "string",
