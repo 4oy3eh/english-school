@@ -3,8 +3,9 @@
 // new password, makes, edits and deletes a group, and lets in a student
 // whose logins wait after wrong passwords. Each test uses names of its own
 // viewport, so the viewports can run side by side.
-import { type Browser, type Page, type TestInfo, expect, request, test } from "@playwright/test";
+import { type Page, expect, request, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { logInAs, nameOf } from "./accounts.ts";
 import { WEB_URL, storageStateOf } from "./env.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -13,11 +14,6 @@ test.use({ storageState: storageStateOf("teacher") });
 const FIRST = randomUUID();
 const SECOND = randomUUID();
 const WRONG = randomUUID();
-
-/** A name no other test or viewport uses. */
-function nameOf(base: string, testInfo: TestInfo): string {
-  return `${base}-${testInfo.project.name}`;
-}
 
 /**
  * The row of the table `table` ("Accounts" or "Groups") whose first cell
@@ -30,24 +26,6 @@ function rowOf(page: Page, table: "Accounts" | "Groups", name: string) {
     .getByRole("region", { name: table })
     .getByRole("row")
     .filter({ has: page.getByRole("cell", { name: new RegExp(`^${escaped}( |$)`) }) });
-}
-
-/**
- * Logs in through the login page in a new browser context; the page after
- * it. The context starts without the teacher's session, which `test.use`
- * would otherwise give it too.
- */
-async function logInAs(browser: Browser, username: string, password: string): Promise<Page> {
-  const context = await browser.newContext({
-    baseURL: WEB_URL,
-    storageState: { cookies: [], origins: [] },
-  });
-  const page = await context.newPage();
-  await page.goto("/login");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
-  return page;
 }
 
 /** Creates a student account through the dialog of the page. */
