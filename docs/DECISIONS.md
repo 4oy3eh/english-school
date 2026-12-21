@@ -1067,20 +1067,32 @@ for `npx`):
   `spelling` field stays in the stored JSON unread. The key's own
   `accepted_variants` (the misspellings Cambridge's key lists) still count.
 - Kept from the old version: case, spaces, typographic quotes and
-  apostrophes, punctuation around a one-word or open answer and `ё`/`е`
-  never decide; numbers in words equal their digits by value (0–999,
+  apostrophes, punctuation around an answer and `ё`/`е` never decide; numbers in words equal their digits by value (0–999,
   ordinals too); `rejected` forms win, by value as well; a word limit
   refuses two answers (`in/on`) and extra words, contractions counted in
   full (`can't` one word at B2 only), unless the answer is in the key;
-  partial answers earn `partial_points` (half by default); with
-  `review_unmatched` an answer not in the key scores 0 and goes to the
-  teacher. Key word transformation: word limits, key word unchanged, a
+  partial answers earn `partial_points` (half by default). Key word transformation: word limits, key word unchanged, a
   mark per right half over every accepted answer and split point. B1
   "choose one": the written task counts, of several the higher mark (a
   tie: the first), none written the first counts 0, so the maximum never
   shrinks.
 - Fixed while porting: a blank entry of a key word transformation's half
   no longer matches an empty half (the old version gave a free mark).
+- **An answer not in the key is wrong, and no answer waits for the
+  teacher** (owner, 2026-12-22). The old version's `review_unmatched` (an
+  open answer outside the key goes to the teacher) is dropped: an answer
+  event is never corrected, so a "wrong" written now and accepted later
+  would stay a false error in the analytics, while waiting leaves no event
+  at all. Instead, what else should count goes into the key once, when the
+  exam is made: an AI skill proposes the other right answers of an open
+  gap (synonyms where the answer is free, such as a translation; not in
+  Listening, where the answer is the word heard), each with its reason, and
+  the teacher approves them one by one (domain rule 1). Grading then only
+  compares with the key, with no AI per answer. An unexpected right answer
+  is raised by hand (3.3c), and the teacher adds it to the key. Punctuation
+  around any answer is now ignored, not only around a limited or open one.
+  Only writing, colouring and drawing wait for marks: writing by AI (4.2),
+  drawing by its old script (7.1).
 - The reasons of a mark are codes (`Note`), worded by the page in the
   teacher's language, not Russian strings in the server.
 - The lesson room marks answers with the same rules, so a lesson and an

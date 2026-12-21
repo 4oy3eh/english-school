@@ -317,10 +317,6 @@ msgstr "Answers"
 msgid "Answers marked wrong"
 msgstr "Answers marked wrong"
 
-#: src/exam/items/GapItem.tsx
-msgid "Answers that are not listed go to the teacher."
-msgstr "Answers that are not listed go to the teacher."
-
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
 msgstr "Answers worth part of the marks"
@@ -2066,10 +2062,6 @@ msgstr "The switch did not change. Try again."
 #: src/editor/TaskFields.tsx
 msgid "The teacher"
 msgstr "The teacher"
-
-#: src/editor/ItemFields.tsx
-msgid "The teacher checks answers that are not listed"
-msgstr "The teacher checks answers that are not listed"
 
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."

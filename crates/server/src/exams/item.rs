@@ -132,11 +132,6 @@ pub enum Item {
         /// Marks of a partial answer; none means half of `points`.
         #[serde(default)]
         partial_points: Option<f64>,
-        /// An answer not in the key goes to the teacher (an open question
-        /// whose right answers cannot all be listed).
-        #[serde(default)]
-        #[schema(required = true)]
-        review_unmatched: bool,
         /// Marks for a right answer.
         #[serde(default = "one")]
         #[schema(required = true)]

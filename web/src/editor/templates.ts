@@ -110,7 +110,6 @@ export function newItem(type: AddableType): Item {
         numeric: false,
         partial: [],
         partial_points: null,
-        review_unmatched: false,
         points: 1,
       };
     case "matching":
