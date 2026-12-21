@@ -3,6 +3,22 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — the grading rules (step 3.3a)
+
+- `server`: a `grading` module marks an answer by the answer key, ported
+  from the old version: case, spaces, typographic quotes and punctuation
+  around an answer never decide; numbers in words equal their digits;
+  rejected forms, word limits (two answers or too many words score 0),
+  partial answers, answers not in the key sent to the teacher; key word
+  transformation with word limits, the key word and a mark per half; B1
+  "choose one" writing. Spelling must be right everywhere, Listening
+  included: the old version's typo tolerance is not ported.
+- `server`: the lesson room checks answers with the same rules (it only
+  compared case and spaces before).
+- `server`, `web`: a gap has "Answers marked wrong" and "The teacher
+  checks answers that are not listed" in the editor; the preview shows
+  both.
+
 ## 2026-12-21 — Listening in the test runner (steps 3.2c and 3.2d)
 
 - `server`: the Listening paper's recordings are a state machine kept by
