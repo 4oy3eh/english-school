@@ -781,6 +781,14 @@ msgstr "Give time"
 msgid "Given <0>{date}</0>"
 msgstr "Given <0>{date}</0>"
 
+#: src/runner/TrackPanel.tsx
+msgid "Go on with the recording"
+msgstr "Go on with the recording"
+
+#: src/runner/TrackPanel.tsx
+msgid "Go to {title}"
+msgstr "Go to {title}"
+
 #: src/shell/frames.tsx
 msgid "Go to the start page"
 msgstr "Go to the start page"
@@ -826,6 +834,10 @@ msgstr "Highlighting"
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "Home"
+
+#: src/runner/TrackPanel.tsx
+msgid "How far the recording got"
+msgstr "How far the recording got"
 
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
@@ -878,6 +890,10 @@ msgstr "It goes back to the drafts: no lesson can start on it until a teacher pu
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
 msgstr "It is not open yet."
+
+#: src/runner/TrackPanel.tsx
+msgid "It plays once, without a pause."
+msgstr "It plays once, without a pause."
 
 #: src/pages/TestFormPage.tsx
 msgid "Its exam is not published any more. Publish it again or choose another exam."
@@ -1185,6 +1201,10 @@ msgstr "Next"
 msgid "Next part"
 msgstr "Next part"
 
+#: src/runner/TrackPanel.tsx
+msgid "No connection to the server."
+msgstr "No connection to the server."
+
 #: src/bank/ImportDialog.tsx
 msgid "No exam file chosen"
 msgstr "No exam file chosen"
@@ -1419,6 +1439,22 @@ msgstr "Pictures with the recording"
 #: src/editor/StimulusFields.tsx
 msgid "Pictures with the text"
 msgstr "Pictures with the text"
+
+#: src/runner/TrackPanel.tsx
+msgid "Play the recording"
+msgstr "Play the recording"
+
+#: src/runner/TrackPanel.tsx
+msgid "Play the recording again"
+msgstr "Play the recording again"
+
+#: src/editor/StimulusFields.tsx
+msgid "Plays"
+msgstr "Plays"
+
+#: src/runner/TrackPanel.tsx
+msgid "Plays left: {left} of {plays}. No pause."
+msgstr "Plays left: {left} of {plays}. No pause."
 
 #: src/editor/TaskFields.tsx
 msgid "Point {number}"
@@ -1780,6 +1816,10 @@ msgstr "The answer key is inside"
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 
+#: src/runner/TrackPanel.tsx
+msgid "The browser stopped the recording at {at}."
+msgstr "The browser stopped the recording at {at}."
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "The card was not added. Try again."
@@ -1916,6 +1956,30 @@ msgstr "The picture did not load. Close this window and try again."
 msgid "The question was not deleted. Reload the page."
 msgstr "The question was not deleted. Reload the page."
 
+#: src/runner/TrackPanel.tsx
+msgid "The recording could not be played. Tell your teacher."
+msgstr "The recording could not be played. Tell your teacher."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording did not load."
+msgstr "The recording did not load."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording has ended."
+msgstr "The recording has ended."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording is playing."
+msgstr "The recording is playing."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording of {title} is playing."
+msgstr "The recording of {title} is playing."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording stopped at {at}."
+msgstr "The recording stopped at {at}."
+
 #: src/pages/LessonPage.tsx
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "The room closes for every student. It cannot be opened again."
@@ -1966,6 +2030,10 @@ msgstr "The server failed. Try again."
 #: src/network/NetworkPanel.tsx
 msgid "The server's settings keep the app open to the network."
 msgstr "The server's settings keep the app open to the network."
+
+#: src/editor/StimulusFields.tsx
+msgid "The student controls the player: pause, rewind, play again"
+msgstr "The student controls the player: pause, rewind, play again"
 
 #: src/students/PasswordDialog.tsx
 msgid "The student is logged out everywhere and logs in with the new password."
@@ -2051,6 +2119,14 @@ msgstr "This page is for teachers."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "This page is for users."
+
+#: src/runner/TrackPanel.tsx
+msgid "This recording is over: a later recording has started."
+msgstr "This recording is over: a later recording has started."
+
+#: src/runner/TrackPanel.tsx
+msgid "This recording starts after the recording before it has ended."
+msgstr "This recording starts after the recording before it has ended."
 
 #: src/editor/TaskFields.tsx
 msgid "This row should be marked"
@@ -2181,6 +2257,10 @@ msgstr "Version {version} is not published. Editing makes version {next} as a dr
 msgid "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
 msgstr "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
 
+#: src/runner/TrackPanel.tsx
+msgid "Volume"
+msgstr "Volume"
+
 #: src/students/StudentTable.tsx
 msgid "Waits after wrong passwords"
 msgstr "Waits after wrong passwords"
@@ -2271,6 +2351,10 @@ msgstr "Year"
 #: src/bank/BankFilters.tsx
 msgid "Year, newest first"
 msgstr "Year, newest first"
+
+#: src/runner/TrackPanel.tsx
+msgid "You can pause this recording and play it again as often as you like."
+msgstr "You can pause this recording and play it again as often as you like."
 
 #: src/runner/Screens.tsx
 msgid "You handed in the test. Your answers are saved."

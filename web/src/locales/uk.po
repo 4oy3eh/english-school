@@ -781,6 +781,14 @@ msgstr "Дати час"
 msgid "Given <0>{date}</0>"
 msgstr "Видано <0>{date}</0>"
 
+#: src/runner/TrackPanel.tsx
+msgid "Go on with the recording"
+msgstr "Продовжити запис"
+
+#: src/runner/TrackPanel.tsx
+msgid "Go to {title}"
+msgstr "Перейти до {title}"
+
 #: src/shell/frames.tsx
 msgid "Go to the start page"
 msgstr "На головну"
@@ -826,6 +834,10 @@ msgstr "Виділення"
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "На головну"
+
+#: src/runner/TrackPanel.tsx
+msgid "How far the recording got"
+msgstr "Скільки запису прозвучало"
 
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
@@ -878,6 +890,10 @@ msgstr "Іспит повернеться до чернеток: урок за �
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
 msgstr "Тест ще не відкрито."
+
+#: src/runner/TrackPanel.tsx
+msgid "It plays once, without a pause."
+msgstr "Запис звучить один раз, без паузи."
 
 #: src/pages/TestFormPage.tsx
 msgid "Its exam is not published any more. Publish it again or choose another exam."
@@ -1185,6 +1201,10 @@ msgstr "Далі"
 msgid "Next part"
 msgstr "Наступна частина"
 
+#: src/runner/TrackPanel.tsx
+msgid "No connection to the server."
+msgstr "Немає зв’язку з сервером."
+
 #: src/bank/ImportDialog.tsx
 msgid "No exam file chosen"
 msgstr "Файл іспиту не вибрано"
@@ -1419,6 +1439,22 @@ msgstr "Картинки до запису"
 #: src/editor/StimulusFields.tsx
 msgid "Pictures with the text"
 msgstr "Картинки до тексту"
+
+#: src/runner/TrackPanel.tsx
+msgid "Play the recording"
+msgstr "Слухати запис"
+
+#: src/runner/TrackPanel.tsx
+msgid "Play the recording again"
+msgstr "Слухати запис ще раз"
+
+#: src/editor/StimulusFields.tsx
+msgid "Plays"
+msgstr "Прослуховувань"
+
+#: src/runner/TrackPanel.tsx
+msgid "Plays left: {left} of {plays}. No pause."
+msgstr "Залишилося прослуховувань: {left} з {plays}. Без паузи."
 
 #: src/editor/TaskFields.tsx
 msgid "Point {number}"
@@ -1780,6 +1816,10 @@ msgstr "Усередині є відповіді"
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "Не вдалося відкрити програму для мережі. Під'єднайте цей комп'ютер до Wi-Fi або мережі класу й спробуйте знову."
 
+#: src/runner/TrackPanel.tsx
+msgid "The browser stopped the recording at {at}."
+msgstr "Браузер зупинив запис на {at}."
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "Картку не додано. Спробуйте ще раз."
@@ -1916,6 +1956,30 @@ msgstr "Малюнок не завантажився. Закрийте це ві
 msgid "The question was not deleted. Reload the page."
 msgstr "Запитання не видалено. Перезавантажте сторінку."
 
+#: src/runner/TrackPanel.tsx
+msgid "The recording could not be played. Tell your teacher."
+msgstr "Запис не вдалося відтворити. Скажіть учителю."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording did not load."
+msgstr "Запис не завантажився."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording has ended."
+msgstr "Запис закінчився."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording is playing."
+msgstr "Звучить запис."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording of {title} is playing."
+msgstr "Звучить запис: {title}."
+
+#: src/runner/TrackPanel.tsx
+msgid "The recording stopped at {at}."
+msgstr "Запис зупинився на {at}."
+
 #: src/pages/LessonPage.tsx
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "Кімната закриється для всіх учнів. Відкрити її знову не можна."
@@ -1966,6 +2030,10 @@ msgstr "Помилка сервера. Спробуйте ще раз."
 #: src/network/NetworkPanel.tsx
 msgid "The server's settings keep the app open to the network."
 msgstr "Налаштування сервера тримають програму відкритою для мережі."
+
+#: src/editor/StimulusFields.tsx
+msgid "The student controls the player: pause, rewind, play again"
+msgstr "Учень керує плеєром: пауза, перемотування, повтор"
 
 #: src/students/PasswordDialog.tsx
 msgid "The student is logged out everywhere and logs in with the new password."
@@ -2051,6 +2119,14 @@ msgstr "Ця сторінка для вчителів."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "Ця сторінка для користувачів."
+
+#: src/runner/TrackPanel.tsx
+msgid "This recording is over: a later recording has started."
+msgstr "Цей запис закрито: уже почався наступний."
+
+#: src/runner/TrackPanel.tsx
+msgid "This recording starts after the recording before it has ended."
+msgstr "Цей запис почнеться, коли закінчиться попередній."
 
 #: src/editor/TaskFields.tsx
 msgid "This row should be marked"
@@ -2181,6 +2257,10 @@ msgstr "Версію {version} не опубліковано. Під час ре
 msgid "Version {version} is published and lessons use it. Editing makes version {next} as a draft; lessons keep version {version} until you publish the draft."
 msgstr "Версію {version} опубліковано, за нею йдуть уроки. Під час редагування з’явиться чернетка версії {next}; уроки йдуть за версією {version}, доки ви не опублікуєте чернетку."
 
+#: src/runner/TrackPanel.tsx
+msgid "Volume"
+msgstr "Гучність"
+
 #: src/students/StudentTable.tsx
 msgid "Waits after wrong passwords"
 msgstr "Чекає після неправильних паролів"
@@ -2271,6 +2351,10 @@ msgstr "Рік"
 #: src/bank/BankFilters.tsx
 msgid "Year, newest first"
 msgstr "Рік, спершу нові"
+
+#: src/runner/TrackPanel.tsx
+msgid "You can pause this recording and play it again as often as you like."
+msgstr "Цей запис можна ставити на паузу й слухати скільки завгодно разів."
 
 #: src/runner/Screens.tsx
 msgid "You handed in the test. Your answers are saved."

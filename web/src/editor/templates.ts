@@ -8,6 +8,7 @@ import type {
   ChoiceOption,
   Item,
   PoolOption,
+  Recording,
   SectionContent,
   Skill,
   Stimulus,
@@ -55,6 +56,11 @@ export function isColour(text: string): boolean {
   return /^#([\da-f]{3}|[\da-f]{6})$/i.test(text) || /^[a-z]+$/.test(text);
 }
 
+/** A recording with no file yet: locked, one play (a Cambridge file holds both hearings). */
+export function recording(): Recording {
+  return { asset_id: "", preview_asset_id: null, plays: 1, locked: true };
+}
+
 /** An empty stimulus of `kind`. */
 function emptyStimulus(kind: Stimulus["kind"]): Stimulus {
   switch (kind) {
@@ -62,7 +68,7 @@ function emptyStimulus(kind: Stimulus["kind"]): Stimulus {
     case "gapped_text":
       return { kind, text: "", images: [] };
     case "audio_asset":
-      return { kind, asset_id: "", preview_asset_id: null, images: [] };
+      return { kind, ...recording(), images: [] };
     case "image_set":
       return { kind, asset_ids: [] };
     case "matching_pool":
