@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exam_items i SET position = (o.number - 1)::int\n             FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, number)\n             WHERE i.id = o.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ea9b32360665399b5c528815b8c0a1a07e9b1a93c716537f8864749caa1f17f5"
+}

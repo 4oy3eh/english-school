@@ -1,5 +1,6 @@
 //! Teacher routes that change an exam in the bank: unpublish it, delete it
 //! when no student has answered it, and set the minutes of its papers.
+//! Changing its content is in `edit`, its versions in `versions`.
 
 use axum::{
     Json,
@@ -28,15 +29,16 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(set_paper_minutes))
 }
 
-/// Takes a published exam back to the drafts: students can no longer get
-/// it until a teacher publishes it again. A draft stays a draft.
+/// Takes a published exam away from students: its published version is
+/// retired until a teacher publishes the exam again. An exam with nothing
+/// published stays as it is.
 #[utoipa::path(
     post,
     path = "/api/exams/{id}/unpublish",
     tag = TAG,
     params(("id" = i64, Path, description = "Exam id")),
     responses(
-        (status = NO_CONTENT, description = "The exam is a draft"),
+        (status = NO_CONTENT, description = "Nothing of the exam is published"),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "No such exam"),
@@ -52,14 +54,17 @@ async fn unpublish_exam(
     if state.lessons.exam_in_use(id) {
         return Err(StatusCode::CONFLICT);
     }
+    let failed = |error: sqlx::Error| internal_error("unpublish exam", &error);
     let found = sqlx::query_scalar!(
-        "UPDATE exams SET status = 'draft', published_by = NULL, published_at = NULL
-         WHERE id = $1 RETURNING id",
+        r#"WITH retired AS (
+               UPDATE exam_versions SET state = 'retired'
+               WHERE exam_id = $1 AND state = 'published')
+           SELECT 1 AS "one!" FROM exams WHERE id = $1"#,
         id
     )
     .fetch_optional(&state.pool)
     .await
-    .map_err(|error| internal_error("unpublish exam", &error))?;
+    .map_err(failed)?;
     if found.is_none() {
         return Err(StatusCode::NOT_FOUND);
     }
@@ -67,8 +72,8 @@ async fn unpublish_exam(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Deletes an exam with its sections, items, pictures and recordings.
-/// Refused once a student answered any of its items: answers are events
+/// Deletes an exam with its versions, sections, items, pictures and
+/// recordings. Refused once a student answered any item of any version: answers are events
 /// that analytics and history are built on (domain rule 3).
 #[utoipa::path(
     delete,
@@ -107,7 +112,8 @@ async fn delete_exam(
              SELECT 1 FROM answer_events a
              JOIN exam_items i ON i.id = a.exam_item_id
              JOIN exam_sections s ON s.id = i.section_id
-             WHERE s.exam_id = e.id)
+             JOIN exam_versions v ON v.id = s.version_id
+             WHERE v.exam_id = e.id)
          RETURNING id",
         id
     )
@@ -145,9 +151,9 @@ async fn missing_or_answered(state: &AppState, id: i64) -> Result<StatusCode, St
     })
 }
 
-/// Sets the minutes of every paper of an exam; the whole test takes their
-/// sum. A published exam may change too: the minutes are how it is run,
-/// not its content.
+/// Sets the minutes of every paper of an exam's current version; the whole
+/// test takes their sum. A published exam may change too: the minutes are
+/// how it is run, not its content, so they belong to the exam.
 #[utoipa::path(
     put,
     path = "/api/exams/{id}/papers",
@@ -170,17 +176,22 @@ async fn set_paper_minutes(
 ) -> Result<StatusCode, StatusCode> {
     let teacher = login::require(&auth, Role::Teacher).await?;
     let failed = |error: &dyn std::fmt::Display| internal_error("set paper minutes", error);
-    let rows = sqlx::query!(
-        "SELECT e.level, s.skill FROM exams e JOIN exam_sections s ON s.exam_id = e.id
-         WHERE e.id = $1 ORDER BY s.position",
+    let current = sqlx::query!(
+        r#"SELECT v.level, array_agg(s.skill ORDER BY s.position) FILTER (WHERE s.id IS NOT NULL)
+                  AS skills
+           FROM exam_versions v LEFT JOIN exam_sections s ON s.version_id = v.id
+           WHERE v.id = (SELECT id FROM exam_versions WHERE exam_id = $1
+                         ORDER BY number DESC LIMIT 1)
+           GROUP BY v.id"#,
         id
     )
-    .fetch_all(&state.pool)
+    .fetch_optional(&state.pool)
     .await
-    .map_err(|error| failed(&error))?;
-    let level: Level = from_text(&rows.first().ok_or(StatusCode::NOT_FOUND)?.level)
-        .map_err(|error| failed(&error))?;
-    let skills = (rows.iter().map(|row| from_text::<Skill>(&row.skill)))
+    .map_err(|error| failed(&error))?
+    .ok_or(StatusCode::NOT_FOUND)?;
+    let level: Level = from_text(&current.level).map_err(|error| failed(&error))?;
+    let skills = (current.skills.unwrap_or_default().iter())
+        .map(|skill| from_text::<Skill>(skill))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| failed(&error))?;
     check_minutes(&papers_of(level, skills), &minutes)

@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE exams SET status = 'draft', published_by = NULL, published_at = NULL\n         WHERE id = $1 RETURNING id",
+  "query": "SELECT published_by FROM exam_versions WHERE exam_id = $1 AND state = 'published'",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "published_by",
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "exams",
-            "name": "id"
+            "table": "exam_versions",
+            "name": "published_by"
           }
         }
       }
@@ -21,8 +21,8 @@
       ]
     },
     "nullable": [
-      false
+      true
     ]
   },
-  "hash": "70ca78efa50f73a688d984fbde5cbb28a0749e9afd67a31207520caf8681d96a"
+  "hash": "127a80efe2f200dff35fcc144711c2a5066f1687a06b640568bb246c653cd14d"
 }

@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, v.title, v.level, v.year,\n                  EXISTS (SELECT 1 FROM exam_versions p\n                          WHERE p.exam_id = e.id AND p.state = 'published') AS \"published!\",\n                  (SELECT array_agg(skill ORDER BY position) FROM exam_sections\n                   WHERE version_id = v.id) AS skills,\n                  EXISTS (SELECT 1 FROM answer_events a\n                          JOIN exam_items i ON i.id = a.exam_item_id\n                          JOIN exam_sections s ON s.id = i.section_id\n                          JOIN exam_versions w ON w.id = s.version_id\n                          WHERE w.exam_id = e.id) AS \"answered!\"\n           FROM exams e\n           JOIN LATERAL (SELECT * FROM exam_versions WHERE exam_id = e.id\n                         ORDER BY number DESC LIMIT 1) v ON true\n           ORDER BY e.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exams",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "year",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "year"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "published!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "skills",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "answered!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "6e6cf9688b526bb45f2715edf269a6580c02680a3b5d18db292b0f6a960931ed"
+}

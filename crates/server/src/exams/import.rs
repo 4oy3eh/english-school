@@ -173,9 +173,9 @@ pub async fn import_text(
     let assets = locate_assets(files, &names)?;
 
     let mut transaction = pool.begin().await?;
-    let id = insert_exam(&mut transaction, &exam).await?;
+    let (id, version) = insert_exam(&mut transaction, &exam).await?;
     insert_papers(&mut transaction, id, &minutes).await?;
-    let items = insert_sections(&mut transaction, id, &exam.sections).await?;
+    let items = insert_sections(&mut transaction, version, &exam.sections).await?;
     let copies = insert_assets(&mut transaction, id, &assets, assets_dir).await?;
     copy_assets(&copies).await?;
     if let Err(error) = transaction.commit().await {
@@ -332,29 +332,38 @@ fn locate_assets(
         .collect()
 }
 
-/// Inserts the exam row as a draft; returns its id.
+/// Inserts the exam with its first version, a draft; returns the exam id
+/// and the version id.
 async fn insert_exam(
     transaction: &mut Transaction<'_, Postgres>,
     exam: &SourceExam,
-) -> Result<i64, ImportError> {
+) -> Result<(i64, i64), ImportError> {
     let level = to_text(&exam.level).map_err(ImportError::Format)?;
     let year = exam_year(exam)?;
     let inserted = sqlx::query_scalar!(
-        "INSERT INTO exams (source_id, title, level, year) VALUES ($1, $2, $3, $4) RETURNING id",
-        exam.id.trim(),
+        "INSERT INTO exams (source_id) VALUES ($1) RETURNING id",
+        exam.id.trim()
+    )
+    .fetch_one(&mut **transaction)
+    .await;
+    let id = match inserted {
+        Ok(id) => id,
+        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
+            return Err(ImportError::AlreadyImported(exam.id.clone()));
+        }
+        Err(error) => return Err(error.into()),
+    };
+    let version = sqlx::query_scalar!(
+        "INSERT INTO exam_versions (exam_id, number, title, level, year)
+         VALUES ($1, 1, $2, $3, $4) RETURNING id",
+        id,
         exam.title.trim(),
         level,
         year
     )
     .fetch_one(&mut **transaction)
-    .await;
-    match inserted {
-        Ok(id) => Ok(id),
-        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            Err(ImportError::AlreadyImported(exam.id.clone()))
-        }
-        Err(error) => Err(error.into()),
-    }
+    .await?;
+    Ok((id, version))
 }
 
 /// Inserts the minutes of each paper.
@@ -377,11 +386,11 @@ async fn insert_papers(
     Ok(())
 }
 
-/// Inserts the sections and their items in order; returns the number of
-/// items.
+/// Inserts the sections and their items of version `version` in order;
+/// returns the number of items.
 async fn insert_sections(
     transaction: &mut Transaction<'_, Postgres>,
-    exam_id: i64,
+    version: i64,
     sections: &[SourceSection],
 ) -> Result<usize, ImportError> {
     let mut items = 0;
@@ -392,9 +401,9 @@ async fn insert_sections(
             .transpose()
             .map_err(ImportError::Format)?;
         let section_id = sqlx::query_scalar!(
-            "INSERT INTO exam_sections (exam_id, position, title, skill, reported_skill, stimulus)
+            "INSERT INTO exam_sections (version_id, position, title, skill, reported_skill, stimulus)
              VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
-            exam_id,
+            version,
             position,
             section.title.trim(),
             skill,
@@ -418,10 +427,13 @@ async fn insert_sections(
     Ok(items)
 }
 
-/// A file to copy: from the import folder to the assets directory.
-struct Copy {
-    from: PathBuf,
-    to: PathBuf,
+/// A file to copy: from the import folder (or another exam's file) to the
+/// assets directory.
+pub(super) struct Copy {
+    /// The file to copy.
+    pub(super) from: PathBuf,
+    /// Where it goes.
+    pub(super) to: PathBuf,
 }
 
 /// Inserts one row per asset; returns where each file goes.
@@ -450,7 +462,7 @@ async fn insert_assets(
 }
 
 /// Copies every file; on a failure removes the files copied so far.
-async fn copy_assets(copies: &[Copy]) -> Result<(), ImportError> {
+pub(super) async fn copy_assets(copies: &[Copy]) -> Result<(), ImportError> {
     for (index, copy) in copies.iter().enumerate() {
         if let Err(error) = copy_one(copy).await {
             remove_copies(&copies[..index]).await;
@@ -471,7 +483,7 @@ async fn copy_one(copy: &Copy) -> std::io::Result<()> {
 
 /// Removes copied files after a failed import; a file that cannot be
 /// removed is logged, the import's own error is what the caller reports.
-async fn remove_copies(copies: &[Copy]) {
+pub(super) async fn remove_copies(copies: &[Copy]) {
     for copy in copies {
         if let Err(error) = tokio::fs::remove_file(&copy.to).await {
             tracing::warn!(%error, path = %copy.to.display(), "import: cannot remove a copied asset");

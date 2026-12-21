@@ -725,6 +725,49 @@ for `npx`):
 - A browser sends a chosen folder's files with their path inside it; the
   server matches by the last part of the name.
 
+## Content versions (step 2.4, 2026-12-21)
+
+- Split in two PRs (owner, 2026-12-21): 2.4a the versions and the editing
+  API; 2.4b the editor page with its forms, autosave and uploads.
+- Versions as Moodle 4 keeps questions: an entry with many versions, and
+  an attempt stays on the version it was started on
+  (<https://stack-demo.maths.ed.ac.uk/demo/question/upgrade.txt>,
+  <https://elon.teamdynamix.com/TDClient/1947/ITSelfServicePortal/KB/Article/148347/Question-Versioning>).
+  The exam keeps its source id, files and minutes; a version
+  (`exam_versions`) has the title, level, year, sections and items.
+- A version is a draft (edited, at most one), published (at most one) or
+  retired. A published version is never changed: editing a published
+  exam copies it into a new draft with new section and item ids, so an
+  answer keeps pointing to the item the student saw, and analytics read
+  the old key. This replaces the old version's "typo fix" on published
+  content with `force`, which changed keys under finished answers
+  (its CHANGELOG 609–622).
+- Publishing a draft retires the published version; unpublishing retires
+  it too. Publishing an exam with no draft and nothing published puts its
+  newest version back: it was approved once and has not changed.
+- The preview, the editor, the bank and the export show the current
+  version (the draft when there is one); a lesson room runs the published
+  one, so a draft edited during a lesson changes nothing in the room.
+- A draft is saved as it is, half-finished included (owner, 2026-12-21):
+  only the shape is checked on save. A broken key, a missing file or an
+  exam without sections is listed with the exam (`problems`, with the
+  section and item) and publishing is refused (`422`) until it is fixed.
+  The old version refused the save instead, which loses typing under
+  autosave.
+- A saved item or stimulus keeps the fields the server does not know yet
+  (spelling rules, replay limits) while its kind stays the same.
+- Items keep the order of their stimulus: only a section of standalone
+  questions (an empty passage) reorders them, the old version's rule 7.
+- Copy as a draft makes a new exam (`<id>-copy`, `-copy-2`, …, title
+  "(copy)") with its own copies of the files.
+- Files belong to the exam, not to a version; the editor of 2.4b adds a
+  new file under a new name rather than replacing one a published
+  version shows (owner, 2026-12-21: uploads in 2.4b).
+- Two teachers on one draft: the last save of each field wins; no
+  conflict detection for now (owner, 2026-12-21).
+- The minutes stay per exam (how it is run, not content); a paper a
+  draft adds without stored minutes gets the official ones.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped.

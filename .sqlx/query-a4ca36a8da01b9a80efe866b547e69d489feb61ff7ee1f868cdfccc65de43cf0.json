@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exam_items SET position = position - 1 WHERE section_id = $1 AND position > $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a4ca36a8da01b9a80efe866b547e69d489feb61ff7ee1f868cdfccc65de43cf0"
+}

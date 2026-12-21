@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exam_sections (version_id, position, title, skill, reported_skill, stimulus)\n             SELECT $2, position, title, skill, reported_skill, stimulus\n             FROM exam_sections WHERE id = $1\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ea581c745d372f23e9a349f739150a2686432874d07356cddbb47eed892ea539"
+}

@@ -15,7 +15,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `login::routes()` | `src/login.rs` | `/api/login`, `/api/logout`, `/api/me` with their OpenAPI operations (`#[utoipa::path]` on each handler). |
 | `login::require()` | `src/login.rs` | The logged-in user if they have the given role; `401` without a session, `403` for another role. |
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
-| `exams` | `src/exams/` | Cambridge exams: import as drafts, preview with answers, publish, pictures and recordings; see its `README.md`. |
+| `exams` | `src/exams/` | Cambridge exams: import as drafts, content versions, editing a draft, preview with answers, publish, pictures and recordings; see its `README.md`. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
@@ -46,11 +46,12 @@ Routes:
 | `GET /api/decks` | Teacher: their decks with students and card counts |
 | `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |
 | `POST /api/decks/{id}/cards` | Teacher: `{"front", "back"}`; `201 {"id"}`, `404` for another teacher's deck |
-| `GET /api/exams` | Teacher: every exam with level, status and number of sections |
-| `GET /api/exams/{id}` | Teacher: the exam with its sections and items, answer key included; `404` |
-| `POST /api/exams/{id}/publish` | Teacher: `204`; `409` when published already, `404` |
+| `GET /api/exams` | Teacher: every exam's current version with level, status and number of sections |
+| `GET /api/exams/{id}` | Teacher: the current version (the draft when there is one) with its sections and items, answer key included, and its `problems`; `404` |
+| `POST /api/exams/{id}/publish` | Teacher: `204`; `422` with the draft's problems, `409` when published already with no draft, `404` |
+| `POST /api/exams/{id}/draft`, `PUT /api/exams/{id}/draft…` | Teacher: start a draft, then change it one field at a time; the routes are in `src/exams/README.md` |
 | `GET /api/exams/{id}/assets/{name}` | Teacher, or a student in an open lesson on the exam: a picture or recording; `206` for a Range request, `404` |
-| `POST /api/lessons` | Teacher: `{"exam_id", "student_ids", "control", "answer_mode"}`; `201 {"id"}`, `409` for a draft, `422` for no such exam, no students or a non-student |
+| `POST /api/lessons` | Teacher: `{"exam_id", "student_ids", "control", "answer_mode"}`; `201 {"id"}` (the room runs the published version), `409` when nothing is published, `422` for no such exam, no students or a non-student |
 | `GET /api/lessons` | Any user: the open rooms they may join |
 | `GET /api/lessons/{id}/exam` | A member of the room: its exam; `403`, `404` once the room ended |
 | `GET /api/lessons/{id}/ws` | A member of the room: the WebSocket (`ClientMessage` in, `ServerMessage` out); `401`, `403` (not a member, or another site's page), `404` |
@@ -134,6 +135,10 @@ it and starts it again; CI runs both on Windows.
 - `tests/exams.rs`: a made-up exam imported, previewed with its answers,
   its files served (with a Range request), published once; students
   refused; a broken import stores nothing and a second import is refused.
+- `tests/exam_versions.rs`: a draft changed one field at a time and
+  keeping unknown fields; sections and items added, removed and reordered;
+  a draft with problems refused; a published exam edited into version 2
+  while an answer keeps pointing to version 1; a copy with its own files.
 - `tests/lessons.rs`: a real server on a local port and WebSocket
   clients: the teacher's pause reaches a student, control by mode,
   reconnecting gets the current state, strangers and other sites refused,

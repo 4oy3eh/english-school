@@ -370,6 +370,24 @@ export interface PaperMinutes {
 }
 
 /**
+ * Something that stops a version from being published, with where it is.
+ */
+export interface Problem {
+  /**
+   * The item it is in; none for the section's stimulus or the exam.
+   * @nullable
+   */
+  item?: number | null;
+  /** What is wrong, in English. */
+  reason: string;
+  /**
+   * The section it is in; none for the exam as a whole.
+   * @nullable
+   */
+  section?: number | null;
+}
+
+/**
  * One accepted answer of a key word transformation, in the two halves
  * Cambridge marks separately (a mark each). Alternatives of a half are
  * listed side by side.
@@ -707,6 +725,17 @@ export interface Section {
 }
 
 /**
+ * Where a content version of an exam stands.
+ */
+export type VersionState = (typeof VersionState)[keyof typeof VersionState];
+
+export const VersionState = {
+  draft: "draft",
+  published: "published",
+  retired: "retired",
+} as const;
+
+/**
  * Whether students can get the exam.
  */
 export type Status = (typeof Status)[keyof typeof Status];
@@ -717,7 +746,7 @@ export const Status = {
 } as const;
 
 /**
- * An exam with every section and item, answer key included.
+ * A version of an exam with every section and item, answer key included.
  */
 export interface Exam {
   /** Exam id. */
@@ -726,14 +755,38 @@ export interface Exam {
   level: Level;
   /** The papers with their minutes, in Cambridge order. */
   papers: PaperMinutes[];
+  /**
+   * What must be fixed before this version is published; empty when it
+   * may be.
+   */
+  problems: Problem[];
   /** The sections in exam order. */
   sections: Section[];
-  /** Draft or published. */
+  /** Where this version stands. */
+  state: VersionState;
+  /** Whether students can get the exam: one of its versions is published. */
   status: Status;
-  /** Title, as imported. */
+  /** Title. */
   title: string;
+  /** Number of this version: 1, 2, ... in the order they were made. */
+  version: number;
   /**
    * The year of the paper, when known.
+   * @nullable
+   */
+  year?: number | null;
+}
+
+/**
+ * The title, level and year of a draft.
+ */
+export interface ExamMeta {
+  /** Cambridge level. */
+  level: Level;
+  /** Title; not blank. */
+  title: string;
+  /**
+   * The year of the paper, 1900–2099, when known.
    * @nullable
    */
   year?: number | null;
@@ -754,11 +807,11 @@ export interface ExamSummary {
   level: Level;
   /** The papers with their minutes, in Cambridge order. */
   papers: PaperMinutes[];
-  /** Number of sections. */
+  /** Number of sections of the current version. */
   sections: number;
-  /** Draft or published. */
+  /** Published when one of its versions is, else a draft. */
   status: Status;
-  /** Title, as imported. */
+  /** Title of the current version. */
   title: string;
   /**
    * The year of the paper, when known.
@@ -978,6 +1031,19 @@ export interface RoomView {
   section_index: number;
   /** The user this view is for. */
   you: number;
+}
+
+/**
+ * A section of a draft without its items.
+ */
+export interface SectionContent {
+  reported_skill?: ReportedSkill | null;
+  /** The skill of the paper it belongs to. */
+  skill: Skill;
+  /** What the items refer to. */
+  stimulus: Stimulus;
+  /** Title, such as "Listening Part 2". */
+  title: string;
 }
 
 /**
@@ -2187,7 +2253,8 @@ export const getListExamsUrl = () => {
 };
 
 /**
- * @summary Every exam of the school, newest first.
+ * @summary Every exam of the school, newest first, as its current version: the
+draft when there is one.
  */
 export const listExams = async (options?: RequestInit): Promise<listExamsResponse> => {
   const res = await fetch(getListExamsUrl(), {
@@ -2230,7 +2297,10 @@ export const getListExamsQueryOptions = <
 export type ListExamsQueryResult = NonNullable<Awaited<ReturnType<typeof listExams>>>;
 export type ListExamsQueryError = void;
 
-/** @summary Every exam of the school, newest first. */
+/**
+ * @summary Every exam of the school, newest first, as its current version: the
+draft when there is one.
+ */
 export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>> &
@@ -2248,7 +2318,10 @@ export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TErr
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
 };
-/** @summary Every exam of the school, newest first. */
+/**
+ * @summary Every exam of the school, newest first, as its current version: the
+draft when there is one.
+ */
 export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>> &
@@ -2266,7 +2339,10 @@ export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TErr
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
 };
-/** @summary Every exam of the school, newest first. */
+/**
+ * @summary Every exam of the school, newest first, as its current version: the
+draft when there is one.
+ */
 export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>>;
@@ -2276,7 +2352,10 @@ export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TErr
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExams>>, TError>;
 };
-/** @summary Every exam of the school, newest first. */
+/**
+ * @summary Every exam of the school, newest first, as its current version: the
+draft when there is one.
+ */
 export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TError = void>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExams>>, TError, TData>>;
@@ -2473,8 +2552,9 @@ export const getGetExamUrl = (id: number) => {
 };
 
 /**
- * @summary One exam for the teacher's preview: what students will see, plus the
-answers.
+ * @summary The current version of an exam, for the teacher's preview and the
+editor: what students will see, plus the answers and what stops it from
+being published.
  */
 export const getExam = async (id: number, options?: RequestInit): Promise<getExamResponse> => {
   const res = await fetch(getGetExamUrl(id), {
@@ -2521,8 +2601,9 @@ export type GetExamQueryResult = NonNullable<Awaited<ReturnType<typeof getExam>>
 export type GetExamQueryError = void;
 
 /**
- * @summary One exam for the teacher's preview: what students will see, plus the
-answers.
+ * @summary The current version of an exam, for the teacher's preview and the
+editor: what students will see, plus the answers and what stops it from
+being published.
  */
 export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
   id: number,
@@ -2543,8 +2624,9 @@ export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError =
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
 };
 /**
- * @summary One exam for the teacher's preview: what students will see, plus the
-answers.
+ * @summary The current version of an exam, for the teacher's preview and the
+editor: what students will see, plus the answers and what stops it from
+being published.
  */
 export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
   id: number,
@@ -2565,8 +2647,9 @@ export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError =
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
 };
 /**
- * @summary One exam for the teacher's preview: what students will see, plus the
-answers.
+ * @summary The current version of an exam, for the teacher's preview and the
+editor: what students will see, plus the answers and what stops it from
+being published.
  */
 export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
   id: number,
@@ -2579,8 +2662,9 @@ export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError =
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExam>>, TError>;
 };
 /**
- * @summary One exam for the teacher's preview: what students will see, plus the
-answers.
+ * @summary The current version of an exam, for the teacher's preview and the
+editor: what students will see, plus the answers and what stops it from
+being published.
  */
 export function useGetExam<TData = Awaited<ReturnType<typeof getExam>>, TError = void>(
   id: number,
@@ -2645,8 +2729,8 @@ export const getDeleteExamUrl = (id: number) => {
 };
 
 /**
- * @summary Deletes an exam with its sections, items, pictures and recordings.
-Refused once a student answered any of its items: answers are events
+ * @summary Deletes an exam with its versions, sections, items, pictures and
+recordings. Refused once a student answered any item of any version: answers are events
 that analytics and history are built on (domain rule 3).
  */
 export const deleteExam = async (
@@ -2705,8 +2789,8 @@ export type DeleteExamMutationError = void;
 export type DeleteExamMutationVariables = { id: number };
 
 /**
- * @summary Deletes an exam with its sections, items, pictures and recordings.
-Refused once a student answered any of its items: answers are events
+ * @summary Deletes an exam with its versions, sections, items, pictures and
+recordings. Refused once a student answered any item of any version: answers are events
 that analytics and history are built on (domain rule 3).
  */
 export const useDeleteExam = <TError = void, TContext = unknown>(
@@ -2924,6 +3008,1396 @@ export function useGetAsset<TData = Awaited<ReturnType<typeof getAsset>>, TError
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type copyExamResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type copyExamResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type copyExamResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type copyExamResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type copyExamResponseSuccess = copyExamResponse201 & {
+  headers: Headers;
+};
+export type copyExamResponseError = (
+  | copyExamResponse401
+  | copyExamResponse403
+  | copyExamResponse404
+) & {
+  headers: Headers;
+};
+
+export type copyExamResponse = copyExamResponseSuccess | copyExamResponseError;
+
+export const getCopyExamUrl = (id: number) => {
+  return `/api/exams/${id}/copy`;
+};
+
+/**
+ * @summary Copies an exam as a new one: a draft of its current version, with its
+minutes and its own copies of the files. Its id is the old one with
+`-copy` (then `-copy-2`, ...), its title ends with "(copy)".
+ */
+export const copyExam = async (id: number, options?: RequestInit): Promise<copyExamResponse> => {
+  const res = await fetch(getCopyExamUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: copyExamResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as copyExamResponse;
+};
+
+export const getCopyExamMutationKey = () => ["copyExam"] as const;
+
+export const getCopyExamMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof copyExam>>,
+    TError,
+    CopyExamMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof copyExam>>,
+  TError,
+  CopyExamMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCopyExamMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof copyExam>>,
+    CopyExamMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return copyExam(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CopyExamMutationResult = NonNullable<Awaited<ReturnType<typeof copyExam>>>;
+
+export type CopyExamMutationError = void;
+export type CopyExamMutationVariables = { id: number };
+
+/**
+ * @summary Copies an exam as a new one: a draft of its current version, with its
+minutes and its own copies of the files. Its id is the old one with
+`-copy` (then `-copy-2`, ...), its title ends with "(copy)".
+ */
+export const useCopyExam = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof copyExam>>,
+      TError,
+      CopyExamMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof copyExam>>,
+  TError,
+  CopyExamMutationVariables,
+  TContext
+> => {
+  return useMutation(getCopyExamMutationOptions(options), queryClient);
+};
+
+export type setMetaResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type setMetaResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setMetaResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setMetaResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setMetaResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setMetaResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setMetaResponseSuccess = setMetaResponse204 & {
+  headers: Headers;
+};
+export type setMetaResponseError = (
+  | setMetaResponse401
+  | setMetaResponse403
+  | setMetaResponse404
+  | setMetaResponse409
+  | setMetaResponse422
+) & {
+  headers: Headers;
+};
+
+export type setMetaResponse = setMetaResponseSuccess | setMetaResponseError;
+
+export const getSetMetaUrl = (id: number) => {
+  return `/api/exams/${id}/draft`;
+};
+
+/**
+ * @summary Sets the title, level and year of the draft.
+ */
+export const setMeta = async (
+  id: number,
+  examMeta: ExamMeta,
+  options?: RequestInit,
+): Promise<setMetaResponse> => {
+  const res = await fetch(getSetMetaUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(examMeta),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setMetaResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as setMetaResponse;
+};
+
+export const getSetMetaMutationKey = () => ["setMeta"] as const;
+
+export const getSetMetaMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setMeta>>,
+    TError,
+    SetMetaMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setMeta>>,
+  TError,
+  SetMetaMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetMetaMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setMeta>>,
+    SetMetaMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setMeta(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetMetaMutationResult = NonNullable<Awaited<ReturnType<typeof setMeta>>>;
+export type SetMetaMutationBody = ExamMeta;
+export type SetMetaMutationError = void;
+export type SetMetaMutationVariables = { id: number; data: ExamMeta };
+
+/** @summary Sets the title, level and year of the draft. */
+export const useSetMeta = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setMeta>>,
+      TError,
+      SetMetaMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setMeta>>,
+  TError,
+  SetMetaMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetMetaMutationOptions(options), queryClient);
+};
+
+export type startDraftResponse200 = {
+  data: Exam;
+  status: 200;
+};
+
+export type startDraftResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type startDraftResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type startDraftResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type startDraftResponseSuccess = startDraftResponse200 & {
+  headers: Headers;
+};
+export type startDraftResponseError = (
+  | startDraftResponse401
+  | startDraftResponse403
+  | startDraftResponse404
+) & {
+  headers: Headers;
+};
+
+export type startDraftResponse = startDraftResponseSuccess | startDraftResponseError;
+
+export const getStartDraftUrl = (id: number) => {
+  return `/api/exams/${id}/draft`;
+};
+
+/**
+ * @summary The draft of an exam, to be edited: the one it has, else a new one
+copied from its current version (new section and item ids, so the
+answers to the published version keep pointing to it).
+ */
+export const startDraft = async (
+  id: number,
+  options?: RequestInit,
+): Promise<startDraftResponse> => {
+  const res = await fetch(getStartDraftUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: startDraftResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as startDraftResponse;
+};
+
+export const getStartDraftMutationKey = () => ["startDraft"] as const;
+
+export const getStartDraftMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startDraft>>,
+    TError,
+    StartDraftMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startDraft>>,
+  TError,
+  StartDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartDraftMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startDraft>>,
+    StartDraftMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return startDraft(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartDraftMutationResult = NonNullable<Awaited<ReturnType<typeof startDraft>>>;
+
+export type StartDraftMutationError = void;
+export type StartDraftMutationVariables = { id: number };
+
+/**
+ * @summary The draft of an exam, to be edited: the one it has, else a new one
+copied from its current version (new section and item ids, so the
+answers to the published version keep pointing to it).
+ */
+export const useStartDraft = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startDraft>>,
+      TError,
+      StartDraftMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startDraft>>,
+  TError,
+  StartDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartDraftMutationOptions(options), queryClient);
+};
+
+export type setItemResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type setItemResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setItemResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setItemResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setItemResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setItemResponseSuccess = setItemResponse204 & {
+  headers: Headers;
+};
+export type setItemResponseError = (
+  | setItemResponse401
+  | setItemResponse403
+  | setItemResponse404
+  | setItemResponse409
+) & {
+  headers: Headers;
+};
+
+export type setItemResponse = setItemResponseSuccess | setItemResponseError;
+
+export const getSetItemUrl = (id: number, itemId: number) => {
+  return `/api/exams/${id}/draft/items/${itemId}`;
+};
+
+/**
+ * @summary Sets an item of the draft: its question and answer key.
+ */
+export const setItem = async (
+  id: number,
+  itemId: number,
+  item: Item,
+  options?: RequestInit,
+): Promise<setItemResponse> => {
+  const res = await fetch(getSetItemUrl(id, itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(item),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setItemResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as setItemResponse;
+};
+
+export const getSetItemMutationKey = () => ["setItem"] as const;
+
+export const getSetItemMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setItem>>,
+    TError,
+    SetItemMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setItem>>,
+  TError,
+  SetItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetItemMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setItem>>,
+    SetItemMutationVariables
+  > = (props) => {
+    const { id, itemId, data } = props ?? {};
+
+    return setItem(id, itemId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetItemMutationResult = NonNullable<Awaited<ReturnType<typeof setItem>>>;
+export type SetItemMutationBody = Item;
+export type SetItemMutationError = void;
+export type SetItemMutationVariables = { id: number; itemId: number; data: Item };
+
+/** @summary Sets an item of the draft: its question and answer key. */
+export const useSetItem = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setItem>>,
+      TError,
+      SetItemMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setItem>>,
+  TError,
+  SetItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetItemMutationOptions(options), queryClient);
+};
+
+export type deleteItemResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteItemResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type deleteItemResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type deleteItemResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type deleteItemResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type deleteItemResponseSuccess = deleteItemResponse204 & {
+  headers: Headers;
+};
+export type deleteItemResponseError = (
+  | deleteItemResponse401
+  | deleteItemResponse403
+  | deleteItemResponse404
+  | deleteItemResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteItemResponse = deleteItemResponseSuccess | deleteItemResponseError;
+
+export const getDeleteItemUrl = (id: number, itemId: number) => {
+  return `/api/exams/${id}/draft/items/${itemId}`;
+};
+
+/**
+ * @summary Removes an item of the draft.
+ */
+export const deleteItem = async (
+  id: number,
+  itemId: number,
+  options?: RequestInit,
+): Promise<deleteItemResponse> => {
+  const res = await fetch(getDeleteItemUrl(id, itemId), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteItemResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as deleteItemResponse;
+};
+
+export const getDeleteItemMutationKey = () => ["deleteItem"] as const;
+
+export const getDeleteItemMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteItem>>,
+    TError,
+    DeleteItemMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteItem>>,
+  TError,
+  DeleteItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteItemMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteItem>>,
+    DeleteItemMutationVariables
+  > = (props) => {
+    const { id, itemId } = props ?? {};
+
+    return deleteItem(id, itemId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteItem>>>;
+
+export type DeleteItemMutationError = void;
+export type DeleteItemMutationVariables = { id: number; itemId: number };
+
+/** @summary Removes an item of the draft. */
+export const useDeleteItem = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteItem>>,
+      TError,
+      DeleteItemMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteItem>>,
+  TError,
+  DeleteItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteItemMutationOptions(options), queryClient);
+};
+
+export type orderSectionsResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type orderSectionsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type orderSectionsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type orderSectionsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type orderSectionsResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type orderSectionsResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type orderSectionsResponseSuccess = orderSectionsResponse204 & {
+  headers: Headers;
+};
+export type orderSectionsResponseError = (
+  | orderSectionsResponse401
+  | orderSectionsResponse403
+  | orderSectionsResponse404
+  | orderSectionsResponse409
+  | orderSectionsResponse422
+) & {
+  headers: Headers;
+};
+
+export type orderSectionsResponse = orderSectionsResponseSuccess | orderSectionsResponseError;
+
+export const getOrderSectionsUrl = (id: number) => {
+  return `/api/exams/${id}/draft/order`;
+};
+
+/**
+ * @summary Puts the sections of the draft in the order given.
+ */
+export const orderSections = async (
+  id: number,
+  orderSectionsBody: number[],
+  options?: RequestInit,
+): Promise<orderSectionsResponse> => {
+  const res = await fetch(getOrderSectionsUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(orderSectionsBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: orderSectionsResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as orderSectionsResponse;
+};
+
+export const getOrderSectionsMutationKey = () => ["orderSections"] as const;
+
+export const getOrderSectionsMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof orderSections>>,
+    TError,
+    OrderSectionsMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof orderSections>>,
+  TError,
+  OrderSectionsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOrderSectionsMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof orderSections>>,
+    OrderSectionsMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return orderSections(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OrderSectionsMutationResult = NonNullable<Awaited<ReturnType<typeof orderSections>>>;
+export type OrderSectionsMutationBody = number[];
+export type OrderSectionsMutationError = void;
+export type OrderSectionsMutationVariables = { id: number; data: number[] };
+
+/** @summary Puts the sections of the draft in the order given. */
+export const useOrderSections = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof orderSections>>,
+      TError,
+      OrderSectionsMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof orderSections>>,
+  TError,
+  OrderSectionsMutationVariables,
+  TContext
+> => {
+  return useMutation(getOrderSectionsMutationOptions(options), queryClient);
+};
+
+export type addSectionResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type addSectionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type addSectionResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type addSectionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type addSectionResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type addSectionResponseSuccess = addSectionResponse201 & {
+  headers: Headers;
+};
+export type addSectionResponseError = (
+  | addSectionResponse401
+  | addSectionResponse403
+  | addSectionResponse404
+  | addSectionResponse409
+) & {
+  headers: Headers;
+};
+
+export type addSectionResponse = addSectionResponseSuccess | addSectionResponseError;
+
+export const getAddSectionUrl = (id: number) => {
+  return `/api/exams/${id}/draft/sections`;
+};
+
+/**
+ * @summary Adds a section without items at the end of the draft.
+ */
+export const addSection = async (
+  id: number,
+  sectionContent: SectionContent,
+  options?: RequestInit,
+): Promise<addSectionResponse> => {
+  const res = await fetch(getAddSectionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(sectionContent),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addSectionResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as addSectionResponse;
+};
+
+export const getAddSectionMutationKey = () => ["addSection"] as const;
+
+export const getAddSectionMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addSection>>,
+    TError,
+    AddSectionMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addSection>>,
+  TError,
+  AddSectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddSectionMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addSection>>,
+    AddSectionMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addSection(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddSectionMutationResult = NonNullable<Awaited<ReturnType<typeof addSection>>>;
+export type AddSectionMutationBody = SectionContent;
+export type AddSectionMutationError = void;
+export type AddSectionMutationVariables = { id: number; data: SectionContent };
+
+/** @summary Adds a section without items at the end of the draft. */
+export const useAddSection = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addSection>>,
+      TError,
+      AddSectionMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addSection>>,
+  TError,
+  AddSectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddSectionMutationOptions(options), queryClient);
+};
+
+export type setSectionResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type setSectionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setSectionResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setSectionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setSectionResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setSectionResponseSuccess = setSectionResponse204 & {
+  headers: Headers;
+};
+export type setSectionResponseError = (
+  | setSectionResponse401
+  | setSectionResponse403
+  | setSectionResponse404
+  | setSectionResponse409
+) & {
+  headers: Headers;
+};
+
+export type setSectionResponse = setSectionResponseSuccess | setSectionResponseError;
+
+export const getSetSectionUrl = (id: number, sectionId: number) => {
+  return `/api/exams/${id}/draft/sections/${sectionId}`;
+};
+
+/**
+ * @summary Sets the title, skill and stimulus of a section of the draft.
+ */
+export const setSection = async (
+  id: number,
+  sectionId: number,
+  sectionContent: SectionContent,
+  options?: RequestInit,
+): Promise<setSectionResponse> => {
+  const res = await fetch(getSetSectionUrl(id, sectionId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(sectionContent),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setSectionResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as setSectionResponse;
+};
+
+export const getSetSectionMutationKey = () => ["setSection"] as const;
+
+export const getSetSectionMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setSection>>,
+    TError,
+    SetSectionMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setSection>>,
+  TError,
+  SetSectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetSectionMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setSection>>,
+    SetSectionMutationVariables
+  > = (props) => {
+    const { id, sectionId, data } = props ?? {};
+
+    return setSection(id, sectionId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetSectionMutationResult = NonNullable<Awaited<ReturnType<typeof setSection>>>;
+export type SetSectionMutationBody = SectionContent;
+export type SetSectionMutationError = void;
+export type SetSectionMutationVariables = { id: number; sectionId: number; data: SectionContent };
+
+/** @summary Sets the title, skill and stimulus of a section of the draft. */
+export const useSetSection = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setSection>>,
+      TError,
+      SetSectionMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setSection>>,
+  TError,
+  SetSectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetSectionMutationOptions(options), queryClient);
+};
+
+export type deleteSectionResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteSectionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type deleteSectionResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type deleteSectionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type deleteSectionResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type deleteSectionResponseSuccess = deleteSectionResponse204 & {
+  headers: Headers;
+};
+export type deleteSectionResponseError = (
+  | deleteSectionResponse401
+  | deleteSectionResponse403
+  | deleteSectionResponse404
+  | deleteSectionResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteSectionResponse = deleteSectionResponseSuccess | deleteSectionResponseError;
+
+export const getDeleteSectionUrl = (id: number, sectionId: number) => {
+  return `/api/exams/${id}/draft/sections/${sectionId}`;
+};
+
+/**
+ * @summary Removes a section of the draft with its items.
+ */
+export const deleteSection = async (
+  id: number,
+  sectionId: number,
+  options?: RequestInit,
+): Promise<deleteSectionResponse> => {
+  const res = await fetch(getDeleteSectionUrl(id, sectionId), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteSectionResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as deleteSectionResponse;
+};
+
+export const getDeleteSectionMutationKey = () => ["deleteSection"] as const;
+
+export const getDeleteSectionMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSection>>,
+    TError,
+    DeleteSectionMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSection>>,
+  TError,
+  DeleteSectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteSectionMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSection>>,
+    DeleteSectionMutationVariables
+  > = (props) => {
+    const { id, sectionId } = props ?? {};
+
+    return deleteSection(id, sectionId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSectionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSection>>>;
+
+export type DeleteSectionMutationError = void;
+export type DeleteSectionMutationVariables = { id: number; sectionId: number };
+
+/** @summary Removes a section of the draft with its items. */
+export const useDeleteSection = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteSection>>,
+      TError,
+      DeleteSectionMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSection>>,
+  TError,
+  DeleteSectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteSectionMutationOptions(options), queryClient);
+};
+
+export type addItemResponse201 = {
+  data: Created;
+  status: 201;
+};
+
+export type addItemResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type addItemResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type addItemResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type addItemResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type addItemResponseSuccess = addItemResponse201 & {
+  headers: Headers;
+};
+export type addItemResponseError = (
+  | addItemResponse401
+  | addItemResponse403
+  | addItemResponse404
+  | addItemResponse409
+) & {
+  headers: Headers;
+};
+
+export type addItemResponse = addItemResponseSuccess | addItemResponseError;
+
+export const getAddItemUrl = (id: number, sectionId: number) => {
+  return `/api/exams/${id}/draft/sections/${sectionId}/items`;
+};
+
+/**
+ * @summary Adds an item at the end of a section of the draft.
+ */
+export const addItem = async (
+  id: number,
+  sectionId: number,
+  item: Item,
+  options?: RequestInit,
+): Promise<addItemResponse> => {
+  const res = await fetch(getAddItemUrl(id, sectionId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(item),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addItemResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as addItemResponse;
+};
+
+export const getAddItemMutationKey = () => ["addItem"] as const;
+
+export const getAddItemMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addItem>>,
+    TError,
+    AddItemMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addItem>>,
+  TError,
+  AddItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddItemMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addItem>>,
+    AddItemMutationVariables
+  > = (props) => {
+    const { id, sectionId, data } = props ?? {};
+
+    return addItem(id, sectionId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddItemMutationResult = NonNullable<Awaited<ReturnType<typeof addItem>>>;
+export type AddItemMutationBody = Item;
+export type AddItemMutationError = void;
+export type AddItemMutationVariables = { id: number; sectionId: number; data: Item };
+
+/** @summary Adds an item at the end of a section of the draft. */
+export const useAddItem = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addItem>>,
+      TError,
+      AddItemMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addItem>>,
+  TError,
+  AddItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddItemMutationOptions(options), queryClient);
+};
+
+export type orderItemsResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type orderItemsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type orderItemsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type orderItemsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type orderItemsResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type orderItemsResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type orderItemsResponseSuccess = orderItemsResponse204 & {
+  headers: Headers;
+};
+export type orderItemsResponseError = (
+  | orderItemsResponse401
+  | orderItemsResponse403
+  | orderItemsResponse404
+  | orderItemsResponse409
+  | orderItemsResponse422
+) & {
+  headers: Headers;
+};
+
+export type orderItemsResponse = orderItemsResponseSuccess | orderItemsResponseError;
+
+export const getOrderItemsUrl = (id: number, sectionId: number) => {
+  return `/api/exams/${id}/draft/sections/${sectionId}/order`;
+};
+
+/**
+ * @summary Puts the items of a section of the draft in the order given. Refused
+where the stimulus numbers the items in its own order
+([`Stimulus::fixes_item_order`]).
+ */
+export const orderItems = async (
+  id: number,
+  sectionId: number,
+  orderItemsBody: number[],
+  options?: RequestInit,
+): Promise<orderItemsResponse> => {
+  const res = await fetch(getOrderItemsUrl(id, sectionId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(orderItemsBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: orderItemsResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as orderItemsResponse;
+};
+
+export const getOrderItemsMutationKey = () => ["orderItems"] as const;
+
+export const getOrderItemsMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof orderItems>>,
+    TError,
+    OrderItemsMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof orderItems>>,
+  TError,
+  OrderItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOrderItemsMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof orderItems>>,
+    OrderItemsMutationVariables
+  > = (props) => {
+    const { id, sectionId, data } = props ?? {};
+
+    return orderItems(id, sectionId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OrderItemsMutationResult = NonNullable<Awaited<ReturnType<typeof orderItems>>>;
+export type OrderItemsMutationBody = number[];
+export type OrderItemsMutationError = void;
+export type OrderItemsMutationVariables = { id: number; sectionId: number; data: number[] };
+
+/**
+ * @summary Puts the items of a section of the draft in the order given. Refused
+where the stimulus numbers the items in its own order
+([`Stimulus::fixes_item_order`]).
+ */
+export const useOrderItems = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof orderItems>>,
+      TError,
+      OrderItemsMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof orderItems>>,
+  TError,
+  OrderItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getOrderItemsMutationOptions(options), queryClient);
+};
+
 export type exportExamResponse200 = {
   data: Blob;
   status: 200;
@@ -3139,9 +4613,9 @@ export const getSetPaperMinutesUrl = (id: number) => {
 };
 
 /**
- * @summary Sets the minutes of every paper of an exam; the whole test takes their
-sum. A published exam may change too: the minutes are how it is run,
-not its content.
+ * @summary Sets the minutes of every paper of an exam's current version; the whole
+test takes their sum. A published exam may change too: the minutes are
+how it is run, not its content, so they belong to the exam.
  */
 export const setPaperMinutes = async (
   id: number,
@@ -3204,9 +4678,9 @@ export type SetPaperMinutesMutationError = void;
 export type SetPaperMinutesMutationVariables = { id: number; data: PaperMinutes[] };
 
 /**
- * @summary Sets the minutes of every paper of an exam; the whole test takes their
-sum. A published exam may change too: the minutes are how it is run,
-not its content.
+ * @summary Sets the minutes of every paper of an exam's current version; the whole
+test takes their sum. A published exam may change too: the minutes are
+how it is run, not its content, so they belong to the exam.
  */
 export const useSetPaperMinutes = <TError = void, TContext = unknown>(
   options?: {
@@ -3253,6 +4727,11 @@ export type publishExamResponse409 = {
   status: 409;
 };
 
+export type publishExamResponse422 = {
+  data: Problem[];
+  status: 422;
+};
+
 export type publishExamResponseSuccess = publishExamResponse204 & {
   headers: Headers;
 };
@@ -3261,6 +4740,7 @@ export type publishExamResponseError = (
   | publishExamResponse403
   | publishExamResponse404
   | publishExamResponse409
+  | publishExamResponse422
 ) & {
   headers: Headers;
 };
@@ -3272,8 +4752,9 @@ export const getPublishExamUrl = (id: number) => {
 };
 
 /**
- * @summary Publishes a draft after the teacher's preview: from now on students can
-get it.
+ * @summary Publishes the draft after the teacher's preview: students get it from
+now on, and the version they got before is retired. An exam without a
+draft and with nothing published gets its newest version back.
  */
 export const publishExam = async (
   id: number,
@@ -3292,7 +4773,10 @@ export const publishExam = async (
 
 export const getPublishExamMutationKey = () => ["publishExam"] as const;
 
-export const getPublishExamMutationOptions = <TError = void, TContext = unknown>(options?: {
+export const getPublishExamMutationOptions = <
+  TError = void | Problem[],
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof publishExam>>,
     TError,
@@ -3327,14 +4811,15 @@ export const getPublishExamMutationOptions = <TError = void, TContext = unknown>
 
 export type PublishExamMutationResult = NonNullable<Awaited<ReturnType<typeof publishExam>>>;
 
-export type PublishExamMutationError = void;
+export type PublishExamMutationError = void | Problem[];
 export type PublishExamMutationVariables = { id: number };
 
 /**
- * @summary Publishes a draft after the teacher's preview: from now on students can
-get it.
+ * @summary Publishes the draft after the teacher's preview: students get it from
+now on, and the version they got before is retired. An exam without a
+draft and with nothing published gets its newest version back.
  */
-export const usePublishExam = <TError = void, TContext = unknown>(
+export const usePublishExam = <TError = void | Problem[], TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof publishExam>>,
@@ -3398,8 +4883,9 @@ export const getUnpublishExamUrl = (id: number) => {
 };
 
 /**
- * @summary Takes a published exam back to the drafts: students can no longer get
-it until a teacher publishes it again. A draft stays a draft.
+ * @summary Takes a published exam away from students: its published version is
+retired until a teacher publishes the exam again. An exam with nothing
+published stays as it is.
  */
 export const unpublishExam = async (
   id: number,
@@ -3457,8 +4943,9 @@ export type UnpublishExamMutationError = void;
 export type UnpublishExamMutationVariables = { id: number };
 
 /**
- * @summary Takes a published exam back to the drafts: students can no longer get
-it until a teacher publishes it again. A draft stays a draft.
+ * @summary Takes a published exam away from students: its published version is
+retired until a teacher publishes the exam again. An exam with nothing
+published stays as it is.
  */
 export const useUnpublishExam = <TError = void, TContext = unknown>(
   options?: {

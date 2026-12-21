@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exam_versions SET state = 'retired' WHERE exam_id = $1 AND state = 'published'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a99707a53d94efb334d9e0921825987c4977d19c530d14374363315b6fadbdd6"
+}

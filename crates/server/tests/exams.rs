@@ -162,9 +162,12 @@ async fn a_teacher_publishes_a_draft_once() -> Result<(), db::Error> {
 
     let (_, exams, _) = app.call("GET", "/api/exams", Some(&teacher), None).await?;
     assert_eq!(exams[0]["status"], "published");
-    let approver = sqlx::query_scalar!("SELECT published_by FROM exams WHERE id = $1", id)
-        .fetch_one(app.database.pool())
-        .await?;
+    let approver = sqlx::query_scalar!(
+        "SELECT published_by FROM exam_versions WHERE exam_id = $1 AND state = 'published'",
+        id
+    )
+    .fetch_one(app.database.pool())
+    .await?;
     assert_eq!(approver, Some(app.teacher_id));
     app.stop().await
 }
@@ -232,7 +235,7 @@ async fn a_teacher_sets_the_minutes_of_every_paper() -> Result<(), db::Error> {
 }
 
 #[tokio::test]
-async fn an_unpublished_exam_is_a_draft_again() -> Result<(), db::Error> {
+async fn an_unpublished_exam_is_retired_until_published_again() -> Result<(), db::Error> {
     let app = App::start().await?;
     let id = import(&app).await?;
     let teacher = app.login("teacher").await?;
@@ -249,10 +252,30 @@ async fn an_unpublished_exam_is_a_draft_again() -> Result<(), db::Error> {
         let (status, _, _) = app.call("POST", &unpublish, Some(&teacher), None).await?;
         assert_eq!(status, StatusCode::NO_CONTENT);
     }
-    let row = sqlx::query!("SELECT status, published_by FROM exams WHERE id = $1", id)
-        .fetch_one(app.database.pool())
+    let (_, exam, _) = app
+        .call("GET", &format!("/api/exams/{id}"), Some(&teacher), None)
         .await?;
-    assert_eq!((row.status.as_str(), row.published_by), ("draft", None));
+    assert_eq!(
+        (&exam["status"], &exam["state"], &exam["version"]),
+        (&json!("draft"), &json!("retired"), &json!(1))
+    );
+    // Publishing again brings the same version back: it was approved.
+    let (status, _, _) = app
+        .call(
+            "POST",
+            &format!("/api/exams/{id}/publish"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, exam, _) = app
+        .call("GET", &format!("/api/exams/{id}"), Some(&teacher), None)
+        .await?;
+    assert_eq!(
+        (&exam["state"], &exam["version"]),
+        (&json!("published"), &json!(1))
+    );
     let (status, _, _) = app
         .call("POST", "/api/exams/999/unpublish", Some(&teacher), None)
         .await?;
@@ -304,8 +327,8 @@ async fn an_exam_is_deleted_with_its_files_until_a_student_answers() -> Result<(
     sqlx::query!(
         "INSERT INTO answer_events (student_id, exam_item_id, mode, answer, correct, total_ms)
          SELECT $1, i.id, 'lesson', 'B', true, 1000
-         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id
-         WHERE s.exam_id = $2 LIMIT 1",
+         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id JOIN exam_versions v ON v.id = s.version_id
+         WHERE v.exam_id = $2 LIMIT 1",
         app.student_id,
         answered
     )

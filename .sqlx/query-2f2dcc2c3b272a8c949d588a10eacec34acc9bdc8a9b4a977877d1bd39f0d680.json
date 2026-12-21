@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO answer_events (student_id, exam_item_id, mode, answer, correct, total_ms)\n         SELECT $1, i.id, 'lesson', 'B', true, 1000\n         FROM exam_items i JOIN exam_sections s ON s.id = i.section_id JOIN exam_versions v ON v.id = s.version_id\n         WHERE v.exam_id = $2 LIMIT 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2f2dcc2c3b272a8c949d588a10eacec34acc9bdc8a9b4a977877d1bd39f0d680"
+}

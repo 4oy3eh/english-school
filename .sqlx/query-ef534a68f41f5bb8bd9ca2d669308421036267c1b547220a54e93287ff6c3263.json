@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO exams (source_id, title, level, year) VALUES ($1, $2, $3, $4) RETURNING id",
+  "query": "SELECT id FROM exam_items WHERE section_id = $1",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "exams",
+            "table": "exam_items",
             "name": "id"
           }
         }
@@ -17,15 +17,12 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text",
-        "Text",
-        "Int2"
+        "Int8"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "f4b86627aab979cad992fcfcb50a92d8f214b41c7d449ad6dec9eaac15acf602"
+  "hash": "ef534a68f41f5bb8bd9ca2d669308421036267c1b547220a54e93287ff6c3263"
 }

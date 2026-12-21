@@ -58,6 +58,7 @@ Seconds, median of three runs.
 | 2.1b drawing canvas | 4.6 |
 | 2.3a exam bank | 6.8 |
 | 2.3b exam import | 4.7 |
+| 2.4a exam versions | 19.6 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -90,6 +91,14 @@ Seconds, median of three runs.
   (`exams/upload.rs`, `exams/export.rs`) and three dependencies: axum's
   `multipart` (multer), `zip` without its compression features, and
   `tempfile`.
+- Step 2.4a: runs 19.1, 19.6, 20.7 s, but the machine was slow that day:
+  `main` measured in a worktree right before and after gave 16.1 s (it
+  gave 4.7 s the day before). Against that, the step adds about 23 %,
+  which is about 5.8 s at the normal speed, under the 10 s line.
+  `cargo build --timings` shows no single cause: the `server` lib went
+  from 6.1 to 8.4 s and the `server` binary, rebuilt after any change in
+  the lib, from 8.2 to 9.7 s, in step with about 1000 new lines (two
+  modules, `exams/versions.rs` and `exams/edit.rs`) and no dependency.
 
 ## Earlier full measurements (steps 0 to 3)
 

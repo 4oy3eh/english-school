@@ -19,7 +19,7 @@ use super::{
 use crate::{
     AppState,
     auth::{AuthSession, Role, User},
-    exams::{Exam, content::Status, load_exam},
+    exams::{Exam, Which, load_exam},
     login,
 };
 
@@ -47,7 +47,7 @@ pub(super) async fn any_user(auth: &AuthSession) -> Result<User, StatusCode> {
         (status = CREATED, description = "The room is open", body = OpenedLesson),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
-        (status = CONFLICT, description = "The exam is a draft"),
+        (status = CONFLICT, description = "Nothing of the exam is published"),
         (status = UNPROCESSABLE_ENTITY, description = "No such exam, no students, or an id that is not a student"),
     ),
 )]
@@ -57,14 +57,7 @@ async fn open_lesson(
     Json(new): Json<NewLesson>,
 ) -> Result<(StatusCode, Json<OpenedLesson>), StatusCode> {
     let teacher = login::require(&auth, Role::Teacher).await?;
-    let exam = load_exam(&state.pool, new.exam_id)
-        .await
-        .map_err(|error| internal_error("open lesson", &*error))?
-        .filter(|exam| !exam.sections.is_empty())
-        .ok_or(StatusCode::UNPROCESSABLE_ENTITY)?;
-    if exam.status != Status::Published {
-        return Err(StatusCode::CONFLICT);
-    }
+    let exam = published_exam(&state, new.exam_id).await?;
     let wanted: BTreeSet<i64> = new.student_ids.iter().copied().collect();
     let students = sqlx::query_as!(
         Member,
@@ -88,6 +81,30 @@ async fn open_lesson(
         .open(teacher, students, exam, new.control, new.answer_mode);
     tracing::info!(lesson = room.id, exam = room.exam.id, "lesson opened");
     Ok((StatusCode::CREATED, Json(OpenedLesson { id: room.id })))
+}
+
+/// The published version of exam `id`, which a room runs; `409` when the
+/// exam has none, `422` when there is no such exam or it has no sections.
+async fn published_exam(state: &AppState, id: i64) -> Result<Exam, StatusCode> {
+    let failed = |error: &dyn std::fmt::Display| internal_error("open lesson", error);
+    let mut connection = state.pool.acquire().await.map_err(|error| failed(&error))?;
+    let published = load_exam(&mut connection, id, Which::Published)
+        .await
+        .map_err(|error| failed(&*error))?;
+    if let Some(exam) = published {
+        return Some(exam)
+            .filter(|exam| !exam.sections.is_empty())
+            .ok_or(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let exists = sqlx::query_scalar!(r#"SELECT 1 AS "one!" FROM exams WHERE id = $1"#, id)
+        .fetch_optional(&mut *connection)
+        .await
+        .map_err(|error| failed(&error))?;
+    Err(if exists.is_some() {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::UNPROCESSABLE_ENTITY
+    })
 }
 
 /// The open rooms the logged-in user may join: a teacher's own, a

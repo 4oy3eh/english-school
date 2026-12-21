@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.number, v.state, i.content->>'correct' AS \"correct!\"\n           FROM answer_events a JOIN exam_items i ON i.id = a.exam_item_id\n           JOIN exam_sections s ON s.id = i.section_id JOIN exam_versions v ON v.id = s.version_id\n           WHERE a.student_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "correct!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "008a160dbdcc480cca390cb1a7825139e9a9314ef72ae5e383d53a61c039c477"
+}

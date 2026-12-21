@@ -1,10 +1,10 @@
-//! `GET /api/exams/{id}/export`: an exam as a `.zip` of `<id>.json` and an
-//! `assets/` folder, the layout `server import-exam` and the browser import
-//! read. The answer key is inside.
+//! `GET /api/exams/{id}/export`: the current version of an exam as a `.zip`
+//! of `<id>.json` and an `assets/` folder, the layout `server import-exam`
+//! and the browser import read. The answer key is inside.
 //!
 //! The JSON is rebuilt from the stored rows: each section's stimulus and
-//! each item are kept verbatim, as imported, and the year and the minutes
-//! of each paper are added. The archive is written on a blocking thread
+//! each item are kept verbatim, as stored, and the year and the minutes of
+//! each paper of the version are added. The archive is written on a blocking thread
 //! without compression (pictures and recordings are compressed already) and
 //! streamed through a bounded channel, so a large exam is never held in
 //! memory.
@@ -22,16 +22,21 @@ use axum::{
     response::Response,
 };
 use serde_json::{Map, Value, json};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use tokio::sync::mpsc;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
-use super::{TAG, internal_error};
+use super::{
+    TAG,
+    content::to_text,
+    exam::{Which, load_exam},
+    internal_error,
+};
 use crate::{
     AppState,
     auth::{AuthSession, Role},
-    login,
+    db, login,
 };
 
 /// Bytes sent to the response at a time.
@@ -77,7 +82,7 @@ async fn export_exam(
     let teacher = login::require(&auth, Role::Teacher).await?;
     let export = load_export(&state.pool, id, &state.assets_dir)
         .await
-        .map_err(|error| internal_error("export exam", &error))?
+        .map_err(|error| internal_error("export exam", &*error))?
         .ok_or(StatusCode::NOT_FOUND)?;
     let disposition = format!("attachment; filename=\"{}.zip\"", export.name);
     let (sender, receiver) = mpsc::channel(CHANNEL_CHUNKS);
@@ -100,42 +105,36 @@ async fn export_exam(
         .map_err(|error| internal_error("export exam", &error))
 }
 
-/// Reads exam `id` back as its export; `None` when it does not exist.
+/// Reads the current version of exam `id` back as its export; `None` when
+/// the exam does not exist.
 async fn load_export(
     pool: &PgPool,
     id: i64,
     assets_dir: &Path,
-) -> Result<Option<Export>, sqlx::Error> {
-    let Some(exam) = sqlx::query!(
-        "SELECT source_id, title, level, year FROM exams WHERE id = $1",
-        id
-    )
-    .fetch_optional(pool)
-    .await?
-    else {
+) -> Result<Option<Export>, db::Error> {
+    let mut connection = pool.acquire().await?;
+    let Some(exam) = load_exam(&mut connection, id, Which::Current).await? else {
         return Ok(None);
     };
-    let papers = sqlx::query!(
-        "SELECT paper, minutes FROM exam_papers WHERE exam_id = $1 ORDER BY paper",
-        id
-    )
-    .fetch_all(pool)
-    .await?;
-    let paper_minutes: Map<String, Value> = (papers.into_iter())
-        .map(|row| (row.paper, row.minutes.into()))
-        .collect();
+    let source_id = sqlx::query_scalar!("SELECT source_id FROM exams WHERE id = $1", id)
+        .fetch_one(&mut *connection)
+        .await?;
+    let paper_minutes: Map<String, Value> = (exam.papers.iter())
+        .map(|each| Ok((to_text(&each.paper)?, each.minutes.into())))
+        .collect::<Result<_, serde_json::Error>>()?;
     let assets = sqlx::query!(
         "SELECT id, name, extension FROM exam_assets WHERE exam_id = $1 ORDER BY name",
         id
     )
-    .fetch_all(pool)
+    .fetch_all(&mut *connection)
     .await?;
     let json = json!({
-        "id": exam.source_id, "title": exam.title, "level": exam.level, "year": exam.year,
-        "paper_minutes": paper_minutes, "sections": load_sections(pool, id).await?,
+        "id": source_id, "title": exam.title, "level": exam.level, "year": exam.year,
+        "paper_minutes": paper_minutes,
+        "sections": load_sections(&mut connection, id, exam.version).await?,
     });
     Ok(Some(Export {
-        name: file_name(&exam.source_id),
+        name: file_name(&source_id),
         json: json.to_string().into_bytes(),
         assets: (assets.into_iter())
             .map(|row| {
@@ -146,22 +145,31 @@ async fn load_export(
     }))
 }
 
-/// The sections of exam `id` in order, each with its items, as imported.
-async fn load_sections(pool: &PgPool, id: i64) -> Result<Vec<Value>, sqlx::Error> {
+/// The sections of version `version` of exam `id` in order, each with its
+/// items, as stored.
+async fn load_sections(
+    connection: &mut PgConnection,
+    id: i64,
+    version: i32,
+) -> Result<Vec<Value>, sqlx::Error> {
     let sections = sqlx::query!(
-        "SELECT id, title, skill, reported_skill, stimulus FROM exam_sections
-         WHERE exam_id = $1 ORDER BY position",
-        id
+        "SELECT s.id, s.title, s.skill, s.reported_skill, s.stimulus FROM exam_sections s
+         JOIN exam_versions v ON v.id = s.version_id
+         WHERE v.exam_id = $1 AND v.number = $2 ORDER BY s.position",
+        id,
+        version
     )
-    .fetch_all(pool)
+    .fetch_all(&mut *connection)
     .await?;
     let items = sqlx::query!(
         "SELECT i.section_id, i.content FROM exam_items i
          JOIN exam_sections s ON s.id = i.section_id
-         WHERE s.exam_id = $1 ORDER BY s.position, i.position",
-        id
+         JOIN exam_versions v ON v.id = s.version_id
+         WHERE v.exam_id = $1 AND v.number = $2 ORDER BY s.position, i.position",
+        id,
+        version
     )
-    .fetch_all(pool)
+    .fetch_all(connection)
     .await?;
     Ok(sections
         .into_iter()

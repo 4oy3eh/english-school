@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — exam content versions and the editing API (step 2.4a)
+
+- `server`: an exam has content versions (migration `0009`,
+  `exam_versions`): every exam so far becomes its version 1. A published
+  version never changes; `POST /api/exams/{id}/draft` copies the current
+  version into a draft with new section and item ids, so answers keep
+  pointing to the items students saw. Publishing the draft retires the
+  version students had; unpublishing retires it too.
+- `server`: the draft is changed one field at a time, for the autosave of
+  step 2.4b: title, level and year; a section's title, skill and
+  stimulus; an item; sections and items added, removed and reordered
+  (items only under an empty passage, the old version's rule). A
+  half-finished draft is saved; what stops it from being published is
+  listed with the exam (`problems`) and publishing is refused with `422`
+  until it is fixed. A saved item keeps the fields the server does not use
+  yet.
+- `server`: `POST /api/exams/{id}/copy` copies an exam as a new draft
+  (`<id>-copy`) with its own copies of the files.
+- `server`: a lesson room runs the published version; the preview, the
+  bank and the export show the current one (the draft when there is one).
+
 ## 2026-12-20 — exam import and export in the browser (step 2.3b)
 
 - `server`: `POST /api/exams/import` takes the exam JSON and its files as
