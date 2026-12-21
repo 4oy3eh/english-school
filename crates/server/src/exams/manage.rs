@@ -74,7 +74,8 @@ async fn unpublish_exam(
 
 /// Deletes an exam with its versions, sections, items, pictures and
 /// recordings. Refused once a student answered any item of any version: answers are events
-/// that analytics and history are built on (domain rule 3).
+/// that analytics and history are built on (domain rule 3); and while a
+/// test uses it (the foreign key of `assignments`).
 #[utoipa::path(
     delete,
     path = "/api/exams/{id}",
@@ -85,7 +86,7 @@ async fn unpublish_exam(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "No such exam"),
-        (status = CONFLICT, description = "Students answered it, or a lesson on it is open"),
+        (status = CONFLICT, description = "Students answered it, a test uses it, or a lesson on it is open"),
     ),
 )]
 async fn delete_exam(

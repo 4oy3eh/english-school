@@ -15,12 +15,14 @@ interface SectionCheck {
 const SECTIONS: Record<Role, SectionCheck[]> = {
   teacher: [
     { link: "Exams", path: /\/teacher\/exams$/, heading: "Exams" },
+    { link: "Tests", path: /\/teacher\/tests$/, heading: "Tests" },
     { link: "Lessons", path: /\/lessons$/, heading: "Lessons" },
     { link: "Flashcards", path: /\/teacher\/cards$/, heading: "Flashcards" },
     { link: "Students", path: /\/teacher\/students$/, heading: "Students" },
   ],
   student: [
     { link: "Flashcards", path: /\/cards$/, heading: "Flashcards" },
+    { link: "My tests", path: /\/tests$/, heading: "My tests" },
     { link: "Lessons", path: /\/lessons$/, heading: "Lessons" },
   ],
 };

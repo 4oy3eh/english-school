@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO assignment_students (assignment_id, student_id, extra_minutes)\n         SELECT $1, student_id, extra_minutes FROM UNNEST($2::bigint[], $3::smallint[])\n             AS given (student_id, extra_minutes)\n         ON CONFLICT (assignment_id, student_id)\n         DO UPDATE SET extra_minutes = EXCLUDED.extra_minutes",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "45625ed1801c69c3405cffa54debd33c9961bf5d64b643304531236f98c77541"
+}

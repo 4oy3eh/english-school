@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.exam_id, v.title, v.level, v.year,\n                  (SELECT array_agg(skill ORDER BY position) FROM exam_sections\n                   WHERE version_id = v.id) AS skills\n           FROM exam_versions v\n           WHERE v.state = 'published' AND ($1::bigint IS NULL OR v.exam_id = $1)\n           ORDER BY lower(v.title), v.exam_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "year",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "year"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "skills",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "8dbb258b0b9e1756564e613a9b7bb263d05d34c2ef1e4dbfe4c598faad894a7d"
+}

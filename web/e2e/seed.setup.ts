@@ -58,7 +58,13 @@ function idOf(list: unknown, key: string, name: string): number {
   return Number(found?.["id"]);
 }
 
-/** As the teacher: publishes the exam, gives the student a deck, opens a lesson. */
+/** An hour, in milliseconds. */
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * As the teacher: publishes the exam, gives the student a deck, opens a
+ * lesson, and gives the student a test of the exam open for a day.
+ */
 async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
   const examId = idOf(await call(api, "GET", "/api/exams"), "title", EXAM_TITLE);
   await call(api, "POST", `/api/exams/${examId}/publish`);
@@ -79,7 +85,17 @@ async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
     control: "teacher",
     answer_mode: "shared",
   })) as { id: number };
-  return { examId, lessonId: lesson.id };
+  const now = Date.now();
+  const assignment = (await call(api, "POST", "/api/assignments", {
+    title: "Made-up test for the student",
+    exam_id: examId,
+    papers: ["listening"],
+    minutes: null,
+    opens_at: new Date(now - HOUR_MS).toISOString(),
+    closes_at: new Date(now + 24 * HOUR_MS).toISOString(),
+    students: [{ student_id: studentId, extra_minutes: 0 }],
+  })) as { id: number };
+  return { examId, lessonId: lesson.id, testId: assignment.id };
 }
 
 setup("seed the accounts, the exams, a deck and a lesson", async ({ page, browser }) => {

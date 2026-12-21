@@ -832,7 +832,7 @@ for `npx`):
   per address shut a whole class out behind the school's one address (its
   CHANGELOG 599–605).
 - Students join with their accounts only (owner, 2026-12-21): an assigned
-  exam appears in the student's "My exams", so a join code would add
+  exam appears in the student's "My tests", so a join code would add
   nothing. The QR the teacher shows (3.1c) holds the address of the login
   page. A new student, for a placement test too, gets an account from the
   teacher in seconds.
@@ -874,6 +874,54 @@ for `npx`):
   `axum-login` 0.19 cycles the id only when the session had no user
   (`session.rs`, `login`). The end-to-end tests met it when a student
   logged in inside a context that still held the teacher's cookie.
+
+## Tests (step 3.1b, 2026-12-21)
+
+- An exam is the template in the bank ("A2 Key 2016"); a test is one
+  sitting of it: a title ("A2 Key for group 1"), the exam, the papers, the
+  minutes, an open and a close time and the students (owner, 2026-12-21).
+  One exam may have many tests: the same tasks for group 1 on Tuesday and
+  group 2 on Thursday. The interface says "test", the code "assignment"
+  (`assignments`, `exam_attempts`), so it is not taken for the tests of
+  the code.
+- A test is given to students, not to groups (owner): the teacher finds
+  them by level, then group, then picks; the test keeps the students
+  chosen. A student who joins a group later does not get its earlier
+  tests. Moodle and Canvas give dates to groups with overrides per student
+  (Moodle: a user's override wins over a group's; among groups the most
+  lenient wins:
+  <https://docs.moodle.org/405/en/Quiz_settings>; Canvas: a student's dates
+  over a section's: <https://community.canvaslms.com/docs/DOC-2971>,
+  <https://kb.uwstout.edu/95087>); the owner chose the simpler model: a
+  student with other conditions (only Listening, another day) gets a test
+  of their own.
+- Minutes: the exam's minutes of the chosen papers (the Cambridge times
+  unless changed in the bank) unless the teacher sets the whole test's;
+  a test that keeps them follows later changes in the bank. Each student
+  may get extra minutes on top (owner). How they act on a running or
+  finished attempt is step 3.2 (`docs/PLAN.md`).
+- A test is sat on the exam's published version: only a published exam
+  is chosen, and joining makes the attempt on the version published then,
+  which it keeps. An exam a test uses is not deleted; unpublishing it
+  hides the test from students who did not start and refuses starting.
+- Once a student started, the exam, the papers and that student stay and
+  the test is not deleted; the title, minutes, window, other students and
+  extra minutes still change. The database's foreign keys refuse the rest,
+  so a change made while a student joins cannot slip past the check.
+- "Start" asks first ("Your time starts now: 35 min"): the attempt's
+  start is the timer's start in step 3.2, and it cannot be undone.
+- The window is chosen with the browser's `datetime-local` field: Baseline
+  widely available since October 2021, within the browsers we support
+  (<https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/datetime-local>,
+  <https://caniuse.com/input-datetime>). Like the file control, its words
+  and format follow the browser's language, not the app's. Times cross
+  the API as RFC 3339 in UTC; the page shows them in the browser's time
+  zone.
+- The form of a test is a page (`/teacher/tests/new`,
+  `/teacher/tests/$testId`), not a dialog: an exam, papers, minutes, two
+  times, filters, a list of students and extra minutes are too much for a
+  window. The exam's "Students" tab of `docs/DESIGN.md` is dropped: tests
+  have their own section.
 
 ## Domain rules
 

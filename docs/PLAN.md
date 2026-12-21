@@ -28,7 +28,7 @@ Update this table in the PR that finishes a step.
 | 2.2 | Waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
-| 3.1 | In progress: 3.1a done (student accounts and groups in the teacher's Students section, a wait after wrong passwords) | 2.3 | 4.1 |
+| 3.1 | In progress: 3.1a done (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b done (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt) | 2.3 | 4.1 |
 | 3.2 | Not started | 2.4, 3.1 | 4.1 |
 | 3.3 | Not started | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
@@ -248,6 +248,12 @@ The exam as students take it, split from the lesson.
 - The teacher assigns an exam (or chosen papers) to students or a group,
   with an open and a close time and extra minutes per student. Reopening
   a finished attempt moves to step 3.2, which makes attempts finish.
+- A test is one sitting of an exam (owner, 2026-12-21): the exam is the
+  template ("A2 Key 2016"), a test is the exam, the time and the
+  students ("A2 Key for group 1"); one exam has many tests. Groups and
+  levels only filter the students to choose; a student with other
+  conditions gets a test of their own. The teacher's "Tests" section and
+  the student's "My tests" (`docs/DECISIONS.md`, "Tests").
 - Students join with their account; no join codes and no PIN cards. The
   QR the teacher shows holds the address of the login page. Any lock is
   lifted by the teacher.
@@ -259,8 +265,8 @@ The exam as students take it, split from the lesson.
 - Split in three PRs (owner, 2026-12-21): 3.1a the teacher's Students
   section (student accounts made by the teacher, a new password, groups
   with a name and a level, a light limit on wrong passwords lifted by the
-  teacher); 3.1b assigning an exam and joining it (the exam's Students
-  tab, the student's "My exams", the attempt on the published version);
+  teacher); 3.1b assigning an exam and joining it (the teacher's Tests
+  section, the student's "My tests", the attempt on the published version);
   3.1c the classroom network (a switch, the addresses and a QR, the
   firewall note). `docs/DECISIONS.md`, "Students and groups".
 
@@ -270,6 +276,16 @@ The exam as students take it, split from the lesson.
   of start + duration and the close time; warnings; submit at the deadline.
 - The teacher reopens a finished attempt with extra minutes; its answers
   stay (moved here from 3.1, owner 2026-12-21).
+- One timer for the whole test, not per paper: the student moves between
+  the parts as they like (owner, 2026-12-21). The test's minutes are the
+  exam's minutes of its papers unless the teacher set others, plus the
+  student's extra minutes.
+- Extra minutes given to a student (owner, 2026-12-21): while the attempt
+  runs, its deadline moves by them. When its time is over, they wait: the
+  student opens the test, presses "Start", and the added minutes run from
+  then, the answers kept and the test resumed where it stopped. This
+  logic gets tests of its own (the owner asked), and the step decides
+  whether added minutes may pass the test's close time.
 - Screen like the Cambridge digital exam: one part per screen, question
   navigator, review tick, unanswered marked, review screen before submit,
   highlighting, word counter, volume.

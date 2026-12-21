@@ -1,0 +1,172 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, ClipboardList, Play } from "lucide-react";
+import { useState } from "react";
+import { EmptyState } from "@/components/states/EmptyState";
+import { Loading } from "@/components/states/Loading";
+import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  type MyAssignment,
+  getMyAssignmentsQueryKey,
+  useJoinAssignment,
+  useMyAssignments,
+} from "../api/generated/api.ts";
+import { windowText } from "../assignments/times.ts";
+import { LEVEL_NAMES } from "../exam/levels.ts";
+import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
+
+/** How often the list is read again, so a test that opens shows "Start". */
+const REFRESH_MS = 30_000;
+
+/** The student's "My tests": the tests given to them that have not closed. */
+export function MyTestsPage() {
+  const tests = useMyAssignments({ query: { refetchInterval: REFRESH_MS } });
+  if (tests.isPending) {
+    return <Loading />;
+  }
+  if (tests.isError) {
+    return <Unreachable />;
+  }
+  const status: number = tests.data.status;
+  if (tests.data.status !== 200) {
+    return <ServerProblem status={status} forRole="student" />;
+  }
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <h1 className="text-2xl font-semibold">
+        <Trans>My tests</Trans>
+      </h1>
+      {tests.data.data.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title={<Trans>No tests for you now.</Trans>}
+          next={<Trans>When your teacher gives you a test, it appears here.</Trans>}
+        />
+      ) : (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {tests.data.data.map((test) => (
+            <TestItem key={test.id} test={test} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** One test: its title, level and papers, when it is open, its time, and what to do. */
+function TestItem({ test }: { test: MyAssignment }) {
+  const { i18n } = useLingui();
+  const papers = test.papers.map((paper) => PAPER_NAMES[paper]).join(", ");
+  const time = minutesText(test.minutes, i18n.locale);
+  const when = windowText(test.opens_at, test.closes_at, i18n.locale);
+  return (
+    <li className="flex flex-col gap-2 p-4">
+      <h2 className="font-semibold">{test.title}</h2>
+      <p className="text-muted-foreground">
+        {LEVEL_NAMES[test.level]} · {papers}
+      </p>
+      <p>
+        <Trans>
+          When: {when}. Time: {time}.
+        </Trans>
+      </p>
+      <TestStep test={test} />
+    </li>
+  );
+}
+
+/** What the student can do now: start an open test, wait for one, or see it started. */
+function TestStep({ test }: { test: MyAssignment }) {
+  if (test.standing === "joined") {
+    return (
+      <p className="flex items-center gap-2 font-medium">
+        <CircleCheck aria-hidden className="size-5 text-success" />
+        <Trans>You have started this test.</Trans>
+      </p>
+    );
+  }
+  if (test.standing === "upcoming") {
+    return (
+      <p className="text-muted-foreground">
+        <Trans>It is not open yet.</Trans>
+      </p>
+    );
+  }
+  return <StartButton test={test} />;
+}
+
+/** "Start" and the question before it: the time starts once the test does. */
+function StartButton({ test }: { test: MyAssignment }) {
+  const { i18n } = useLingui();
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const join = useJoinAssignment({
+    mutation: {
+      onSuccess: async (response) => {
+        if (response.status === 200 || response.status === 201) {
+          setAsking(false);
+          await queryClient.invalidateQueries({ queryKey: getMyAssignmentsQueryKey() });
+        }
+      },
+    },
+  });
+  const time = minutesText(test.minutes, i18n.locale);
+  const title = test.title;
+  return (
+    <AlertDialog open={asking} onOpenChange={(open) => (join.reset(), setAsking(open))}>
+      <Button className="self-start" onClick={() => setAsking(true)}>
+        <Play aria-hidden />
+        <Trans>Start</Trans>
+      </Button>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            <Trans>Start {title}?</Trans>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            <Trans>Your time starts now: {time}.</Trans>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <JoinProblem failed={join.isError} status={join.data?.status} />
+        <AlertDialogFooter>
+          <AlertDialogCancel>
+            <Trans>Not yet</Trans>
+          </AlertDialogCancel>
+          <AlertDialogAction disabled={join.isPending} onClick={() => join.mutate({ id: test.id })}>
+            <Trans>Start the test</Trans>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** Why the test did not start, in the student's language. */
+function JoinProblem({ failed, status }: { failed: boolean; status: number | undefined }) {
+  if (failed) {
+    return (
+      <Problem>
+        <Trans>The server cannot be reached. Try again.</Trans>
+      </Problem>
+    );
+  }
+  if (status === undefined || status === 200 || status === 201) {
+    return null;
+  }
+  return (
+    <Problem>
+      <Trans>This test is not open now. Ask your teacher.</Trans>
+    </Problem>
+  );
+}

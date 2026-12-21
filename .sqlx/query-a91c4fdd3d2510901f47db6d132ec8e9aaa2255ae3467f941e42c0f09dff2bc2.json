@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.title, a.exam_id, a.papers, a.minutes,\n                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"opens_at!\",\n                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"closes_at!\",\n                  v.title AS \"exam_title!\", v.level AS \"level!\",\n                  EXISTS (SELECT 1 FROM exam_versions p\n                          WHERE p.exam_id = a.exam_id AND p.state = 'published') AS \"exam_published!\"\n           FROM assignments a\n           CROSS JOIN LATERAL (\n               SELECT title, level FROM exam_versions WHERE exam_id = a.exam_id\n               ORDER BY state = 'published' DESC, number DESC LIMIT 1) v\n           ORDER BY a.opens_at DESC, a.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "papers",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "papers"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "opens_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "closes_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "exam_title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "level!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "exam_published!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "a91c4fdd3d2510901f47db6d132ec8e9aaa2255ae3467f941e42c0f09dff2bc2"
+}

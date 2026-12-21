@@ -1,0 +1,198 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { cn } from "cn";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  type Assignment,
+  getListAssignmentsQueryKey,
+  useDeleteAssignment,
+} from "../api/generated/api.ts";
+import { minutesText } from "../exam/papers.ts";
+import { windowText } from "./times.ts";
+
+/** The tests with their exam, window, minutes and students, and a menu each. */
+export function TestTable({ tests }: { tests: Assignment[] }) {
+  const { t } = useLingui();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>
+            <Trans>Test</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>When</Trans>
+          </TableHead>
+          <TableHead className="hidden md:table-cell">
+            <Trans>Students</Trans>
+          </TableHead>
+          <TableHead aria-label={t`Actions`} />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tests.map((test) => (
+          <TestRow key={test.id} test={test} />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+/**
+ * One test: its title (a link to its form) over its exam, its window over
+ * its minutes, and how many started. On a phone the students go under the
+ * exam, so the table needs no sideways scroll.
+ */
+function TestRow({ test }: { test: Assignment }) {
+  const { i18n } = useLingui();
+  return (
+    <TableRow>
+      <TableCell className="whitespace-normal">
+        <Link
+          to="/teacher/tests/$testId"
+          params={{ testId: String(test.id) }}
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {test.title}
+        </Link>
+        <div className="text-muted-foreground">{test.exam_title}</div>
+        <div className="md:hidden">
+          <StartedCount test={test} />
+        </div>
+        {test.exam_published ? null : (
+          <Badge variant="outline">
+            <Trans>exam not published</Trans>
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <div>{windowText(test.opens_at, test.closes_at, i18n.locale)}</div>
+        <div className="text-muted-foreground">
+          {minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}
+        </div>
+      </TableCell>
+      <TableCell className="hidden whitespace-normal md:table-cell">
+        <StartedCount test={test} />
+      </TableCell>
+      <TableCell className="text-right">
+        <TestActions test={test} />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+/** How many of the test's students started, or that it has none. */
+function StartedCount({ test }: { test: Assignment }) {
+  const total = test.students.length;
+  const started = test.students.filter((student) => student.joined).length;
+  if (total === 0) {
+    return (
+      <span className="text-muted-foreground">
+        <Trans>no students</Trans>
+      </span>
+    );
+  }
+  return (
+    <Trans>
+      Started: {started} of {total}
+    </Trans>
+  );
+}
+
+/** The menu of one test: edit it, delete it (asks first). */
+function TestActions({ test }: { test: Assignment }) {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+  const title = test.title;
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={t`Actions for ${title}`}
+          className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
+        >
+          <EllipsisVertical aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-48">
+          <DropdownMenuItem
+            onClick={() =>
+              void navigate({ to: "/teacher/tests/$testId", params: { testId: String(test.id) } })
+            }
+          >
+            <Pencil aria-hidden />
+            <Trans>Edit</Trans>
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
+            <Trash2 aria-hidden />
+            <Trans>Delete</Trans>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeleteTestDialog test={test} open={deleting} onOpenChange={setDeleting} />
+    </>
+  );
+}
+
+/** Asks before deleting a test; one a student started stays. */
+function DeleteTestDialog({
+  test,
+  open,
+  onOpenChange,
+}: {
+  test: Assignment;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  const remove = useDeleteAssignment({
+    mutation: {
+      onSuccess: async (response) => {
+        if (response.status === 204) {
+          onOpenChange(false);
+          await queryClient.invalidateQueries({ queryKey: getListAssignmentsQueryKey() });
+        }
+      },
+    },
+  });
+  const status = remove.data?.status;
+  const title = test.title;
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => (remove.reset(), onOpenChange(next))}
+      title={<Trans>Delete the test {title}?</Trans>}
+      text={<Trans>Its students will not see it any more. The exam stays in the bank.</Trans>}
+      keep={<Trans>Keep the test</Trans>}
+      act={<Trans>Delete the test</Trans>}
+      pending={remove.isPending}
+      problem={
+        status === 409 ? (
+          <Trans>A student has started this test, so it stays.</Trans>
+        ) : remove.isError || (status !== undefined && status !== 204) ? (
+          <Trans>The test was not deleted. Reload the page.</Trans>
+        ) : null
+      }
+      onAct={() => remove.mutate({ id: test.id })}
+    />
+  );
+}

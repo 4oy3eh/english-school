@@ -1,0 +1,398 @@
+//! Creating, changing and deleting a test. A test is saved whole: its
+//! title, exam, papers, minutes, window and students with their extra
+//! minutes. Once a student joined, the exam and the papers stay, that
+//! student stays, and the test is not deleted: the attempt is on them.
+
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+};
+use serde::{Deserialize, Serialize};
+use sqlx::{PgPool, Postgres, Transaction};
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+use super::{TAG, internal_error, published_exams};
+use crate::{
+    AppState,
+    auth::{AuthSession, Role},
+    db,
+    exams::{
+        content::to_text,
+        papers::{MAX_MINUTES, Paper},
+    },
+    login,
+};
+
+/// The routes that change tests, with their OpenAPI operations.
+pub fn routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(create_assignment))
+        .routes(routes!(update_assignment, delete_assignment))
+}
+
+/// A test as the teacher saves it: every field at once.
+#[derive(Deserialize, ToSchema)]
+struct AssignmentInput {
+    /// Title, not empty, such as "A2 Key for group 1".
+    title: String,
+    /// The exam; it must be published.
+    exam_id: i64,
+    /// The papers sat: at least one, each a paper of the exam's published
+    /// version.
+    papers: Vec<Paper>,
+    /// The whole test's minutes, 1 to 600; `null` for the exam's minutes of
+    /// the papers.
+    minutes: Option<u16>,
+    /// Students join from this time: RFC 3339, such as
+    /// `2026-12-22T09:00:00Z`.
+    #[schema(format = DateTime)]
+    opens_at: String,
+    /// Until before this time, after `opens_at`.
+    #[schema(format = DateTime)]
+    closes_at: String,
+    /// The students, each once.
+    students: Vec<StudentInput>,
+}
+
+/// A student of a test as it is saved.
+#[derive(Deserialize, ToSchema)]
+struct StudentInput {
+    /// The student's id.
+    student_id: i64,
+    /// Minutes on top of the test's, 0 to 600.
+    extra_minutes: u16,
+}
+
+/// Id of a created test.
+#[derive(Serialize, ToSchema)]
+struct Created {
+    /// The new test's id.
+    id: i64,
+}
+
+/// What saving a test came to.
+enum Saved {
+    /// Saved; the test's id.
+    Assignment(i64),
+    /// No test has the id.
+    NotFound,
+    /// A field is wrong (`422`): nothing was written.
+    Invalid,
+    /// A student joined, and the change would take the attempt's exam,
+    /// papers or student away (`409`).
+    Joined,
+}
+
+/// Creates a test.
+#[utoipa::path(
+    post,
+    path = "/api/assignments",
+    tag = TAG,
+    request_body = AssignmentInput,
+    responses(
+        (status = CREATED, description = "The test is created", body = Created),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = UNPROCESSABLE_ENTITY, description = "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window that closes before it opens, or an id that is not a student"),
+    ),
+)]
+async fn create_assignment(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Json(input): Json<AssignmentInput>,
+) -> Result<(StatusCode, Json<Created>), StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    let id = answer(save(&state.pool, Target::New(teacher.id), &input).await)?;
+    tracing::info!(assignment = id, teacher = teacher.id, "test created");
+    Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+/// Changes a test. Once a student joined, its exam and papers stay and
+/// that student stays; the title, minutes, window, other students and
+/// extra minutes still change.
+#[utoipa::path(
+    put,
+    path = "/api/assignments/{id}",
+    tag = TAG,
+    params(("id" = i64, Path, description = "Test id")),
+    request_body = AssignmentInput,
+    responses(
+        (status = NO_CONTENT, description = "The test is saved"),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "No such test"),
+        (status = CONFLICT, description = "A student joined: the exam, the papers or a joined student would change"),
+        (status = UNPROCESSABLE_ENTITY, description = "A field is wrong, as for a new test"),
+    ),
+)]
+async fn update_assignment(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(input): Json<AssignmentInput>,
+) -> Result<StatusCode, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    answer(save(&state.pool, Target::Existing(id), &input).await)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Deletes a test no student joined.
+#[utoipa::path(
+    delete,
+    path = "/api/assignments/{id}",
+    tag = TAG,
+    params(("id" = i64, Path, description = "Test id")),
+    responses(
+        (status = NO_CONTENT, description = "The test is deleted"),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "No such test"),
+        (status = CONFLICT, description = "A student joined it"),
+    ),
+)]
+async fn delete_assignment(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    // An attempt refers to its student of the test, so the delete fails on
+    // the foreign key instead of taking the attempt with it.
+    let deleted = sqlx::query!("DELETE FROM assignments WHERE id = $1", id)
+        .execute(&state.pool)
+        .await;
+    match deleted {
+        Ok(done) if done.rows_affected() == 0 => Err(StatusCode::NOT_FOUND),
+        Ok(_) => {
+            tracing::info!(assignment = id, teacher = teacher.id, "test deleted");
+            Ok(StatusCode::NO_CONTENT)
+        }
+        Err(sqlx::Error::Database(error)) if error.is_foreign_key_violation() => {
+            Err(StatusCode::CONFLICT)
+        }
+        Err(error) => Err(internal_error("delete a test", &error)),
+    }
+}
+
+/// The status of a save that did not succeed, or the test's id.
+fn answer(saved: Result<Saved, db::Error>) -> Result<i64, StatusCode> {
+    match saved {
+        Ok(Saved::Assignment(id)) => Ok(id),
+        Ok(Saved::NotFound) => Err(StatusCode::NOT_FOUND),
+        Ok(Saved::Invalid) => Err(StatusCode::UNPROCESSABLE_ENTITY),
+        Ok(Saved::Joined) => Err(StatusCode::CONFLICT),
+        Err(error) => Err(internal_error("save a test", &*error)),
+    }
+}
+
+/// The test a save writes.
+#[derive(Clone, Copy)]
+enum Target {
+    /// A new one, made by the teacher with this id.
+    New(i64),
+    /// The test with this id.
+    Existing(i64),
+}
+
+/// A test's fields checked and in the shape they are stored in.
+struct Row<'input> {
+    /// The trimmed title.
+    title: &'input str,
+    /// The papers' serde names, in Cambridge order, each once.
+    papers: Vec<String>,
+    /// The minutes, when set.
+    minutes: Option<i16>,
+    /// The students' ids.
+    student_ids: Vec<i64>,
+    /// Their extra minutes, in the same order.
+    extra_minutes: Vec<i16>,
+}
+
+/// Saves the test in one transaction; nothing is written unless all of it
+/// is.
+async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<Saved, db::Error> {
+    let Some(row) = checked(input)? else {
+        return Ok(Saved::Invalid);
+    };
+    let mut transaction = pool.begin().await?;
+    let exam = published_exams(&mut transaction, Some(input.exam_id)).await?;
+    let has_papers = exam
+        .first()
+        .is_some_and(|exam| input.papers.iter().all(|paper| exam.papers.contains(paper)));
+    if !has_papers {
+        return Ok(Saved::Invalid);
+    }
+    let written = match target {
+        Target::New(teacher) => insert(&mut transaction, teacher, input, &row).await,
+        Target::Existing(id) => update(&mut transaction, id, input, &row).await,
+    };
+    let id = match written {
+        Ok(Saved::Assignment(id)) => id,
+        Ok(other) => return Ok(other),
+        Err(error) => return refused(error),
+    };
+    match set_students(&mut transaction, id, &row).await {
+        Ok(true) => {}
+        // Dropping the transaction rolls the test back.
+        Ok(false) => return Ok(Saved::Invalid),
+        Err(error) => return refused(error),
+    }
+    transaction.commit().await?;
+    Ok(Saved::Assignment(id))
+}
+
+/// The fields of `input` as they are stored; `None` for an empty title,
+/// no papers, minutes out of range or a student listed twice.
+fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error> {
+    let title = input.title.trim();
+    let in_range = |minutes: u16| minutes <= MAX_MINUTES;
+    let mut student_ids: Vec<i64> = input.students.iter().map(|s| s.student_id).collect();
+    student_ids.sort_unstable();
+    student_ids.dedup();
+    if title.is_empty()
+        || input.papers.is_empty()
+        || input
+            .minutes
+            .is_some_and(|minutes| minutes == 0 || !in_range(minutes))
+        || !input.students.iter().all(|s| in_range(s.extra_minutes))
+        || student_ids.len() != input.students.len()
+    {
+        return Ok(None);
+    }
+    let mut papers = input.papers.clone();
+    papers.sort_unstable();
+    papers.dedup();
+    Ok(Some(Row {
+        title,
+        papers: papers.iter().map(to_text).collect::<Result<_, _>>()?,
+        minutes: input
+            .minutes
+            .and_then(|minutes| i16::try_from(minutes).ok()),
+        student_ids: input.students.iter().map(|s| s.student_id).collect(),
+        extra_minutes: (input.students.iter())
+            .map(|s| i16::try_from(s.extra_minutes).unwrap_or(i16::MAX))
+            .collect(),
+    }))
+}
+
+/// What a refused statement means: a wrong value (a time that is not one,
+/// a window closing before it opens) is `Invalid`, taking a joined student
+/// away is `Joined`; anything else is an error.
+fn refused(error: sqlx::Error) -> Result<Saved, db::Error> {
+    if let sqlx::Error::Database(database) = &error {
+        // Class 22 is a data exception, such as a malformed time.
+        let data_exception = database.code().is_some_and(|code| code.starts_with("22"));
+        if data_exception || database.is_check_violation() {
+            return Ok(Saved::Invalid);
+        }
+        if database.is_foreign_key_violation() {
+            return Ok(Saved::Joined);
+        }
+    }
+    Err(error.into())
+}
+
+/// Inserts a new test without its students.
+async fn insert(
+    transaction: &mut Transaction<'_, Postgres>,
+    teacher: i64,
+    input: &AssignmentInput,
+    row: &Row<'_>,
+) -> Result<Saved, sqlx::Error> {
+    sqlx::query_scalar!(
+        "INSERT INTO assignments (title, exam_id, papers, minutes, opens_at, closes_at, created_by)
+         VALUES ($1, $2, $3, $4, $5::text::timestamptz, $6::text::timestamptz, $7)
+         RETURNING id",
+        row.title,
+        input.exam_id,
+        &row.papers,
+        row.minutes,
+        input.opens_at,
+        input.closes_at,
+        teacher
+    )
+    .fetch_one(&mut **transaction)
+    .await
+    .map(Saved::Assignment)
+}
+
+/// Changes test `id` without its students; the exam and the papers only
+/// while no student joined.
+async fn update(
+    transaction: &mut Transaction<'_, Postgres>,
+    id: i64,
+    input: &AssignmentInput,
+    row: &Row<'_>,
+) -> Result<Saved, sqlx::Error> {
+    let current = sqlx::query!(
+        r#"SELECT exam_id, papers,
+                  EXISTS (SELECT 1 FROM exam_attempts WHERE assignment_id = $1) AS "joined!"
+           FROM assignments WHERE id = $1 FOR UPDATE"#,
+        id
+    )
+    .fetch_optional(&mut **transaction)
+    .await?;
+    let Some(current) = current else {
+        return Ok(Saved::NotFound);
+    };
+    if current.joined && (current.exam_id != input.exam_id || current.papers != row.papers) {
+        return Ok(Saved::Joined);
+    }
+    sqlx::query!(
+        "UPDATE assignments
+         SET title = $2, exam_id = $3, papers = $4, minutes = $5,
+             opens_at = $6::text::timestamptz, closes_at = $7::text::timestamptz
+         WHERE id = $1",
+        id,
+        row.title,
+        input.exam_id,
+        &row.papers,
+        row.minutes,
+        input.opens_at,
+        input.closes_at
+    )
+    .execute(&mut **transaction)
+    .await?;
+    Ok(Saved::Assignment(id))
+}
+
+/// Makes the row's students those of test `id`, with their extra minutes;
+/// `false` when an id is not a student. Removing a student who joined
+/// fails on the attempt's foreign key.
+async fn set_students(
+    transaction: &mut Transaction<'_, Postgres>,
+    id: i64,
+    row: &Row<'_>,
+) -> Result<bool, sqlx::Error> {
+    let students = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM users WHERE id = ANY($1) AND role = 'student'"#,
+        &row.student_ids
+    )
+    .fetch_one(&mut **transaction)
+    .await?;
+    if usize::try_from(students).ok() != Some(row.student_ids.len()) {
+        return Ok(false);
+    }
+    sqlx::query!(
+        "DELETE FROM assignment_students WHERE assignment_id = $1 AND student_id <> ALL($2)",
+        id,
+        &row.student_ids
+    )
+    .execute(&mut **transaction)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO assignment_students (assignment_id, student_id, extra_minutes)
+         SELECT $1, student_id, extra_minutes FROM UNNEST($2::bigint[], $3::smallint[])
+             AS given (student_id, extra_minutes)
+         ON CONFLICT (assignment_id, student_id)
+         DO UPDATE SET extra_minutes = EXCLUDED.extra_minutes",
+        id,
+        &row.student_ids,
+        &row.extra_minutes
+    )
+    .execute(&mut **transaction)
+    .await?;
+    Ok(true)
+}

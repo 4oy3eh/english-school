@@ -3,6 +3,22 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-21 — tests: an exam given to students, and starting it (step 3.1b)
+
+- `web`: a Tests section for teachers. A test is a published exam with
+  chosen papers, its minutes (the exam's unless changed), an open and a
+  close time and students found by level and group, each with extra
+  minutes. It is made and changed on its own page and deleted after a
+  question; once a student started, its exam, papers and that student
+  stay and it is not deleted.
+- `web`: "My tests" for students: each test with its papers, window and
+  time, and "Start" (asks first) while it is open.
+- `server`: `/api/assignments` (list, create, change, delete),
+  `/api/assignments/exams` (the published exams), `/api/my/assignments`
+  and `POST /api/my/assignments/{id}/join`, which makes the student's
+  attempt on the published version; a student not in the test gets `404`,
+  outside the window `409`. An exam a test uses is not deleted.
+
 ## 2026-12-21 — student accounts and groups (step 3.1a)
 
 - `web`: a Students section for teachers. A teacher creates a student's

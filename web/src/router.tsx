@@ -14,9 +14,12 @@ import { ExamsPage } from "./pages/ExamsPage.tsx";
 import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { MyTestsPage } from "./pages/MyTestsPage.tsx";
 import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
+import { EditTestPage, NewTestPage } from "./pages/TestFormPage.tsx";
+import { TestsPage } from "./pages/TestsPage.tsx";
 import { AppShell } from "./shell/AppShell.tsx";
 import { homeOf, requireMe } from "./shell/auth.ts";
 import { BareLayout, FocusLayout, NotFound, Root } from "./shell/frames.tsx";
@@ -111,6 +114,24 @@ const examEditRoute = createRoute({
   component: ExamEditPage,
 });
 
+const teacherTestsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/tests",
+  component: TestsPage,
+});
+
+const newTestRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/tests/new",
+  component: NewTestPage,
+});
+
+const editTestRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/tests/$testId",
+  component: EditTestPage,
+});
+
 const teacherCardsRoute = createRoute({
   getParentRoute: () => teacherRoute,
   path: "/cards",
@@ -127,6 +148,12 @@ const studyRoute = createRoute({
   getParentRoute: () => studentRoute,
   path: "/cards",
   component: StudyPage,
+});
+
+const myTestsRoute = createRoute({
+  getParentRoute: () => studentRoute,
+  path: "/tests",
+  component: MyTestsPage,
 });
 
 const lessonsRoute = createRoute({
@@ -161,10 +188,13 @@ export function createAppRouter(queryClient: QueryClient) {
           examsRoute,
           examPreviewRoute,
           examEditRoute,
+          teacherTestsRoute,
+          newTestRoute,
+          editTestRoute,
           teacherCardsRoute,
           teacherStudentsRoute,
         ]),
-        studentRoute.addChildren([studyRoute]),
+        studentRoute.addChildren([studyRoute, myTestsRoute]),
         lessonsRoute,
       ]),
       focusRoute.addChildren([lessonRoute]),

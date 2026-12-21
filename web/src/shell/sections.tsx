@@ -1,12 +1,27 @@
 import { Trans } from "@lingui/react/macro";
-import { BookOpen, Contact, GraduationCap, Layers, type LucideIcon, Users } from "lucide-react";
+import {
+  BookOpen,
+  ClipboardList,
+  Contact,
+  GraduationCap,
+  Layers,
+  type LucideIcon,
+  Users,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { Role } from "../api/generated/api.ts";
 
 /** One entry of the main navigation. */
 export interface Section {
   /** The section's first page; its pages are the paths under it. */
-  to: "/teacher/exams" | "/teacher/cards" | "/teacher/students" | "/cards" | "/lessons";
+  to:
+    | "/teacher/exams"
+    | "/teacher/tests"
+    | "/teacher/cards"
+    | "/teacher/students"
+    | "/cards"
+    | "/tests"
+    | "/lessons";
   /** The section's name, the same words as its page's `h1`. */
   label: ReactNode;
   /** Its icon, next to the name. */
@@ -22,6 +37,7 @@ export function sectionsOf(role: Role): Section[] {
   if (role === "teacher") {
     return [
       { to: "/teacher/exams", label: <Trans>Exams</Trans>, icon: GraduationCap },
+      { to: "/teacher/tests", label: <Trans>Tests</Trans>, icon: ClipboardList },
       { to: "/lessons", label: <Trans>Lessons</Trans>, icon: Users },
       { to: "/teacher/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
       { to: "/teacher/students", label: <Trans>Students</Trans>, icon: Contact },
@@ -29,6 +45,7 @@ export function sectionsOf(role: Role): Section[] {
   }
   return [
     { to: "/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
+    { to: "/tests", label: <Trans>My tests</Trans>, icon: ClipboardList },
     { to: "/lessons", label: <Trans>Lessons</Trans>, icon: BookOpen },
   ];
 }

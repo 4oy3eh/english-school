@@ -1,0 +1,226 @@
+//! Teacher routes that read: every test with its students, and the exams a
+//! test may use.
+
+use std::collections::{BTreeMap, HashMap};
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Serialize;
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+use super::{TAG, internal_error, papers_minutes, published_exams, read_papers};
+use crate::{
+    AppState,
+    auth::{AuthSession, Role},
+    db,
+    exams::{
+        content::{Level, from_text},
+        exam::stored_minutes,
+        papers::{Paper, PaperMinutes, with_minutes},
+    },
+    login,
+};
+
+/// The teacher's reading routes with their OpenAPI operations.
+pub fn routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(list_assignments))
+        .routes(routes!(list_exam_options))
+}
+
+/// A test: an exam given to students in a window of time.
+#[derive(Serialize, ToSchema)]
+struct Assignment {
+    /// Test id.
+    id: i64,
+    /// Its title, such as "A2 Key for group 1".
+    title: String,
+    /// The exam it uses.
+    exam_id: i64,
+    /// The exam's title: of its published version, else of its newest one.
+    exam_title: String,
+    /// The exam's level, from the same version.
+    level: Level,
+    /// Whether the exam is published; students join only then.
+    exam_published: bool,
+    /// The papers sat, in Cambridge order.
+    papers: Vec<Paper>,
+    /// The whole test's minutes when the teacher set them; `null`: the
+    /// exam's minutes of the papers (`exam_minutes`).
+    minutes: Option<u16>,
+    /// The exam's minutes of the papers together.
+    exam_minutes: u16,
+    /// Students join from this time, RFC 3339 in UTC.
+    #[schema(format = DateTime)]
+    opens_at: String,
+    /// Until before this time, RFC 3339 in UTC.
+    #[schema(format = DateTime)]
+    closes_at: String,
+    /// Its students, by username.
+    students: Vec<AssignedStudent>,
+}
+
+/// A student of a test.
+#[derive(Serialize, ToSchema)]
+struct AssignedStudent {
+    /// The student's id.
+    student_id: i64,
+    /// Minutes the student gets on top of the test's.
+    extra_minutes: u16,
+    /// Whether the student joined: such a student stays in the test.
+    joined: bool,
+}
+
+/// Every test, the latest to open first.
+#[utoipa::path(
+    get,
+    path = "/api/assignments",
+    tag = TAG,
+    responses(
+        (status = OK, description = "All tests", body = Vec<Assignment>),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+    ),
+)]
+async fn list_assignments(
+    auth: AuthSession,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<Assignment>>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    all_assignments(&state)
+        .await
+        .map(Json)
+        .map_err(|error| internal_error("list tests", &*error))
+}
+
+/// Every test with its students and minutes.
+async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error> {
+    let mut connection = state.pool.acquire().await?;
+    let rows = sqlx::query!(
+        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes,
+                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "opens_at!",
+                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "closes_at!",
+                  v.title AS "exam_title!", v.level AS "level!",
+                  EXISTS (SELECT 1 FROM exam_versions p
+                          WHERE p.exam_id = a.exam_id AND p.state = 'published') AS "exam_published!"
+           FROM assignments a
+           CROSS JOIN LATERAL (
+               SELECT title, level FROM exam_versions WHERE exam_id = a.exam_id
+               ORDER BY state = 'published' DESC, number DESC LIMIT 1) v
+           ORDER BY a.opens_at DESC, a.id DESC"#
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    let mut students = assigned_students(state).await?;
+    let stored = stored_minutes(&mut connection, None).await?;
+    let no_minutes = BTreeMap::new();
+    let mut assignments = Vec::with_capacity(rows.len());
+    for row in rows {
+        let level = from_text(&row.level)?;
+        let papers = read_papers(&row.papers)?;
+        let exam_stored = stored.get(&row.exam_id).unwrap_or(&no_minutes);
+        assignments.push(Assignment {
+            id: row.id,
+            title: row.title,
+            exam_id: row.exam_id,
+            exam_title: row.exam_title,
+            level,
+            exam_published: row.exam_published,
+            exam_minutes: papers_minutes(level, &papers, exam_stored),
+            papers,
+            minutes: row.minutes.and_then(|minutes| u16::try_from(minutes).ok()),
+            opens_at: row.opens_at,
+            closes_at: row.closes_at,
+            students: students.remove(&row.id).unwrap_or_default(),
+        });
+    }
+    Ok(assignments)
+}
+
+/// The students of every test, by test, each list by username.
+async fn assigned_students(
+    state: &AppState,
+) -> Result<HashMap<i64, Vec<AssignedStudent>>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT s.assignment_id, s.student_id, s.extra_minutes,
+                  (t.id IS NOT NULL) AS "joined!"
+           FROM assignment_students s
+           JOIN users u ON u.id = s.student_id
+           LEFT JOIN exam_attempts t
+               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+           ORDER BY lower(u.username)"#
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    let mut by_assignment: HashMap<i64, Vec<AssignedStudent>> = HashMap::new();
+    for row in rows {
+        by_assignment
+            .entry(row.assignment_id)
+            .or_default()
+            .push(AssignedStudent {
+                student_id: row.student_id,
+                extra_minutes: u16::try_from(row.extra_minutes).unwrap_or_default(),
+                joined: row.joined,
+            });
+    }
+    Ok(by_assignment)
+}
+
+/// An exam a test may use: a published one, as published.
+#[derive(Serialize, ToSchema)]
+struct ExamOption {
+    /// Exam id.
+    id: i64,
+    /// Title of the published version.
+    title: String,
+    /// Its level.
+    level: Level,
+    /// The year of the paper, when known.
+    year: Option<i16>,
+    /// Its papers with the exam's minutes, in Cambridge order.
+    papers: Vec<PaperMinutes>,
+}
+
+/// The published exams, by title: the exams a test may use.
+#[utoipa::path(
+    get,
+    path = "/api/assignments/exams",
+    tag = TAG,
+    responses(
+        (status = OK, description = "The published exams", body = Vec<ExamOption>),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+    ),
+)]
+async fn list_exam_options(
+    auth: AuthSession,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ExamOption>>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    exam_options(&state)
+        .await
+        .map(Json)
+        .map_err(|error| internal_error("list the exams for tests", &*error))
+}
+
+/// The published exams with the minutes of their papers.
+async fn exam_options(state: &AppState) -> Result<Vec<ExamOption>, db::Error> {
+    let mut connection = state.pool.acquire().await?;
+    let exams = published_exams(&mut connection, None).await?;
+    let stored = stored_minutes(&mut connection, None).await?;
+    let no_minutes = BTreeMap::new();
+    Ok(exams
+        .into_iter()
+        .map(|exam| ExamOption {
+            id: exam.exam_id,
+            papers: with_minutes(
+                exam.level,
+                &exam.papers,
+                stored.get(&exam.exam_id).unwrap_or(&no_minutes),
+            ),
+            title: exam.title,
+            level: exam.level,
+            year: exam.year,
+        })
+        .collect())
+}

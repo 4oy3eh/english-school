@@ -60,6 +60,13 @@ async function openGroupForm(page: Page): Promise<void> {
   await expect(page.getByRole("checkbox", { name: "student", exact: true })).toBeVisible();
 }
 
+/** Chooses the seeded exam in the form of a new test, which shows its papers. */
+async function chooseExam(page: Page): Promise<void> {
+  await page.getByRole("combobox", { name: "Exam" }).click();
+  await page.getByRole("option", { name: EXAM_TITLE, exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /^Listening/ })).toBeVisible();
+}
+
 /** Waits for the room's sections, shown once the room is joined. */
 async function waitForRoom(page: Page): Promise<void> {
   await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
@@ -91,6 +98,20 @@ const PAGES: PageCheck[] = [
     heading: EXAM_TITLE,
     reach: waitForStudents,
   },
+  { name: "tests", role: "teacher", path: () => "/teacher/tests", heading: "Tests" },
+  {
+    name: "new test",
+    role: "teacher",
+    path: () => "/teacher/tests/new",
+    heading: "New test",
+    reach: chooseExam,
+  },
+  {
+    name: "test form",
+    role: "teacher",
+    path: (seed) => `/teacher/tests/${seed.testId}`,
+    heading: "Made-up test for the student",
+  },
   { name: "students", role: "teacher", path: () => "/teacher/students", heading: "Students" },
   {
     name: "new group form",
@@ -100,6 +121,7 @@ const PAGES: PageCheck[] = [
     reach: openGroupForm,
   },
   { name: "study topics", role: "student", path: () => "/cards", heading: "Flashcards" },
+  { name: "my tests", role: "student", path: () => "/tests", heading: "My tests" },
   {
     name: "study card",
     role: "student",
