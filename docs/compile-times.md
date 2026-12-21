@@ -63,6 +63,7 @@ Seconds, median of three runs.
 | 3.1b tests and joining | 8.6 |
 | 3.1c classroom network | 8.3 |
 | 3.2a attempt time and answers | 12.8 ⚠ |
+| 3.2b runner screen | 9.8 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -119,6 +120,9 @@ Seconds, median of three runs.
   machine was slow that day: `main` measured in a worktree the same hour
   gave 12.8, 10.9, 14.3 s, the same median. The step adds no measurable
   time: a module of five files in `server` (`attempts/`), no dependency.
+- Step 3.2b: no Rust changed (the runner screen is all in `web/`). Runs
+  13.6 and 9.8 s on the branch, 11.5 s on `main` in a worktree between
+  them: the spread is the machine's.
 
 ## Earlier full measurements (steps 0 to 3)
 
