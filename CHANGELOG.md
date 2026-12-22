@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-22 — the report to print and the Cambridge scale (step 3.3d)
+
+- `web`: a student's work shows the marks by skill and in all, and for
+  A2 Key to C2 Proficiency the approximate Cambridge English Scale score
+  and CEFR level of each skill and overall, with a note on what the scale
+  is (Cambridge's tables for practice tests, a guide, no Speaking).
+- `web`: "Print the report" opens an A4 page for the student and the
+  parents: the test, the exam, the date, the marks by skill with the
+  scale, and each writing task with the student's text and its mark.
+  Printed or saved as PDF by the browser; the page's bar and the note
+  that tasks wait for marks stay off the paper.
+- `server`: the work carries its marks by skill and the scale, from
+  Cambridge's conversion guide (ENG/36303/V1/NOV23), now with A2 Key and
+  B1 Preliminary, which the old version left out. The overall score needs
+  every skill of the exam; a skill below the lowest score no longer
+  raises it by being left out.
+
 ## 2026-12-22 — "Add this answer to the key" (step 3.3c2)
 
 - `web`: under a gap the key marked wrong, "Add this answer to the key"

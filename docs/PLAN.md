@@ -30,7 +30,7 @@ Update this table in the PR that finishes a step.
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
-| 3.3 | In progress: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key) | 3.2 | 3.4, 4.1 |
+| 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
 | 4.2 | Not started | 3.3, 4.1 | 4.3 |
@@ -334,6 +334,10 @@ The exam as students take it, split from the lesson.
   the review queue, CSV); 3.3d the printable report and the Cambridge
   scale estimate. `docs/DECISIONS.md`, "Grading". 3.3c is split again
   (owner, 2026-12-22): "Add this answer to the key" is 3.3c2.
+- The Cambridge scale covers A2 Key and B1 Preliminary as well as B2
+  First to C2 Proficiency (Cambridge's guide has all five; the old
+  version only the last three); it is on the work page and in the
+  report, not in the table or the CSV (owner, 2026-12-22).
 - Spelling must be right everywhere, Listening included (owner,
   2026-12-21): the old version's spelling tolerance by key length is not
   ported. An answer not in the key is wrong, and none waits for the

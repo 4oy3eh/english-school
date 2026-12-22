@@ -1179,6 +1179,43 @@ for `npx`):
 - An answer written into the key is right whatever the gap's word limit
   (`grading::gap`), so "still wrong after adding" cannot happen and is not
   a refusal.
+- **The printed report and the Cambridge scale** (step 3.3d, owner OK
+  2026-12-22). The report is for the student and the parents, as in the
+  old version (owner): the marks by skill and in all, the scale, and the
+  writing with the student's text and its mark. No answers beside the key
+  (the key would go home on paper) and no per-skill feedback until AI
+  writes it (4.2).
+- Printed by the browser: a page of the app with `@page { size: A4 }`
+  and `print:hidden` on what is not for paper; "Save as PDF" comes from
+  the same dialog. `@page` is Baseline since December 2024
+  (<https://developer.mozilla.org/docs/Web/CSS/@page>); a PDF made on the
+  server prints with the same Chromium engine
+  (<https://utilitymint.pages.dev/blog/html-to-pdf-print-css-paged-media-2026>)
+  but would put a headless browser into the exe. Firefox and Safari still
+  have gaps with `size`
+  (<https://github.com/mdn/browser-compat-data/issues/22946>); the teacher
+  prints from Chrome or Edge.
+- The scale comes from Cambridge's "A guide to converting practice test
+  scores to Cambridge English Scale scores" (ENG/36303/V1/NOV23,
+  <https://www.cambridgeenglish.org/images/210434-converting-practice-test-scores-to-cambridge-english-scale-scores.pdf>),
+  the guide the old version cited. It has A2 Key and B1 Preliminary as
+  well, which the old version left out although the school's exams are
+  mostly those; Young Learners get shields, not a scale, so Movers has
+  none. Between the guide's four points per skill the score is linear,
+  above the top one it runs to the exam's highest score (150, 170, 190,
+  210, 230), below the lowest nothing is reported; a test whose full
+  marks differ is compared by proportion. The CEFR level follows the
+  scale (100 A1 to 200 C2) from the exam's lowest reported level up.
+- The overall score is the rounded mean of the skills, as Cambridge
+  computes it but without Speaking, and only once every skill of the
+  exam has a score. A test without a skill, a skill waiting for marks
+  (named first: the marks may still change it) or a skill below the
+  lowest score gives none, with the reason. The old version left a skill
+  below the lowest score out of the mean, which raised it.
+- Shown on the work page and in the report, both (owner), never in the
+  results table or the CSV (owner). The words say "approximate" and what
+  it is: the guide says the tables "should not be used to try to predict
+  precise scores in the live exam".
 
 ## Domain rules
 
