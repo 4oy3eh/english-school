@@ -30,7 +30,7 @@ Update this table in the PR that finishes a step.
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
-| 3.3 | In progress: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV) | 3.2 | 3.4, 4.1 |
+| 3.3 | In progress: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key) | 3.2 | 3.4, 4.1 |
 | 3.4 | Not started | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
 | 4.2 | Not started | 3.3, 4.1 | 4.3 |

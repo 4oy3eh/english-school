@@ -3,6 +3,19 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-22 — "Add this answer to the key" (step 3.3c2)
+
+- `web`: under a gap the key marked wrong, "Add this answer to the key"
+  asks first, then puts the student's answer into the exam's key and
+  publishes the exam again. The answer counts for this student and for
+  every student of the same test who gave it; the panel says how many.
+  When the exam's draft has problems, or the question is no longer in it,
+  the dialog says so with a link to the editor, and nothing changes.
+- `server`: `POST /api/assignments/{id}/students/{student_id}/marks/{item_id}/key`.
+  A copied question remembers the question it came from
+  (`exam_items.lineage`), so the draft's copy of the question a student
+  answered is found even after the draft was reordered.
+
 ## 2026-12-22 — results for the teacher (step 3.3c)
 
 - `web`: a saved test has the tabs "Test" and "Results". The results are

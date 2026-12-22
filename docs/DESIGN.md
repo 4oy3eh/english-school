@@ -224,6 +224,13 @@ it (`activeOptions={{ exact: true }}`).
   are never disabled while a change is on its way (a disabled button
   loses the keyboard's focus); a second click waits instead. While the
   student answers again, the work shows without marks and says why.
+- **"Add this answer to the key"** under a gap the key marked down, beside
+  the controls above. It publishes the exam again and marks other
+  students, so it asks first (`alert-dialog`, the act button not red: it
+  destroys nothing): "Add “rivalry” to the key?", what happens, "Keep the
+  key as it is" and "Add and publish". A refusal shows in the dialog with
+  "Open the editor" where the fix is there. Afterwards the button gives
+  way to "In the key and published. Also counted for 2 more students."
 
 ## Banned defaults
 
