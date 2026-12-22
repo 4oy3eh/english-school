@@ -204,7 +204,7 @@ test("the teacher prints a student's report with the Cambridge scale", async ({
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const username = nameOf("vera", testInfo);
+  const username = nameOf("pavel", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, nameOf("Report", testInfo), studentId);
   const student = await logInAs(browser, username, PASSWORD);
