@@ -76,10 +76,11 @@ async function expectClean(page: Page, cdpPort: number, what: string): Promise<v
   expect(await impeccableFindings(page, cdpPort), `${what}: Impeccable findings`).toEqual([]);
 }
 
-/** Shows the section `title` of the work and waits for its heading. */
-async function openSection(page: Page, title: string): Promise<void> {
+/** Shows the section `title` of the work, its button named with `flag` when the list flags it, and waits for its heading. */
+async function openSection(page: Page, title: string, flag = ""): Promise<void> {
   const nav = page.getByRole("navigation", { name: "Sections" });
-  await nav.getByRole("button", { name: title, exact: true }).click();
+  const name = flag === "" ? title : `${title} ${flag}`;
+  await nav.getByRole("button", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
 }
 
@@ -115,7 +116,7 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
   await expect(page.getByText("Marked by you; the key gave 0.")).toBeVisible();
   await expectClean(page, cdpPort, "a work");
 
-  await openSection(page, "Writing Part 1");
+  await openSection(page, "Writing Part 1", "to mark");
   await expect(page.getByText("Waits for your marks")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
     "Dear Ann, see you on Tuesday at the shop.",
