@@ -42,20 +42,28 @@ export function AddToKey({ of }: { of: KeyAnswer }) {
   return (
     <>
       {others === null ? (
-        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          // A long translation wraps instead of leaving the panel on a phone.
+          className="h-auto min-h-11 max-w-full py-2 whitespace-normal"
+          onClick={() => setOpen(true)}
+        >
           <Trans>Add this answer to the key</Trans>
         </Button>
       ) : (
-        <output className="inline-flex items-center gap-1">
-          <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-          <Trans>In the key and published.</Trans>{" "}
-          {others > 0 ? (
-            <Plural
-              value={others}
-              one="Also counted for # more student."
-              other="Also counted for # more students."
-            />
-          ) : null}
+        <output className="flex items-start gap-1">
+          <CircleCheck aria-hidden className="mt-1 size-4 shrink-0 text-success" />
+          <span>
+            <Trans>In the key and published.</Trans>{" "}
+            {others > 0 ? (
+              <Plural
+                value={others}
+                one="Also counted for # more student."
+                other="Also counted for # more students."
+              />
+            ) : null}
+          </span>
         </output>
       )}
       <ConfirmDialog

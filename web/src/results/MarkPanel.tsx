@@ -208,6 +208,8 @@ function Controls({ mark, marking }: { mark: WorkMark; marking: Marking }) {
         <Button
           type="button"
           variant="ghost"
+          // A long translation wraps instead of leaving the panel on a phone.
+          className="h-auto min-h-11 max-w-full py-2 whitespace-normal"
           onClick={() => marking.change({ kind: "clear", itemId })}
         >
           <Trans>Use the key's mark</Trans>
