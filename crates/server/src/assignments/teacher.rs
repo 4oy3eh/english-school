@@ -15,7 +15,7 @@ use crate::{
     AppState,
     attempts::{
         ledger::{Attempts, times},
-        time::AttemptTime,
+        time::{AttemptTime, Time},
     },
     auth::{AuthSession, Role},
     db,
@@ -76,6 +76,9 @@ struct AssignedStudent {
     /// The student's attempt's time once started (such a student stays in
     /// the test); `null` before.
     attempt: Option<AttemptTime>,
+    /// The work is marked at its time's last stop and writing, colouring
+    /// or drawing that counts waits for the teacher's marks.
+    waits_for_marks: bool,
 }
 
 /// Every test, the latest to open first.
@@ -150,11 +153,16 @@ async fn assigned_students(
     connection: &mut PgConnection,
 ) -> Result<HashMap<i64, Vec<AssignedStudent>>, sqlx::Error> {
     let rows = sqlx::query!(
-        r#"SELECT s.assignment_id, s.student_id, s.extra_minutes, t.id AS "attempt_id?"
+        r#"SELECT s.assignment_id, s.student_id, s.extra_minutes, t.id AS "attempt_id?",
+                  g.stopped_ms AS "graded_ms?",
+                  EXISTS (SELECT 1 FROM attempt_marks m
+                          WHERE m.attempt_id = t.id AND m.awarded IS NULL
+                            AND (m.choice IS NULL OR m.choice = 'counts')) AS "unmarked!"
            FROM assignment_students s
            JOIN users u ON u.id = s.student_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+           LEFT JOIN attempt_gradings g ON g.attempt_id = t.id
            ORDER BY lower(u.username)"#
     )
     .fetch_all(&mut *connection)
@@ -163,6 +171,8 @@ async fn assigned_students(
     let mut by_assignment: HashMap<i64, Vec<AssignedStudent>> = HashMap::new();
     for row in rows {
         let time = row.attempt_id.and_then(|attempt| times.get(&attempt));
+        let marked =
+            matches!(time, Some(Time::Stopped { at_ms, .. }) if Some(*at_ms) == row.graded_ms);
         by_assignment
             .entry(row.assignment_id)
             .or_default()
@@ -170,6 +180,7 @@ async fn assigned_students(
                 student_id: row.student_id,
                 extra_minutes: u16::try_from(row.extra_minutes).unwrap_or_default(),
                 attempt: time.map(|time| AttemptTime::new(*time, now_ms)),
+                waits_for_marks: marked && row.unmarked,
             });
     }
     Ok(by_assignment)

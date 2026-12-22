@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#: src/results/MarkPanel.tsx
+msgid "({given} of {most})"
+msgstr "({given} з {most})"
+
 #: src/pages/LessonPage.tsx
 msgid "(teacher)"
 msgstr "(вчитель)"
@@ -47,6 +51,14 @@ msgstr "{count, plural, one {# вибраний файл не потрібен �
 msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 msgstr "{count, plural, one {Вибрано # файл, усього {size}} few {Вибрано # файли, усього {size}} many {Вибрано # файлів, усього {size}} other {Вибрано # файлу, усього {size}}}"
 
+#: src/results/MarkPanel.tsx
+msgid "{count} words with the key word: {fewest} to {most} are allowed."
+msgstr "Слів разом із ключовим: {count}, а можна від {fewest} до {most}."
+
+#: src/results/MarkPanel.tsx
+msgid "{count} words: the gap takes at most {most}."
+msgstr "Слів: {count}, а в пропуск вміщується не більше {most}."
+
 #: src/editor/AssetField.tsx
 msgid "{current} (missing)"
 msgstr "{current} (немає файлу)"
@@ -62,6 +74,14 @@ msgstr "{flagged, plural, =0 {} one {# питання позначене, щоб
 #: src/assignments/GiveTime.tsx
 msgid "{given} given, not started yet"
 msgstr "дано {given}, ще не розпочато"
+
+#: src/results/ResultsTable.tsx
+msgid "{given} of {most}"
+msgstr "{given} з {most}"
+
+#: src/results/ResultsTable.tsx
+msgid "{given} of {most} · {percent}"
+msgstr "{given} з {most} · {percent}"
 
 #: src/runner/RunnerBar.tsx
 msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
@@ -95,6 +115,14 @@ msgstr "{unanswered, plural, =0 {} one {# питання без відповід
 msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
 msgstr "{unanswered, plural, =0 {На всі питання є відповіді.} one {# питання без відповіді.} few {# питання без відповіді.} many {# питань без відповіді.} other {# питання без відповіді.}}"
 
+#: src/results/ResultsTable.tsx
+msgid "{waiting, plural, one {# task waits for your marks} other {# tasks wait for your marks}}"
+msgstr "{waiting, plural, one {# завдання чекає на вашу оцінку} few {# завдання чекають на вашу оцінку} many {# завдань чекають на вашу оцінку} other {# завдання чекають на вашу оцінку}}"
+
+#: src/assignments/TestTable.tsx
+msgid "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
+msgstr "{waiting, plural, one {Результати: # до оцінювання} few {Результати: # до оцінювання} many {Результати: # до оцінювання} other {Результати: # до оцінювання}}"
+
 #: src/cards/CardImport.tsx
 msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
 msgstr "Файл .txt, .tsv або .csv, одна картка в рядку: слово, табуляція, переклад. Так експортує Quizlet."
@@ -122,6 +150,10 @@ msgstr "по балу за кожну половину"
 #: src/students/PasswordDialog.tsx
 msgid "A new password for {username}"
 msgstr "Новий пароль для {username}"
+
+#: src/results/MarkPanel.tsx
+msgid "A partial answer of the key."
+msgstr "Часткова відповідь із ключа."
 
 #: src/assignments/TestTable.tsx
 msgid "A student has started this test, so it stays."
@@ -358,7 +390,7 @@ msgid "Back to topics"
 msgstr "Назад до тем"
 
 #: src/exam/ExamHeader.tsx
-#: src/pages/TestFormPage.tsx
+#: src/results/TestHeader.tsx
 msgid "Breadcrumb"
 msgstr "Шлях"
 
@@ -425,6 +457,10 @@ msgstr "Виберіть іспит."
 #: src/assignments/TestForm.tsx
 msgid "Choose at least one paper."
 msgstr "Виберіть хоча б одну частину."
+
+#: src/pages/TestResultsPage.tsx
+msgid "Choose its students on the “Test” tab."
+msgstr "Виберіть учнів на вкладці «Тест»."
 
 #: src/exam/items/WritingItem.tsx
 msgid "Choose one of the tasks in this part."
@@ -542,6 +578,10 @@ msgstr "Правильний варіант"
 msgid "Correct."
 msgstr "Правильно."
 
+#: src/results/MarkPanel.tsx
+msgid "Count this task instead"
+msgstr "Зарахувати це завдання"
+
 #: src/pages/StudentsPage.tsx
 msgid "Create an account with “New student” and give the student its password."
 msgstr "Створіть акаунт кнопкою «Новий учень» і передайте учневі пароль."
@@ -631,6 +671,10 @@ msgstr "Готово"
 #: src/pages/StudyPage.tsx
 msgid "Done for now. Cards you missed come back in a few minutes."
 msgstr "Поки все. Картки з помилками повернуться за кілька хвилин."
+
+#: src/pages/TestResultsPage.tsx
+msgid "Download as CSV"
+msgstr "Завантажити в CSV"
 
 #: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
@@ -1074,6 +1118,10 @@ msgstr "Створіть його кнопкою «Новий тест»: виб
 msgid "mark it"
 msgstr "позначити"
 
+#: src/results/MarkPanel.tsx
+msgid "Mark right"
+msgstr "Зарахувати правильним"
+
 #: src/editor/TaskFields.tsx
 msgid "Mark the one gap with four underscores: ____"
 msgstr "Позначте єдиний пропуск чотирма підкресленнями: ____"
@@ -1081,6 +1129,14 @@ msgstr "Позначте єдиний пропуск чотирма підкре
 #: src/editor/names.tsx
 msgid "Mark the row"
 msgstr "Позначити рядок"
+
+#: src/results/MarkPanel.tsx
+msgid "Mark wrong"
+msgstr "Вважати неправильним"
+
+#: src/results/ResultsTable.tsx
+msgid "marked"
+msgstr "перевірено"
 
 #: src/exam/items/WritingItem.tsx
 msgid "marked by AI, checked by the teacher"
@@ -1092,6 +1148,14 @@ msgstr "перевіряє ШІ, потім учитель"
 msgid "marked by the teacher"
 msgstr "перевіряє вчитель"
 
+#: src/results/MarkPanel.tsx
+msgid "Marked by you; the key gave {byKey}."
+msgstr "Оцінка ваша; за ключем було {byKey}."
+
+#: src/results/MarkPanel.tsx
+msgid "Marked by you."
+msgstr "Оцінка ваша."
+
 #: src/exam/items/GapItem.tsx
 msgid "Marked wrong:"
 msgstr "Вважаються неправильними:"
@@ -1101,12 +1165,21 @@ msgid "Marking guide:"
 msgstr "Критерії оцінювання:"
 
 #: src/editor/ItemFields.tsx
+#: src/results/ResultsTable.tsx
 msgid "Marks"
 msgstr "Бали"
 
 #: src/editor/SectionEditor.tsx
 msgid "Marks count for"
 msgstr "Бали йдуть до"
+
+#: src/results/MarkPanel.tsx
+msgid "Marks, 0 to {most}"
+msgstr "Бали, від 0 до {most}"
+
+#: src/results/WorkView.tsx
+msgid "Marks: {given} of {most}"
+msgstr "Бали: {given} з {most}"
 
 #: src/editor/names.tsx
 msgid "Match an option"
@@ -1213,6 +1286,10 @@ msgstr "Далі"
 msgid "Next part"
 msgstr "Наступна частина"
 
+#: src/results/MarkPanel.tsx
+msgid "No answer."
+msgstr "Немає відповіді."
+
 #: src/runner/TrackPanel.tsx
 msgid "No connection to the server."
 msgstr "Немає зв’язку з сервером."
@@ -1254,6 +1331,10 @@ msgstr "немає учнів"
 msgid "No students here. Create their accounts or groups in Students."
 msgstr "Тут немає учнів. Створіть їхні облікові записи або групи в розділі «Учні»."
 
+#: src/pages/TestResultsPage.tsx
+msgid "No students in this test."
+msgstr "У цьому тесті немає учнів."
+
 #: src/pages/StudentsPage.tsx
 msgid "No students yet."
 msgstr "Учнів поки немає."
@@ -1289,6 +1370,10 @@ msgstr "Поки немає."
 #: src/runner/QuestionNav.tsx
 msgid "not answered"
 msgstr "немає відповіді"
+
+#: src/results/MarkPanel.tsx
+msgid "not chosen"
+msgstr "не вибрано"
 
 #: src/editor/ItemFields.tsx
 msgid "Not chosen"
@@ -1392,6 +1477,10 @@ msgstr "Частини та хвилини"
 #: src/editor/ItemFields.tsx
 msgid "Partial answer {number}"
 msgstr "Часткова відповідь {number}"
+
+#: src/results/MarkPanel.tsx
+msgid "Partly right"
+msgstr "Частково правильно"
 
 #: src/runner/QuestionNav.tsx
 msgid "Parts and questions"
@@ -1572,6 +1661,12 @@ msgstr "Видалити картку “{front}”"
 msgid "Remove the card “{front}”?"
 msgstr "Видалити картку “{front}”?"
 
+#: src/assignments/TestTable.tsx
+#: src/pages/TestResultsPage.tsx
+#: src/results/TestHeader.tsx
+msgid "Results"
+msgstr "Результати"
+
 #: src/editor/EditorBlock.tsx
 msgid "Retry"
 msgstr "Повторити"
@@ -1589,6 +1684,14 @@ msgstr "Повернутися пізніше"
 msgid "Review your answers"
 msgstr "Перевірте відповіді"
 
+#: src/results/MarkPanel.tsx
+msgid "Right"
+msgstr "Правильно"
+
+#: src/results/MarkPanel.tsx
+msgid "Right halves: {right} of 2."
+msgstr "Правильних половин: {right} з 2."
+
 #: src/editor/ItemFields.tsx
 msgid "Row"
 msgstr "Рядок"
@@ -1596,6 +1699,10 @@ msgstr "Рядок"
 #: src/students/GroupDialog.tsx
 msgid "Save the group"
 msgstr "Зберегти групу"
+
+#: src/results/MarkPanel.tsx
+msgid "Save the mark"
+msgstr "Зберегти оцінку"
 
 #: src/exam/PaperMinutesForm.tsx
 msgid "Save the minutes"
@@ -1640,6 +1747,7 @@ msgstr "Назва розділу"
 #: src/editor/ExamEditor.tsx
 #: src/pages/ExamPreviewPage.tsx
 #: src/pages/LessonPage.tsx
+#: src/results/WorkView.tsx
 msgid "Sections"
 msgstr "Розділи"
 
@@ -1724,7 +1832,12 @@ msgstr "Стан"
 msgid "Stay in the editor"
 msgstr "Залишитися в редакторі"
 
+#: src/results/WorkView.tsx
+msgid "still to mark: {count}"
+msgstr "ще оцінити: {count}"
+
 #: src/assignments/ChosenStudents.tsx
+#: src/results/ResultsTable.tsx
 msgid "Student"
 msgstr "Учень"
 
@@ -1779,11 +1892,16 @@ msgid "Task"
 msgstr "Завдання"
 
 #: src/assignments/TestTable.tsx
+#: src/results/TestHeader.tsx
 msgid "Test"
 msgstr "Тест"
 
-#: src/pages/TestFormPage.tsx
+#: src/results/TestHeader.tsx
+msgid "Test pages"
+msgstr "Сторінки тесту"
+
 #: src/pages/TestsPage.tsx
+#: src/results/TestHeader.tsx
 #: src/shell/sections.tsx
 msgid "Tests"
 msgstr "Тести"
@@ -1932,6 +2050,10 @@ msgstr "Групу не збережено. Оновіть сторінку і �
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
 msgstr "Ключове слово рахується. Якщо залишити порожнім, діють ліміти рівня іспиту."
 
+#: src/results/MarkPanel.tsx
+msgid "The key word is missing or changed."
+msgstr "Ключового слова немає або його змінено."
+
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
 msgstr "Не вдалося почати урок."
@@ -1943,6 +2065,10 @@ msgstr "Урок завершено."
 #: src/exam/items/DrawingItem.tsx
 msgid "the lines shown"
 msgstr "показані лінії"
+
+#: src/results/WorkView.tsx
+msgid "The mark was not saved. Reload the page."
+msgstr "Оцінку не збережено. Оновіть сторінку."
 
 #: src/assignments/TestForm.tsx
 msgid "The minutes must be a whole number from 1 to 600."
@@ -2047,6 +2173,14 @@ msgstr "Налаштування сервера тримають програм�
 msgid "The student controls the player: pause, rewind, play again"
 msgstr "Учень керує плеєром: пауза, перемотування, повтор"
 
+#: src/results/WorkView.tsx
+msgid "The student is answering again. Reload the page once they hand in."
+msgstr "Учень знову відповідає. Оновіть сторінку, коли роботу буде здано."
+
+#: src/results/WorkView.tsx
+msgid "The student is answering. The marks come once the time stops."
+msgstr "Учень відповідає. Бали з'являться, коли час зупиниться."
+
 #: src/students/PasswordDialog.tsx
 msgid "The student is logged out everywhere and logs in with the new password."
 msgstr "Учень вийде на всіх пристроях і увійде з новим паролем."
@@ -2144,6 +2278,14 @@ msgstr "Цей запис почнеться, коли закінчиться п
 msgid "This row should be marked"
 msgstr "Цей рядок треба позначити"
 
+#: src/pages/TestResultsPage.tsx
+msgid "This student has not started the test."
+msgstr "Цей учень ще не почав тест."
+
+#: src/results/MarkPanel.tsx
+msgid "this task counts"
+msgstr "зараховано це завдання"
+
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
@@ -2174,6 +2316,10 @@ msgstr "виправити"
 msgid "To fix before publishing:"
 msgstr "Виправити перед публікацією:"
 
+#: src/exam/SectionNav.tsx
+msgid "to mark"
+msgstr "оцінити"
+
 #: src/runner/QuestionNav.tsx
 msgid "to review"
 msgstr "повернутися"
@@ -2198,6 +2344,14 @@ msgstr "Переклад"
 #: src/lesson/SyncedAudio.tsx
 msgid "Turn on the sound"
 msgstr "Увімкнути звук"
+
+#: src/results/MarkPanel.tsx
+msgid "Two answers in one: the key takes one."
+msgstr "Дві відповіді в одній, а ключ приймає одну."
+
+#: src/results/MarkPanel.tsx
+msgid "Type marks from 0 to {most}."
+msgstr "Введіть бали від 0 до {most}."
 
 #: src/editor/SectionEditor.tsx
 msgid "Type of the new question"
@@ -2251,6 +2405,10 @@ msgstr "Use of English"
 msgid "Use the exam's time: {examTime}"
 msgstr "Повернути час іспиту: {examTime}"
 
+#: src/results/MarkPanel.tsx
+msgid "Use the key's mark"
+msgstr "Повернути оцінку за ключем"
+
 #: src/exam/items/MatchingItem.tsx
 msgid "used"
 msgstr "зайнято"
@@ -2276,6 +2434,10 @@ msgstr "Гучність"
 #: src/students/StudentTable.tsx
 msgid "Waits after wrong passwords"
 msgstr "Чекає після неправильних паролів"
+
+#: src/results/MarkPanel.tsx
+msgid "Waits for your marks"
+msgstr "Чекає на вашу оцінку"
 
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"
@@ -2317,6 +2479,10 @@ msgstr "Коли вчитель почне урок, він з'явиться т
 msgid "When: {when}. Time: {time}."
 msgstr "Коли: {when}. Час: {time}."
 
+#: src/results/ResultsTable.tsx
+msgid "Where it stands"
+msgstr "Стан"
+
 #: src/editor/TaskFields.tsx
 msgid "Who marks it"
 msgstr "Хто оцінює"
@@ -2346,9 +2512,17 @@ msgstr "Слово, від якого утворити відповідь"
 msgid "Writing"
 msgstr "Письмо"
 
+#: src/results/MarkPanel.tsx
+msgid "written, not counted"
+msgstr "написано, не зараховано"
+
 #: src/pages/LessonPage.tsx
 msgid "wrong"
 msgstr "неправильно"
+
+#: src/results/MarkPanel.tsx
+msgid "Wrong"
+msgstr "Неправильно"
 
 #: src/editor/ItemFields.tsx
 msgid "Wrong answer {number}"

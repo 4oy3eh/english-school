@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, Clock } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -15,6 +15,8 @@ export interface SectionEntry {
   group?: string;
   /** Whether it has something to fix (the editor); marked with an icon and words. */
   flagged?: boolean;
+  /** Whether a task in it waits for the teacher's marks (a student's work); an icon and words. */
+  toMark?: boolean;
 }
 
 /** Props of the section list. */
@@ -74,6 +76,12 @@ function SectionList({
               <span className="ml-auto inline-flex items-center gap-1 text-xs font-normal">
                 <CircleAlert aria-hidden className="text-destructive" />
                 <Trans>to fix</Trans>
+              </span>
+            ) : null}
+            {entry.toMark ? (
+              <span className="ml-auto inline-flex items-center gap-1 text-xs font-normal">
+                <Clock aria-hidden className="text-warning" />
+                <Trans>to mark</Trans>
               </span>
             ) : null}
             {entry.checked ? (

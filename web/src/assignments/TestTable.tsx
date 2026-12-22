@@ -1,7 +1,7 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { EllipsisVertical, PenLine, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -100,10 +100,14 @@ function TestRow({ test }: { test: Assignment }) {
   );
 }
 
-/** How many of the test's students started, or that it has none. */
+/**
+ * How many of the test's students started, or that it has none, and a
+ * link to the results that says how many works wait for the teacher.
+ */
 function StartedCount({ test }: { test: Assignment }) {
   const total = test.students.length;
   const started = test.students.filter((student) => student.attempt !== null).length;
+  const waiting = test.students.filter((student) => student.waits_for_marks).length;
   if (total === 0) {
     return (
       <span className="text-muted-foreground">
@@ -112,9 +116,29 @@ function StartedCount({ test }: { test: Assignment }) {
     );
   }
   return (
-    <Trans>
-      Started: {started} of {total}
-    </Trans>
+    <div className="flex flex-col">
+      <span>
+        <Trans>
+          Started: {started} of {total}
+        </Trans>
+      </span>
+      {started > 0 ? (
+        <Link
+          to="/teacher/tests/$testId/results"
+          params={{ testId: String(test.id) }}
+          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+        >
+          {waiting > 0 ? (
+            <>
+              <PenLine aria-hidden className="size-4 shrink-0" />
+              <Plural value={waiting} one="Results: # to mark" other="Results: # to mark" />
+            </>
+          ) : (
+            <Trans>Results</Trans>
+          )}
+        </Link>
+      ) : null}
+    </div>
   );
 }
 

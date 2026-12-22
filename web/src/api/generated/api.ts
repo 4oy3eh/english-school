@@ -133,6 +133,11 @@ export interface AssignedStudent {
   extra_minutes: number;
   /** The student's id. */
   student_id: number;
+  /**
+   * The work is marked at its time's last stop and writing, colouring
+   * or drawing that counts waits for the teacher's marks.
+   */
+  waits_for_marks: boolean;
 }
 
 /**
@@ -690,6 +695,17 @@ export interface CardText {
   /** The prompt, for example the English word; not empty. */
   front: string;
 }
+
+/**
+ * The role of a task of a B1 "choose one" group.
+ */
+export type Choice = (typeof Choice)[keyof typeof Choice];
+
+export const Choice = {
+  counts: "counts",
+  extra: "extra",
+  unchosen: "unchosen",
+} as const;
 
 /**
  * Who may switch sections, play, pause, seek and check.
@@ -1394,6 +1410,14 @@ export interface LessonSummary {
 }
 
 /**
+ * Marks the teacher gives.
+ */
+export interface MarkInput {
+  /** From 0 to the item's maximum. */
+  awarded: number;
+}
+
+/**
  * What a user may do.
  */
 export type Role = (typeof Role)[keyof typeof Role];
@@ -1524,6 +1548,63 @@ export interface NewStudent {
   /** Login name; unique regardless of case. */
   username: string;
 }
+
+/**
+ * Why an item got its marks, for the teacher; the page words it. Stored
+ * as JSON with its `code`, such as `{"code": "halves", "right": 1}`.
+ */
+export type Note =
+  | {
+      code: "blank";
+    }
+  | {
+      code: "two_answers";
+    }
+  | {
+      code: "too_many_words";
+      /**
+       * Words of the answer.
+       * @minimum 0
+       */
+      count: number;
+      /**
+       * Most words allowed.
+       * @minimum 0
+       */
+      most: number;
+    }
+  | {
+      code: "partial";
+    }
+  | {
+      code: "word_count";
+      /**
+       * Words of the answer, key word included.
+       * @minimum 0
+       */
+      count: number;
+      /**
+       * Fewest words allowed.
+       * @minimum 0
+       */
+      fewest: number;
+      /**
+       * Most words allowed.
+       * @minimum 0
+       */
+      most: number;
+    }
+  | {
+      code: "key_word_missing";
+    }
+  | {
+      code: "halves";
+      /**
+       * Right halves.
+       * @minimum 0
+       */
+      right: number;
+    };
 
 /**
  * Id of an opened lesson room.
@@ -1684,6 +1765,18 @@ export type ServerMessage =
     };
 
 /**
+ * The marks of one skill.
+ */
+export interface SkillMarks {
+  /** Marks given; the items waiting for the teacher add nothing yet. */
+  awarded: number;
+  /** Marks of the items that count. */
+  max: number;
+  /** The skill the marks are reported under. */
+  skill: ReportedSkill;
+}
+
+/**
  * A student account.
  */
 export interface Student {
@@ -1698,6 +1791,43 @@ export interface Student {
   locked: boolean;
   /** Login name. */
   username: string;
+}
+
+/**
+ * Where a student's work at a test stands.
+ */
+export type WorkState = (typeof WorkState)[keyof typeof WorkState];
+
+export const WorkState = {
+  not_started: "not_started",
+  answering: "answering",
+  waiting: "waiting",
+  marked: "marked",
+} as const;
+
+/**
+ * A student of a test and their work.
+ */
+export interface StudentResult {
+  attempt?: AttemptTime | null;
+  /** Marks by skill, in exam order; empty until marked. */
+  skills: SkillMarks[];
+  /** Where the work stands. */
+  state: WorkState;
+  /**
+   * When the time stopped (handed in or run out), RFC 3339 in UTC.
+   * @nullable
+   */
+  stopped_at?: string | null;
+  /** The student's id. */
+  student_id: number;
+  /** Their username. */
+  username: string;
+  /**
+   * Items that count and wait for the teacher's marks.
+   * @minimum 0
+   */
+  waiting: number;
 }
 
 /**
@@ -1717,6 +1847,63 @@ export interface TimeInput {
 export interface UploadRefused {
   /** What is wrong, in English, such as a missing picture's name. */
   reason: string;
+}
+
+/**
+ * An answer the student left.
+ */
+export interface WorkAnswer {
+  /** The answer as saved. */
+  answer: string;
+  /** Item id. */
+  item_id: number;
+}
+
+/**
+ * The marks of one item of the work.
+ */
+export interface WorkMark {
+  /**
+   * Marks that count; `null` while the teacher has to mark it.
+   * @nullable
+   */
+  awarded?: number | null;
+  /**
+   * Marks the key gave; `null` for writing, colouring and drawing.
+   * @nullable
+   */
+  by_key?: number | null;
+  /** The teacher set `awarded`. */
+  by_teacher: boolean;
+  choice?: Choice | null;
+  /** Item id. */
+  item_id: number;
+  /** Marks of a fully right answer. */
+  max: number;
+  note?: Note | null;
+}
+
+/**
+ * A student's work at a test.
+ */
+export interface Work {
+  /** The answers left. */
+  answers: WorkAnswer[];
+  /** The exam, for its pictures and recordings. */
+  exam_id: number;
+  /** Its level. */
+  level: Level;
+  /**
+   * Marked at the time's last stop: the marks below hold and may be
+   * changed. Not while the student answers again.
+   */
+  marked: boolean;
+  /** The marks of every item; empty until marked. */
+  marks: WorkMark[];
+  /** The sections of the papers sat, with their keys, as the version sat. */
+  sections: Section[];
+  /** The attempt's time. */
+  time: AttemptTime;
 }
 
 export type DueCardsParams = {
@@ -2474,6 +2661,742 @@ export const useDeleteAssignment = <TError = void, TContext = unknown>(
   return useMutation(getDeleteAssignmentMutationOptions(options), queryClient);
 };
 
+export type listResultsResponse200 = {
+  data: StudentResult[];
+  status: 200;
+};
+
+export type listResultsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listResultsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listResultsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type listResultsResponseSuccess = listResultsResponse200 & {
+  headers: Headers;
+};
+export type listResultsResponseError = (
+  | listResultsResponse401
+  | listResultsResponse403
+  | listResultsResponse404
+) & {
+  headers: Headers;
+};
+
+export type listResultsResponse = listResultsResponseSuccess | listResultsResponseError;
+
+export const getListResultsUrl = (id: number) => {
+  return `/api/assignments/${id}/results`;
+};
+
+/**
+ * @summary The results of test `id`: every student, by username.
+ */
+export const listResults = async (
+  id: number,
+  options?: RequestInit,
+): Promise<listResultsResponse> => {
+  const res = await fetch(getListResultsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listResultsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listResultsResponse;
+};
+
+export const getListResultsQueryKey = (id: number) => {
+  const queryKey = [`/api/assignments/${id}/results`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listResults>>, void>;
+};
+
+export const getListResultsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listResults>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListResultsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listResults>>> = ({ signal }) =>
+    listResults(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+  };
+};
+
+export type ListResultsQueryResult = NonNullable<Awaited<ReturnType<typeof listResults>>>;
+export type ListResultsQueryError = void;
+
+/** @summary The results of test `id`: every student, by username. */
+export function useListResults<TData = Awaited<ReturnType<typeof listResults>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResults>>,
+          TError,
+          Awaited<ReturnType<typeof listResults>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+};
+/** @summary The results of test `id`: every student, by username. */
+export function useListResults<TData = Awaited<ReturnType<typeof listResults>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResults>>,
+          TError,
+          Awaited<ReturnType<typeof listResults>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+};
+/** @summary The results of test `id`: every student, by username. */
+export function useListResults<TData = Awaited<ReturnType<typeof listResults>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+};
+/** @summary The results of test `id`: every student, by username. */
+export function useListResults<TData = Awaited<ReturnType<typeof listResults>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listResults>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+} {
+  const queryOptions = getListResultsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResults>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type resultsCsvResponse200 = {
+  data: string;
+  status: 200;
+};
+
+export type resultsCsvResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type resultsCsvResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type resultsCsvResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type resultsCsvResponseSuccess = resultsCsvResponse200 & {
+  headers: Headers;
+};
+export type resultsCsvResponseError = (
+  | resultsCsvResponse401
+  | resultsCsvResponse403
+  | resultsCsvResponse404
+) & {
+  headers: Headers;
+};
+
+export type resultsCsvResponse = resultsCsvResponseSuccess | resultsCsvResponseError;
+
+export const getResultsCsvUrl = (id: number) => {
+  return `/api/assignments/${id}/results.csv`;
+};
+
+/**
+ * @summary The results of test `id` as a CSV file (UTF-8 with a byte order mark,
+so Excel reads the Cyrillic of usernames).
+ */
+export const resultsCsv = async (
+  id: number,
+  options?: RequestInit,
+): Promise<resultsCsvResponse> => {
+  const res = await fetch(getResultsCsvUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resultsCsvResponse["data"] = body
+    ? contentType.includes("json")
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes("json")
+      ? body
+      : {};
+  return { data, status: res.status, headers: res.headers } as resultsCsvResponse;
+};
+
+export const getResultsCsvQueryKey = (id: number) => {
+  const queryKey = [`/api/assignments/${id}/results.csv`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof resultsCsv>>, void>;
+};
+
+export const getResultsCsvQueryOptions = <
+  TData = Awaited<ReturnType<typeof resultsCsv>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getResultsCsvQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof resultsCsv>>> = ({ signal }) =>
+    resultsCsv(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+  };
+};
+
+export type ResultsCsvQueryResult = NonNullable<Awaited<ReturnType<typeof resultsCsv>>>;
+export type ResultsCsvQueryError = void;
+
+/**
+ * @summary The results of test `id` as a CSV file (UTF-8 with a byte order mark,
+so Excel reads the Cyrillic of usernames).
+ */
+export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resultsCsv>>,
+          TError,
+          Awaited<ReturnType<typeof resultsCsv>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+};
+/**
+ * @summary The results of test `id` as a CSV file (UTF-8 with a byte order mark,
+so Excel reads the Cyrillic of usernames).
+ */
+export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resultsCsv>>,
+          TError,
+          Awaited<ReturnType<typeof resultsCsv>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+};
+/**
+ * @summary The results of test `id` as a CSV file (UTF-8 with a byte order mark,
+so Excel reads the Cyrillic of usernames).
+ */
+export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+};
+/**
+ * @summary The results of test `id` as a CSV file (UTF-8 with a byte order mark,
+so Excel reads the Cyrillic of usernames).
+ */
+export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof resultsCsv>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+} {
+  const queryOptions = getResultsCsvQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resultsCsv>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type pickTaskResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type pickTaskResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type pickTaskResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type pickTaskResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type pickTaskResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type pickTaskResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type pickTaskResponseSuccess = pickTaskResponse200 & {
+  headers: Headers;
+};
+export type pickTaskResponseError = (
+  | pickTaskResponse401
+  | pickTaskResponse403
+  | pickTaskResponse404
+  | pickTaskResponse409
+  | pickTaskResponse422
+) & {
+  headers: Headers;
+};
+
+export type pickTaskResponse = pickTaskResponseSuccess | pickTaskResponseError;
+
+export const getPickTaskUrl = (id: number, studentId: number, itemId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/choices/${itemId}`;
+};
+
+/**
+ * @summary Makes a written task of a "choose one" group the one that counts.
+ */
+export const pickTask = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  options?: RequestInit,
+): Promise<pickTaskResponse> => {
+  const res = await fetch(getPickTaskUrl(id, studentId, itemId), {
+    ...options,
+    method: "PUT",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: pickTaskResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as pickTaskResponse;
+};
+
+export const getPickTaskMutationKey = () => ["pickTask"] as const;
+
+export const getPickTaskMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof pickTask>>,
+    TError,
+    PickTaskMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof pickTask>>,
+  TError,
+  PickTaskMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPickTaskMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof pickTask>>,
+    PickTaskMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId } = props ?? {};
+
+    return pickTask(id, studentId, itemId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PickTaskMutationResult = NonNullable<Awaited<ReturnType<typeof pickTask>>>;
+
+export type PickTaskMutationError = void;
+export type PickTaskMutationVariables = { id: number; studentId: number; itemId: number };
+
+/** @summary Makes a written task of a "choose one" group the one that counts. */
+export const usePickTask = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof pickTask>>,
+      TError,
+      PickTaskMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof pickTask>>,
+  TError,
+  PickTaskMutationVariables,
+  TContext
+> => {
+  return useMutation(getPickTaskMutationOptions(options), queryClient);
+};
+
+export type setMarkResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type setMarkResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setMarkResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setMarkResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setMarkResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setMarkResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setMarkResponseSuccess = setMarkResponse200 & {
+  headers: Headers;
+};
+export type setMarkResponseError = (
+  | setMarkResponse401
+  | setMarkResponse403
+  | setMarkResponse404
+  | setMarkResponse409
+  | setMarkResponse422
+) & {
+  headers: Headers;
+};
+
+export type setMarkResponse = setMarkResponseSuccess | setMarkResponseError;
+
+export const getSetMarkUrl = (id: number, studentId: number, itemId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}`;
+};
+
+/**
+ * @summary Sets the marks of an item of a student's work, over the key's.
+ */
+export const setMark = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  markInput: MarkInput,
+  options?: RequestInit,
+): Promise<setMarkResponse> => {
+  const res = await fetch(getSetMarkUrl(id, studentId, itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(markInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setMarkResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setMarkResponse;
+};
+
+export const getSetMarkMutationKey = () => ["setMark"] as const;
+
+export const getSetMarkMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setMark>>,
+    TError,
+    SetMarkMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setMark>>,
+  TError,
+  SetMarkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetMarkMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setMark>>,
+    SetMarkMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId, data } = props ?? {};
+
+    return setMark(id, studentId, itemId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetMarkMutationResult = NonNullable<Awaited<ReturnType<typeof setMark>>>;
+export type SetMarkMutationBody = MarkInput;
+export type SetMarkMutationError = void;
+export type SetMarkMutationVariables = {
+  id: number;
+  studentId: number;
+  itemId: number;
+  data: MarkInput;
+};
+
+/** @summary Sets the marks of an item of a student's work, over the key's. */
+export const useSetMark = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setMark>>,
+      TError,
+      SetMarkMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setMark>>,
+  TError,
+  SetMarkMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetMarkMutationOptions(options), queryClient);
+};
+
+export type clearMarkResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type clearMarkResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type clearMarkResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type clearMarkResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type clearMarkResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type clearMarkResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type clearMarkResponseSuccess = clearMarkResponse200 & {
+  headers: Headers;
+};
+export type clearMarkResponseError = (
+  | clearMarkResponse401
+  | clearMarkResponse403
+  | clearMarkResponse404
+  | clearMarkResponse409
+  | clearMarkResponse422
+) & {
+  headers: Headers;
+};
+
+export type clearMarkResponse = clearMarkResponseSuccess | clearMarkResponseError;
+
+export const getClearMarkUrl = (id: number, studentId: number, itemId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}`;
+};
+
+/**
+ * @summary Gives an item of a student's work the key's marks again.
+ */
+export const clearMark = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  options?: RequestInit,
+): Promise<clearMarkResponse> => {
+  const res = await fetch(getClearMarkUrl(id, studentId, itemId), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: clearMarkResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as clearMarkResponse;
+};
+
+export const getClearMarkMutationKey = () => ["clearMark"] as const;
+
+export const getClearMarkMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearMark>>,
+    TError,
+    ClearMarkMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearMark>>,
+  TError,
+  ClearMarkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getClearMarkMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearMark>>,
+    ClearMarkMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId } = props ?? {};
+
+    return clearMark(id, studentId, itemId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearMarkMutationResult = NonNullable<Awaited<ReturnType<typeof clearMark>>>;
+
+export type ClearMarkMutationError = void;
+export type ClearMarkMutationVariables = { id: number; studentId: number; itemId: number };
+
+/** @summary Gives an item of a student's work the key's marks again. */
+export const useClearMark = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof clearMark>>,
+      TError,
+      ClearMarkMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof clearMark>>,
+  TError,
+  ClearMarkMutationVariables,
+  TContext
+> => {
+  return useMutation(getClearMarkMutationOptions(options), queryClient);
+};
+
 export type giveTimeResponse200 = {
   data: AttemptTime;
   status: 200;
@@ -2599,6 +3522,168 @@ export const useGiveTime = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getGiveTimeMutationOptions(options), queryClient);
 };
+
+export type getWorkResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type getWorkResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getWorkResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getWorkResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getWorkResponseSuccess = getWorkResponse200 & {
+  headers: Headers;
+};
+export type getWorkResponseError = (
+  | getWorkResponse401
+  | getWorkResponse403
+  | getWorkResponse404
+) & {
+  headers: Headers;
+};
+
+export type getWorkResponse = getWorkResponseSuccess | getWorkResponseError;
+
+export const getGetWorkUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/work`;
+};
+
+/**
+ * @summary The work of student `student_id` at test `id`.
+ */
+export const getWork = async (
+  id: number,
+  studentId: number,
+  options?: RequestInit,
+): Promise<getWorkResponse> => {
+  const res = await fetch(getGetWorkUrl(id, studentId), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getWorkResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getWorkResponse;
+};
+
+export const getGetWorkQueryKey = (id: number, studentId: number) => {
+  const queryKey = [`/api/assignments/${id}/students/${studentId}/work`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWork>>, void>;
+};
+
+export const getGetWorkQueryOptions = <TData = Awaited<ReturnType<typeof getWork>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWorkQueryKey(id, studentId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWork>>> = ({ signal }) =>
+    getWork(id, studentId, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && studentId !== null && studentId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+  };
+};
+
+export type GetWorkQueryResult = NonNullable<Awaited<ReturnType<typeof getWork>>>;
+export type GetWorkQueryError = void;
+
+/** @summary The work of student `student_id` at test `id`. */
+export function useGetWork<TData = Awaited<ReturnType<typeof getWork>>, TError = void>(
+  id: number,
+  studentId: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWork>>,
+          TError,
+          Awaited<ReturnType<typeof getWork>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+};
+/** @summary The work of student `student_id` at test `id`. */
+export function useGetWork<TData = Awaited<ReturnType<typeof getWork>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWork>>,
+          TError,
+          Awaited<ReturnType<typeof getWork>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+};
+/** @summary The work of student `student_id` at test `id`. */
+export function useGetWork<TData = Awaited<ReturnType<typeof getWork>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+};
+/** @summary The work of student `student_id` at test `id`. */
+export function useGetWork<TData = Awaited<ReturnType<typeof getWork>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWork>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+} {
+  const queryOptions = getGetWorkQueryOptions(id, studentId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWork>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type dueCardsResponse200 = {
   data: DueCard[];

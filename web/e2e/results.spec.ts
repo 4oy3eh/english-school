@@ -1,0 +1,132 @@
+// The teacher's results (step 3.3c), at each viewport of the config: a
+// student hands in a test (through the API), the list of tests and the
+// results say a task waits for the teacher, the teacher opens the work,
+// turns a wrong answer right and marks the writing, and the results then
+// say "marked". The results page and the work pass axe and the detector.
+// Each test makes its own student and test, named for its viewport.
+import { type Page, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { createStudent, logInAs, nameOf } from "./accounts.ts";
+import { axeViolations } from "./axe.ts";
+import { readSeed, storageStateOf } from "./env.ts";
+import { impeccableFindings, test } from "./impeccable.ts";
+
+test.use({ storageState: storageStateOf("teacher") });
+
+/** Password of the accounts these tests make, new for each run. */
+const PASSWORD = randomUUID();
+
+/** An hour, in milliseconds. */
+const HOUR_MS = 60 * 60 * 1000;
+
+/** An item of the student's view of an attempt. */
+interface ViewItem {
+  /** Item id. */
+  id: number;
+  /** The question. */
+  item: { prompt?: string };
+}
+
+/** Gives the seeded exam's Reading & Writing to one student, open for an hour more; its id. */
+async function giveTest(page: Page, title: string, studentId: number): Promise<number> {
+  const now = Date.now();
+  const response = await page.request.post("/api/assignments", {
+    data: {
+      title,
+      exam_id: readSeed().examId,
+      papers: ["reading_writing"],
+      minutes: 30,
+      opens_at: new Date(now - HOUR_MS).toISOString(),
+      closes_at: new Date(now + HOUR_MS).toISOString(),
+      students: [{ student_id: studentId, extra_minutes: 0 }],
+    },
+  });
+  expect(response.status(), `give ${title}`).toBe(201);
+  return ((await response.json()) as { id: number }).id;
+}
+
+/** As the student of `page`, joins test `testId`, saves `answers` by prompt and hands in. */
+async function handIn(page: Page, testId: number, answers: Record<string, string>) {
+  const joined = await page.request.post(`/api/my/assignments/${testId}/join`);
+  expect(joined.status(), "join").toBe(201);
+  const attempt = ((await joined.json()) as { attempt_id: number }).attempt_id;
+  const view = (await (await page.request.get(`/api/my/attempts/${attempt}`)).json()) as {
+    sections: { items: ViewItem[] }[];
+  };
+  const items = view.sections.flatMap((section) => section.items);
+  for (const [prompt, answer] of Object.entries(answers)) {
+    const item = items.find((each) => each.item.prompt === prompt);
+    expect(item, prompt).toBeDefined();
+    const saved = await page.request.put(`/api/my/attempts/${attempt}/answers/${item?.id}`, {
+      data: { answer, revision: 1 },
+    });
+    expect(saved.status(), prompt).toBe(200);
+  }
+  const submitted = await page.request.post(`/api/my/attempts/${attempt}/submit`);
+  expect(submitted.status(), "hand in").toBe(200);
+}
+
+/** Checks the page as shown: no sideways scroll, axe and Impeccable clean. */
+async function expectClean(page: Page, cdpPort: number, what: string): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, `${what}: pixels of sideways scroll`).toBe(0);
+  expect(await axeViolations(page), `${what}: axe violations`).toEqual([]);
+  expect(await impeccableFindings(page, cdpPort), `${what}: Impeccable findings`).toEqual([]);
+}
+
+/** Shows the section `title` of the work and waits for its heading. */
+async function openSection(page: Page, title: string): Promise<void> {
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  await nav.getByRole("button", { name: title, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+}
+
+test("the teacher marks the writing and turns a wrong answer right", async ({
+  page,
+  browser,
+  cdpPort,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("rosa", testInfo);
+  const title = nameOf("Results", testInfo);
+  const testId = await giveTest(page, title, await createStudent(page, username, PASSWORD));
+  const student = await logInAs(browser, username, PASSWORD);
+  await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
+  await handIn(student, testId, {
+    "What does the sign say?": "A",
+    "Write 25 words.": "Dear Ann, see you on Tuesday at the shop.",
+  });
+
+  await page.goto("/teacher/tests");
+  const testRow = page.getByRole("row").filter({ hasText: title });
+  await testRow.getByRole("link", { name: "Results: 1 to mark" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: username });
+  await expect(row).toContainText("1 task waits for your marks");
+  await expect(page.getByRole("link", { name: "Download as CSV" })).toBeVisible();
+  await expectClean(page, cdpPort, "the results");
+
+  await row.getByRole("link", { name: username }).click();
+  await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
+  await expect(page.getByText(/^Wrong/)).toBeVisible();
+  await page.getByRole("button", { name: "Mark right" }).click();
+  await expect(page.getByText("Marked by you; the key gave 0.")).toBeVisible();
+  await expectClean(page, cdpPort, "a work");
+
+  await openSection(page, "Writing Part 1");
+  await expect(page.getByText("Waits for your marks")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
+    "Dear Ann, see you on Tuesday at the shop.",
+  );
+  await page.getByLabel("Marks, 0 to 5").fill("4");
+  await page.getByRole("button", { name: "Save the mark" }).click();
+  await expect(page.getByText("Marked by you.")).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Results", exact: true })
+    .click();
+  await expect(page.getByRole("row").filter({ hasText: username })).toContainText("marked");
+});

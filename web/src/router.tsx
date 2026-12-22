@@ -19,6 +19,7 @@ import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
 import { EditTestPage, NewTestPage } from "./pages/TestFormPage.tsx";
+import { StudentWorkPage, TestResultsPage } from "./pages/TestResultsPage.tsx";
 import { TestRunPage } from "./pages/TestRunPage.tsx";
 import { TestsPage } from "./pages/TestsPage.tsx";
 import { AppShell } from "./shell/AppShell.tsx";
@@ -133,6 +134,18 @@ const editTestRoute = createRoute({
   component: EditTestPage,
 });
 
+const testResultsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/tests/$testId/results",
+  component: TestResultsPage,
+});
+
+const studentWorkRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/tests/$testId/results/$studentId",
+  component: StudentWorkPage,
+});
+
 const teacherCardsRoute = createRoute({
   getParentRoute: () => teacherRoute,
   path: "/cards",
@@ -215,6 +228,8 @@ export function createAppRouter(queryClient: QueryClient) {
           teacherTestsRoute,
           newTestRoute,
           editTestRoute,
+          testResultsRoute,
+          studentWorkRoute,
           teacherCardsRoute,
           teacherStudentsRoute,
         ]),
