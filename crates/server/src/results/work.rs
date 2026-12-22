@@ -1,6 +1,7 @@
 //! One student's work at a test for the teacher: the papers sat with their
-//! keys, the answers and the marks. The teacher's changes are in
-//! `change.rs`.
+//! keys, the answers, the marks, their sums by skill and the approximate
+//! Cambridge English Scale score (`scale.rs`). The teacher's changes are
+//! in `change.rs`.
 
 use axum::{
     Json,
@@ -12,7 +13,11 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::{TAG, internal_error, job};
+use super::{
+    TAG, internal_error, job,
+    scale::{self, Scale},
+    table::SkillMarks,
+};
 use crate::{
     AppState,
     attempts::{
@@ -21,7 +26,10 @@ use crate::{
     },
     auth::{AuthSession, Role},
     db,
-    exams::{Section, content::Level},
+    exams::{
+        Section,
+        content::{Level, ReportedSkill, Skill},
+    },
     grading::Note,
     login,
 };
@@ -89,6 +97,11 @@ pub struct Work {
     pub answers: Vec<WorkAnswer>,
     /// The marks of every item; empty until marked.
     pub marks: Vec<WorkMark>,
+    /// The marks that count by skill, in exam order; empty until marked.
+    pub skills: Vec<SkillMarks>,
+    /// The approximate Cambridge English Scale score; `null` until marked
+    /// and for an exam without a scale (Young Learners, the reasoning test).
+    pub scale: Option<Scale>,
 }
 
 /// The work of student `student_id` at test `id`.
@@ -199,15 +212,53 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
     } else {
         Vec::new()
     };
+    let skills = skills_of(&sat.sections, &marks);
     Ok(Some(Work {
         exam_id: sat.exam_id,
         level: sat.level,
         time: AttemptTime::new(time, now_ms),
         marked,
+        scale: scale::estimate(sat.level, &skills),
+        skills,
         sections: sat.sections,
         answers,
         marks,
     }))
+}
+
+/// The marks that count of `sections` by skill, in the order the skills
+/// first come; empty without `marks`. A task of a "choose one" group that
+/// does not count is left out, as in the results table.
+#[must_use]
+pub fn skills_of(sections: &[Section], marks: &[WorkMark]) -> Vec<SkillMarks> {
+    let mut skills: Vec<SkillMarks> = Vec::new();
+    for section in sections {
+        let skill = section.reported_skill.unwrap_or(match section.skill {
+            Skill::Reading => ReportedSkill::Reading,
+            Skill::Listening => ReportedSkill::Listening,
+            Skill::Writing => ReportedSkill::Writing,
+        });
+        let counted = (section.items.iter())
+            .filter_map(|item| marks.iter().find(|mark| mark.item_id == item.id))
+            .filter(|mark| matches!(mark.choice, None | Some(Choice::Counts)));
+        for mark in counted {
+            let index = (skills.iter().position(|each| each.skill == skill)).unwrap_or_else(|| {
+                skills.push(SkillMarks {
+                    skill,
+                    awarded: 0.0,
+                    max: 0.0,
+                    waiting: 0,
+                });
+                skills.len() - 1
+            });
+            if let Some(sums) = skills.get_mut(index) {
+                sums.awarded += mark.awarded.unwrap_or(0.0);
+                sums.max += mark.max;
+                sums.waiting += u32::from(mark.awarded.is_none());
+            }
+        }
+    }
+    skills
 }
 
 /// The marks of attempt `id`, by item id.

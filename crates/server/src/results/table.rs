@@ -56,6 +56,8 @@ pub struct SkillMarks {
     pub awarded: f64,
     /// Marks of the items that count.
     pub max: f64,
+    /// How many of its items wait for the teacher's marks.
+    pub waiting: u32,
 }
 
 /// A student of a test and their work.
@@ -226,12 +228,14 @@ async fn skill_marks(
     let mut by_attempt: HashMap<i64, (Vec<SkillMarks>, u32)> = HashMap::new();
     for row in rows {
         let entry = by_attempt.entry(row.attempt_id).or_default();
+        let waiting = u32::try_from(row.waiting).unwrap_or(u32::MAX);
         entry.0.push(SkillMarks {
             skill: from_text(&row.skill)?,
             awarded: row.awarded,
             max: row.max,
+            waiting,
         });
-        entry.1 += u32::try_from(row.waiting).unwrap_or(u32::MAX);
+        entry.1 += waiting;
     }
     Ok(by_attempt)
 }

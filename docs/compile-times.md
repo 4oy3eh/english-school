@@ -69,6 +69,7 @@ Seconds, median of three runs.
 | 3.3b grading job | 7.4 |
 | 3.3c results | 9.2 |
 | 3.3c2 answer to the key | 19.0 ⚠ |
+| 3.3d report and scale | 21.6 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -150,6 +151,18 @@ Seconds, median of three runs.
   this afternoon (`main` was 9.2 s at 3.3c the same morning); about 2 s
   may be the step's: one file in `server` (`results/to_key.rs`, a route
   with seven `sqlx` queries), no dependency.
+- Step 3.3d: runs 25.2, 20.6, 22.1 s, then 22.7, 20.8, 21.6 s with
+  cargo's default jobs; `main` in a worktree between them gave 21.7,
+  20.4, 23.9 s. The step adds no measurable time: one module in `server`
+  (`results/scale.rs`, pure functions, six types with `serde` and `utoipa`
+  derives, no `sqlx` query) and two fields more on `Work`; no dependency.
+  A first measurement with `CARGO_BUILD_JOBS=4` gave 23.9 s against 18.4
+  and 19.0 s on `main`; on 2026-12-22 the two job counts gave almost the
+  same time, unlike at step 3.1b. Not explained: the same edit on `main`
+  took 9.2 s at step 3.3c and about 21 s now, and steps 3.3c2 and 3.3d
+  add too little Rust for that. The next step is `cargo build --timings`.
+  Whether the 3.3c2 row was measured with 4 jobs or the default was not
+  written down.
 
 ## Earlier full measurements (steps 0 to 3)
 

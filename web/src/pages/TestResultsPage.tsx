@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { useParams } from "@tanstack/react-router";
-import { Download, Users } from "lucide-react";
+import { Link, useParams } from "@tanstack/react-router";
+import { Download, Printer, Users } from "lucide-react";
 import { cn } from "cn";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Loading } from "@/components/states/Loading";
@@ -73,7 +73,8 @@ export function TestResultsPage() {
 
 /**
  * One student's work at a test (`/teacher/tests/$testId/results/$studentId`):
- * the answers beside the key, the marks and the teacher's changes.
+ * the answers beside the key, the marks and the teacher's changes, and a
+ * link to the report to print.
  */
 export function StudentWorkPage() {
   const { testId, studentId } = useParams({
@@ -119,6 +120,16 @@ export function StudentWorkPage() {
         />
         <h1 className="text-2xl font-semibold">{student.username}</h1>
         <p className="text-muted-foreground">{test.title}</p>
+        <div>
+          <Link
+            to="/teacher/tests/$testId/results/$studentId/report"
+            params={{ testId, studentId }}
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            <Printer aria-hidden />
+            <Trans>Print the report</Trans>
+          </Link>
+        </div>
       </div>
       <WorkView work={work.data.data} of={of} />
     </div>

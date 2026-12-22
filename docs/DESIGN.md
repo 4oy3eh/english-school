@@ -231,6 +231,26 @@ it (`activeOptions={{ exact: true }}`).
   key as it is" and "Add and publish". A refusal shows in the dialog with
   "Open the editor" where the fix is there. Afterwards the button gives
   way to "In the key and published. Also counted for 2 more students."
+- **Marks by skill** (step 3.3d), on the work page above the sections and
+  in the report: a table of the skills and "Total" with "23 of 30 · 77 %";
+  for an exam with a Cambridge scale (A2 Key to C2 Proficiency) also
+  "Cambridge scale" and "CEFR level" per skill and in all ("below 82",
+  "after the marking", "none: the test left out a skill"), and under it
+  a muted note: approximate, from Cambridge's tables for practice tests,
+  a guide and not a forecast, no Speaking. The cells wrap, so the table
+  fits 375 px; it keeps to `max-w-3xl` on a wide screen. Above it the
+  work page says only how many tasks wait (the total is in the table).
+- **The report to print** ("Print the report" on the work page): its own
+  page outside the shell, the teacher's theme, a column as wide as A4.
+  On screen a bar ("Back to the work", "Print", the language: the report
+  prints in the language chosen) and a note when tasks wait or the
+  student answers; neither prints (`print:hidden`). On paper: the
+  username as `h1`, the test, the exam and its level, the date it
+  finished and the papers, "Marks by skill", then "Writing": each task
+  written or counting with the task, the student's text in a bordered
+  block, its words and its mark. A task never breaks across pages
+  (`break-inside-avoid`). The browser's title names the student and the
+  test, so "Save as PDF" offers that file name.
 
 ## Banned defaults
 

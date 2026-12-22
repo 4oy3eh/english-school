@@ -191,3 +191,12 @@
   background-color: var(--highlight);
   color: var(--foreground);
 }
+
+/*
+ * A printed page (the report, src/pages/ReportPage.tsx): A4 with its own
+ * margins; the browser's "Save as PDF" gives the same page.
+ */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}

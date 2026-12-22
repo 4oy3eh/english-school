@@ -1,6 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Info } from "lucide-react";
+import { Info, PenLine } from "lucide-react";
 import { useState } from "react";
 import { Problem } from "@/components/states/Problem";
 import {
@@ -17,7 +17,7 @@ import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { PAPER_NAMES } from "../exam/papers.ts";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { type MarkChange, MarkPanel, type Marking } from "./MarkPanel.tsx";
-import { marksText } from "./marks.ts";
+import { SkillsTable } from "./SkillsTable.tsx";
 
 /** Which test and student a work belongs to. */
 interface WorkOf {
@@ -28,8 +28,8 @@ interface WorkOf {
 }
 
 /**
- * A student's work: the sections of the papers sat as the student saw
- * them, with the key, the student's answers (read only) and under each
+ * A student's work: the marks by skill with the Cambridge scale, the
+ * sections of the papers sat as the student saw them, with the key, the student's answers (read only) and under each
  * item its marks and the teacher's controls. While the student answers
  * again, the answers show without marks.
  */
@@ -50,6 +50,7 @@ export function WorkView({ work, of }: { work: Work; of: WorkOf }) {
   return (
     <div className="flex flex-col gap-6">
       <WorkSummary work={work} />
+      {work.marked ? <SkillsTable skills={work.skills} scale={work.scale ?? null} /> : null}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-56 md:shrink-0">
           <SectionNav
@@ -95,9 +96,8 @@ function waitsForMarks(mark: WorkMark | undefined): boolean {
   );
 }
 
-/** The marks over the work, how many tasks wait, or that the student answers. */
+/** How many tasks wait for the teacher, or that the student answers; the marks are in the table below. */
 function WorkSummary({ work }: { work: Work }) {
-  const { i18n } = useLingui();
   if (!work.marked) {
     return (
       <p role="note" className="flex items-center gap-2">
@@ -106,26 +106,18 @@ function WorkSummary({ work }: { work: Work }) {
       </p>
     );
   }
-  const counted = work.marks.filter(
-    (mark) => mark.choice !== "extra" && mark.choice !== "unchosen",
-  );
-  const awarded = counted.reduce((sum, mark) => sum + (mark.awarded ?? 0), 0);
-  const max = counted.reduce((sum, mark) => sum + mark.max, 0);
-  const waiting = counted.filter((mark) => mark.awarded === null || mark.awarded === undefined);
-  const given = marksText(awarded, i18n.locale);
-  const most = marksText(max, i18n.locale);
-  const count = waiting.length;
+  const waiting = work.skills.reduce((sum, skill) => sum + skill.waiting, 0);
+  if (waiting === 0) {
+    return null;
+  }
   return (
-    <p className="text-lg">
-      <Trans>
-        Marks: {given} of {most}
-      </Trans>
-      {count > 0 ? (
-        <span className="text-muted-foreground">
-          {" · "}
-          <Trans>still to mark: {count}</Trans>
-        </span>
-      ) : null}
+    <p className="flex items-center gap-2">
+      <PenLine aria-hidden className="size-4 shrink-0 text-warning" />
+      <Plural
+        value={waiting}
+        one="# task waits for your marks"
+        other="# tasks wait for your marks"
+      />
     </p>
   );
 }

@@ -86,3 +86,15 @@ export function FocusLayout() {
     </>
   );
 }
+
+/**
+ * The frame of a page to print: no header, the page in a column the width
+ * of A4; on paper the page's margins come from `@page` (`index.css`).
+ */
+export function PrintLayout() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-6 print:max-w-none print:p-0">
+      <Outlet />
+    </main>
+  );
+}
