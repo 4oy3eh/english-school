@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.max_marks, m.by_key IS NOT NULL AS \"by_key!\",\n                  COALESCE(m.choice IN ('counts', 'extra')\n                           AND btrim(a.answer, E' \\t\\r\\n') <> '', false)\n                      AS \"written_in_group!\"\n           FROM attempt_marks m\n           LEFT JOIN attempt_answers a ON a.attempt_id = m.attempt_id AND a.item_id = m.item_id\n           WHERE m.attempt_id = $1 AND m.item_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max_marks",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "max_marks"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "by_key!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "written_in_group!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "4e96cf931b3122d7afdf40750a8114d45f8c4d179cd31308934564150620e7a3"
+}

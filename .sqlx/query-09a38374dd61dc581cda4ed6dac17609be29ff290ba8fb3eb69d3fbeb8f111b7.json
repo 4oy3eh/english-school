@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (exam_item_id) exam_item_id AS \"item_id!\", id, correct\n           FROM answer_events WHERE attempt_id = $1\n           ORDER BY exam_item_id, id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "exam_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "correct",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "answer_events",
+            "name": "correct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "09a38374dd61dc581cda4ed6dac17609be29ff290ba8fb3eb69d3fbeb8f111b7"
+}

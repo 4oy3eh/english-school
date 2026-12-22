@@ -8,7 +8,9 @@ use std::{collections::HashMap, time::Duration};
 
 use sqlx::{PgConnection, PgPool};
 
-use super::marks::{Answer, AnswerEvent, ItemMark, Moments, SatItem, answer_events, mark_items};
+use super::marks::{
+    Answer, AnswerEvent, ItemMark, LastEvent, Moments, SatItem, Teacher, answer_events, mark_items,
+};
 use crate::{
     attempts::{
         ledger::{Attempts, locked_time, times},
@@ -66,28 +68,120 @@ pub async fn grade_if_due(
     {
         return Ok(false);
     }
-    let sat = sat_attempt(connection, id).await?;
-    let items = sat_items(&sat.sections);
-    let answers = saved_answers(connection, id).await?;
-    let marks = mark_items(&items, &answers, sat.level);
-    let moments = Moments {
-        started: sat.started_ms,
-        first_seen: first_seen(connection, id).await?,
-        stopped: stopped_ms,
-        graded_before: before.map(|row| row.graded_ms),
-    };
-    let events = answer_events(&items, &marks, &answers, &moments);
-    store_marks(connection, id, &marks).await?;
-    store_events(connection, id, sat.student_id, &events).await?;
+    drop_stale_overrides(connection, id).await?;
+    let marked = mark(connection, id, stopped_ms, before.map(|row| row.graded_ms)).await?;
     record_grading(connection, id, stopped_ms).await?;
     tracing::info!(
         attempt = id,
         stopped_ms,
-        items = marks.len(),
-        events = events.len(),
+        items = marked.items,
+        events = marked.events,
         "attempt graded"
     );
     Ok(true)
+}
+
+/// How much one marking wrote.
+#[derive(Debug, Clone, Copy)]
+pub struct Marked {
+    /// Items marked.
+    pub items: usize,
+    /// Answer events written.
+    pub events: usize,
+}
+
+/// Marks attempt `id`, whose time stopped at `stopped_ms`, by the key and
+/// what the teacher decided, replaces its marks and writes its new answer
+/// events; `graded_before` is when it was last graded, in milliseconds
+/// since the epoch: answers not changed since then only get an event that
+/// corrects their last one. The caller holds the attempt's row.
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored exam does not read.
+pub async fn mark(
+    connection: &mut PgConnection,
+    id: i64,
+    stopped_ms: i64,
+    graded_before: Option<i64>,
+) -> Result<Marked, db::Error> {
+    let sat = sat_attempt(connection, id).await?;
+    let items = sat_items(&sat.sections);
+    let answers = saved_answers(connection, id).await?;
+    let teacher = teacher_marks(connection, id).await?;
+    let marks = mark_items(&items, &answers, sat.level, &teacher);
+    let moments = Moments {
+        started: sat.started_ms,
+        first_seen: first_seen(connection, id).await?,
+        stopped: stopped_ms,
+        graded_before,
+    };
+    let last = last_events(connection, id).await?;
+    let events = answer_events(&items, &marks, &answers, &moments, &last);
+    store_marks(connection, id, &marks).await?;
+    store_events(connection, id, sat.student_id, &events).await?;
+    Ok(Marked {
+        items: marks.len(),
+        events: events.len(),
+    })
+}
+
+/// Drops the teacher's marks of attempt `id` whose answer changed since.
+async fn drop_stale_overrides(connection: &mut PgConnection, id: i64) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "DELETE FROM mark_overrides o
+         WHERE o.attempt_id = $1
+           AND o.answer_revision IS DISTINCT FROM
+               (SELECT a.revision FROM attempt_answers a
+                WHERE a.attempt_id = o.attempt_id AND a.item_id = o.item_id)",
+        id
+    )
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+/// What the teacher decided for attempt `id`.
+async fn teacher_marks(connection: &mut PgConnection, id: i64) -> Result<Teacher, sqlx::Error> {
+    let marks = sqlx::query!(
+        "SELECT item_id, awarded FROM mark_overrides WHERE attempt_id = $1",
+        id
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    let picks = sqlx::query_scalar!("SELECT item_id FROM choice_picks WHERE attempt_id = $1", id)
+        .fetch_all(connection)
+        .await?;
+    Ok(Teacher {
+        marks: (marks.into_iter())
+            .map(|row| (row.item_id, row.awarded))
+            .collect(),
+        picks: picks.into_iter().collect(),
+    })
+}
+
+/// The last answer event of each item of attempt `id`, by item.
+async fn last_events(
+    connection: &mut PgConnection,
+    id: i64,
+) -> Result<HashMap<i64, LastEvent>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT DISTINCT ON (exam_item_id) exam_item_id AS "item_id!", id, correct
+           FROM answer_events WHERE attempt_id = $1
+           ORDER BY exam_item_id, id DESC"#,
+        id
+    )
+    .fetch_all(connection)
+    .await?;
+    Ok((rows.into_iter())
+        .map(|row| {
+            let event = LastEvent {
+                id: row.id,
+                correct: row.correct,
+            };
+            (row.item_id, event)
+        })
+        .collect())
 }
 
 /// The items of `sections` in order.
@@ -123,22 +217,27 @@ async fn record_grading(
 }
 
 /// What an attempt is sat on.
-struct SatAttempt {
+pub(super) struct SatAttempt {
     /// Its student.
-    student_id: i64,
+    pub(super) student_id: i64,
+    /// The exam.
+    pub(super) exam_id: i64,
     /// The exam's level.
-    level: Level,
+    pub(super) level: Level,
     /// When it started, in milliseconds since the epoch.
-    started_ms: i64,
+    pub(super) started_ms: i64,
     /// The sections of the papers sat, with their keys.
-    sections: Vec<Section>,
+    pub(super) sections: Vec<Section>,
 }
 
 /// The student, level, start and sections of the papers sat of attempt
 /// `id`.
-async fn sat_attempt(connection: &mut PgConnection, id: i64) -> Result<SatAttempt, db::Error> {
+pub(super) async fn sat_attempt(
+    connection: &mut PgConnection,
+    id: i64,
+) -> Result<SatAttempt, db::Error> {
     let row = sqlx::query!(
-        r#"SELECT t.student_id, t.version_id, v.level, a.papers,
+        r#"SELECT t.student_id, t.version_id, v.exam_id, v.level, a.papers,
                   (extract(epoch FROM t.started_at) * 1000)::bigint AS "started_ms!"
            FROM exam_attempts t
            JOIN exam_versions v ON v.id = t.version_id
@@ -156,6 +255,7 @@ async fn sat_attempt(connection: &mut PgConnection, id: i64) -> Result<SatAttemp
     sections.retain(|section| papers.contains(&section.paper));
     Ok(SatAttempt {
         student_id: row.student_id,
+        exam_id: row.exam_id,
         level,
         started_ms: row.started_ms,
         sections,
@@ -163,7 +263,7 @@ async fn sat_attempt(connection: &mut PgConnection, id: i64) -> Result<SatAttemp
 }
 
 /// The saved answers of attempt `id` by item.
-async fn saved_answers(
+pub(super) async fn saved_answers(
     connection: &mut PgConnection,
     id: i64,
 ) -> Result<HashMap<i64, Answer>, sqlx::Error> {
@@ -220,11 +320,13 @@ async fn store_marks(
             Role::Unchosen => "unchosen",
         });
         sqlx::query!(
-            "INSERT INTO attempt_marks (attempt_id, item_id, awarded, max_marks, note, choice)
-             VALUES ($1, $2, $3, $4, $5, $6)",
+            "INSERT INTO attempt_marks (attempt_id, item_id, awarded, by_key, max_marks, note,
+                                        choice)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
             id,
             mark.item_id,
             mark.awarded,
+            mark.by_key,
             mark.max,
             note,
             choice
@@ -246,8 +348,8 @@ async fn store_events(
     for event in events {
         sqlx::query!(
             "INSERT INTO answer_events (student_id, exam_item_id, attempt_id, mode, answer,
-                                        correct, response_ms, total_ms, answered_at)
-             VALUES ($1, $2, $3, 'exam', $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0))",
+                                        correct, response_ms, total_ms, answered_at, replaces)
+             VALUES ($1, $2, $3, 'exam', $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0), $9)",
             student,
             event.item_id,
             id,
@@ -255,7 +357,8 @@ async fn store_events(
             event.correct,
             event.response_ms,
             event.total_ms,
-            event.answered_ms
+            event.answered_ms,
+            event.replaces
         )
         .execute(&mut *connection)
         .await?;
@@ -297,7 +400,7 @@ pub async fn sweep(pool: &PgPool) -> Result<usize, db::Error> {
 }
 
 /// Grades attempt `id` in a transaction of its own when it is due.
-async fn grade_one(pool: &PgPool, id: i64) -> Result<bool, db::Error> {
+pub(super) async fn grade_one(pool: &PgPool, id: i64) -> Result<bool, db::Error> {
     let mut transaction = pool.begin().await?;
     let Some((time, now_ms)) = locked_time(&mut transaction, id, true).await? else {
         return Ok(false);

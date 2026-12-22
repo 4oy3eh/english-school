@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO answer_events (student_id, exam_item_id, attempt_id, mode, answer,\n                                        correct, response_ms, total_ms, answered_at, replaces)\n             VALUES ($1, $2, $3, 'exam', $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0), $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Bool",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3b776d4ff4376c9a4778400c3650b371b9d84690998f90ebf8db995671cb457a"
+}

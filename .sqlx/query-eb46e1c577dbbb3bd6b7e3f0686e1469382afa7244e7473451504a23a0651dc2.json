@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.student_id, t.version_id, v.level, a.papers,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\"\n           FROM exam_attempts t\n           JOIN exam_versions v ON v.id = t.version_id\n           JOIN assignments a ON a.id = t.assignment_id\n           WHERE t.id = $1",
+  "query": "SELECT t.student_id, t.version_id, v.exam_id, v.level, a.papers,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\"\n           FROM exam_attempts t\n           JOIN exam_versions v ON v.id = t.version_id\n           JOIN assignments a ON a.id = t.assignment_id\n           WHERE t.id = $1",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "level",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "papers",
         "type_info": "TextArray",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "started_ms!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -64,8 +75,9 @@
       false,
       false,
       false,
+      false,
       null
     ]
   },
-  "hash": "623162fac639c6609a9024e1374b4e5c7bda6ca6323b07132ffc6a9a6b15a17b"
+  "hash": "eb46e1c577dbbb3bd6b7e3f0686e1469382afa7244e7473451504a23a0651dc2"
 }

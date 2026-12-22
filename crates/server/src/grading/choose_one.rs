@@ -9,6 +9,8 @@ pub struct Task {
     pub written: bool,
     /// Its marks, once given.
     pub mark: Option<f64>,
+    /// The teacher chose it to count.
+    pub picked: bool,
 }
 
 /// What a task adds to the result.
@@ -23,9 +25,10 @@ pub enum Role {
     Unchosen,
 }
 
-/// The role of each task of a group: the one written counts; of several,
-/// the highest mark (an unmarked task ranks below a marked one, a tie goes
-/// to the first); none written, the first counts 0.
+/// The role of each task of a group: the written task the teacher picked
+/// counts; else the one written; of several, the highest mark (an unmarked
+/// task ranks below a marked one, a tie goes to the first); none written,
+/// the first counts 0.
 #[must_use]
 pub fn choose_one(tasks: &[Task]) -> Vec<Role> {
     let rank = |task: &Task| task.mark.unwrap_or(f64::NEG_INFINITY);
@@ -37,7 +40,8 @@ pub fn choose_one(tasks: &[Task]) -> Vec<Role> {
             counted = Some(index);
         }
     }
-    let counted = counted.unwrap_or(0);
+    let picked = (tasks.iter()).position(|task| task.written && task.picked);
+    let counted = picked.or(counted).unwrap_or(0);
     tasks
         .iter()
         .enumerate()
@@ -55,7 +59,20 @@ mod tests {
 
     /// A task: written or not, with a mark or not.
     const fn task(written: bool, mark: Option<f64>) -> Task {
-        Task { written, mark }
+        Task {
+            written,
+            mark,
+            picked: false,
+        }
+    }
+
+    /// A written task with `mark` that the teacher picked.
+    const fn picked(mark: Option<f64>) -> Task {
+        Task {
+            written: true,
+            mark,
+            picked: true,
+        }
     }
 
     #[test]
@@ -84,5 +101,18 @@ mod tests {
     fn none_written_the_first_counts_zero() {
         let roles = choose_one(&[task(false, None), task(false, None)]);
         assert_eq!(roles, [Role::Counts, Role::Unchosen]);
+    }
+
+    #[test]
+    fn the_task_the_teacher_picked_counts_while_written() {
+        let roles = choose_one(&[task(true, Some(5.0)), picked(Some(1.0))]);
+        assert_eq!(roles, [Role::Extra, Role::Counts]);
+        let blank = Task {
+            written: false,
+            mark: None,
+            picked: true,
+        };
+        let roles = choose_one(&[blank, task(true, None)]);
+        assert_eq!(roles, [Role::Unchosen, Role::Counts]);
     }
 }

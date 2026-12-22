@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.attempt_id, COALESCE(s.reported_skill, s.skill) AS \"skill!\",\n                  COALESCE(sum(m.awarded), 0) AS \"awarded!\", sum(m.max_marks) AS \"max!\",\n                  count(*) FILTER (WHERE m.awarded IS NULL) AS \"waiting!\"\n           FROM attempt_marks m\n           JOIN exam_attempts t ON t.id = m.attempt_id\n           JOIN exam_items i ON i.id = m.item_id\n           JOIN exam_sections s ON s.id = i.section_id\n           WHERE t.assignment_id = $1 AND (m.choice IS NULL OR m.choice = 'counts')\n           GROUP BY m.attempt_id, COALESCE(s.reported_skill, s.skill)\n           ORDER BY m.attempt_id, min(s.position)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "skill!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "awarded!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "max!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "waiting!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "12e8e3c78526586f51e3940fb427af2dec45bca2697ac7e7826784b4eb67f650"
+}

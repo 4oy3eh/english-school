@@ -2,7 +2,7 @@
 //! items sat, the answers and their times, so they are tested without a
 //! database (`marks_tests.rs`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::{
     exams::{content::Level, item::Item},
@@ -29,39 +29,62 @@ pub struct Answer {
     pub answered_ms: i64,
 }
 
+/// What the teacher decided for an attempt: marks set by hand, by item,
+/// and the tasks of "choose one" groups chosen to count.
+#[derive(Debug, Clone, Default)]
+pub struct Teacher {
+    /// Marks set by hand, by item id.
+    pub marks: HashMap<i64, f64>,
+    /// Item ids of the tasks chosen to count.
+    pub picks: HashSet<i64>,
+}
+
 /// The marks of one item.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ItemMark {
     /// Item id.
     pub item_id: i64,
-    /// Marks given; `None` while a person has to mark it.
+    /// Marks that count: the teacher's when set, else the key's; `None`
+    /// while a person has to mark it.
     pub awarded: Option<f64>,
+    /// Marks the key gave; `None` for what a person marks.
+    pub by_key: Option<f64>,
     /// Marks of a fully right answer.
     pub max: f64,
-    /// Why, when it is not plain right or wrong.
+    /// Why the key gave its marks, when it is not plain right or wrong.
     pub note: Option<Note>,
     /// Its role in a "choose one" group.
     pub choice: Option<Role>,
 }
 
 /// The marks of every item of `items` (in order) for `answers` by item
-/// id, at `level`. The optional writing tasks of one section are a "choose
-/// one" group: each gets its role.
+/// id, at `level`, with what the `teacher` decided. What a person marks
+/// gets 0 when left blank. The optional writing tasks of one section are a
+/// "choose one" group: each gets its role.
 #[must_use]
 pub fn mark_items(
     items: &[SatItem<'_>],
     answers: &HashMap<i64, Answer>,
     level: Level,
+    teacher: &Teacher,
 ) -> Vec<ItemMark> {
     let text = |id: i64| answers.get(&id).map_or("", |answer| answer.text.as_str());
     let mut marks: Vec<ItemMark> = (items.iter())
         .map(|sat| {
+            let blank = text(sat.id).trim().is_empty();
             let mark = grading::grade(sat.item, text(sat.id), level);
+            let by_key = mark.map(|mark| mark.awarded);
+            let blank_task = (mark.is_none() && blank).then_some(0.0);
             ItemMark {
                 item_id: sat.id,
-                awarded: mark.map(|mark| mark.awarded),
+                awarded: (teacher.marks.get(&sat.id).copied())
+                    .or(by_key)
+                    .or(blank_task),
+                by_key,
                 max: mark.map_or_else(|| f64::from(sat.item.points()), |mark| mark.max),
-                note: mark.and_then(|mark| mark.note),
+                note: mark
+                    .and_then(|mark| mark.note)
+                    .or(blank_task.map(|_| Note::Blank)),
                 choice: None,
             }
         })
@@ -72,6 +95,7 @@ pub fn mark_items(
             .map(|mark| Task {
                 written: !text(mark.item_id).trim().is_empty(),
                 mark: mark.awarded,
+                picked: teacher.picks.contains(&mark.item_id),
             })
             .collect();
         for (&index, role) in group.iter().zip(choose_one(&tasks)) {
@@ -132,18 +156,33 @@ pub struct AnswerEvent {
     pub total_ms: i32,
     /// When the answer last changed, in milliseconds since the epoch.
     pub answered_ms: i64,
+    /// The event of the same answer it corrects: the teacher's mark made it
+    /// right or wrong.
+    pub replaces: Option<i64>,
 }
 
-/// The events of `marks`: one per answer that is not blank, marked by the
-/// key, and changed since the last grading. Writing, colouring and drawing
-/// get theirs when they are marked. Times run from the section's first
-/// showing, or from the attempt's start when it was never reported.
+/// The last event of an item of the attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LastEvent {
+    /// Its id.
+    pub id: i64,
+    /// Whether it says the answer was right.
+    pub correct: bool,
+}
+
+/// The events of `marks`, with `last` the item's last event so far: one
+/// per answer that is not blank and has marks, when the answer changed
+/// since the last grading or has no event yet; for an answer that did not
+/// change, one that replaces its last event when the marks turned it right
+/// or wrong. Times run from the section's first showing, or from the
+/// attempt's start when it was never reported.
 #[must_use]
 pub fn answer_events(
     items: &[SatItem<'_>],
     marks: &[ItemMark],
     answers: &HashMap<i64, Answer>,
     moments: &Moments,
+    last: &HashMap<i64, LastEvent>,
 ) -> Vec<AnswerEvent> {
     let sections: HashMap<i64, i64> = (items.iter()).map(|sat| (sat.id, sat.section_id)).collect();
     let since = |answer: &Answer| (moments.graded_before).is_none_or(|ms| answer.answered_ms > ms);
@@ -152,9 +191,16 @@ pub fn answer_events(
         .filter_map(|mark| {
             let awarded = mark.awarded?;
             let answer = answers.get(&mark.item_id)?;
-            if answer.text.trim().is_empty() || !since(answer) {
+            if answer.text.trim().is_empty() {
                 return None;
             }
+            let correct = awarded >= mark.max;
+            let replaces = match last.get(&mark.item_id) {
+                _ if since(answer) => None,
+                None => None,
+                Some(event) if event.correct != correct => Some(event.id),
+                Some(_) => return None,
+            };
             let shown_ms = (sections.get(&mark.item_id))
                 .and_then(|section| moments.first_seen.get(section))
                 .copied()
@@ -162,10 +208,11 @@ pub fn answer_events(
             Some(AnswerEvent {
                 item_id: mark.item_id,
                 answer: answer.text.clone(),
-                correct: awarded >= mark.max,
+                correct,
                 response_ms: span(shown_ms, answer.answered_ms),
                 total_ms: span(shown_ms, moments.stopped),
                 answered_ms: answer.answered_ms,
+                replaces,
             })
         })
         .collect()
