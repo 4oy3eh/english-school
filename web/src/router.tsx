@@ -15,6 +15,7 @@ import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MyTestsPage } from "./pages/MyTestsPage.tsx";
+import { ReportPage } from "./pages/ReportPage.tsx";
 import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
 import { TeacherCardsPage } from "./pages/TeacherCardsPage.tsx";
@@ -24,7 +25,7 @@ import { TestRunPage } from "./pages/TestRunPage.tsx";
 import { TestsPage } from "./pages/TestsPage.tsx";
 import { AppShell } from "./shell/AppShell.tsx";
 import { homeOf, requireMe } from "./shell/auth.ts";
-import { BareLayout, FocusLayout, NotFound, Root } from "./shell/frames.tsx";
+import { BareLayout, FocusLayout, NotFound, PrintLayout, Root } from "./shell/frames.tsx";
 
 /** What every route's `beforeLoad` gets: the client that caches the user. */
 interface RouterContext {
@@ -213,6 +214,29 @@ const testRunRoute = createRoute({
   component: TestRunPage,
 });
 
+/**
+ * A page to print: teachers only, no sections, the page alone on paper
+ * (`/teacher/…`, so it reads as the teacher's).
+ */
+const printRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "print",
+  beforeLoad: async ({ context }) => {
+    const me = await requireMe(context.queryClient);
+    if (me.role !== "teacher") {
+      throw redirect({ to: homeOf(me.role) });
+    }
+    return { me };
+  },
+  component: PrintLayout,
+});
+
+const reportRoute = createRoute({
+  getParentRoute: () => printRoute,
+  path: "/teacher/tests/$testId/results/$studentId/report",
+  component: ReportPage,
+});
+
 /** The app's routes, defined in code (no file-based routing plugin). */
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
@@ -238,6 +262,7 @@ export function createAppRouter(queryClient: QueryClient) {
       ]),
       focusRoute.addChildren([lessonRoute]),
       testRoute.addChildren([testRunRoute]),
+      printRoute.addChildren([reportRoute]),
     ]),
     context: { queryClient },
     defaultPendingComponent: Loading,

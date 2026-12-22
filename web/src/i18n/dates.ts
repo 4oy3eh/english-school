@@ -15,3 +15,17 @@ export function shortDate(date: Date, locale: string): string {
     ...(thisYear ? {} : { year: "numeric" }),
   }).format(date);
 }
+
+/**
+ * A full date in the interface language: "22 December 2026",
+ * "22 грудня 2026 р.", "22 декабря 2026 г.".
+ *
+ * @param date - The moment to show, in the browser's time zone.
+ * @param locale - The interface language (`i18n.locale`).
+ * @returns The day, the month in words and the year.
+ */
+export function longDate(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, { dateStyle: "long" }).format(
+    date,
+  );
+}

@@ -697,6 +697,20 @@ export interface CardText {
 }
 
 /**
+ * A level of the Common European Framework of Reference.
+ */
+export type Cefr = (typeof Cefr)[keyof typeof Cefr];
+
+export const Cefr = {
+  A1: "A1",
+  A2: "A2",
+  B1: "B1",
+  B2: "B2",
+  C1: "C1",
+  C2: "C2",
+} as const;
+
+/**
  * The role of a task of a B1 "choose one" group.
  */
 export type Choice = (typeof Choice)[keyof typeof Choice];
@@ -1485,6 +1499,97 @@ export interface WorkMark {
 }
 
 /**
+ * The overall score: the rounded mean of the skills' scores, as Cambridge
+ * computes it but without Speaking, which is not run here.
+ */
+export type ScaleOverall =
+  | {
+      cefr?: Cefr | null;
+      kind: "scored";
+      /**
+       * The score on the Cambridge English Scale.
+       * @minimum 0
+       */
+      score: number;
+    }
+  | {
+      kind: "not_every_skill";
+    }
+  | {
+      kind: "waiting";
+    }
+  | {
+      kind: "below";
+    };
+
+/**
+ * Where one skill stands on the scale.
+ */
+export type ScaleStanding =
+  | {
+      cefr?: Cefr | null;
+      kind: "scored";
+      /**
+       * The score on the Cambridge English Scale.
+       * @minimum 0
+       */
+      score: number;
+    }
+  | {
+      kind: "below";
+    }
+  | {
+      kind: "waiting";
+    };
+
+/**
+ * One skill's score.
+ */
+export interface SkillScale {
+  /** The skill. */
+  skill: ReportedSkill;
+  /** Where it stands. */
+  standing: ScaleStanding;
+}
+
+/**
+ * The approximate scale scores of a work.
+ */
+export interface Scale {
+  /**
+   * The highest score the exam reports, such as 150 for A2 Key.
+   * @minimum 0
+   */
+  highest: number;
+  /**
+   * The lowest score the exam reports, such as 82 for A2 Key.
+   * @minimum 0
+   */
+  lowest: number;
+  /** The overall score, or why there is none. */
+  overall: ScaleOverall;
+  /** The skills sat, in the order given. */
+  skills: SkillScale[];
+}
+
+/**
+ * The marks of one skill.
+ */
+export interface SkillMarks {
+  /** Marks given; the items waiting for the teacher add nothing yet. */
+  awarded: number;
+  /** Marks of the items that count. */
+  max: number;
+  /** The skill the marks are reported under. */
+  skill: ReportedSkill;
+  /**
+   * How many of its items wait for the teacher's marks.
+   * @minimum 0
+   */
+  waiting: number;
+}
+
+/**
  * A student's work at a test.
  */
 export interface Work {
@@ -1501,8 +1606,11 @@ export interface Work {
   marked: boolean;
   /** The marks of every item; empty until marked. */
   marks: WorkMark[];
+  scale?: Scale | null;
   /** The sections of the papers sat, with their keys, as the version sat. */
   sections: Section[];
+  /** The marks that count by skill, in exam order; empty until marked. */
+  skills: SkillMarks[];
   /** The attempt's time. */
   time: AttemptTime;
 }
@@ -1850,18 +1958,6 @@ export type ServerMessage =
   | {
       type: "ended";
     };
-
-/**
- * The marks of one skill.
- */
-export interface SkillMarks {
-  /** Marks given; the items waiting for the teacher add nothing yet. */
-  awarded: number;
-  /** Marks of the items that count. */
-  max: number;
-  /** The skill the marks are reported under. */
-  skill: ReportedSkill;
-}
 
 /**
  * A student account.

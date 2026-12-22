@@ -15,6 +15,11 @@ msgstr "({given} of {most})"
 msgid "(teacher)"
 msgstr "(teacher)"
 
+#. placeholder {0}: student.waiting
+#: src/pages/ReportPage.tsx
+msgid "{0, plural, one {# task waits for your marks: mark it before printing.} other {# tasks wait for your marks: mark them before printing.}}"
+msgstr "{0, plural, one {# task waits for your marks: mark it before printing.} other {# tasks wait for your marks: mark them before printing.}}"
+
 #. placeholder {0}: countWords(draft)
 #: src/exam/items/WritingItem.tsx
 msgid "{0, plural, one {# word} other {# words}}"
@@ -34,6 +39,12 @@ msgstr "{0, plural, one {Use no more than # word.} other {Use no more than # wor
 #: src/exam/items/WritingItem.tsx
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
+
+#. placeholder {0}: test.title
+#. placeholder {1}: test.exam_title
+#: src/pages/ReportPage.tsx
+msgid "{0}: {1} ({level})"
+msgstr "{0}: {1} ({level})"
 
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
@@ -80,6 +91,7 @@ msgid "{given} of {most}"
 msgstr "{given} of {most}"
 
 #: src/results/ResultsTable.tsx
+#: src/results/SkillsTable.tsx
 msgid "{given} of {most} · {percent}"
 msgstr "{given} of {most} · {percent}"
 
@@ -126,6 +138,10 @@ msgstr "{waiting, plural, one {# task waits for your marks} other {# tasks wait 
 #: src/assignments/TestTable.tsx
 msgid "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
 msgstr "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
+
+#: src/results/WritingReport.tsx
+msgid "{words, plural, one {# word} other {# words}}"
+msgstr "{words, plural, one {# word} other {# words}}"
 
 #: src/cards/CardImport.tsx
 msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
@@ -276,6 +292,10 @@ msgstr "Add one with “Add a section”."
 msgid "Add this answer to the key"
 msgstr "Add this answer to the key"
 
+#: src/results/SkillsTable.tsx
+msgid "after the marking"
+msgstr "after the marking"
+
 #: src/runner/ReviewScreen.tsx
 msgid "After this you cannot change your answers."
 msgstr "After this you cannot change your answers."
@@ -373,6 +393,11 @@ msgstr "Answers worth part of the marks"
 msgid "Any status"
 msgstr "Any status"
 
+#. placeholder {0}: task.wordMin
+#: src/results/WritingReport.tsx
+msgid "at least {0} asked"
+msgstr "at least {0} asked"
+
 #: src/students/NewStudentDialog.tsx
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "At least 8 characters. It is shown so you can give it to the student."
@@ -401,14 +426,30 @@ msgstr "Back to the bank"
 msgid "Back to the test"
 msgstr "Back to the test"
 
+#: src/pages/ReportPage.tsx
+msgid "Back to the work"
+msgstr "Back to the work"
+
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
 msgstr "Back to topics"
+
+#: src/results/SkillsTable.tsx
+msgid "below {lowest}"
+msgstr "below {lowest}"
 
 #: src/exam/ExamHeader.tsx
 #: src/results/TestHeader.tsx
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
+
+#: src/results/SkillsTable.tsx
+msgid "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
+msgstr "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
+
+#: src/results/SkillsTable.tsx
+msgid "Cambridge scale"
+msgstr "Cambridge scale"
 
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
@@ -421,6 +462,10 @@ msgstr "Card {number}"
 #: src/cards/DeckCards.tsx
 msgid "Cards"
 msgstr "Cards"
+
+#: src/results/SkillsTable.tsx
+msgid "CEFR level"
+msgstr "CEFR level"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Change your colouring"
@@ -815,6 +860,10 @@ msgstr "Fill in when the test opens and when it closes."
 msgid "Fill the gap"
 msgstr "Fill the gap"
 
+#: src/pages/ReportPage.tsx
+msgid "Finished {date} · Papers: {papers}"
+msgstr "Finished {date} · Papers: {papers}"
+
 #: src/pages/StudyPage.tsx
 #: src/pages/TeacherCardsPage.tsx
 #: src/shell/sections.tsx
@@ -1158,6 +1207,10 @@ msgstr "Mark the row"
 msgid "Mark wrong"
 msgstr "Mark wrong"
 
+#: src/results/WritingReport.tsx
+msgid "Mark: {given} of {most}"
+msgstr "Mark: {given} of {most}"
+
 #: src/results/ResultsTable.tsx
 msgid "marked"
 msgstr "marked"
@@ -1190,8 +1243,13 @@ msgstr "Marking guide:"
 
 #: src/editor/ItemFields.tsx
 #: src/results/ResultsTable.tsx
+#: src/results/SkillsTable.tsx
 msgid "Marks"
 msgstr "Marks"
+
+#: src/pages/ReportPage.tsx
+msgid "Marks by skill"
+msgstr "Marks by skill"
 
 #: src/editor/SectionEditor.tsx
 msgid "Marks count for"
@@ -1391,6 +1449,14 @@ msgstr "None"
 msgid "None yet."
 msgstr "None yet."
 
+#: src/results/SkillsTable.tsx
+msgid "none: a skill is below {lowest}"
+msgstr "none: a skill is below {lowest}"
+
+#: src/results/SkillsTable.tsx
+msgid "none: the test left out a skill"
+msgstr "none: the test left out a skill"
+
 #: src/runner/QuestionNav.tsx
 msgid "not answered"
 msgstr "not answered"
@@ -1403,9 +1469,17 @@ msgstr "not chosen"
 msgid "Not chosen"
 msgstr "Not chosen"
 
+#: src/results/WritingReport.tsx
+msgid "Not counted: another task of this part counts."
+msgstr "Not counted: another task of this part counts."
+
 #: src/students/StudentTable.tsx
 msgid "Not done. Try again."
 msgstr "Not done. Try again."
+
+#: src/results/WritingReport.tsx
+msgid "Not marked yet."
+msgstr "Not marked yet."
 
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
@@ -1422,6 +1496,10 @@ msgstr "Not saved. Trying again…"
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "not started"
+
+#: src/results/WritingReport.tsx
+msgid "Not written."
+msgstr "Not written."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
@@ -1501,6 +1579,10 @@ msgstr "Papers"
 #: src/exam/PaperMinutesForm.tsx
 msgid "Papers and minutes"
 msgstr "Papers and minutes"
+
+#: src/pages/ReportPage.tsx
+msgid "Papers: {papers}"
+msgstr "Papers: {papers}"
 
 #: src/editor/ItemFields.tsx
 msgid "Partial answer {number}"
@@ -1596,6 +1678,14 @@ msgstr "Preview"
 #: src/runner/PartView.tsx
 msgid "Previous part"
 msgstr "Previous part"
+
+#: src/pages/ReportPage.tsx
+msgid "Print"
+msgstr "Print"
+
+#: src/pages/TestResultsPage.tsx
+msgid "Print the report"
+msgstr "Print the report"
 
 #: src/editor/VersionBar.tsx
 msgid "Publish"
@@ -1806,6 +1896,10 @@ msgstr "Shows: {shows}"
 #: src/editor/ItemFields.tsx
 msgid "Shuffle the options for each student"
 msgstr "Shuffle the options for each student"
+
+#: src/results/SkillsTable.tsx
+msgid "Skill"
+msgstr "Skill"
 
 #: src/runner/ReviewScreen.tsx
 msgid "Some answers are not saved yet. Check the connection and try again."
@@ -2222,6 +2316,7 @@ msgstr "The student controls the player: pause, rewind, play again"
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "The student is answering again. Reload the page once they hand in."
 
+#: src/pages/ReportPage.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering. The marks come once the time stops."
 msgstr "The student is answering. The marks come once the time stops."
@@ -2327,6 +2422,7 @@ msgstr "This recording starts after the recording before it has ended."
 msgid "This row should be marked"
 msgstr "This row should be marked"
 
+#: src/pages/ReportPage.tsx
 #: src/pages/TestResultsPage.tsx
 msgid "This student has not started the test."
 msgstr "This student has not started the test."
@@ -2384,6 +2480,10 @@ msgstr "Too many wrong passwords. Wait a minute, or ask your teacher to let you 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
 msgstr "Topic"
+
+#: src/results/SkillsTable.tsx
+msgid "Total"
+msgstr "Total"
 
 #: src/cards/CardFields.tsx
 #: src/pages/StudyPage.tsx
@@ -2558,6 +2658,7 @@ msgstr "Word to form the answer from"
 
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
+#: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Writing"
 

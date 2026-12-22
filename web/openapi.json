@@ -3528,6 +3528,11 @@
           }
         }
       },
+      "Cefr": {
+        "type": "string",
+        "description": "A level of the Common European Framework of Reference.",
+        "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+      },
       "Choice": {
         "type": "string",
         "description": "The role of a task of a B1 \"choose one\" group.",
@@ -5645,6 +5650,157 @@
           }
         }
       },
+      "Scale": {
+        "type": "object",
+        "description": "The approximate scale scores of a work.",
+        "required": ["skills", "overall", "lowest", "highest"],
+        "properties": {
+          "highest": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The highest score the exam reports, such as 150 for A2 Key.",
+            "minimum": 0
+          },
+          "lowest": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The lowest score the exam reports, such as 82 for A2 Key.",
+            "minimum": 0
+          },
+          "overall": {
+            "$ref": "#/components/schemas/ScaleOverall",
+            "description": "The overall score, or why there is none."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillScale"
+            },
+            "description": "The skills sat, in the order given."
+          }
+        }
+      },
+      "ScaleOverall": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Every skill of the exam has a score.",
+            "required": ["score", "kind"],
+            "properties": {
+              "cefr": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Cefr",
+                    "description": "Its CEFR level; `null` below the lowest level the exam reports."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["scored"]
+              },
+              "score": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The score on the Cambridge English Scale.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The test did not include every skill of the exam.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["not_every_skill"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A skill waits for the teacher's marks.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["waiting"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A skill is below the lowest score the exam reports.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["below"]
+              }
+            }
+          }
+        ],
+        "description": "The overall score: the rounded mean of the skills' scores, as Cambridge\ncomputes it but without Speaking, which is not run here."
+      },
+      "ScaleStanding": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A score the exam reports.",
+            "required": ["score", "kind"],
+            "properties": {
+              "cefr": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Cefr",
+                    "description": "Its CEFR level; `null` below the lowest level the exam reports."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["scored"]
+              },
+              "score": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The score on the Cambridge English Scale.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Below the lowest score the exam reports.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["below"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A task of the skill waits for the teacher's marks.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["waiting"]
+              }
+            }
+          }
+        ],
+        "description": "Where one skill stands on the scale."
+      },
       "Section": {
         "type": "object",
         "description": "A part of the exam: one stimulus and its items.",
@@ -5814,7 +5970,7 @@
       "SkillMarks": {
         "type": "object",
         "description": "The marks of one skill.",
-        "required": ["skill", "awarded", "max"],
+        "required": ["skill", "awarded", "max", "waiting"],
         "properties": {
           "awarded": {
             "type": "number",
@@ -5829,6 +5985,27 @@
           "skill": {
             "$ref": "#/components/schemas/ReportedSkill",
             "description": "The skill the marks are reported under."
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many of its items wait for the teacher's marks.",
+            "minimum": 0
+          }
+        }
+      },
+      "SkillScale": {
+        "type": "object",
+        "description": "One skill's score.",
+        "required": ["skill", "standing"],
+        "properties": {
+          "skill": {
+            "$ref": "#/components/schemas/ReportedSkill",
+            "description": "The skill."
+          },
+          "standing": {
+            "$ref": "#/components/schemas/ScaleStanding",
+            "description": "Where it stands."
           }
         }
       },
@@ -6273,7 +6450,16 @@
       "Work": {
         "type": "object",
         "description": "A student's work at a test.",
-        "required": ["exam_id", "level", "time", "marked", "sections", "answers", "marks"],
+        "required": [
+          "exam_id",
+          "level",
+          "time",
+          "marked",
+          "sections",
+          "answers",
+          "marks",
+          "skills"
+        ],
         "properties": {
           "answers": {
             "type": "array",
@@ -6302,12 +6488,30 @@
             },
             "description": "The marks of every item; empty until marked."
           },
+          "scale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Scale",
+                "description": "The approximate Cambridge English Scale score; `null` until marked\nand for an exam without a scale (Young Learners, the reasoning test)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sections": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Section"
             },
             "description": "The sections of the papers sat, with their keys, as the version sat."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillMarks"
+            },
+            "description": "The marks that count by skill, in exam order; empty until marked."
           },
           "time": {
             "$ref": "#/components/schemas/AttemptTime",

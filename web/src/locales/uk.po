@@ -15,6 +15,11 @@ msgstr "({given} з {most})"
 msgid "(teacher)"
 msgstr "(вчитель)"
 
+#. placeholder {0}: student.waiting
+#: src/pages/ReportPage.tsx
+msgid "{0, plural, one {# task waits for your marks: mark it before printing.} other {# tasks wait for your marks: mark them before printing.}}"
+msgstr "{0, plural, one {# завдання чекає на вашу оцінку: оцініть його перед друком.} few {# завдання чекають на вашу оцінку: оцініть їх перед друком.} many {# завдань чекають на вашу оцінку: оцініть їх перед друком.} other {# завдання чекають на вашу оцінку: оцініть їх перед друком.}}"
+
 #. placeholder {0}: countWords(draft)
 #: src/exam/items/WritingItem.tsx
 msgid "{0, plural, one {# word} other {# words}}"
@@ -34,6 +39,12 @@ msgstr "{0, plural, one {Не більше # слова.} few {Не більше
 #: src/exam/items/WritingItem.tsx
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Напишіть щонайменше # слово.} few {Напишіть щонайменше # слова.} many {Напишіть щонайменше # слів.} other {Напишіть щонайменше # слова.}}"
+
+#. placeholder {0}: test.title
+#. placeholder {1}: test.exam_title
+#: src/pages/ReportPage.tsx
+msgid "{0}: {1} ({level})"
+msgstr "{0}: {1} ({level})"
 
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
@@ -80,6 +91,7 @@ msgid "{given} of {most}"
 msgstr "{given} з {most}"
 
 #: src/results/ResultsTable.tsx
+#: src/results/SkillsTable.tsx
 msgid "{given} of {most} · {percent}"
 msgstr "{given} з {most} · {percent}"
 
@@ -126,6 +138,10 @@ msgstr "{waiting, plural, one {# завдання чекає на вашу оц�
 #: src/assignments/TestTable.tsx
 msgid "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
 msgstr "{waiting, plural, one {Результати: # до оцінювання} few {Результати: # до оцінювання} many {Результати: # до оцінювання} other {Результати: # до оцінювання}}"
+
+#: src/results/WritingReport.tsx
+msgid "{words, plural, one {# word} other {# words}}"
+msgstr "{words, plural, one {# слово} few {# слова} many {# слів} other {# слова}}"
 
 #: src/cards/CardImport.tsx
 msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
@@ -276,6 +292,10 @@ msgstr "Додайте його кнопкою «Додати розділ»."
 msgid "Add this answer to the key"
 msgstr "Додати цю відповідь до ключа"
 
+#: src/results/SkillsTable.tsx
+msgid "after the marking"
+msgstr "після перевірки"
+
 #: src/runner/ReviewScreen.tsx
 msgid "After this you cannot change your answers."
 msgstr "Після цього відповіді змінити не можна."
@@ -373,6 +393,11 @@ msgstr "Відповіді за частину балів"
 msgid "Any status"
 msgstr "Будь-який статус"
 
+#. placeholder {0}: task.wordMin
+#: src/results/WritingReport.tsx
+msgid "at least {0} asked"
+msgstr "потрібно щонайменше {0}"
+
 #: src/students/NewStudentDialog.tsx
 msgid "At least 8 characters. It is shown so you can give it to the student."
 msgstr "Щонайменше 8 символів. Пароль видно, щоб ви могли передати його учневі."
@@ -401,14 +426,30 @@ msgstr "До списку іспитів"
 msgid "Back to the test"
 msgstr "Назад до тесту"
 
+#: src/pages/ReportPage.tsx
+msgid "Back to the work"
+msgstr "До роботи"
+
 #: src/pages/StudyPage.tsx
 msgid "Back to topics"
 msgstr "Назад до тем"
+
+#: src/results/SkillsTable.tsx
+msgid "below {lowest}"
+msgstr "нижче {lowest}"
 
 #: src/exam/ExamHeader.tsx
 #: src/results/TestHeader.tsx
 msgid "Breadcrumb"
 msgstr "Шлях"
+
+#: src/results/SkillsTable.tsx
+msgid "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
+msgstr "Шкала Cambridge English, приблизно: перерахунок за таблицями Cambridge для пробних тестів (цей іспит дає від {lowest} до {highest}). Орієнтир рівня, а не прогноз результату іспиту. Загальний бал без Speaking: його тут не складають."
+
+#: src/results/SkillsTable.tsx
+msgid "Cambridge scale"
+msgstr "Шкала Cambridge"
 
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
@@ -421,6 +462,10 @@ msgstr "Картка {number}"
 #: src/cards/DeckCards.tsx
 msgid "Cards"
 msgstr "Картки"
+
+#: src/results/SkillsTable.tsx
+msgid "CEFR level"
+msgstr "Рівень CEFR"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Change your colouring"
@@ -815,6 +860,10 @@ msgstr "Вкажіть, коли тест відкривається і коли
 msgid "Fill the gap"
 msgstr "Заповнити пропуск"
 
+#: src/pages/ReportPage.tsx
+msgid "Finished {date} · Papers: {papers}"
+msgstr "Завершено {date} · Частини: {papers}"
+
 #: src/pages/StudyPage.tsx
 #: src/pages/TeacherCardsPage.tsx
 #: src/shell/sections.tsx
@@ -1158,6 +1207,10 @@ msgstr "Позначити рядок"
 msgid "Mark wrong"
 msgstr "Вважати неправильним"
 
+#: src/results/WritingReport.tsx
+msgid "Mark: {given} of {most}"
+msgstr "Оцінка: {given} з {most}"
+
 #: src/results/ResultsTable.tsx
 msgid "marked"
 msgstr "перевірено"
@@ -1190,8 +1243,13 @@ msgstr "Критерії оцінювання:"
 
 #: src/editor/ItemFields.tsx
 #: src/results/ResultsTable.tsx
+#: src/results/SkillsTable.tsx
 msgid "Marks"
 msgstr "Бали"
+
+#: src/pages/ReportPage.tsx
+msgid "Marks by skill"
+msgstr "Бали за навичками"
 
 #: src/editor/SectionEditor.tsx
 msgid "Marks count for"
@@ -1391,6 +1449,14 @@ msgstr "Немає"
 msgid "None yet."
 msgstr "Поки немає."
 
+#: src/results/SkillsTable.tsx
+msgid "none: a skill is below {lowest}"
+msgstr "немає: навичка нижче {lowest}"
+
+#: src/results/SkillsTable.tsx
+msgid "none: the test left out a skill"
+msgstr "немає: у тесті не всі навички"
+
 #: src/runner/QuestionNav.tsx
 msgid "not answered"
 msgstr "немає відповіді"
@@ -1403,9 +1469,17 @@ msgstr "не вибрано"
 msgid "Not chosen"
 msgstr "Не вибрано"
 
+#: src/results/WritingReport.tsx
+msgid "Not counted: another task of this part counts."
+msgstr "Не зараховано: зараховано інше завдання цієї частини."
+
 #: src/students/StudentTable.tsx
 msgid "Not done. Try again."
 msgstr "Не вийшло. Спробуйте ще раз."
+
+#: src/results/WritingReport.tsx
+msgid "Not marked yet."
+msgstr "Ще не оцінено."
 
 #: src/pages/StudyPage.tsx
 msgid "Not quite. The answer is:"
@@ -1422,6 +1496,10 @@ msgstr "Не збережено. Пробую ще раз…"
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "не починав"
+
+#: src/results/WritingReport.tsx
+msgid "Not written."
+msgstr "Не написано."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
@@ -1501,6 +1579,10 @@ msgstr "Частини"
 #: src/exam/PaperMinutesForm.tsx
 msgid "Papers and minutes"
 msgstr "Частини та хвилини"
+
+#: src/pages/ReportPage.tsx
+msgid "Papers: {papers}"
+msgstr "Частини: {papers}"
 
 #: src/editor/ItemFields.tsx
 msgid "Partial answer {number}"
@@ -1596,6 +1678,14 @@ msgstr "Попередній перегляд"
 #: src/runner/PartView.tsx
 msgid "Previous part"
 msgstr "Попередня частина"
+
+#: src/pages/ReportPage.tsx
+msgid "Print"
+msgstr "Друк"
+
+#: src/pages/TestResultsPage.tsx
+msgid "Print the report"
+msgstr "Друк звіту"
 
 #: src/editor/VersionBar.tsx
 msgid "Publish"
@@ -1806,6 +1896,10 @@ msgstr "Показує: {shows}"
 #: src/editor/ItemFields.tsx
 msgid "Shuffle the options for each student"
 msgstr "Перемішувати варіанти для кожного учня"
+
+#: src/results/SkillsTable.tsx
+msgid "Skill"
+msgstr "Навичка"
 
 #: src/runner/ReviewScreen.tsx
 msgid "Some answers are not saved yet. Check the connection and try again."
@@ -2222,6 +2316,7 @@ msgstr "Учень керує плеєром: пауза, перемотуван
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "Учень знову відповідає. Оновіть сторінку, коли роботу буде здано."
 
+#: src/pages/ReportPage.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering. The marks come once the time stops."
 msgstr "Учень відповідає. Бали з'являться, коли час зупиниться."
@@ -2327,6 +2422,7 @@ msgstr "Цей запис почнеться, коли закінчиться п
 msgid "This row should be marked"
 msgstr "Цей рядок треба позначити"
 
+#: src/pages/ReportPage.tsx
 #: src/pages/TestResultsPage.tsx
 msgid "This student has not started the test."
 msgstr "Цей учень ще не почав тест."
@@ -2384,6 +2480,10 @@ msgstr "Забагато неправильних паролів. Зачекай
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
 msgstr "Тема"
+
+#: src/results/SkillsTable.tsx
+msgid "Total"
+msgstr "Разом"
 
 #: src/cards/CardFields.tsx
 #: src/pages/StudyPage.tsx
@@ -2558,6 +2658,7 @@ msgstr "Слово, від якого утворити відповідь"
 
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
+#: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Письмо"
 

@@ -4,7 +4,9 @@
 // turns a wrong answer right and marks the writing, and the results then
 // say "marked". The results page and the work pass axe and the detector.
 // "Add this answer to the key" (step 3.3c2) runs on a copy of the seeded
-// exam, since it publishes the exam again. Each test makes its own
+// exam, since it publishes the exam again. The report to print (step
+// 3.3d): the marks by skill with the Cambridge scale and the writing, the
+// bar and the teacher's note off the paper. Each test makes its own
 // student and test, named for its viewport.
 import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -181,4 +183,65 @@ test("the teacher adds a student's answer to the key", async ({
     .flatMap((section) => section.items)
     .find((each) => each.item.prompt === "There is a lot of ___.");
   expect(gap?.item.accepted).toContain("rivalry");
+});
+
+/** As the teacher of `page`, gives the writing of `studentId`'s work at test `testId` `awarded` marks. */
+async function markWriting(page: Page, testId: number, studentId: number, awarded: number) {
+  const work = `/api/assignments/${testId}/students/${studentId}`;
+  const { sections } = (await (await page.request.get(`${work}/work`)).json()) as {
+    sections: { items: ViewItem[] }[];
+  };
+  const writing = sections
+    .flatMap((section) => section.items)
+    .find((each) => each.item.prompt === "Write 25 words.");
+  const marked = await page.request.put(`${work}/marks/${writing?.id}`, { data: { awarded } });
+  expect(marked.status(), "mark the writing").toBe(200);
+}
+
+test("the teacher prints a student's report with the Cambridge scale", async ({
+  page,
+  browser,
+  cdpPort,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("vera", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, nameOf("Report", testInfo), studentId);
+  const student = await logInAs(browser, username, PASSWORD);
+  await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
+  const text = "Dear Ann, see you on Tuesday at the shop.";
+  await handIn(student, testId, {
+    "What does the sign say?": "B",
+    "Who likes tea?": "B",
+    "Write 25 words.": text,
+  });
+
+  await page.goto(`/teacher/tests/${testId}/results/${studentId}`);
+  const writingRow = page.getByRole("row").filter({ hasText: /^Writing/ });
+  await expect(writingRow).toContainText("after the marking");
+  await page.getByRole("link", { name: "Print the report" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
+  await expect(
+    page.getByText("1 task waits for your marks: mark it before printing."),
+  ).toBeVisible();
+
+  // Reading 3 of 5 (a blank "no" row is right) is 18 of 30, 114; writing
+  // 4 of 5 is 24 of 30, 135; no Listening in the test, so no overall score.
+  await markWriting(page, testId, studentId, 4);
+  await page.reload();
+  await expect(page.getByRole("row").filter({ hasText: /^Reading/ })).toContainText("114A1");
+  await expect(page.getByRole("row").filter({ hasText: /^Writing/ })).toContainText("135A2");
+  await expect(page.getByRole("row").filter({ hasText: /^Total/ })).toContainText(
+    "none: the test left out a skill",
+  );
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByText("Mark: 4 of 5")).toBeVisible();
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await expectClean(page, cdpPort, "the report");
+
+  // On paper: the report without the bar.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Back to the work" })).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: "Marks by skill" })).toBeVisible();
 });

@@ -4,11 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type FieldProps, ItemMeta, type KeyedOf, NotInLesson, type PublicOf } from "./parts.tsx";
 import { useDraft } from "./useDraft.ts";
-
-/** Words in a text: runs of characters between spaces, as Cambridge counts. */
-function countWords(text: string): number {
-  return text.split(/\s+/u).filter(Boolean).length;
-}
+import { countWords } from "./words.ts";
 
 /**
  * A writing task: the task, its points and the fewest words, then a text
