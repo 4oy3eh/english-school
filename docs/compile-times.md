@@ -68,6 +68,7 @@ Seconds, median of three runs.
 | 3.3a grading rules | 6.0 |
 | 3.3b grading job | 7.4 |
 | 3.3c results | 9.2 |
+| 3.3c2 answer to the key | 19.0 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -144,6 +145,11 @@ Seconds, median of three runs.
   before). Four files in `results/` (`table.rs`, `work.rs`, `change.rs`,
   `csv.rs`: five routes with their `utoipa` and `sqlx` macros), no
   dependency; under 10 s, so `main` was not measured.
+- Step 3.3c2: runs 20.9, 17.5, 19.0 s, then 19.6, 21.3, 17.5 s; `main` in
+  a worktree between them gave 24.0, 15.0, 16.9 s. The machine was slow
+  this afternoon (`main` was 9.2 s at 3.3c the same morning); about 2 s
+  may be the step's: one file in `server` (`results/to_key.rs`, a route
+  with seven `sqlx` queries), no dependency.
 
 ## Earlier full measurements (steps 0 to 3)
 
