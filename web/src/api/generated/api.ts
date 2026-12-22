@@ -1010,11 +1010,6 @@ export type Item =
        */
       rejected: string[];
       /**
-       * An answer not in the key goes to the teacher (an open question
-       * whose right answers cannot all be listed).
-       */
-      review_unmatched: boolean;
-      /**
        * Word formation: the word the answer is made from, such as
        * `COMPETE`.
        * @nullable

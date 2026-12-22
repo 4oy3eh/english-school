@@ -47,6 +47,13 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | Draw the key of a drawing on its picture | idea | The editor (step 2.4c) changes a drawing's task, picture and marks; its key (zones, lines) is shown but changed through export and import. A tool to mark the zones and lines on the picture itself would replace that (owner, 2026-12-21). |
 | Exam and online lesson as separate things | planned | An exam is taken alone and graded; a lesson is run by a teacher. The old version only had exams. |
 
+## Exams and grading
+
+| Idea | Status | Notes |
+|---|---|---|
+| Speaking marked from a transcript | idea | A speaking test's recording is turned into a transcript (a VTT file); the AI marks it against the Cambridge speaking criteria (owner, 2026-12-22). The marking has to be sound, not just a number. |
+| Accepted answers prepared once, when the exam is made | idea | While an exam is taken from a PDF, an AI skill lists every answer to an open gap that should also count (synonyms, other forms); the teacher approves the list once, and grading then only compares with the key, no AI per student and no "not in key" waiting for anyone (owner, 2026-12-22). Cheap in tokens: once per exam, not per answer. |
+
 ## Understanding each student
 
 | Idea | Status | Notes |

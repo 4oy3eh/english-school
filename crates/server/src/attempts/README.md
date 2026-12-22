@@ -24,7 +24,7 @@ Routes:
 | `GET /api/my/attempts/{id}` | Its student | Title, `exam_id`, level, `time`, `section_id` (the part last on screen), `sections` without keys, `answers` with their `revision`, `tracks` (the Listening paper's recordings with the student's progress); `404` for another's attempt |
 | `PUT /api/my/attempts/{id}/answers/{item_id}` | Its student | `{"answer", "revision"}`; `200` with the time, also when a newer revision was saved before (the older one is ignored); `404` for an item outside the test's papers, `409` once the time stopped (10 s of grace after it ran out, none after a submit), `413` over 256 KiB, `422` for a revision below 1 |
 | `PUT /api/my/attempts/{id}/section` | Its student | `{"section_id"}`: the part on screen, and the first time each part was shown; `200` with the time, `404`, `409` as above |
-| `POST /api/my/attempts/{id}/submit` | Its student | `200` with the time; `409` when it is not running |
+| `POST /api/my/attempts/{id}/submit` | Its student | `200` with the time, once the attempt is graded (`../results/`); `409` when it is not running |
 | `POST /api/my/attempts/{id}/tracks/{section_id}` | Its student | The player's report on the track starting at that part: `{"action": "start"}`, `resume`, `ended`, or `progress`, `stopped`, `error` with `position_ms`; `200` with every track, also for a late report that changes nothing; `404` when no track starts there, `409` when the time stopped or the rules refuse it (not its turn, no plays left, a start during a play), `422` for a position outside 0–24 h |
 | `POST /api/my/attempts/{id}/resume` | Its student | The minutes given after the time stopped run from now: `200` with the time; `409` when none wait |
 | `POST /api/assignments/{id}/students/{student_id}/time` | Teacher | `{"minutes"}` 1–600: while the attempt runs its end moves, after it stopped they wait for "Start"; `200` with the time, `404` when the student has not started, `422` |
@@ -41,8 +41,8 @@ How it is stored:
   for the saves under way.
 - `attempt_answers` keeps the current answer per item with the client's
   revision; `attempt_sections_seen` the first time each part was shown.
-  Domain rule 3's events come from them when the attempt is graded (step
-  3.3).
+  Domain rule 3's events come from them when the attempt is graded
+  (`../results/`).
 - `attempt_tracks` keeps, per track, the plays started, where the player
   stands, how far the play got and the load errors in a row; no row is a
   track never started. Written with the attempt's row locked, like a

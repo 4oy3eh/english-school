@@ -1,8 +1,9 @@
 //! Marking answers by the answer key, ported from the old version's
 //! `grading/` and checked against the Cambridge handbooks. Pure functions:
 //! no clock, no database, nothing from the integrity data. Spelling must
-//! be right everywhere (owner, 2026-12-21); what a key cannot settle goes
-//! to the teacher.
+//! be right everywhere (owner, 2026-12-21); an answer not in the key is
+//! wrong (owner, 2026-12-22): what else should count is added to the key
+//! when the exam is made.
 
 mod choose_one;
 mod gap;
@@ -13,10 +14,14 @@ mod words;
 
 pub use choose_one::{Role, Task, choose_one};
 
+use serde::Serialize;
+
 use crate::exams::{content::Level, item::Item};
 
-/// Why an item got its marks, for the teacher; the page words it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why an item got its marks, for the teacher; the page words it. Stored
+/// as JSON with its `code`, such as `{"code": "halves", "right": 1}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
 pub enum Note {
     /// No answer.
     Blank,
@@ -31,8 +36,6 @@ pub enum Note {
     },
     /// A partial answer of the key.
     Partial,
-    /// Not in the key: the teacher decides.
-    NotInKey,
     /// A key word transformation outside its word limits.
     WordCount {
         /// Words of the answer, key word included.
@@ -58,21 +61,14 @@ pub struct Mark {
     pub awarded: f64,
     /// Marks of a fully right answer.
     pub max: f64,
-    /// The teacher should look at it.
-    pub review: bool,
     /// Why, when it is not plain right or wrong.
     pub note: Option<Note>,
 }
 
 impl Mark {
-    /// `awarded` of `max`, no review.
+    /// `awarded` of `max`.
     const fn new(awarded: f64, max: f64, note: Option<Note>) -> Self {
-        Self {
-            awarded,
-            max,
-            review: false,
-            note,
-        }
+        Self { awarded, max, note }
     }
 
     /// Whether every mark was given.

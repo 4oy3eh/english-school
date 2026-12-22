@@ -28,7 +28,7 @@ use crate::{
         exam::load_sections,
         papers::{Paper, paper_for},
     },
-    login,
+    login, results,
 };
 
 /// Most bytes of one answer: a drawing's strokes fit.
@@ -540,6 +540,9 @@ async fn stop_or_start(
     let Some((after, now_ms)) = locked_time(&mut transaction, id, true).await? else {
         return Ok(Outcome::NotFound);
     };
+    // Graded before the student hears back: a submit never leaves an
+    // attempt waiting for a job.
+    results::grade_if_due(&mut transaction, id, after, now_ms).await?;
     transaction.commit().await?;
     tracing::info!(attempt = id, student, ?change, "attempt time changed");
     Ok(Outcome::Done(AttemptTime::new(after, now_ms)))

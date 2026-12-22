@@ -11,8 +11,8 @@ use super::{
 };
 use crate::exams::{content::Level, item::Item};
 
-/// Punctuation around a one-word or open answer: "The absence or misuse
-/// of punctuation is ignored" (Cambridge).
+/// Punctuation around an answer: "The absence or misuse of punctuation is
+/// ignored" (Cambridge).
 const EDGE_PUNCTUATION: &[char] = &[
     ' ', '.', ',', ';', ':', '!', '?', '"', '(', ')', '[', ']', '{', '}',
 ];
@@ -31,8 +31,6 @@ pub struct GapKey<'a> {
     pub partial_points: Option<f64>,
     /// Most words of the answer.
     pub max_words: Option<u8>,
-    /// An answer not in the key goes to the teacher.
-    pub review_unmatched: bool,
     /// Marks of a right answer.
     pub points: u8,
 }
@@ -47,7 +45,6 @@ impl<'a> GapKey<'a> {
             partial,
             partial_points,
             max_words,
-            review_unmatched,
             points,
             ..
         } = item
@@ -61,30 +58,23 @@ impl<'a> GapKey<'a> {
             partial,
             partial_points: *partial_points,
             max_words: *max_words,
-            review_unmatched: *review_unmatched,
             points: *points,
         })
     }
 }
 
-/// The texts of a key as compared: normalized, blanks dropped, and the
-/// punctuation around them gone when `trim` is set.
-fn forms(texts: &[String], trim: bool) -> Vec<String> {
+/// The texts of a key as compared: prepared, blanks dropped.
+fn forms(texts: &[String]) -> Vec<String> {
     texts
         .iter()
-        .map(|text| prepared(text, trim))
+        .map(|text| prepared(text))
         .filter(|text| !text.is_empty())
         .collect()
 }
 
-/// `text` normalized, the punctuation around it gone when `trim` is set.
-fn prepared(text: &str, trim: bool) -> String {
-    let text = normalize(text);
-    if trim {
-        text.trim_matches(EDGE_PUNCTUATION).to_owned()
-    } else {
-        text
-    }
+/// `text` normalized, without the punctuation around it.
+fn prepared(text: &str) -> String {
+    normalize(text).trim_matches(EDGE_PUNCTUATION).to_owned()
 }
 
 /// How an answer compares with one list of right answers.
@@ -120,19 +110,18 @@ fn compare(answer: &str, keys: &[String], rejected: &[String]) -> Verdict {
 
 /// Marks of `answer`. The word limit is checked first (two answers or more
 /// words than allowed score 0, unless the answer is itself in the key);
-/// then the key, then the partial answers; an answer in neither scores 0,
-/// and goes to the teacher when the item says so.
+/// then the key, then the partial answers; an answer in neither scores 0.
+/// What else should count is added to the key when the exam is made.
 pub fn grade(key: &GapKey<'_>, answer: &str, level: Level) -> Mark {
     let points = f64::from(key.points);
     if answer.trim().is_empty() {
         return Mark::new(0.0, points, None);
     }
-    let trim = key.max_words.is_some() || !key.partial.is_empty() || key.review_unmatched;
-    let answer = prepared(answer, trim);
-    let mut keys = forms(key.accepted, trim);
-    keys.extend(forms(key.accepted_variants, trim));
-    let rejected = forms(key.rejected, trim);
-    let partial = forms(key.partial, trim);
+    let answer = prepared(answer);
+    let mut keys = forms(key.accepted);
+    keys.extend(forms(key.accepted_variants));
+    let rejected = forms(key.rejected);
+    let partial = forms(key.partial);
     if let Some(most) = key.max_words
         && !keys.contains(&answer)
         && !partial.contains(&answer)
@@ -151,10 +140,6 @@ pub fn grade(key: &GapKey<'_>, answer: &str, level: Level) -> Mark {
             let part = key.partial_points.unwrap_or(points / 2.0);
             Mark::new(part, points, Some(Note::Partial))
         }
-        Verdict::NotInKey if key.review_unmatched => Mark {
-            review: true,
-            ..Mark::new(0.0, points, Some(Note::NotInKey))
-        },
         Verdict::Rejected | Verdict::NotInKey => Mark::new(0.0, points, None),
     }
 }

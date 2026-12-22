@@ -35,7 +35,7 @@ fn objective_cases() -> Vec<(Value, Value)> {
             json!({ "item_type": "gap_fill", "prompt": "It is ___.", "image": null,
                     "accepted": ["competition"], "accepted_variants": [], "rejected": [],
                     "stem_word": "COMPETE", "max_words": 1, "numeric": false,
-                    "partial": ["competing"], "partial_points": 1.0, "review_unmatched": false,
+                    "partial": ["competing"], "partial_points": 1.0,
                     "points": 2 }),
         ),
         (

@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-22 — grading at the submit and by a sweep (step 3.3b)
+
+- `server`: an attempt is graded when its time stops: a submit grades it
+  before the student hears back, and a sweep at the server's start and
+  every minute grades the attempts whose time ran out (after the 10 s in
+  which saves are still taken). Each stop is graded once, so a sweep run
+  twice changes nothing, and an attempt reopened with more time is graded
+  again at its next stop. Marks per item are in `attempt_marks`; writing,
+  colouring and drawing wait for the teacher, and the optional writing
+  tasks of a part are a B1 "choose one" group.
+- `server`: every answer of an exam marked by the key becomes an answer
+  event (domain rule 3) with whether it was right and its response time;
+  after a reopen only changed answers get new events.
+- `server`, `web`: an answer not in the key is wrong; a gap no longer
+  sends such answers to the teacher, and the editor and preview lost that
+  option. Other right answers go into the key when the exam is made.
+  Punctuation around any answer is ignored now.
+
 ## 2026-12-21 — the grading rules (step 3.3a)
 
 - `server`: a `grading` module marks an answer by the answer key, ported

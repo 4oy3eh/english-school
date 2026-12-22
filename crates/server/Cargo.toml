@@ -31,7 +31,7 @@ serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json"] }
 # The uploads of an exam import, removed whatever the outcome.
 tempfile = "3.27.0"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs", "time"] }
 tower = { version = "0.5.3", features = ["util"] }
 # 0.6, the version reqwest already pulls in: one copy in the tree.
 tower-http = { version = "0.6.11", features = ["fs"] }

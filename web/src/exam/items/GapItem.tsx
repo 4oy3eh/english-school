@@ -85,11 +85,6 @@ function GapMarks({ keyed }: { keyed: KeyedOf<"gap_fill"> }) {
           <strong className="font-semibold">{keyed.rejected.join(" / ")}</strong>
         </p>
       ) : null}
-      {keyed.review_unmatched ? (
-        <p>
-          <Trans>Answers that are not listed go to the teacher.</Trans>
-        </p>
-      ) : null}
       <ItemMeta points={keyed.points} />
     </>
   );

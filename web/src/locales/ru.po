@@ -317,10 +317,6 @@ msgstr "Ответы"
 msgid "Answers marked wrong"
 msgstr "Ответы, которые считаются неверными"
 
-#: src/exam/items/GapItem.tsx
-msgid "Answers that are not listed go to the teacher."
-msgstr "Ответы не из списка проверяет учитель."
-
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
 msgstr "Ответы за часть баллов"
@@ -2066,10 +2062,6 @@ msgstr "Переключатель не сработал. Попробуйте �
 #: src/editor/TaskFields.tsx
 msgid "The teacher"
 msgstr "Учитель"
-
-#: src/editor/ItemFields.tsx
-msgid "The teacher checks answers that are not listed"
-msgstr "Ответы не из списка проверяет учитель"
 
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."

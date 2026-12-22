@@ -51,7 +51,7 @@ fn a_misspelling_is_wrong_in_every_skill_and_level() {
 }
 
 #[test]
-fn blank_scores_zero_without_review() {
+fn a_blank_scores_zero() {
     let item = gap(&["cat", ""], &json!({ "accepted_variants": [" "] }));
     for blank in ["", "   "] {
         assert_eq!(mark(&item, blank), Mark::new(0.0, 1.0, None));
@@ -170,8 +170,9 @@ fn an_answer_in_the_key_always_passes_the_word_limit() {
     ));
 }
 
-/// The old version's Russian open question: two marks, a partial answer,
-/// and a teacher for anything else.
+/// The old version's Russian open question: two marks and a partial
+/// answer. Its `review_unmatched` flag, still in stored exams, is not read:
+/// an answer not in the key is wrong (owner, 2026-12-22).
 fn open_question() -> Item {
     gap(
         &["пушистые зверьки"],
@@ -180,7 +181,7 @@ fn open_question() -> Item {
 }
 
 #[test]
-fn an_open_answer_is_full_partial_or_for_the_teacher() {
+fn an_open_answer_is_full_partial_or_wrong() {
     let item = open_question();
     for full in [
         "пушистые зверьки",
@@ -189,14 +190,21 @@ fn an_open_answer_is_full_partial_or_for_the_teacher() {
     ] {
         assert_eq!(mark(&item, full), Mark::new(2.0, 2.0, None), "{full}");
     }
-    assert!(mark(&item, "«пушистый зверёк»").review);
     for part in ["звери", "Звери!"] {
         assert_eq!(mark(&item, part), Mark::new(1.0, 2.0, Some(Note::Partial)));
     }
-    let teacher = mark(&item, "коты");
-    assert!(teacher.review && teacher.note == Some(Note::NotInKey));
-    assert!(mark(&item, "пушистые зверки").review);
-    assert_eq!(mark(&item, " "), Mark::new(0.0, 2.0, None));
+    for wrong in ["коты", "«пушистый зверёк»", "пушистые зверки", " "]
+    {
+        assert_eq!(mark(&item, wrong), Mark::new(0.0, 2.0, None), "{wrong}");
+    }
+}
+
+#[test]
+fn punctuation_around_any_answer_never_decides() {
+    let item = gap(&["Mr. Brown"], &json!({}));
+    assert!(scores(&item, "mr. brown!"));
+    assert!(scores(&item, "(Mr. Brown)"));
+    assert!(!scores(&item, "Mr Brown"));
 }
 
 #[test]
@@ -214,10 +222,7 @@ fn partial_marks_and_rejected_forms_of_an_open_answer() {
     );
     assert_eq!(mark(&three, "звери").awarded.to_string(), "2");
     assert_eq!(mark(&three, "пушистые зверьки").awarded.to_string(), "3");
-    let rejected = gap(
-        &["пушистые зверьки"],
-        &json!({ "rejected": ["зверьки"], "review_unmatched": true }),
-    );
+    let rejected = gap(&["пушистые зверьки"], &json!({ "rejected": ["зверьки"] }));
     assert_eq!(mark(&rejected, "зверьки"), Mark::new(0.0, 1.0, None));
     let plain = gap(&["пушистые зверьки"], &json!({ "partial": ["звери"] }));
     assert_eq!(mark(&plain, "коты"), Mark::new(0.0, 1.0, None));

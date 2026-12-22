@@ -22,6 +22,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
+| `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute) and the answer events of an exam; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
@@ -32,7 +33,7 @@ Commands:
 
 | Command | What it does |
 |---|---|
-| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour. The exe opens the app in the browser after start. |
+| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. The exe opens the app in the browser after start. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use the same data directory. |
 | `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `assets/` in the data directory). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |

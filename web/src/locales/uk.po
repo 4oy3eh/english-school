@@ -317,10 +317,6 @@ msgstr "Відповіді"
 msgid "Answers marked wrong"
 msgstr "Відповіді, які вважаються неправильними"
 
-#: src/exam/items/GapItem.tsx
-msgid "Answers that are not listed go to the teacher."
-msgstr "Відповіді не зі списку перевіряє вчитель."
-
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
 msgstr "Відповіді за частину балів"
@@ -2066,10 +2062,6 @@ msgstr "Перемикач не спрацював. Спробуйте знов�
 #: src/editor/TaskFields.tsx
 msgid "The teacher"
 msgstr "Вчитель"
-
-#: src/editor/ItemFields.tsx
-msgid "The teacher checks answers that are not listed"
-msgstr "Відповіді не зі списку перевіряє вчитель"
 
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
