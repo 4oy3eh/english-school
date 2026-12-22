@@ -185,6 +185,295 @@
         }
       }
     },
+    "/api/assignments/{id}/results": {
+      "get": {
+        "tags": ["results"],
+        "summary": "The results of test `id`: every student, by username.",
+        "operationId": "list_results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every student of the test",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentResult"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/results.csv": {
+      "get": {
+        "tags": ["results"],
+        "summary": "The results of test `id` as a CSV file (UTF-8 with a byte order mark,\nso Excel reads the Cyrillic of usernames).",
+        "operationId": "results_csv",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The results",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/choices/{item_id}": {
+      "put": {
+        "tags": ["results"],
+        "summary": "Makes a written task of a \"choose one\" group the one that counts.",
+        "operationId": "pick_task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "The task that counts",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chosen: the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Not a written task of a group"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/marks/{item_id}": {
+      "put": {
+        "tags": ["results"],
+        "summary": "Sets the marks of an item of a student's work, over the key's.",
+        "operationId": "set_mark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Set: the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Marks out of 0 to the item's maximum"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["results"],
+        "summary": "Gives an item of a student's work the key's marks again.",
+        "operationId": "clear_mark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key's marks: the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "The key does not mark this item"
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/students/{student_id}/time": {
       "post": {
         "tags": ["attempts"],
@@ -244,6 +533,56 @@
           },
           "422": {
             "description": "Minutes out of 1–600"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/work": {
+      "get": {
+        "tags": ["results"],
+        "summary": "The work of student `student_id` at test `id`.",
+        "operationId": "get_work",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
           }
         }
       }
@@ -2782,7 +3121,7 @@
       "AssignedStudent": {
         "type": "object",
         "description": "A student of a test.",
-        "required": ["student_id", "extra_minutes"],
+        "required": ["student_id", "extra_minutes", "waits_for_marks"],
         "properties": {
           "attempt": {
             "oneOf": [
@@ -2805,6 +3144,10 @@
             "type": "integer",
             "format": "int64",
             "description": "The student's id."
+          },
+          "waits_for_marks": {
+            "type": "boolean",
+            "description": "The work is marked at its time's last stop and writing, colouring\nor drawing that counts waits for the teacher's marks."
           }
         }
       },
@@ -3111,6 +3454,11 @@
             "description": "The prompt, for example the English word; not empty."
           }
         }
+      },
+      "Choice": {
+        "type": "string",
+        "description": "The role of a task of a B1 \"choose one\" group.",
+        "enum": ["counts", "extra", "unchosen"]
       },
       "ChoiceOption": {
         "oneOf": [
@@ -4244,6 +4592,18 @@
           "IQ"
         ]
       },
+      "MarkInput": {
+        "type": "object",
+        "description": "Marks the teacher gives.",
+        "required": ["awarded"],
+        "properties": {
+          "awarded": {
+            "type": "number",
+            "format": "double",
+            "description": "From 0 to the item's maximum."
+          }
+        }
+      },
       "Me": {
         "type": "object",
         "description": "The logged-in user as `/api/me` returns it.",
@@ -4434,6 +4794,122 @@
             "description": "Login name; unique regardless of case."
           }
         }
+      },
+      "Note": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "No answer.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["blank"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Two answers offered (`in/on`).",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["two_answers"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "More words than the gap takes.",
+            "required": ["count", "most", "code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["too_many_words"]
+              },
+              "count": {
+                "type": "integer",
+                "description": "Words of the answer.",
+                "minimum": 0
+              },
+              "most": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Most words allowed.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A partial answer of the key.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["partial"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A key word transformation outside its word limits.",
+            "required": ["count", "fewest", "most", "code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["word_count"]
+              },
+              "count": {
+                "type": "integer",
+                "description": "Words of the answer, key word included.",
+                "minimum": 0
+              },
+              "fewest": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Fewest words allowed.",
+                "minimum": 0
+              },
+              "most": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Most words allowed.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The key word is missing or changed.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["key_word_missing"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A key word transformation's right halves, 0 to 2.",
+            "required": ["right", "code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["halves"]
+              },
+              "right": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Right halves.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "Why an item got its marks, for the teacher; the page words it. Stored\nas JSON with its `code`, such as `{\"code\": \"halves\", \"right\": 1}`."
       },
       "OpenedLesson": {
         "type": "object",
@@ -5200,6 +5676,27 @@
         "description": "The paper a section belongs to.",
         "enum": ["reading", "listening", "writing"]
       },
+      "SkillMarks": {
+        "type": "object",
+        "description": "The marks of one skill.",
+        "required": ["skill", "awarded", "max"],
+        "properties": {
+          "awarded": {
+            "type": "number",
+            "format": "double",
+            "description": "Marks given; the items waiting for the teacher add nothing yet."
+          },
+          "max": {
+            "type": "number",
+            "format": "double",
+            "description": "Marks of the items that count."
+          },
+          "skill": {
+            "$ref": "#/components/schemas/ReportedSkill",
+            "description": "The skill the marks are reported under."
+          }
+        }
+      },
       "SquareBox": {
         "type": "object",
         "description": "Where the square of a \"divide the square\" item sits on the picture.",
@@ -5446,6 +5943,55 @@
           }
         }
       },
+      "StudentResult": {
+        "type": "object",
+        "description": "A student of a test and their work.",
+        "required": ["student_id", "username", "state", "skills", "waiting"],
+        "properties": {
+          "attempt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttemptTime",
+                "description": "The attempt's time once started."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillMarks"
+            },
+            "description": "Marks by skill, in exam order; empty until marked."
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkState",
+            "description": "Where the work stands."
+          },
+          "stopped_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the time stopped (handed in or run out), RFC 3339 in UTC."
+          },
+          "student_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The student's id."
+          },
+          "username": {
+            "type": "string",
+            "description": "Their username."
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Items that count and wait for the teacher's marks.",
+            "minimum": 0
+          }
+        }
+      },
       "StudentSection": {
         "type": "object",
         "description": "A section of a test as its student sees it.",
@@ -5588,6 +6134,125 @@
         "type": "string",
         "description": "Where a content version of an exam stands.",
         "enum": ["draft", "published", "retired"]
+      },
+      "Work": {
+        "type": "object",
+        "description": "A student's work at a test.",
+        "required": ["exam_id", "level", "time", "marked", "sections", "answers", "marks"],
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkAnswer"
+            },
+            "description": "The answers left."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam, for its pictures and recordings."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "Its level."
+          },
+          "marked": {
+            "type": "boolean",
+            "description": "Marked at the time's last stop: the marks below hold and may be\nchanged. Not while the student answers again."
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkMark"
+            },
+            "description": "The marks of every item; empty until marked."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "description": "The sections of the papers sat, with their keys, as the version sat."
+          },
+          "time": {
+            "$ref": "#/components/schemas/AttemptTime",
+            "description": "The attempt's time."
+          }
+        }
+      },
+      "WorkAnswer": {
+        "type": "object",
+        "description": "An answer the student left.",
+        "required": ["item_id", "answer"],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The answer as saved."
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Item id."
+          }
+        }
+      },
+      "WorkMark": {
+        "type": "object",
+        "description": "The marks of one item of the work.",
+        "required": ["item_id", "max", "by_teacher"],
+        "properties": {
+          "awarded": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Marks that count; `null` while the teacher has to mark it."
+          },
+          "by_key": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Marks the key gave; `null` for writing, colouring and drawing."
+          },
+          "by_teacher": {
+            "type": "boolean",
+            "description": "The teacher set `awarded`."
+          },
+          "choice": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Choice",
+                "description": "Its role in a \"choose one\" group."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Item id."
+          },
+          "max": {
+            "type": "number",
+            "format": "double",
+            "description": "Marks of a fully right answer."
+          },
+          "note": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Note",
+                "description": "Why the key gave its marks, when not plain right or wrong."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "WorkState": {
+        "type": "string",
+        "description": "Where a student's work at a test stands.",
+        "enum": ["not_started", "answering", "waiting", "marked"]
       },
       "Zone": {
         "oneOf": [

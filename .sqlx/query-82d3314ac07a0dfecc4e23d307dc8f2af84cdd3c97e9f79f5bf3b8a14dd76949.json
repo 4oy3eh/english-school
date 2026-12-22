@@ -1,0 +1,81 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.assignment_id, s.student_id, s.extra_minutes, t.id AS \"attempt_id?\",\n                  g.stopped_ms AS \"graded_ms?\",\n                  EXISTS (SELECT 1 FROM attempt_marks m\n                          WHERE m.attempt_id = t.id AND m.awarded IS NULL\n                            AND (m.choice IS NULL OR m.choice = 'counts')) AS \"unmarked!\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           LEFT JOIN attempt_gradings g ON g.attempt_id = t.id\n           ORDER BY lower(u.username)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "assignment_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "assignment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "extra_minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "extra_minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attempt_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "graded_ms?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_gradings",
+            "name": "stopped_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "unmarked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "82d3314ac07a0dfecc4e23d307dc8f2af84cdd3c97e9f79f5bf3b8a14dd76949"
+}

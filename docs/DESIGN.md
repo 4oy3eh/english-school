@@ -99,8 +99,8 @@ appear in the navigation; the rest arrive with their step.
 | Role | Section | Route | Screen |
 |---|---|---|---|
 | Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row (copy as a draft, export as `.zip`, unpublish, delete), import in a dialog |
-| | An exam: Preview · Edit · Results | `/teacher/exams/$examId` (+ `/edit`, `/results`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only); Results 3.3. The pages are tabs (links, `aria-current="page"`) under the exam's title |
-| | Tests: an exam given to students in a window of time | `/teacher/tests` (+ `/new`, `/$testId`) | done (step 3.1b): a table of tests with a menu (edit, delete after a question), the form on its own page (exam, papers, minutes, window, students found by level and group, extra minutes each) |
+| | An exam: Preview · Edit | `/teacher/exams/$examId` (+ `/edit`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only). The pages are tabs (links, `aria-current="page"`) under the exam's title. Results belong to a test, not to the exam (step 3.3c) |
+| | Tests: an exam given to students in a window of time | `/teacher/tests` (+ `/new`, `/$testId`, `/$testId/results`, `/$testId/results/$studentId`) | done (step 3.1b): a table of tests with a menu (edit, delete after a question), the form on its own page (exam, papers, minutes, window, students found by level and group, extra minutes each). Results done (step 3.3c, "Results" below): a saved test's pages are tabs "Test · Results" |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
@@ -192,6 +192,38 @@ The exam editor saves itself; there is no "Save" button:
   offers no new drawing.
 - Beside the form from 1536 px (under it below that), what the student
   sees of the section, in the student's theme.
+
+## Results
+
+A saved test has two tabs, "Test" (its form) and "Results" (step 3.3c).
+A link of a breadcrumb or a tab is never `aria-current` on a page under
+it (`activeOptions={{ exact: true }}`).
+
+- **The table:** a row per student, the work that waits for the teacher
+  first: the username (a link to the work once started), where it stands
+  ("not started", "answering, 12 min left", "1 task waits for your
+  marks" with an icon, "marked" with an icon), the marks over every
+  skill ("23 of 40 · 58 %") and from `lg` up a column per skill.
+  "Download as CSV" above it. The list of tests links to it, with how
+  many works wait ("Results: 2 to mark").
+- **A work** (Tests › the test › Results › the student): the marks over
+  it and how many tasks are still to mark, the section list (a section
+  with a task to mark says so with an icon and "to mark"), and the
+  section as the student saw it with the key (the student's theme), the
+  answers read only: text fields are `readOnly`, not greyed out, so the
+  student's writing reads at full contrast. Under each item a muted block (no border: no card
+  inside the frame): the marks as an icon and a word ("Right", "Wrong",
+  "Partly right", "Waits for your marks") with "(1 of 2)", why the key
+  gave them in words, "Marked by you; the key gave 0." and the role in a
+  "choose one" group.
+- **Changes:** a one-mark question of the key flips with "Mark right" or
+  "Mark wrong"; anything else takes its marks in a field ("Marks, 0 to
+  5") with "Save the mark"; "Use the key's mark" undoes the teacher's;
+  a task written but not counted has "Count this task instead". Each
+  saves at once and asks nothing: it is undone the same way. The buttons
+  are never disabled while a change is on its way (a disabled button
+  loses the keyboard's focus); a second click waits instead. While the
+  student answers again, the work shows without marks and says why.
 
 ## Banned defaults
 

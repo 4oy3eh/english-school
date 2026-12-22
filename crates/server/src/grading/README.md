@@ -20,7 +20,7 @@ key accepts.
 | `grade`, `Mark`, `Note` | `mod.rs` | The marks of one answer to one item at the exam's level, with why (`Note`); `None` for what a person marks (writing, colouring, drawing). |
 | `GapKey`, `gap::grade` | `gap.rs` | A typed gap: word limit (two answers or too many words score 0, unless the answer is in the key), the key, `rejected` forms and values, numbers by value, `partial` answers; an old exam's `review_unmatched` is not read. Tests: `gap_tests.rs`. |
 | `KwtKey`, `kwt::grade` | `kwt.rs` | Key word transformation: word limits with contractions counted in full, the key word unchanged, a mark per right half over every accepted answer and split point. Tests: `kwt_tests.rs`. |
-| `choose_one`, `Task`, `Role` | `choose_one.rs` | B1 Writing "choose one": which task of a group counts, so one task is always in the maximum. |
+| `choose_one`, `Task`, `Role` | `choose_one.rs` | B1 Writing "choose one": which task of a group counts (the written one the teacher picked, else the best marked), so one task is always in the maximum. |
 | `canonical_numbers`, `ordinal_suffix` | `numbers.rs` | Numbers written in words (0 to 999, cardinal or ordinal) as digits. Tests: `numbers_tests.rs`. |
 | `answer_words`, `tokens`, `comparable` | `words.rs` | Cambridge word counting (`can't` is one word at B2 only) and contractions in full (`didn't` is `did not`). |
 | `normalize`, `fold_typography` | `normalize.rs` | Case, spaces and typographic characters folded. |

@@ -61,7 +61,12 @@ async fn a_teacher_gives_a_published_exam_to_students() -> Result<(), db::Error>
     );
     assert_eq!(
         test["students"],
-        json!([{ "student_id": app.student_id, "extra_minutes": 15, "attempt": null }])
+        json!([{
+            "student_id": app.student_id,
+            "extra_minutes": 15,
+            "attempt": null,
+            "waits_for_marks": false
+        }])
     );
     app.stop().await
 }

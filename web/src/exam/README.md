@@ -17,6 +17,11 @@ there is one component with a `showAnswers` switch, not two.
 | `PAPER_NAMES`, `minutesText` | `papers.ts`            | Cambridge's name of each paper ("Reading & Writing"), never translated; minutes in the interface language through `Intl` ("60 min", "60 мин").                                                                                                                                                                                                                  |
 | `PaperMinutesForm`           | `PaperMinutesForm.tsx` | The preview's "Papers and minutes": a field per paper (1–600), the whole test as their sum, "Save the minutes" and "Saved".                                                                                                                                                                                                                                     |
 
+A teacher reading a student's work (`../results/`) passes `answering`
+with `readOnly`: text fields show the answers read only at full contrast
+instead of greyed out, and the section list marks a section with a task
+to mark (`toMark`: an icon and "to mark").
+
 In the lesson room the same component gets three optional props:
 `answering` (the answers come from the room and changes go to it; a text
 field is sent on Enter or when it loses focus; `openTasks: false`, so

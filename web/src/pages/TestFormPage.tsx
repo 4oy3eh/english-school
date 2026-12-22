@@ -1,7 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Link, useParams } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { Trans } from "@lingui/react/macro";
+import { useParams } from "@tanstack/react-router";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 import {
@@ -12,29 +10,8 @@ import {
   useListStudents,
 } from "../api/generated/api.ts";
 import { TestForm } from "../assignments/TestForm.tsx";
+import { TestBreadcrumb, TestHeader } from "../results/TestHeader.tsx";
 import { NotFound } from "../shell/frames.tsx";
-
-/** Where the form sits: the tests, then this one. */
-function TestBreadcrumb({ title }: { title: ReactNode }) {
-  const { t } = useLingui();
-  return (
-    <nav aria-label={t`Breadcrumb`}>
-      <ol className="flex flex-wrap items-center gap-1 text-muted-foreground">
-        <li>
-          <Link to="/teacher/tests" className="text-primary underline-offset-4 hover:underline">
-            <Trans>Tests</Trans>
-          </Link>
-        </li>
-        <li aria-hidden>
-          <ChevronRight className="size-4" />
-        </li>
-        <li aria-current="page" className="text-foreground">
-          {title}
-        </li>
-      </ol>
-    </nav>
-  );
-}
 
 /** Everything the form needs, or the state to show instead. */
 function useFormData() {
@@ -85,7 +62,7 @@ export function NewTestPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <TestBreadcrumb title={<Trans>New test</Trans>} />
+        <TestBreadcrumb trail={[]} current={<Trans>New test</Trans>} />
         <h1 className="text-2xl font-semibold">
           <Trans>New test</Trans>
         </h1>
@@ -112,10 +89,7 @@ export function EditTestPage() {
   }
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <TestBreadcrumb title={test.title} />
-        <h1 className="text-2xl font-semibold">{test.title}</h1>
-      </div>
+      <TestHeader testId={test.id} title={test.title} current="test" />
       {loaded.data.exams[String(test.exam_id)] === undefined ? (
         <Problem>
           <Trans>

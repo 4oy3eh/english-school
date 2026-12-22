@@ -1,16 +1,49 @@
 //! The results of attempts (step 3.3): grading once an attempt's time
-//! stopped, and the answer events of domain rule 3. The marking rules are
-//! in [`crate::grading`]; `docs/DECISIONS.md`, "Grading".
+//! stopped, the answer events of domain rule 3, and the teacher's results.
+//! The marking rules are in [`crate::grading`]; `docs/DECISIONS.md`,
+//! "Grading".
 //!
 //! - `marks`: the marks of an attempt and its answer events as pure
 //!   functions, tested in `marks_tests.rs`;
-//! - [`job`]: grading in the database, at a submit and by the sweep.
+//! - [`job`]: grading in the database, at a submit and by the sweep;
+//! - [`table`]: a test's results, a row per student;
+//! - [`csv`]: the same rows as a CSV file;
+//! - [`work`]: one student's work, the answers beside the key;
+//! - [`change`]: the teacher's marks and the "choose one" task that counts.
 
+pub mod change;
+pub mod csv;
 pub mod job;
 mod marks;
+pub mod table;
+pub mod work;
 
 #[cfg(test)]
 #[path = "marks_tests.rs"]
 mod marks_tests;
 
+use axum::http::StatusCode;
+use utoipa_axum::router::OpenApiRouter;
+
 pub use job::{grade_if_due, sweep, sweep_forever};
+
+use crate::AppState;
+
+/// Tag of the results operations in the OpenAPI document.
+const TAG: &str = "results";
+
+/// The teacher's routes of results with their OpenAPI operations; they need
+/// the login layer around the router.
+#[must_use]
+pub fn routes() -> OpenApiRouter<AppState> {
+    table::routes()
+        .merge(csv::routes())
+        .merge(work::routes())
+        .merge(change::routes())
+}
+
+/// Logs a failed call of `operation` and answers `500`.
+fn internal_error(operation: &str, error: &dyn std::fmt::Display) -> StatusCode {
+    tracing::error!(%error, operation, "results: request failed");
+    StatusCode::INTERNAL_SERVER_ERROR
+}

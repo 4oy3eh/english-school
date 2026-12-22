@@ -64,7 +64,7 @@ export function WritingItem({
 }
 
 /** The text area of a writing task with its word count under it. */
-function WritingArea({ name, value, onChange, disabled }: FieldProps) {
+function WritingArea({ name, value, onChange, disabled, readOnly = false }: FieldProps) {
   const countId = useId();
   const { draft, type, commit } = useDraft(value, onChange);
   return (
@@ -73,7 +73,8 @@ function WritingArea({ name, value, onChange, disabled }: FieldProps) {
         id={name}
         name={name}
         spellCheck={false}
-        disabled={disabled}
+        disabled={disabled && !readOnly}
+        readOnly={readOnly}
         value={draft}
         className="min-h-40"
         aria-describedby={countId}

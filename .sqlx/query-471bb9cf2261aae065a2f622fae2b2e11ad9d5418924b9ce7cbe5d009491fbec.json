@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.student_id, u.username, t.id AS \"attempt_id?\", g.stopped_ms AS \"graded_ms?\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           LEFT JOIN attempt_gradings g ON g.attempt_id = t.id\n           WHERE s.assignment_id = $1\n           ORDER BY lower(u.username)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attempt_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "graded_ms?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_gradings",
+            "name": "stopped_ms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "471bb9cf2261aae065a2f622fae2b2e11ad9d5418924b9ce7cbe5d009491fbec"
+}

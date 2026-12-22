@@ -23,6 +23,8 @@ export interface FieldProps {
   onChange: (answer: string) => void;
   /** Whether the user may change the answer now. */
   disabled: boolean;
+  /** Shown to be read, not changed (a teacher reading a student's work): text stays at full contrast. */
+  readOnly?: boolean;
 }
 
 /** Pictures by asset id. */
@@ -71,6 +73,7 @@ export function TextField({
   value,
   onChange,
   disabled,
+  readOnly = false,
   numeric = false,
   className = "max-w-xs",
   ...described
@@ -89,7 +92,8 @@ export function TextField({
       autoComplete="off"
       spellCheck={false}
       inputMode={numeric ? "numeric" : "text"}
-      disabled={disabled}
+      disabled={disabled && !readOnly}
+      readOnly={readOnly}
       value={draft}
       className={className}
       onChange={(event) => type(event.target.value)}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO choice_picks (attempt_id, section_id, item_id, teacher_id, set_at)\n             SELECT $1, section_id, id, $3, now() FROM exam_items WHERE id = $2\n             ON CONFLICT (attempt_id, section_id) DO UPDATE\n                 SET item_id = EXCLUDED.item_id, teacher_id = EXCLUDED.teacher_id,\n                     set_at = EXCLUDED.set_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "057248db75aeb63878c739835db5fc7d7b9dd31745b8e71e7f931efd4e47a8b0"
+}

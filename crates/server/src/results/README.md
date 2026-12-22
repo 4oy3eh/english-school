@@ -1,18 +1,24 @@
 # results
 
 The results of attempts (step 3.3). Step 3.3b: grading an attempt once
-its time stopped, and the answer events of domain rule 3. The marking
-rules are in `../grading/`; the decisions in `docs/DECISIONS.md`,
-"Grading". The teacher's results (3.3c) come here too.
+its time stopped, and the answer events of domain rule 3. Step 3.3c: the
+teacher's results, marks by hand, the "choose one" switch and the CSV.
+The marking rules are in `../grading/`; the decisions in
+`docs/DECISIONS.md`, "Grading".
 
-| Item | Where | What it does |
-|---|---|---|
-| `SatItem`, `Answer`, `ItemMark`, `mark_items` | `marks.rs` | The marks of every item of the papers sat: by the key, or none for what a person marks (writing, colouring, drawing); the optional writing tasks of one part are a B1 "choose one" group and each gets its role. Tests: `marks_tests.rs`. |
-| `Moments`, `AnswerEvent`, `answer_events` | `marks.rs` | An event per answer that is not blank, marked by the key, and changed since the last grading: correct only with every mark, response time from the part's first showing (the attempt's start when it was not reported) to the answer's last change, total time to the stop. |
-| `grade_if_due` | `job.rs` | Grades an attempt whose time stopped for good, once per stop: a submit at once, a time-up after the 10 s in which saves are still taken. The caller holds the attempt's row (`FOR UPDATE`), so saves wait and a second run sees the stop graded. The submit route calls it before it commits and answers. |
-| `sweep`, `sweep_forever`, `SWEEP_EVERY` | `job.rs` | Grades every attempt that is due, each in a transaction of its own (one failure is logged, the rest go on); the server runs it at its start and every minute, so an attempt left when its time ran out is graded without anyone asking. |
+| Item                                                                       | Where       | What it does                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SatItem`, `Answer`, `Teacher`, `ItemMark`, `mark_items`                   | `marks.rs`  | The marks of every item of the papers sat: the teacher's when set, else the key's, else none for what a person marks (writing, colouring, drawing; 0 when blank); the optional writing tasks of one part are a B1 "choose one" group and each gets its role, the task the teacher picked counting. Tests: `marks_tests.rs`.                                                                       |
+| `Moments`, `LastEvent`, `AnswerEvent`, `answer_events`                     | `marks.rs`  | An event per answer that is not blank and has marks, when it changed since the last grading or has no event yet: correct only with every mark, response time from the part's first showing (the attempt's start when it was not reported) to the answer's last change, total time to the stop. An unchanged answer whose marks turned it right or wrong gets an event that replaces its last one. |
+| `grade_if_due`                                                             | `job.rs`    | Grades an attempt whose time stopped for good, once per stop: a submit at once, a time-up after the 10 s in which saves are still taken. The caller holds the attempt's row (`FOR UPDATE`), so saves wait and a second run sees the stop graded. The submit route calls it before it commits and answers.                                                                                         |
+| `mark`                                                                     | `job.rs`    | Marks an attempt by the key and the teacher's decisions, replaces its marks and writes its new events; the grading and every change of the teacher call it. A grading first drops the teacher's marks whose answer changed.                                                                                                                                                                       |
+| `sweep`, `sweep_forever`, `SWEEP_EVERY`                                    | `job.rs`    | Grades every attempt that is due, each in a transaction of its own (one failure is logged, the rest go on); the server runs it at its start and every minute, so an attempt left when its time ran out is graded without anyone asking.                                                                                                                                                           |
+| `list_results`, `test_results`, `StudentResult`, `WorkState`, `SkillMarks` | `table.rs`  | `GET /api/assignments/{id}/results`: every student of a test by username, where the work stands (`not_started`, `answering`, `waiting`, `marked`), the marks that count by skill in exam order and how many items wait. Runs the sweep first, so a time-up just now has its marks.                                                                                                                |
+| `results_csv`, `csv_of`                                                    | `csv.rs`    | `GET /api/assignments/{id}/results.csv`: the same rows as CSV, every field quoted, a field a spreadsheet would run as a formula written as text.                                                                                                                                                                                                                                                  |
+| `get_work`, `read_work`, `Work`, `WorkMark`, `Choice`                      | `work.rs`   | `GET /api/assignments/{id}/students/{student_id}/work`: the sections of the papers sat with their keys, the answers, and the marks (only when marked at the time's last stop).                                                                                                                                                                                                                    |
+| `set_mark`, `clear_mark`, `pick_task`                                      | `change.rs` | `PUT`/`DELETE …/students/{student_id}/marks/{item_id}` (marks 0 to the maximum; back to the key's, refused for an item the key does not mark) and `PUT …/choices/{item_id}` (a written task of a group counts). Each holds the attempt's row, is refused with `409` while the student answers, and marks the attempt again; the answer is the work.                                               |
 
-How it is stored (migration `0014_grading.sql`):
+How it is stored (migrations `0014_grading.sql`, `0015_teacher_marks.sql`):
 
 - `attempt_gradings`: per attempt, the stop of its time that was graded
   (`stopped_ms`, as the time ledger computes it) and when. A later stop is
@@ -24,8 +30,14 @@ How it is stored (migration `0014_grading.sql`):
   code in JSON, and the role in a "choose one" group. A regrade replaces
   them.
 - `answer_events` with `mode = 'exam'` and the `attempt_id`, written once
-  per answer and never changed. Writing, colouring and drawing get theirs
-  when they are marked (steps 3.3c, 4.2, 7.1).
+  per answer and never changed; `replaces` names the event a teacher's
+  mark corrected. Writing, colouring and drawing get theirs when they are
+  marked (steps 3.3c, 4.2, 7.1).
+- `mark_overrides`: a mark the teacher set, with the `revision` of the
+  answer it was set for; a regrade keeps it while the answer is the same.
+  `attempt_marks.awarded` is what counts, `by_key` what the key gave.
+- `choice_picks`: the task of a "choose one" group the teacher chose,
+  per attempt and section.
 
 The sweep reads the time of every attempt each minute: a pure function of
 two queries, milliseconds for one school.

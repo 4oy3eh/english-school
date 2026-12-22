@@ -19,6 +19,8 @@ export interface Answering {
   disabled: boolean;
   /** Whether items a person marks (writing, colouring, drawing) take an answer: not in a lesson. */
   openTasks: boolean;
+  /** Text answers are shown to be read (a student's work): read only, not greyed out. */
+  readOnly?: boolean;
 }
 
 /** Whether a section carries its answer key (the teacher's `Section`, not a student's test). */
@@ -93,6 +95,7 @@ export function ExamSection({
                   value: answers.valueOf(each.id),
                   onChange: (answer) => answers.onAnswer(each.id, answer),
                   disabled: answers.disabled,
+                  readOnly: answers.readOnly,
                 }}
               />
               {itemExtra?.(each.id)}
@@ -131,7 +134,7 @@ function SectionHeading({ section }: { section: Section | StudentSection }) {
 }
 
 /** The name of a skill marks are reported under. */
-function SkillName({ skill }: { skill: ReportedSkill }) {
+export function SkillName({ skill }: { skill: ReportedSkill }) {
   switch (skill) {
     case "reading":
       return <Trans>Reading</Trans>;

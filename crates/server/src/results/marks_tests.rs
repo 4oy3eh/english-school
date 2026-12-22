@@ -1,10 +1,12 @@
 //! The marks of an attempt and its answer events (`marks.rs`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
 
-use super::marks::{Answer, ItemMark, Moments, SatItem, answer_events, mark_items};
+use super::marks::{
+    Answer, ItemMark, LastEvent, Moments, SatItem, Teacher, answer_events, mark_items,
+};
 use crate::{
     exams::{content::Level, item::Item},
     grading::{Note, Role},
@@ -62,7 +64,8 @@ fn roles(marks: &[ItemMark]) -> Vec<Option<Role>> {
 fn every_item_is_marked_and_writing_waits_for_its_marks() {
     let (key, task) = (gap("Tuesday", "Tue"), writing(false));
     let items = [sat(1, 10, &key), sat(2, 10, &key), sat(3, 20, &task)];
-    let marks = mark_items(&items, &answers(&[(1, "tuesday", 0)]), Level::A2Key);
+    let given = answers(&[(1, "tuesday", 0), (3, "Dear Ann", 0)]);
+    let marks = mark_items(&items, &given, Level::A2Key, &Teacher::default());
     let given: Vec<_> = marks
         .iter()
         .map(|mark| (mark.item_id, mark.awarded, mark.max))
@@ -84,7 +87,7 @@ fn the_optional_tasks_of_a_section_are_one_choose_one_group() {
         sat(4, 30, &optional),
     ];
     let written = answers(&[(3, "Dear Ann, …", 0)]);
-    let marks = mark_items(&items, &written, Level::B1Preliminary);
+    let marks = mark_items(&items, &written, Level::B1Preliminary, &Teacher::default());
     let expected = [
         None,
         Some(Role::Unchosen),
@@ -92,7 +95,12 @@ fn the_optional_tasks_of_a_section_are_one_choose_one_group() {
         Some(Role::Counts),
     ];
     assert_eq!(roles(&marks), expected);
-    let none_written = mark_items(&items, &answers(&[(2, "  ", 0)]), Level::B1Preliminary);
+    let none_written = mark_items(
+        &items,
+        &answers(&[(2, "  ", 0)]),
+        Level::B1Preliminary,
+        &Teacher::default(),
+    );
     let expected = [
         None,
         Some(Role::Counts),
@@ -130,9 +138,9 @@ fn an_event_per_answer_marked_by_the_key_with_its_times() {
         (4, " ", 8_000),
         (5, "Dear Ann", 9_000),
     ]);
-    let marks = mark_items(&items, &given, Level::A2Key);
+    let marks = mark_items(&items, &given, Level::A2Key, &Teacher::default());
     assert_eq!(marks.get(1).and_then(|mark| mark.note), Some(Note::Partial));
-    let events = answer_events(&items, &marks, &given, &moments(None));
+    let events = answer_events(&items, &marks, &given, &moments(None), &HashMap::new());
     let seen: Vec<_> = (events.iter())
         .map(|event| {
             (
@@ -161,8 +169,100 @@ fn a_second_grading_has_events_only_for_answers_changed_since_the_first() {
     let key = gap("Tuesday", "Tue");
     let items = [sat(1, 10, &key), sat(2, 10, &key)];
     let given = answers(&[(1, "Tuesday", 5_000), (2, "Tuesday", 90_000)]);
-    let marks = mark_items(&items, &given, Level::A2Key);
-    let events = answer_events(&items, &marks, &given, &moments(Some(70_000)));
+    let marks = mark_items(&items, &given, Level::A2Key, &Teacher::default());
+    // Item 1's answer got its event at the first grading.
+    let last = HashMap::from([(
+        1,
+        LastEvent {
+            id: 7,
+            correct: true,
+        },
+    )]);
+    let events = answer_events(&items, &marks, &given, &moments(Some(70_000)), &last);
     let changed: Vec<_> = events.iter().map(|event| event.item_id).collect();
     assert_eq!(changed, [2]);
+}
+
+#[test]
+fn a_blank_task_for_a_person_gets_nothing_without_waiting() {
+    let task = writing(false);
+    let items = [sat(1, 10, &task)];
+    let marks = mark_items(
+        &items,
+        &answers(&[(1, " ", 0)]),
+        Level::A2Key,
+        &Teacher::default(),
+    );
+    let given: Vec<_> = (marks.iter())
+        .map(|mark| (mark.awarded, mark.by_key, mark.note))
+        .collect();
+    assert_eq!(given, [(Some(0.0), None, Some(Note::Blank))]);
+}
+
+#[test]
+fn the_teachers_marks_count_over_the_keys_and_decide_the_task_that_counts() {
+    let (key, optional) = (gap("Tuesday", "Tue"), writing(true));
+    let items = [
+        sat(1, 10, &key),
+        sat(2, 20, &optional),
+        sat(3, 20, &optional),
+    ];
+    let given = answers(&[(1, "Thursday", 0), (2, "Dear Ann", 0), (3, "Dear Bob", 0)]);
+    let teacher = Teacher {
+        marks: HashMap::from([(1, 2.0), (2, 3.0), (3, 4.0)]),
+        picks: HashSet::new(),
+    };
+    let marks = mark_items(&items, &given, Level::B1Preliminary, &teacher);
+    let given_marks: Vec<_> = (marks.iter())
+        .map(|mark| (mark.awarded, mark.by_key))
+        .collect();
+    assert_eq!(
+        given_marks,
+        [(Some(2.0), Some(0.0)), (Some(3.0), None), (Some(4.0), None)]
+    );
+    assert_eq!(roles(&marks), [None, Some(Role::Extra), Some(Role::Counts)]);
+    let picked = Teacher {
+        picks: HashSet::from([2]),
+        ..teacher
+    };
+    let marks = mark_items(&items, &given, Level::B1Preliminary, &picked);
+    assert_eq!(roles(&marks), [None, Some(Role::Counts), Some(Role::Extra)]);
+}
+
+#[test]
+fn a_mark_that_turns_an_unchanged_answer_right_replaces_its_last_event() {
+    let (key, task) = (gap("Tuesday", "Tue"), writing(false));
+    let items = [sat(1, 10, &key), sat(2, 10, &key), sat(3, 10, &task)];
+    let given = answers(&[
+        (1, "Thursday", 5_000),
+        (2, "Monday", 6_000),
+        (3, "Dear Ann", 7_000),
+    ]);
+    let teacher = Teacher {
+        marks: HashMap::from([(1, 2.0), (3, 5.0)]),
+        picks: HashSet::new(),
+    };
+    let marks = mark_items(&items, &given, Level::A2Key, &teacher);
+    let last = HashMap::from([
+        (
+            1,
+            LastEvent {
+                id: 41,
+                correct: false,
+            },
+        ),
+        (
+            2,
+            LastEvent {
+                id: 42,
+                correct: false,
+            },
+        ),
+    ]);
+    let events = answer_events(&items, &marks, &given, &moments(Some(70_000)), &last);
+    let seen: Vec<_> = (events.iter())
+        .map(|event| (event.item_id, event.correct, event.replaces))
+        .collect();
+    // Item 2 is still wrong: nothing new; the writing gets its first event.
+    assert_eq!(seen, [(1, true, Some(41)), (3, true, None)]);
 }

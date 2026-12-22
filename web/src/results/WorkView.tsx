@@ -1,0 +1,178 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Info } from "lucide-react";
+import { useState } from "react";
+import { Problem } from "@/components/states/Problem";
+import {
+  type Work,
+  type WorkMark,
+  clearMark,
+  getGetWorkQueryKey,
+  getListAssignmentsQueryKey,
+  getListResultsQueryKey,
+  pickTask,
+  setMark,
+} from "../api/generated/api.ts";
+import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
+import { PAPER_NAMES } from "../exam/papers.ts";
+import { SectionNav } from "../exam/SectionNav.tsx";
+import { type MarkChange, MarkPanel, type Marking } from "./MarkPanel.tsx";
+import { marksText } from "./marks.ts";
+
+/** Which test and student a work belongs to. */
+interface WorkOf {
+  /** Test id. */
+  testId: number;
+  /** The student's id. */
+  studentId: number;
+}
+
+/**
+ * A student's work: the sections of the papers sat as the student saw
+ * them, with the key, the student's answers (read only) and under each
+ * item its marks and the teacher's controls. While the student answers
+ * again, the answers show without marks.
+ */
+export function WorkView({ work, of }: { work: Work; of: WorkOf }) {
+  const { t } = useLingui();
+  const [index, setIndex] = useState(0);
+  const marking = useMarking(work, of);
+  const section = work.sections[index];
+  const answers = new Map(work.answers.map((answer) => [answer.item_id, answer.answer]));
+  const marks = new Map(work.marks.map((mark) => [mark.item_id, mark]));
+  const answering: Answering = {
+    valueOf: (itemId) => answers.get(itemId) ?? "",
+    onAnswer: () => undefined,
+    disabled: true,
+    openTasks: true,
+    readOnly: true,
+  };
+  return (
+    <div className="flex flex-col gap-6">
+      <WorkSummary work={work} />
+      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+        <div className="md:w-56 md:shrink-0">
+          <SectionNav
+            label={t`Sections`}
+            titles={work.sections.map((each) => ({
+              id: each.id,
+              title: each.title,
+              group: PAPER_NAMES[each.paper],
+              toMark: each.items.some((item) => waitsForMarks(marks.get(item.id))),
+            }))}
+            current={index}
+            onPick={setIndex}
+          />
+        </div>
+        {/* The student's theme inside the teacher's page (docs/DESIGN.md). */}
+        <div data-theme="student" className="min-w-0 flex-1 rounded-xl border bg-background p-4">
+          {section ? (
+            <ExamSection
+              key={section.id}
+              examId={work.exam_id}
+              section={section}
+              showAnswers
+              answering={answering}
+              itemExtra={(itemId) => {
+                const mark = marks.get(itemId);
+                return mark ? <MarkPanel mark={mark} marking={marking} /> : null;
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Whether an item's marks count and are still to be given by the teacher. */
+function waitsForMarks(mark: WorkMark | undefined): boolean {
+  return (
+    mark !== undefined &&
+    (mark.awarded === null || mark.awarded === undefined) &&
+    mark.choice !== "extra" &&
+    mark.choice !== "unchosen"
+  );
+}
+
+/** The marks over the work, how many tasks wait, or that the student answers. */
+function WorkSummary({ work }: { work: Work }) {
+  const { i18n } = useLingui();
+  if (!work.marked) {
+    return (
+      <p role="note" className="flex items-center gap-2">
+        <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <Trans>The student is answering. The marks come once the time stops.</Trans>
+      </p>
+    );
+  }
+  const counted = work.marks.filter(
+    (mark) => mark.choice !== "extra" && mark.choice !== "unchosen",
+  );
+  const awarded = counted.reduce((sum, mark) => sum + (mark.awarded ?? 0), 0);
+  const max = counted.reduce((sum, mark) => sum + mark.max, 0);
+  const waiting = counted.filter((mark) => mark.awarded === null || mark.awarded === undefined);
+  const given = marksText(awarded, i18n.locale);
+  const most = marksText(max, i18n.locale);
+  const count = waiting.length;
+  return (
+    <p className="text-lg">
+      <Trans>
+        Marks: {given} of {most}
+      </Trans>
+      {count > 0 ? (
+        <span className="text-muted-foreground">
+          {" · "}
+          <Trans>still to mark: {count}</Trans>
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+/** Sends the teacher's changes; the answer replaces the work on the page. */
+function useMarking(work: Work, of: WorkOf): Marking {
+  const queryClient = useQueryClient();
+  const change = useMutation({
+    mutationFn: (next: MarkChange) => {
+      switch (next.kind) {
+        case "set":
+          return setMark(of.testId, of.studentId, next.itemId, { awarded: next.awarded });
+        case "clear":
+          return clearMark(of.testId, of.studentId, next.itemId);
+        case "pick":
+          return pickTask(of.testId, of.studentId, next.itemId);
+      }
+    },
+    onSuccess: async (response) => {
+      if (response.status === 200) {
+        queryClient.setQueryData(getGetWorkQueryKey(of.testId, of.studentId), response);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getListResultsQueryKey(of.testId) }),
+          queryClient.invalidateQueries({ queryKey: getListAssignmentsQueryKey() }),
+        ]);
+      }
+    },
+  });
+  const status = change.data?.status;
+  const failed = change.isError || (status !== undefined && status !== 200);
+  return {
+    editable: work.marked,
+    // One change at a time; the buttons stay enabled, so focus stays on them.
+    change: (next) => {
+      if (!change.isPending) {
+        change.mutate(next);
+      }
+    },
+    problemOf: (itemId) =>
+      failed && change.variables?.itemId === itemId ? (
+        <Problem>
+          {status === 409 ? (
+            <Trans>The student is answering again. Reload the page once they hand in.</Trans>
+          ) : (
+            <Trans>The mark was not saved. Reload the page.</Trans>
+          )}
+        </Problem>
+      ) : null,
+  };
+}

@@ -109,6 +109,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(students::routes())
         .merge(assignments::routes())
         .merge(attempts::routes())
+        .merge(results::routes())
         .merge(network::routes())
         .split_for_parts()
 }
@@ -177,11 +178,16 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 47] = [
+    const API_ROUTES: [&str; 52] = [
         "/api/assignments",
         "/api/assignments/exams",
         "/api/assignments/{id}",
+        "/api/assignments/{id}/results",
+        "/api/assignments/{id}/results.csv",
+        "/api/assignments/{id}/students/{student_id}/choices/{item_id}",
+        "/api/assignments/{id}/students/{student_id}/marks/{item_id}",
         "/api/assignments/{id}/students/{student_id}/time",
+        "/api/assignments/{id}/students/{student_id}/work",
         "/api/cards/due",
         "/api/cards/{id}/review",
         "/api/decks",
