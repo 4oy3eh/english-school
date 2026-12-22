@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.by_key < m.max_marks AS \"wrong!\" FROM attempt_marks m\n           WHERE m.attempt_id = $1 AND m.item_id = $2 AND m.by_key IS NOT NULL\n             AND NOT EXISTS (SELECT 1 FROM mark_overrides o\n                             WHERE o.attempt_id = m.attempt_id AND o.item_id = m.item_id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wrong!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e75b9425d82f4e525dc9a8ecc04b7f49cd14b002b5e2f46221e6f6ef17c375ca"
+}

@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.content, COALESCE(i.lineage, i.id) AS \"lineage!\", m.max_marks, m.by_key,\n                  COALESCE(a.answer, '') AS \"answer!\"\n           FROM attempt_marks m\n           JOIN exam_items i ON i.id = m.item_id\n           LEFT JOIN attempt_answers a ON a.attempt_id = m.attempt_id AND a.item_id = m.item_id\n           WHERE m.attempt_id = $1 AND m.item_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "content",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "exam_items",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "lineage!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "max_marks",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "max_marks"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "by_key",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "by_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "answer!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "5df4698bd811b8f1c42dd76a367460af1ea9883df75c927f80db4ed58598539c"
+}

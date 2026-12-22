@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exam_items (section_id, position, content, lineage)\n             SELECT $2, position, content, COALESCE(lineage, id)\n             FROM exam_items WHERE section_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "197268081d636337325491624f3253c8836f6f7ae3ee677fef16d27dfeb5a70b"
+}

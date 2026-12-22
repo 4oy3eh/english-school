@@ -3,6 +3,7 @@
 The results of attempts (step 3.3). Step 3.3b: grading an attempt once
 its time stopped, and the answer events of domain rule 3. Step 3.3c: the
 teacher's results, marks by hand, the "choose one" switch and the CSV.
+Step 3.3c2: "Add this answer to the key".
 The marking rules are in `../grading/`; the decisions in
 `docs/DECISIONS.md`, "Grading".
 
@@ -17,8 +18,10 @@ The marking rules are in `../grading/`; the decisions in
 | `results_csv`, `csv_of`                                                    | `csv.rs`    | `GET /api/assignments/{id}/results.csv`: the same rows as CSV, every field quoted, a field a spreadsheet would run as a formula written as text.                                                                                                                                                                                                                                                  |
 | `get_work`, `read_work`, `Work`, `WorkMark`, `Choice`                      | `work.rs`   | `GET /api/assignments/{id}/students/{student_id}/work`: the sections of the papers sat with their keys, the answers, and the marks (only when marked at the time's last stop).                                                                                                                                                                                                                    |
 | `set_mark`, `clear_mark`, `pick_task`                                      | `change.rs` | `PUT`/`DELETE …/students/{student_id}/marks/{item_id}` (marks 0 to the maximum; back to the key's, refused for an item the key does not mark) and `PUT …/choices/{item_id}` (a written task of a group counts). Each holds the attempt's row, is refused with `409` while the student answers, and marks the attempt again; the answer is the work.                                               |
+| `add_to_key`, `KeyAdded`, `KeyRefusal` | `to_key.rs` | `POST …/students/{student_id}/marks/{item_id}/key`: a gap's answer the key gave less than every mark joins the right answers of the question's copy in the exam's draft (made when there is none; out of the rejected and partial ones too), and the draft is published at once. The answer counts by a mark set by hand for this student and every other student of the test with the same answer (case and spaces aside) that the key marked down and the teacher did not mark. Locks the exam and the draft before the attempts. `422` with a code when refused (not a gap or right already, the question not in the draft, the draft's problems), and nothing changes; a key that has the answer already makes no new version. |
 
-How it is stored (migrations `0014_grading.sql`, `0015_teacher_marks.sql`):
+How it is stored (migrations `0014_grading.sql`, `0015_teacher_marks.sql`;
+`0016_item_lineage.sql` for the exam's side):
 
 - `attempt_gradings`: per attempt, the stop of its time that was graded
   (`stopped_ms`, as the time ledger computes it) and when. A later stop is

@@ -38,6 +38,7 @@ use utoipa_axum::router::OpenApiRouter;
 pub use exam::{Exam, ExamItem, Problem, Section, Which, load_exam};
 pub use import::{AssetFiles, ImportError, Imported, import_exam, import_text};
 pub use upload::{FILE_LIMIT, UPLOAD_LIMIT};
+pub use versions::{locked_draft, publish_draft};
 
 use crate::AppState;
 
