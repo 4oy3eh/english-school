@@ -78,7 +78,7 @@ function CrumbItem({ crumb }: { crumb: Crumb }) {
 }
 
 /** The pages of one test: its form and its results. */
-export function TestTabs({ testId, current }: { testId: number; current: "test" | "results" }) {
+function TestTabs({ testId, current }: { testId: number; current: "test" | "results" }) {
   const { t } = useLingui();
   const params = { testId: String(testId) };
   const tab = (active: boolean) =>

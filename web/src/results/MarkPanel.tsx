@@ -119,7 +119,7 @@ function ChoiceBadge({ mark }: { mark: WorkMark }) {
 }
 
 /** Why the key gave its marks, in the teacher's language. */
-export function NoteText({ note }: { note: Note }) {
+function NoteText({ note }: { note: Note }) {
   switch (note.code) {
     case "blank":
       return <Trans>No answer.</Trans>;
