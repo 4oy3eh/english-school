@@ -69,6 +69,7 @@ Seconds, median of three runs.
 | 3.3b grading job | 7.4 |
 | 3.3c results | 9.2 |
 | 3.3c2 answer to the key | 19.0 ⚠ |
+| 3.3d report and scale | 23.9 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -150,6 +151,12 @@ Seconds, median of three runs.
   this afternoon (`main` was 9.2 s at 3.3c the same morning); about 2 s
   may be the step's: one file in `server` (`results/to_key.rs`, a route
   with seven `sqlx` queries), no dependency.
+- Step 3.3d: runs 28.5, 27.6, 24.1 s, then 26.0, 19.9, 23.9 s; `main` in
+  a worktree between them gave 18.4, 18.8, 15.1 s and 19.0, 16.3, 19.5 s.
+  About 5 s may be the step's: one module in `server` (`results/scale.rs`,
+  pure functions, six types with `serde` and `utoipa` derives, no `sqlx`
+  query) and two fields more on `Work`; no dependency. Not explained yet:
+  `cargo build --timings` on the next slow step.
 
 ## Earlier full measurements (steps 0 to 3)
 
