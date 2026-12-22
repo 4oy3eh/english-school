@@ -22,7 +22,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
-| `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute) and the answer events of an exam; see its `README.md`. |
+| `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
@@ -158,7 +158,14 @@ it and starts it again; CI runs both on Windows.
   listed and refused for each wrong field; an assigned student joins once,
   a student not assigned is refused; joining only inside the window of a
   published exam; what a test someone joined keeps.
+- `tests/grading.rs`: a submit grades every item and writes the answer
+  events, a run twice grades once, the sweep waits for the saves on the
+  way, a reopened attempt is graded again.
+- `tests/results.rs`: the table waiting then marked, a mark by hand that
+  corrects its event and holds until the answer changes, the key's mark
+  back, refusals, the work with its keys, the CSV.
 - `tests/exam_fixture/`: the made-up exam of the exam, lesson and test
-  tests.
+  tests; `tests/assignment_fixture/` a test of it; `tests/attempt_fixture/`
+  an attempt started, answers saved by prompt, a reopen.
 - `tests/common/`: the shared start of an app (throwaway database, a
   teacher and two students, its own assets directory) and its requests.

@@ -3,6 +3,28 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-22 — results for the teacher (step 3.3c)
+
+- `web`: a saved test has the tabs "Test" and "Results". The results are
+  a row per student, the work that waits for the teacher first, with
+  where it stands, the marks over every skill and per skill, and
+  "Download as CSV". The list of tests links to them and says how many
+  works wait for marks.
+- `web`: a student's work shows each section as the student saw it, with
+  the key and the student's answers, and under each item its marks, why
+  the key gave them and the teacher's controls: "Mark right" or "Mark
+  wrong", marks typed for the rest, "Use the key's mark", and "Count this
+  task instead" in a B1 "choose one" group. The section list marks the
+  parts with a task to mark, and the student's text reads at full
+  contrast (read only, not greyed out).
+- `server`: a mark set by hand counts over the key's and holds while the
+  student's answer stays the same; a regrade keeps it. When it turns an
+  answer right or wrong, a new answer event replaces the last one, and
+  writing gets its event once marked. A blank writing, colouring or
+  drawing gets 0 instead of waiting for the teacher.
+- `server`: the results as CSV, safe to open in a spreadsheet (a cell
+  that would run as a formula is written as text).
+
 ## 2026-12-22 — grading at the submit and by a sweep (step 3.3b)
 
 - `server`: an attempt is graded when its time stops: a submit grades it

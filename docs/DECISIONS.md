@@ -1118,6 +1118,42 @@ for `npx`):
   teacher's language, not Russian strings in the server.
 - The lesson room marks answers with the same rules, so a lesson and an
   exam agree.
+- **Results for the teacher** (step 3.3c, owner OK 2026-12-22). Split
+  again: 3.3c the results, the marks by hand, the "choose one" switch,
+  the CSV; 3.3c2 "Add this answer to the key" (the key is versioned
+  content, so it makes or edits a draft, and its items get new ids).
+- Results belong to a test, not to the exam: a test is one sitting, and
+  one exam has many (`/teacher/tests/$testId/results`); the exam's
+  "Results" tab planned in `docs/DESIGN.md` is dropped. "Per student" is
+  one student's work at one test; a student's history over every test
+  comes with the analytics.
+- A mark set by hand (`mark_overrides`) holds for the answer it was set
+  for (`attempt_answers.revision`): once the student changes that answer
+  after a reopen, the regrade drops it and the item is marked by the key
+  again, or waits. The old version kept it, under an answer the teacher
+  never saw. The regrade leaves the teacher's marks and the task chosen
+  in a "choose one" group (`choice_picks`) alone; `attempt_marks` holds
+  what counts (`awarded`) beside what the key gave (`by_key`).
+- When the teacher's mark turns an answer right or wrong, a new answer
+  event replaces the last one of that answer (`answer_events.replaces`);
+  events are never changed, and analytics read the events no other one
+  replaces. Writing, colouring and drawing get their first event when the
+  teacher marks them. A blank task for a person gets 0 (`blank`) instead
+  of waiting: there is nothing to mark.
+- A change is refused while the student answers again (`409`); each one
+  marks the attempt again at once, in the transaction that holds its row.
+  A teacher opening the results grades the attempts that are due first,
+  so a time-up shows its marks without waiting for the sweep.
+- The review queue is the table itself: the works that wait come first,
+  and the list of tests counts them. The old version's "review queue" was
+  of content drafts, not of marks.
+- CSV written by hand (RFC 4180: every field quoted, a quote doubled;
+  UTF-8 with a byte order mark so Excel reads Cyrillic): a writer is a
+  few lines, so the `csv` crate (healthy: about 13.5 million downloads a
+  month, <https://lib.rs/crates/csv>) is not needed. A field that starts
+  with `=`, `+`, `-`, `@`, a tab or a line break (or a full-width form)
+  gets a `'` in front, as OWASP advises:
+  <https://owasp.org/www-community/attacks/CSV_Injection>.
 
 ## Domain rules
 
