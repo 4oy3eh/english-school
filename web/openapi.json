@@ -474,6 +474,79 @@
         }
       }
     },
+    "/api/assignments/{id}/students/{student_id}/marks/{item_id}/key": {
+      "post": {
+        "tags": ["results"],
+        "summary": "Adds the answer of a student to a gap to the exam's key and publishes\nit, then counts the answer for every student of the test who gave it.",
+        "operationId": "add_to_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "In the key and published; the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyAdded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Not added, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/students/{student_id}/time": {
       "post": {
         "tags": ["attempts"],
@@ -4526,6 +4599,68 @@
           }
         ],
         "description": "A question of a section, with its answer key. `points` is what a fully\nright answer earns; a file without it gets the old version's default."
+      },
+      "KeyAdded": {
+        "type": "object",
+        "description": "The answer is in the key.",
+        "required": ["work", "others"],
+        "properties": {
+          "others": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many other students of the test gave the same answer and now\nhave it counted.",
+            "minimum": 0
+          },
+          "work": {
+            "$ref": "#/components/schemas/Work",
+            "description": "The student's work, marked again."
+          }
+        }
+      },
+      "KeyRefusal": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Not a gap, no answer, or the key gives it every mark already.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["not_applicable"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The question is not in the exam's draft: deleted, no longer a gap,\nor in a draft started before this step.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["not_in_draft"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The draft has problems to fix in the editor before it is published.",
+            "required": ["problems", "code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["draft_problems"]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "description": "What to fix."
+              }
+            }
+          }
+        ],
+        "description": "Why the answer did not go into the key; nothing changed."
       },
       "KwtAnswer": {
         "type": "object",

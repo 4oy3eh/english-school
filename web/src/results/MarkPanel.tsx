@@ -6,6 +6,7 @@ import { TextField } from "@/components/TextField";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Note, WorkMark } from "../api/generated/api.ts";
+import { AddToKey, type KeyAnswer } from "./AddToKey.tsx";
 import { marksText } from "./marks.ts";
 
 /** A change the teacher makes to one item. */
@@ -22,6 +23,8 @@ export interface Marking {
   change: (change: MarkChange) => void;
   /** What went wrong with the last change, under its item. */
   problemOf: (itemId: number) => ReactNode;
+  /** The answer to a gap the key marked down, which may go into the key. */
+  keyAnswerOf: (mark: WorkMark) => KeyAnswer | null;
 }
 
 /**
@@ -174,11 +177,12 @@ function ByTeacher({ mark }: { mark: WorkMark }) {
  * The ways to change the marks: "Count this task" for a task written but
  * not counted; "Mark right" or "Mark wrong" for a one-mark question of the
  * key; else a field with the marks. "Use the key's mark" undoes the
- * teacher's.
+ * teacher's. "Add this answer to the key" for a gap the key marked down.
  */
 function Controls({ mark, marking }: { mark: WorkMark; marking: Marking }) {
   const itemId = mark.item_id;
   const keyed = mark.by_key !== null && mark.by_key !== undefined;
+  const keyAnswer = marking.keyAnswerOf(mark);
   return (
     <div className="flex flex-wrap items-end gap-2">
       {mark.choice === "extra" ? (
@@ -204,11 +208,14 @@ function Controls({ mark, marking }: { mark: WorkMark; marking: Marking }) {
         <Button
           type="button"
           variant="ghost"
+          // A long translation wraps instead of leaving the panel on a phone.
+          className="h-auto min-h-11 max-w-full py-2 whitespace-normal"
           onClick={() => marking.change({ kind: "clear", itemId })}
         >
           <Trans>Use the key's mark</Trans>
         </Button>
       ) : null}
+      {keyAnswer ? <AddToKey of={keyAnswer} /> : null}
     </div>
   );
 }

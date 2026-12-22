@@ -13,6 +13,7 @@ mod numbers;
 mod words;
 
 pub use choose_one::{Role, Task, choose_one};
+pub use normalize::normalize;
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;

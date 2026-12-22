@@ -87,6 +87,10 @@ msgstr "{given} of {most} · {percent}"
 msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
 msgstr "{minutes, plural, one {# minute left.} other {# minutes left.}}"
 
+#: src/results/AddToKey.tsx
+msgid "{others, plural, one {Also counted for # more student.} other {Also counted for # more students.}}"
+msgstr "{others, plural, one {Also counted for # more student.} other {Also counted for # more students.}}"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "{paperName}, minutes"
 msgstr "{paperName}, minutes"
@@ -195,6 +199,10 @@ msgstr "Actions for {title}"
 msgid "Actions for {username}"
 msgstr "Actions for {username}"
 
+#: src/results/AddToKey.tsx
+msgid "Add “{answer}” to the key?"
+msgstr "Add “{answer}” to the key?"
+
 #: src/editor/TaskFields.tsx
 msgid "Add a colour"
 msgstr "Add a colour"
@@ -248,6 +256,10 @@ msgstr "Add an answer"
 msgid "Add an option"
 msgstr "Add an option"
 
+#: src/results/AddToKey.tsx
+msgid "Add and publish"
+msgstr "Add and publish"
+
 #: src/cards/DeckCards.tsx
 msgid "Add card"
 msgstr "Add card"
@@ -259,6 +271,10 @@ msgstr "Add cards from a file…"
 #: src/editor/ExamEditor.tsx
 msgid "Add one with “Add a section”."
 msgstr "Add one with “Add a section”."
+
+#: src/results/AddToKey.tsx
+msgid "Add this answer to the key"
+msgstr "Add this answer to the key"
 
 #: src/runner/ReviewScreen.tsx
 msgid "After this you cannot change your answers."
@@ -923,6 +939,10 @@ msgstr "Importing failed. Reload the page and try again."
 msgid "Importing…"
 msgstr "Importing…"
 
+#: src/results/AddToKey.tsx
+msgid "In the key and published."
+msgstr "In the key and published."
+
 #: src/exam/items/DrawingItem.tsx
 msgid "ink in the marked areas"
 msgstr "ink in the marked areas"
@@ -994,6 +1014,10 @@ msgstr "Keep the exam"
 #: src/students/GroupTable.tsx
 msgid "Keep the group"
 msgstr "Keep the group"
+
+#: src/results/AddToKey.tsx
+msgid "Keep the key as it is"
+msgstr "Keep the key as it is"
 
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
@@ -1422,6 +1446,10 @@ msgstr "One of the tasks to choose from: left blank, it is not marked"
 #: src/pages/LessonPage.tsx
 msgid "online"
 msgstr "online"
+
+#: src/results/AddToKey.tsx
+msgid "Open the editor"
+msgstr "Open the editor"
 
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
@@ -1942,6 +1970,10 @@ msgstr "The answer is a number"
 msgid "The answer key is inside"
 msgstr "The answer key is inside"
 
+#: src/results/AddToKey.tsx
+msgid "The answer was not added. Reload the page."
+msgstr "The answer was not added. Reload the page."
+
 #: src/network/NetworkPanel.tsx
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
@@ -2002,6 +2034,10 @@ msgstr "The exam is in the bank as a draft"
 msgid "The exam is not published any more. Choose another exam."
 msgstr "The exam is not published any more. Choose another exam."
 
+#: src/results/AddToKey.tsx
+msgid "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
+msgstr "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
+
 #: src/editor/MetaBlock.tsx
 msgid "The exam needs a title."
 msgstr "The exam needs a title."
@@ -2009,6 +2045,10 @@ msgstr "The exam needs a title."
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
+
+#: src/results/AddToKey.tsx
+msgid "The exam’s draft has problems to fix before it is published. Fix them, then add the answer."
+msgstr "The exam’s draft has problems to fix before it is published. Fix them, then add the answer."
 
 #: src/assignments/TestFields.tsx
 msgid "The exam's time."
@@ -2045,6 +2085,10 @@ msgstr "The group was not deleted. Reload the page."
 #: src/students/GroupDialog.tsx
 msgid "The group was not saved. Reload the page and try again."
 msgstr "The group was not saved. Reload the page and try again."
+
+#: src/results/AddToKey.tsx
+msgid "The key counts this answer already. Reload the page."
+msgstr "The key counts this answer already. Reload the page."
 
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
@@ -2173,6 +2217,7 @@ msgstr "The server's settings keep the app open to the network."
 msgid "The student controls the player: pause, rewind, play again"
 msgstr "The student controls the player: pause, rewind, play again"
 
+#: src/results/AddToKey.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "The student is answering again. Reload the page once they hand in."
@@ -2265,6 +2310,10 @@ msgstr "This page is for teachers."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "This page is for users."
+
+#: src/results/AddToKey.tsx
+msgid "This question is no longer in the exam’s draft. Add the answer there."
+msgstr "This question is no longer in the exam’s draft. Add the answer there."
 
 #: src/runner/TrackPanel.tsx
 msgid "This recording is over: a later recording has started."

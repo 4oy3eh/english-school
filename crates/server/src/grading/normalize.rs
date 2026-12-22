@@ -22,6 +22,7 @@ pub fn fold_typography(text: &str) -> String {
 }
 
 /// `text` folded, in lower case, its words separated by single spaces.
+#[must_use]
 pub fn normalize(text: &str) -> String {
     fold_typography(text)
         .split_whitespace()

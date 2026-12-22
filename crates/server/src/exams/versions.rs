@@ -29,7 +29,7 @@ use super::{
 use crate::{
     AppState,
     auth::{AuthSession, Role},
-    login,
+    db, login,
 };
 
 /// The version routes with their OpenAPI operations.
@@ -148,12 +148,24 @@ async fn lock_versions(
     connection: &mut PgConnection,
     id: i64,
 ) -> Result<Vec<VersionRow>, StatusCode> {
-    let failed = |error: sqlx::Error| internal_error("lock exam versions", &error);
-    sqlx::query_scalar!("SELECT id FROM exams WHERE id = $1 FOR UPDATE", id)
-        .fetch_optional(&mut *connection)
+    versions_of(connection, id)
         .await
-        .map_err(failed)?
-        .ok_or(StatusCode::NOT_FOUND)?;
+        .map_err(|error| internal_error("lock exam versions", &error))?
+        .ok_or(StatusCode::NOT_FOUND)
+}
+
+/// [`lock_versions`] for a caller with its own errors: `None` when the
+/// exam does not exist.
+async fn versions_of(
+    connection: &mut PgConnection,
+    id: i64,
+) -> Result<Option<Vec<VersionRow>>, sqlx::Error> {
+    let exam = sqlx::query_scalar!("SELECT id FROM exams WHERE id = $1 FOR UPDATE", id)
+        .fetch_optional(&mut *connection)
+        .await?;
+    if exam.is_none() {
+        return Ok(None);
+    }
     sqlx::query_as!(
         VersionRow,
         "SELECT id, number, state FROM exam_versions WHERE exam_id = $1 ORDER BY number DESC",
@@ -161,7 +173,99 @@ async fn lock_versions(
     )
     .fetch_all(connection)
     .await
-    .map_err(failed)
+    .map(Some)
+}
+
+/// The draft of exam `exam` for a change made outside the editor ("Add
+/// this answer to the key"): the one it has, else a new one copied from
+/// its current version, and whether it is that new one. The exam and the
+/// draft stay locked, so edits and publishing wait. `None` when the exam
+/// does not exist.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn locked_draft(
+    connection: &mut PgConnection,
+    exam: i64,
+) -> Result<Option<(i64, bool)>, sqlx::Error> {
+    let Some(versions) = versions_of(connection, exam).await? else {
+        return Ok(None);
+    };
+    let Some(current) = versions.first() else {
+        return Ok(None);
+    };
+    let fresh = current.state != "draft";
+    let draft = if fresh {
+        copy_version(connection, current.id, exam, current.number + 1, None).await?
+    } else {
+        current.id
+    };
+    sqlx::query_scalar!(
+        "SELECT id FROM exam_versions WHERE id = $1 FOR UPDATE",
+        draft
+    )
+    .fetch_one(connection)
+    .await?;
+    Ok(Some((draft, fresh)))
+}
+
+/// Publishes `draft` of exam `exam` for `teacher`, as "Publish" does: the
+/// published version is retired. Its problems, and nothing changes, when
+/// it has any. The caller holds the exam's row ([`locked_draft`]).
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored exam does not read.
+pub async fn publish_draft(
+    connection: &mut PgConnection,
+    exam: i64,
+    draft: i64,
+    teacher: i64,
+) -> Result<Result<(), Vec<Problem>>, db::Error> {
+    let problems = draft_problems(connection, exam).await?;
+    if !problems.is_empty() {
+        return Ok(Err(problems));
+    }
+    put_live(connection, exam, draft, teacher).await?;
+    Ok(Ok(()))
+}
+
+/// What stops exam `exam`'s current version from being published.
+async fn draft_problems(
+    connection: &mut PgConnection,
+    exam: i64,
+) -> Result<Vec<Problem>, db::Error> {
+    Ok(load_exam(connection, exam, Which::Current)
+        .await?
+        .into_iter()
+        .flat_map(|exam| exam.problems)
+        .collect())
+}
+
+/// Makes `version` the published version of exam `exam`, retiring the one
+/// published before.
+async fn put_live(
+    connection: &mut PgConnection,
+    exam: i64,
+    version: i64,
+    teacher: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE exam_versions SET state = 'retired' WHERE exam_id = $1 AND state = 'published'",
+        exam
+    )
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query!(
+        "UPDATE exam_versions SET state = 'published', published_by = $2, published_at = now()
+         WHERE id = $1",
+        version,
+        teacher
+    )
+    .execute(connection)
+    .await?;
+    Ok(())
 }
 
 /// Copies version `from` with its sections and items into a draft of exam
@@ -199,8 +303,9 @@ async fn copy_version(
         .fetch_one(&mut *connection)
         .await?;
         sqlx::query!(
-            "INSERT INTO exam_items (section_id, position, content)
-             SELECT $2, position, content FROM exam_items WHERE section_id = $1",
+            "INSERT INTO exam_items (section_id, position, content, lineage)
+             SELECT $2, position, content, COALESCE(lineage, id)
+             FROM exam_items WHERE section_id = $1",
             section,
             copy
         )
@@ -244,34 +349,16 @@ async fn publish_exam(
         .first()
         .ok_or_else(|| StatusCode::NOT_FOUND.into_response())?;
     if newest.state == "draft" {
-        let problems = load_exam(&mut transaction, id, Which::Current)
-            .await
-            .map_err(|error| failed(&*error))?
-            .into_iter()
-            .flat_map(|exam| exam.problems)
-            .collect::<Vec<_>>();
+        let problems =
+            (draft_problems(&mut transaction, id).await).map_err(|error| failed(&*error))?;
         if !problems.is_empty() {
             return Err((StatusCode::UNPROCESSABLE_ENTITY, Json(problems)).into_response());
         }
     } else if versions.iter().any(|version| version.state == "published") {
         return Err(StatusCode::CONFLICT.into_response());
     }
-    sqlx::query!(
-        "UPDATE exam_versions SET state = 'retired' WHERE exam_id = $1 AND state = 'published'",
-        id
-    )
-    .execute(&mut *transaction)
-    .await
-    .map_err(|error| failed(&error))?;
-    sqlx::query!(
-        "UPDATE exam_versions SET state = 'published', published_by = $2, published_at = now()
-         WHERE id = $1",
-        newest.id,
-        teacher.id
-    )
-    .execute(&mut *transaction)
-    .await
-    .map_err(|error| failed(&error))?;
+    (put_live(&mut transaction, id, newest.id, teacher.id).await)
+        .map_err(|error| failed(&error))?;
     transaction.commit().await.map_err(|error| failed(&error))?;
     tracing::info!(
         exam = id,

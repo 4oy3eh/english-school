@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.attempt_id, a.item_id, a.answer FROM attempt_answers a\n         JOIN exam_attempts t ON t.id = a.attempt_id\n         JOIN exam_items i ON i.id = a.item_id\n         WHERE t.assignment_id = $1 AND t.id <> $2 AND COALESCE(i.lineage, i.id) = $3\n         ORDER BY a.attempt_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_answers",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_answers",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "answer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "attempt_answers",
+            "name": "answer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "162728ac9d77bce7f7b9ce1846a73baaf5c3b50b3fee34e372f6b4ab081416ac"
+}

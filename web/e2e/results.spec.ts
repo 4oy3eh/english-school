@@ -3,7 +3,9 @@
 // results say a task waits for the teacher, the teacher opens the work,
 // turns a wrong answer right and marks the writing, and the results then
 // say "marked". The results page and the work pass axe and the detector.
-// Each test makes its own student and test, named for its viewport.
+// "Add this answer to the key" (step 3.3c2) runs on a copy of the seeded
+// exam, since it publishes the exam again. Each test makes its own
+// student and test, named for its viewport.
 import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -27,13 +29,18 @@ interface ViewItem {
   item: { prompt?: string };
 }
 
-/** Gives the seeded exam's Reading & Writing to one student, open for an hour more; its id. */
-async function giveTest(page: Page, title: string, studentId: number): Promise<number> {
+/** Gives the exam's Reading & Writing to one student, open for an hour more; its id. */
+async function giveTest(
+  page: Page,
+  title: string,
+  studentId: number,
+  examId = readSeed().examId,
+): Promise<number> {
   const now = Date.now();
   const response = await page.request.post("/api/assignments", {
     data: {
       title,
-      exam_id: readSeed().examId,
+      exam_id: examId,
       papers: ["reading_writing"],
       minutes: 30,
       opens_at: new Date(now - HOUR_MS).toISOString(),
@@ -130,4 +137,48 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
     .getByRole("link", { name: "Results", exact: true })
     .click();
   await expect(page.getByRole("row").filter({ hasText: username })).toContainText("marked");
+});
+
+/** A published copy of the seeded exam; its id. */
+async function publishedCopy(page: Page): Promise<number> {
+  const copied = await page.request.post(`/api/exams/${readSeed().examId}/copy`);
+  expect(copied.status(), "copy the exam").toBe(201);
+  const id = ((await copied.json()) as { id: number }).id;
+  const published = await page.request.post(`/api/exams/${id}/publish`);
+  expect(published.status(), "publish the copy").toBe(204);
+  return id;
+}
+
+test("the teacher adds a student's answer to the key", async ({
+  page,
+  browser,
+  cdpPort,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const examId = await publishedCopy(page);
+  const username = nameOf("tomas", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, nameOf("Key", testInfo), studentId, examId);
+  const student = await logInAs(browser, username, PASSWORD);
+  await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
+  await handIn(student, testId, { "There is a lot of ___.": "rivalry" });
+
+  await page.goto(`/teacher/tests/${testId}/results/${studentId}`);
+  await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
+  await openSection(page, "Reading Part 5");
+  await page.getByRole("button", { name: "Add this answer to the key" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Add “rivalry” to the key?" });
+  await expect(dialog).toBeVisible();
+  await expectClean(page, cdpPort, "the question before adding to the key");
+  await dialog.getByRole("button", { name: "Add and publish" }).click();
+  await expect(page.getByText("In the key and published.")).toBeVisible();
+  await expect(page.getByText("Marked by you; the key gave 0.")).toBeVisible();
+
+  const exam = (await (await page.request.get(`/api/exams/${examId}`)).json()) as {
+    sections: { items: { item: { prompt?: string; accepted?: string[] } }[] }[];
+  };
+  const gap = exam.sections
+    .flatMap((section) => section.items)
+    .find((each) => each.item.prompt === "There is a lot of ___.");
+  expect(gap?.item.accepted).toContain("rivalry");
 });

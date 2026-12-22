@@ -9,13 +9,15 @@
 //! - [`table`]: a test's results, a row per student;
 //! - [`csv`]: the same rows as a CSV file;
 //! - [`work`]: one student's work, the answers beside the key;
-//! - [`change`]: the teacher's marks and the "choose one" task that counts.
+//! - [`change`]: the teacher's marks and the "choose one" task that counts;
+//! - [`to_key`]: "Add this answer to the key".
 
 pub mod change;
 pub mod csv;
 pub mod job;
 mod marks;
 pub mod table;
+pub mod to_key;
 pub mod work;
 
 #[cfg(test)]
@@ -40,6 +42,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(csv::routes())
         .merge(work::routes())
         .merge(change::routes())
+        .merge(to_key::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

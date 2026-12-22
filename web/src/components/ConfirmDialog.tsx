@@ -14,7 +14,8 @@ import {
 /**
  * A question before a step that cannot be undone or affects others
  * (docs/DESIGN.md): the outcomes as the buttons (`keep` closes it, `act`
- * takes the step), and what went wrong inside the dialog.
+ * takes the step, red unless `variant` is `default`), and what went wrong
+ * inside the dialog.
  */
 export function ConfirmDialog({
   open,
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   text,
   keep,
   act,
+  variant = "destructive",
   pending,
   problem,
   onAct,
@@ -33,6 +35,7 @@ export function ConfirmDialog({
   text: ReactNode;
   keep: ReactNode;
   act: ReactNode;
+  variant?: "destructive" | "default";
   pending: boolean;
   problem: ReactNode;
   onAct: () => void;
@@ -47,7 +50,7 @@ export function ConfirmDialog({
         {problem === null ? null : <Problem>{problem}</Problem>}
         <AlertDialogFooter>
           <AlertDialogCancel>{keep}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={onAct}>
+          <AlertDialogAction variant={variant} disabled={pending} onClick={onAct}>
             {act}
           </AlertDialogAction>
         </AlertDialogFooter>

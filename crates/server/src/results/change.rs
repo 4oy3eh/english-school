@@ -176,15 +176,15 @@ async fn pick_task(
 
 /// The item a change is for, and who makes it.
 #[derive(Debug, Clone, Copy)]
-struct Target {
+pub(super) struct Target {
     /// Test id.
-    id: i64,
+    pub id: i64,
     /// The student.
-    student_id: i64,
+    pub student_id: i64,
     /// The item.
-    item_id: i64,
+    pub item_id: i64,
     /// The teacher.
-    teacher: i64,
+    pub teacher: i64,
 }
 
 /// Makes `change` for `target` and answers with the work.
@@ -255,20 +255,16 @@ async fn store(
         return Ok(Err(Refusal::Invalid));
     }
     let query = match change {
-        Change::Set(awarded) => sqlx::query!(
-            "INSERT INTO mark_overrides (attempt_id, item_id, awarded, answer_revision,
-                                         teacher_id, set_at)
-             VALUES ($1, $2, $3,
-                     (SELECT revision FROM attempt_answers WHERE attempt_id = $1 AND item_id = $2),
-                     $4, now())
-             ON CONFLICT (attempt_id, item_id) DO UPDATE
-                 SET awarded = EXCLUDED.awarded, answer_revision = EXCLUDED.answer_revision,
-                     teacher_id = EXCLUDED.teacher_id, set_at = EXCLUDED.set_at",
-            attempt,
-            target.item_id,
-            awarded,
-            target.teacher
-        ),
+        Change::Set(awarded) => {
+            let mark = HandMark {
+                attempt,
+                item: target.item_id,
+                awarded,
+                teacher: target.teacher,
+            };
+            set_override(transaction, mark).await?;
+            return Ok(Ok(()));
+        }
         Change::Clear => sqlx::query!(
             "DELETE FROM mark_overrides WHERE attempt_id = $1 AND item_id = $2",
             attempt,
@@ -287,6 +283,44 @@ async fn store(
     };
     query.execute(&mut **transaction).await?;
     Ok(Ok(()))
+}
+
+/// A mark the teacher sets for an item of an attempt.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct HandMark {
+    /// The attempt.
+    pub attempt: i64,
+    /// The item.
+    pub item: i64,
+    /// The marks.
+    pub awarded: f64,
+    /// The teacher.
+    pub teacher: i64,
+}
+
+/// Stores `mark` over the key's, for the answer the attempt has now; the
+/// caller holds the attempt's row and marks it again.
+pub(super) async fn set_override(
+    connection: &mut PgConnection,
+    mark: HandMark,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO mark_overrides (attempt_id, item_id, awarded, answer_revision,
+                                     teacher_id, set_at)
+         VALUES ($1, $2, $3,
+                 (SELECT revision FROM attempt_answers WHERE attempt_id = $1 AND item_id = $2),
+                 $4, now())
+         ON CONFLICT (attempt_id, item_id) DO UPDATE
+             SET awarded = EXCLUDED.awarded, answer_revision = EXCLUDED.answer_revision,
+                 teacher_id = EXCLUDED.teacher_id, set_at = EXCLUDED.set_at",
+        mark.attempt,
+        mark.item,
+        mark.awarded,
+        mark.teacher
+    )
+    .execute(connection)
+    .await?;
+    Ok(())
 }
 
 /// What the stored marks say about an item of the attempt.

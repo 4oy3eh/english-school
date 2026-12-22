@@ -1154,6 +1154,31 @@ for `npx`):
   with `=`, `+`, `-`, `@`, a tab or a line break (or a full-width form)
   gets a `'` in front, as OWASP advises:
   <https://owasp.org/www-community/attacks/CSV_Injection>.
+- **"Add this answer to the key"** (step 3.3c2, owner OK 2026-12-22).
+  Only under a gap that the key marked down (owner): a key word
+  transformation's answer has two halves to split, so it keeps "Mark
+  right" and the editor. The answer joins the right answers of the
+  question's copy in the exam's draft (made from the current version when
+  there is none) and leaves its rejected and partial answers.
+- The draft is published at once (owner, over "only the draft, published
+  in the editor"): the teacher's click, after a question that says what
+  happens, is the human approval of domain rule 1. Changes already
+  waiting in the draft go out with it; a draft with problems refuses, and
+  nothing changes. A published key that has the answer already makes no
+  new version.
+- Attempts keep the version they sat (step 2.4), so the answer counts by a
+  mark set by hand: for this student and for every student of the same
+  test who gave the same answer (case and spaces aside), the key marked
+  down and the teacher did not mark (owner). Their events replace the
+  wrong ones. Other tests keep their marks.
+- The draft's copy of the question is found by `exam_items.lineage`, the
+  first item of its line, kept by every copy; positions would break once
+  the draft reorders questions. Drafts started before it have no line and
+  refuse ("not in the draft"). The exam is locked before the attempts, so
+  two teachers adding answers take turns.
+- An answer written into the key is right whatever the gap's word limit
+  (`grading::gap`), so "still wrong after adding" cannot happen and is not
+  a refusal.
 
 ## Domain rules
 

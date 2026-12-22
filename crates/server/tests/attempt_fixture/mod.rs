@@ -26,6 +26,10 @@ pub struct Started {
 
 /// The made-up exam's test (both papers, 95 minutes, closing in 3 hours),
 /// started by the student.
+#[allow(
+    dead_code,
+    reason = "the tests of two students at one test start their own"
+)]
 pub async fn start(app: &App) -> Result<Started, db::Error> {
     let teacher = app.login("teacher").await?;
     let exam_id = published_exam(app, &teacher).await?;
@@ -89,6 +93,7 @@ pub async fn save(
 
 /// The teacher gives the student 10 minutes after the time stopped, and
 /// the student starts again.
+#[allow(dead_code, reason = "not every test binary reopens an attempt")]
 pub async fn reopen(app: &App, started: &Started) -> Result<(), db::Error> {
     let uri = format!(
         "/api/assignments/{}/students/{}/time",
