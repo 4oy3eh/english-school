@@ -1394,6 +1394,150 @@ export interface ImportedExam {
 }
 
 /**
+ * An answer the student left.
+ */
+export interface WorkAnswer {
+  /** The answer as saved. */
+  answer: string;
+  /** Item id. */
+  item_id: number;
+}
+
+/**
+ * Why an item got its marks, for the teacher; the page words it. Stored
+ * as JSON with its `code`, such as `{"code": "halves", "right": 1}`.
+ */
+export type Note =
+  | {
+      code: "blank";
+    }
+  | {
+      code: "two_answers";
+    }
+  | {
+      code: "too_many_words";
+      /**
+       * Words of the answer.
+       * @minimum 0
+       */
+      count: number;
+      /**
+       * Most words allowed.
+       * @minimum 0
+       */
+      most: number;
+    }
+  | {
+      code: "partial";
+    }
+  | {
+      code: "word_count";
+      /**
+       * Words of the answer, key word included.
+       * @minimum 0
+       */
+      count: number;
+      /**
+       * Fewest words allowed.
+       * @minimum 0
+       */
+      fewest: number;
+      /**
+       * Most words allowed.
+       * @minimum 0
+       */
+      most: number;
+    }
+  | {
+      code: "key_word_missing";
+    }
+  | {
+      code: "halves";
+      /**
+       * Right halves.
+       * @minimum 0
+       */
+      right: number;
+    };
+
+/**
+ * The marks of one item of the work.
+ */
+export interface WorkMark {
+  /**
+   * Marks that count; `null` while the teacher has to mark it.
+   * @nullable
+   */
+  awarded?: number | null;
+  /**
+   * Marks the key gave; `null` for writing, colouring and drawing.
+   * @nullable
+   */
+  by_key?: number | null;
+  /** The teacher set `awarded`. */
+  by_teacher: boolean;
+  choice?: Choice | null;
+  /** Item id. */
+  item_id: number;
+  /** Marks of a fully right answer. */
+  max: number;
+  note?: Note | null;
+}
+
+/**
+ * A student's work at a test.
+ */
+export interface Work {
+  /** The answers left. */
+  answers: WorkAnswer[];
+  /** The exam, for its pictures and recordings. */
+  exam_id: number;
+  /** Its level. */
+  level: Level;
+  /**
+   * Marked at the time's last stop: the marks below hold and may be
+   * changed. Not while the student answers again.
+   */
+  marked: boolean;
+  /** The marks of every item; empty until marked. */
+  marks: WorkMark[];
+  /** The sections of the papers sat, with their keys, as the version sat. */
+  sections: Section[];
+  /** The attempt's time. */
+  time: AttemptTime;
+}
+
+/**
+ * The answer is in the key.
+ */
+export interface KeyAdded {
+  /**
+   * How many other students of the test gave the same answer and now
+   * have it counted.
+   * @minimum 0
+   */
+  others: number;
+  /** The student's work, marked again. */
+  work: Work;
+}
+
+/**
+ * Why the answer did not go into the key; nothing changed.
+ */
+export type KeyRefusal =
+  | {
+      code: "not_applicable";
+    }
+  | {
+      code: "not_in_draft";
+    }
+  | {
+      code: "draft_problems";
+      /** What to fix. */
+      problems: Problem[];
+    };
+
+/**
  * An open lesson room the user may join.
  */
 export interface LessonSummary {
@@ -1548,63 +1692,6 @@ export interface NewStudent {
   /** Login name; unique regardless of case. */
   username: string;
 }
-
-/**
- * Why an item got its marks, for the teacher; the page words it. Stored
- * as JSON with its `code`, such as `{"code": "halves", "right": 1}`.
- */
-export type Note =
-  | {
-      code: "blank";
-    }
-  | {
-      code: "two_answers";
-    }
-  | {
-      code: "too_many_words";
-      /**
-       * Words of the answer.
-       * @minimum 0
-       */
-      count: number;
-      /**
-       * Most words allowed.
-       * @minimum 0
-       */
-      most: number;
-    }
-  | {
-      code: "partial";
-    }
-  | {
-      code: "word_count";
-      /**
-       * Words of the answer, key word included.
-       * @minimum 0
-       */
-      count: number;
-      /**
-       * Fewest words allowed.
-       * @minimum 0
-       */
-      fewest: number;
-      /**
-       * Most words allowed.
-       * @minimum 0
-       */
-      most: number;
-    }
-  | {
-      code: "key_word_missing";
-    }
-  | {
-      code: "halves";
-      /**
-       * Right halves.
-       * @minimum 0
-       */
-      right: number;
-    };
 
 /**
  * Id of an opened lesson room.
@@ -1847,63 +1934,6 @@ export interface TimeInput {
 export interface UploadRefused {
   /** What is wrong, in English, such as a missing picture's name. */
   reason: string;
-}
-
-/**
- * An answer the student left.
- */
-export interface WorkAnswer {
-  /** The answer as saved. */
-  answer: string;
-  /** Item id. */
-  item_id: number;
-}
-
-/**
- * The marks of one item of the work.
- */
-export interface WorkMark {
-  /**
-   * Marks that count; `null` while the teacher has to mark it.
-   * @nullable
-   */
-  awarded?: number | null;
-  /**
-   * Marks the key gave; `null` for writing, colouring and drawing.
-   * @nullable
-   */
-  by_key?: number | null;
-  /** The teacher set `awarded`. */
-  by_teacher: boolean;
-  choice?: Choice | null;
-  /** Item id. */
-  item_id: number;
-  /** Marks of a fully right answer. */
-  max: number;
-  note?: Note | null;
-}
-
-/**
- * A student's work at a test.
- */
-export interface Work {
-  /** The answers left. */
-  answers: WorkAnswer[];
-  /** The exam, for its pictures and recordings. */
-  exam_id: number;
-  /** Its level. */
-  level: Level;
-  /**
-   * Marked at the time's last stop: the marks below hold and may be
-   * changed. Not while the student answers again.
-   */
-  marked: boolean;
-  /** The marks of every item; empty until marked. */
-  marks: WorkMark[];
-  /** The sections of the papers sat, with their keys, as the version sat. */
-  sections: Section[];
-  /** The attempt's time. */
-  time: AttemptTime;
 }
 
 export type DueCardsParams = {
@@ -3395,6 +3425,143 @@ export const useClearMark = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getClearMarkMutationOptions(options), queryClient);
+};
+
+export type addToKeyResponse200 = {
+  data: KeyAdded;
+  status: 200;
+};
+
+export type addToKeyResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type addToKeyResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type addToKeyResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type addToKeyResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type addToKeyResponse422 = {
+  data: KeyRefusal;
+  status: 422;
+};
+
+export type addToKeyResponseSuccess = addToKeyResponse200 & {
+  headers: Headers;
+};
+export type addToKeyResponseError = (
+  | addToKeyResponse401
+  | addToKeyResponse403
+  | addToKeyResponse404
+  | addToKeyResponse409
+  | addToKeyResponse422
+) & {
+  headers: Headers;
+};
+
+export type addToKeyResponse = addToKeyResponseSuccess | addToKeyResponseError;
+
+export const getAddToKeyUrl = (id: number, studentId: number, itemId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}/key`;
+};
+
+/**
+ * @summary Adds the answer of a student to a gap to the exam's key and publishes
+it, then counts the answer for every student of the test who gave it.
+ */
+export const addToKey = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  options?: RequestInit,
+): Promise<addToKeyResponse> => {
+  const res = await fetch(getAddToKeyUrl(id, studentId, itemId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addToKeyResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as addToKeyResponse;
+};
+
+export const getAddToKeyMutationKey = () => ["addToKey"] as const;
+
+export const getAddToKeyMutationOptions = <
+  TError = void | KeyRefusal,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addToKey>>,
+    TError,
+    AddToKeyMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addToKey>>,
+  TError,
+  AddToKeyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddToKeyMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addToKey>>,
+    AddToKeyMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId } = props ?? {};
+
+    return addToKey(id, studentId, itemId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddToKeyMutationResult = NonNullable<Awaited<ReturnType<typeof addToKey>>>;
+
+export type AddToKeyMutationError = void | KeyRefusal;
+export type AddToKeyMutationVariables = { id: number; studentId: number; itemId: number };
+
+/**
+ * @summary Adds the answer of a student to a gap to the exam's key and publishes
+it, then counts the answer for every student of the test who gave it.
+ */
+export const useAddToKey = <TError = void | KeyRefusal, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addToKey>>,
+      TError,
+      AddToKeyMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addToKey>>,
+  TError,
+  AddToKeyMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddToKeyMutationOptions(options), queryClient);
 };
 
 export type giveTimeResponse200 = {

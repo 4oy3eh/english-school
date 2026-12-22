@@ -87,6 +87,10 @@ msgstr "{given} з {most} · {percent}"
 msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
 msgstr "{minutes, plural, one {Залишилася # хвилина.} few {Залишилося # хвилини.} many {Залишилося # хвилин.} other {Залишилося # хвилини.}}"
 
+#: src/results/AddToKey.tsx
+msgid "{others, plural, one {Also counted for # more student.} other {Also counted for # more students.}}"
+msgstr "{others, plural, one {Зараховано ще # учневі.} few {Зараховано ще # учням.} many {Зараховано ще # учням.} other {Зараховано ще # учня.}}"
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "{paperName}, minutes"
 msgstr "{paperName}, хвилин"
@@ -195,6 +199,10 @@ msgstr "Дії з «{title}»"
 msgid "Actions for {username}"
 msgstr "Дії з «{username}»"
 
+#: src/results/AddToKey.tsx
+msgid "Add “{answer}” to the key?"
+msgstr "Додати «{answer}» до ключа?"
+
 #: src/editor/TaskFields.tsx
 msgid "Add a colour"
 msgstr "Додати колір"
@@ -248,6 +256,10 @@ msgstr "Додати відповідь"
 msgid "Add an option"
 msgstr "Додати варіант"
 
+#: src/results/AddToKey.tsx
+msgid "Add and publish"
+msgstr "Додати й опублікувати"
+
 #: src/cards/DeckCards.tsx
 msgid "Add card"
 msgstr "Додати картку"
@@ -259,6 +271,10 @@ msgstr "Додати картки з файлу…"
 #: src/editor/ExamEditor.tsx
 msgid "Add one with “Add a section”."
 msgstr "Додайте його кнопкою «Додати розділ»."
+
+#: src/results/AddToKey.tsx
+msgid "Add this answer to the key"
+msgstr "Додати цю відповідь до ключа"
 
 #: src/runner/ReviewScreen.tsx
 msgid "After this you cannot change your answers."
@@ -923,6 +939,10 @@ msgstr "Імпорт не вдався. Оновіть сторінку й сп�
 msgid "Importing…"
 msgstr "Імпорт…"
 
+#: src/results/AddToKey.tsx
+msgid "In the key and published."
+msgstr "Відповідь у ключі, іспит опубліковано."
+
 #: src/exam/items/DrawingItem.tsx
 msgid "ink in the marked areas"
 msgstr "лінії у позначених місцях"
@@ -994,6 +1014,10 @@ msgstr "Залишити іспит"
 #: src/students/GroupTable.tsx
 msgid "Keep the group"
 msgstr "Залишити групу"
+
+#: src/results/AddToKey.tsx
+msgid "Keep the key as it is"
+msgstr "Залишити ключ як є"
 
 #: src/pages/LessonPage.tsx
 msgid "Keep the lesson"
@@ -1422,6 +1446,10 @@ msgstr "Завдання на вибір: якщо його не виконал�
 #: src/pages/LessonPage.tsx
 msgid "online"
 msgstr "у мережі"
+
+#: src/results/AddToKey.tsx
+msgid "Open the editor"
+msgstr "Відкрити редактор"
 
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
@@ -1942,6 +1970,10 @@ msgstr "Відповідь — число"
 msgid "The answer key is inside"
 msgstr "Усередині є відповіді"
 
+#: src/results/AddToKey.tsx
+msgid "The answer was not added. Reload the page."
+msgstr "Відповідь не додано. Оновіть сторінку."
+
 #: src/network/NetworkPanel.tsx
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "Не вдалося відкрити програму для мережі. Під'єднайте цей комп'ютер до Wi-Fi або мережі класу й спробуйте знову."
@@ -2002,6 +2034,10 @@ msgstr "Іспит додано як чернетку"
 msgid "The exam is not published any more. Choose another exam."
 msgstr "Іспит більше не опубліковано. Виберіть інший іспит."
 
+#: src/results/AddToKey.tsx
+msgid "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
+msgstr "Іспит буде опубліковано знову з цією відповіддю, і нові тести її зараховуватимуть. Учням цього тесту з такою самою відповіддю бал зарахується. Неопубліковані зміни з чернетки іспиту опублікуються разом із ним."
+
 #: src/editor/MetaBlock.tsx
 msgid "The exam needs a title."
 msgstr "Іспит повинен мати назву."
@@ -2009,6 +2045,10 @@ msgstr "Іспит повинен мати назву."
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "Іспит, його малюнки й записи буде видалено назавжди. Це не можна скасувати."
+
+#: src/results/AddToKey.tsx
+msgid "The exam’s draft has problems to fix before it is published. Fix them, then add the answer."
+msgstr "У чернетці іспиту є помилки, які треба виправити перед публікацією. Виправте їх і додайте відповідь знову."
 
 #: src/assignments/TestFields.tsx
 msgid "The exam's time."
@@ -2045,6 +2085,10 @@ msgstr "Групу не видалено. Оновіть сторінку."
 #: src/students/GroupDialog.tsx
 msgid "The group was not saved. Reload the page and try again."
 msgstr "Групу не збережено. Оновіть сторінку і спробуйте ще раз."
+
+#: src/results/AddToKey.tsx
+msgid "The key counts this answer already. Reload the page."
+msgstr "Ключ уже зараховує цю відповідь. Оновіть сторінку."
 
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
@@ -2173,6 +2217,7 @@ msgstr "Налаштування сервера тримають програм�
 msgid "The student controls the player: pause, rewind, play again"
 msgstr "Учень керує плеєром: пауза, перемотування, повтор"
 
+#: src/results/AddToKey.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "Учень знову відповідає. Оновіть сторінку, коли роботу буде здано."
@@ -2265,6 +2310,10 @@ msgstr "Ця сторінка для вчителів."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "Ця сторінка для користувачів."
+
+#: src/results/AddToKey.tsx
+msgid "This question is no longer in the exam’s draft. Add the answer there."
+msgstr "Цього питання більше немає в чернетці іспиту. Додайте відповідь у редакторі."
 
 #: src/runner/TrackPanel.tsx
 msgid "This recording is over: a later recording has started."

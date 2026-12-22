@@ -156,6 +156,12 @@ function useMarking(work: Work, of: WorkOf): Marking {
   });
   const status = change.data?.status;
   const failed = change.isError || (status !== undefined && status !== 200);
+  const gaps = new Set(
+    work.sections
+      .flatMap((section) => section.items)
+      .filter((item) => item.item.item_type === "gap_fill")
+      .map((item) => item.id),
+  );
   return {
     editable: work.marked,
     // One change at a time; the buttons stay enabled, so focus stays on them.
@@ -163,6 +169,14 @@ function useMarking(work: Work, of: WorkOf): Marking {
       if (!change.isPending) {
         change.mutate(next);
       }
+    },
+    keyAnswerOf: (mark) => {
+      const answer = work.answers.find((each) => each.item_id === mark.item_id)?.answer ?? "";
+      const markedDown =
+        mark.by_key !== null && mark.by_key !== undefined && mark.by_key < mark.max;
+      return gaps.has(mark.item_id) && markedDown && answer.trim() !== ""
+        ? { ...of, examId: work.exam_id, itemId: mark.item_id, answer }
+        : null;
     },
     problemOf: (itemId) =>
       failed && change.variables?.itemId === itemId ? (
