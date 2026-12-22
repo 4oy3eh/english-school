@@ -132,6 +132,7 @@ msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question h
 msgstr "{unanswered, plural, =0 {На все вопросы есть ответы.} one {# вопрос без ответа.} few {# вопроса без ответа.} many {# вопросов без ответа.} other {# вопроса без ответа.}}"
 
 #: src/results/ResultsTable.tsx
+#: src/results/WorkView.tsx
 msgid "{waiting, plural, one {# task waits for your marks} other {# tasks wait for your marks}}"
 msgstr "{waiting, plural, one {# задание ждёт вашей оценки} few {# задания ждут вашей оценки} many {# заданий ждут вашей оценки} other {# задания ждут вашей оценки}}"
 
@@ -1259,10 +1260,6 @@ msgstr "Баллы идут в"
 msgid "Marks, 0 to {most}"
 msgstr "Баллы, от 0 до {most}"
 
-#: src/results/WorkView.tsx
-msgid "Marks: {given} of {most}"
-msgstr "Баллы: {given} из {most}"
-
 #: src/editor/names.tsx
 msgid "Match an option"
 msgstr "Сопоставить с вариантом"
@@ -1779,6 +1776,10 @@ msgstr "Удалить карточку “{front}”"
 msgid "Remove the card “{front}”?"
 msgstr "Удалить карточку “{front}”?"
 
+#: src/pages/ReportPage.tsx
+msgid "Report: {name}, {testTitle}"
+msgstr "Отчёт: {name}, {testTitle}"
+
 #: src/assignments/TestTable.tsx
 #: src/pages/TestResultsPage.tsx
 #: src/results/TestHeader.tsx
@@ -1953,10 +1954,6 @@ msgstr "Статус"
 #: src/editor/UnsavedGuard.tsx
 msgid "Stay in the editor"
 msgstr "Остаться в редакторе"
-
-#: src/results/WorkView.tsx
-msgid "still to mark: {count}"
-msgstr "ещё оценить: {count}"
 
 #: src/assignments/ChosenStudents.tsx
 #: src/results/ResultsTable.tsx

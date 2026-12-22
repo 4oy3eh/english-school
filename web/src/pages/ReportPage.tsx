@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useParams } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { ArrowLeft, Info, Printer } from "lucide-react";
 import { cn } from "cn";
 import { Loading } from "@/components/states/Loading";
@@ -115,7 +116,10 @@ function TeacherNote({ work, student }: { work: Work; student: StudentResult }) 
 
 /** The report as printed. */
 function Report({ test, student, work }: { test: Assignment; student: StudentResult; work: Work }) {
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
+  const name = student.username;
+  const testTitle = test.title;
+  usePageTitle(t`Report: ${name}, ${testTitle}`);
   const stopped = student.stopped_at ? new Date(student.stopped_at) : undefined;
   const date = stopped ? longDate(stopped, i18n.locale) : undefined;
   const papers = test.papers.map((paper) => PAPER_NAMES[paper]).join(", ");
@@ -150,4 +154,18 @@ function Report({ test, student, work }: { test: Assignment; student: StudentRes
       <WritingReport work={work} />
     </article>
   );
+}
+
+/**
+ * Sets the browser's title while the page shows, so "Save as PDF" offers a
+ * file named for the student and the test; the old title comes back after.
+ */
+function usePageTitle(title: string) {
+  useEffect(() => {
+    const before = document.title;
+    document.title = title;
+    return () => {
+      document.title = before;
+    };
+  }, [title]);
 }

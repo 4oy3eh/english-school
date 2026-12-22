@@ -126,7 +126,7 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
   await expectClean(page, cdpPort, "a work");
 
   await openSection(page, "Writing Part 1", "to mark");
-  await expect(page.getByText("Waits for your marks")).toBeVisible();
+  await expect(page.getByText("Waits for your marks", { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
     "Dear Ann, see you on Tuesday at the shop.",
   );

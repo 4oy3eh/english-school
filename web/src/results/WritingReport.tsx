@@ -92,17 +92,19 @@ function WritingTask({
           <Trans>Not written.</Trans>
         </p>
       ) : (
-        <p className="rounded-md border p-3 whitespace-pre-wrap wrap-anywhere">{text}</p>
+        <>
+          <p className="rounded-md border p-3 whitespace-pre-wrap wrap-anywhere">{text}</p>
+          <p className="text-muted-foreground">
+            <Plural value={words} one="# word" other="# words" />
+            {task.wordMin > 0 ? (
+              <>
+                {" · "}
+                <Trans>at least {task.wordMin} asked</Trans>
+              </>
+            ) : null}
+          </p>
+        </>
       )}
-      <p className="text-muted-foreground">
-        <Plural value={words} one="# word" other="# words" />
-        {task.wordMin > 0 ? (
-          <>
-            {" · "}
-            <Trans>at least {task.wordMin} asked</Trans>
-          </>
-        ) : null}
-      </p>
       <MarkLine mark={mark} />
     </div>
   );

@@ -132,6 +132,7 @@ msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question h
 msgstr "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
 
 #: src/results/ResultsTable.tsx
+#: src/results/WorkView.tsx
 msgid "{waiting, plural, one {# task waits for your marks} other {# tasks wait for your marks}}"
 msgstr "{waiting, plural, one {# task waits for your marks} other {# tasks wait for your marks}}"
 
@@ -1259,10 +1260,6 @@ msgstr "Marks count for"
 msgid "Marks, 0 to {most}"
 msgstr "Marks, 0 to {most}"
 
-#: src/results/WorkView.tsx
-msgid "Marks: {given} of {most}"
-msgstr "Marks: {given} of {most}"
-
 #: src/editor/names.tsx
 msgid "Match an option"
 msgstr "Match an option"
@@ -1779,6 +1776,10 @@ msgstr "Remove the card “{front}”"
 msgid "Remove the card “{front}”?"
 msgstr "Remove the card “{front}”?"
 
+#: src/pages/ReportPage.tsx
+msgid "Report: {name}, {testTitle}"
+msgstr "Report: {name}, {testTitle}"
+
 #: src/assignments/TestTable.tsx
 #: src/pages/TestResultsPage.tsx
 #: src/results/TestHeader.tsx
@@ -1953,10 +1954,6 @@ msgstr "Status"
 #: src/editor/UnsavedGuard.tsx
 msgid "Stay in the editor"
 msgstr "Stay in the editor"
-
-#: src/results/WorkView.tsx
-msgid "still to mark: {count}"
-msgstr "still to mark: {count}"
 
 #: src/assignments/ChosenStudents.tsx
 #: src/results/ResultsTable.tsx

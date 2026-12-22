@@ -28,7 +28,7 @@ export function SkillsTable({ skills, scale }: { skills: SkillMarks[]; scale: Sc
   const standing = (skill: SkillMarks) =>
     scale?.skills.find((each) => each.skill === skill.skill)?.standing;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex max-w-3xl flex-col gap-2">
       <Table>
         <TableHeader>
           <TableRow>
