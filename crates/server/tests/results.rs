@@ -1,7 +1,7 @@
 //! Integration tests of the teacher's results (step 3.3c): a test's table,
 //! a student's work, marks set by hand that a regrade keeps while the
-//! answer stays, the events they correct, the "choose one" switch, and the
-//! CSV. The marks and events as pure functions are tested in
+//! answer stays, the events they correct, the "choose one" switch, the
+//! CSV, and the sums by skill with the Cambridge scale (step 3.3d). The marks and events as pure functions are tested in
 //! `src/results/marks_tests.rs`.
 
 mod assignment_fixture;
@@ -276,6 +276,61 @@ async fn the_work_has_the_papers_with_keys_and_the_answers() -> Result<(), db::E
         .flat_map(|section| section["items"].as_array().into_iter().flatten())
         .any(|item| item["item"]["correct"].is_string());
     assert!(keyed, "the teacher's sections carry their keys");
+    app.stop().await
+}
+
+/// The `field` of every entry of the array `list`.
+fn each_of(list: &Value, field: &str) -> Vec<Value> {
+    (list.as_array().into_iter().flatten())
+        .map(|entry| entry[field].clone())
+        .collect()
+}
+
+#[tokio::test]
+async fn the_work_has_its_marks_by_skill_and_the_cambridge_scale() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = answer_and_submit(&app).await?;
+    let (status, work) = change(&app, &started, "GET", "work", None).await?;
+    assert_eq!(status, StatusCode::OK);
+    let skills = json!(["reading", "listening", "writing", "use_of_english"]);
+    assert_eq!(
+        each_of(&work["skills"], "skill"),
+        skills.as_array().cloned().unwrap_or_default()
+    );
+    // A2 Key reports no Use of English. Reading 2 of 5 is 12 of 30: 97, no
+    // CEFR level below 100; listening 0 of 4 (the blank colouring gets 0)
+    // is below 82; the writing waits.
+    let scale = &work["scale"];
+    assert_eq!(
+        (scale["lowest"].clone(), scale["highest"].clone()),
+        (json!(82), json!(150))
+    );
+    let standings = [
+        json!({ "kind": "scored", "score": 97, "cefr": null }),
+        json!({ "kind": "below" }),
+        json!({ "kind": "waiting" }),
+    ];
+    assert_eq!(each_of(&scale["skills"], "standing"), standings);
+    assert_eq!(scale["overall"], json!({ "kind": "waiting" }));
+
+    // Every item at full marks: every skill and the whole at the top, 150.
+    let marks: Vec<(Value, Value)> = (work["marks"].as_array().into_iter().flatten())
+        .map(|mark| (mark["item_id"].clone(), mark["max"].clone()))
+        .collect();
+    let mut last = work.clone();
+    for (item, max) in marks {
+        let body = json!({ "awarded": max });
+        let (status, work) =
+            change(&app, &started, "PUT", &format!("marks/{item}"), Some(body)).await?;
+        assert_eq!(status, StatusCode::OK);
+        last = work;
+    }
+    let top = json!({ "kind": "scored", "score": 150, "cefr": "B1" });
+    assert_eq!(
+        each_of(&last["scale"]["skills"], "standing"),
+        vec![top.clone(); 3]
+    );
+    assert_eq!(last["scale"]["overall"], top);
     app.stop().await
 }
 

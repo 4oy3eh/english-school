@@ -197,6 +197,7 @@ mod tests {
             skill: ReportedSkill::Reading,
             awarded: 7.5,
             max: 10.0,
+            waiting: 0,
         };
         let results = [
             result("ann", WorkState::Marked, vec![reading]),
