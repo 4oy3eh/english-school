@@ -101,6 +101,10 @@ msgstr "{count, plural, one {# chosen file is not used by the exam and was left 
 msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 msgstr "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 
+#: src/settings/ContentFolderForm.tsx
+msgid "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
+msgstr "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
+
 #: src/results/MarkPanel.tsx
 msgid "{count} words with the key word: {fewest} to {most} are allowed."
 msgstr "{count} words with the key word: {fewest} to {most} are allowed."
@@ -389,7 +393,7 @@ msgstr "after the marking"
 msgid "After this you cannot change your answers."
 msgstr "After this you cannot change your answers."
 
-#: src/pages/AiSettingsPage.tsx
+#: src/settings/SettingsTabs.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -630,6 +634,10 @@ msgstr "Came back to the window"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/bank/ContentFolderExams.tsx
+msgid "Cannot be imported: {reason}"
+msgstr "Cannot be imported: {reason}"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Card {current} of {total}"
@@ -645,6 +653,10 @@ msgstr "Cards"
 #: src/results/SkillsTable.tsx
 msgid "CEFR level"
 msgstr "CEFR level"
+
+#: src/bank/ContentFolderExams.tsx
+msgid "Change the folder"
+msgstr "Change the folder"
 
 #: src/explanations/DraftItem.tsx
 msgid "Change the mark"
@@ -804,6 +816,15 @@ msgstr "Comprehensible"
 #: src/results/WritingMarks.tsx
 msgid "Content"
 msgstr "Content"
+
+#: src/settings/SettingsTabs.tsx
+msgctxt "the Settings page of the content folder"
+msgid "Content"
+msgstr "Content"
+
+#: src/pages/ContentSettingsPage.tsx
+msgid "Content folder"
+msgstr "Content folder"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Continue the test"
@@ -1100,6 +1121,14 @@ msgstr "Finished {date} · Papers: {papers}"
 msgid "Flashcards"
 msgstr "Flashcards"
 
+#: src/settings/ContentFolderForm.tsx
+msgid "Folder"
+msgstr "Folder"
+
+#: src/bank/ContentFolderExams.tsx
+msgid "From the content folder"
+msgstr "From the content folder"
+
 #: src/explanations/names.ts
 msgid "Full, up to 100 words"
 msgstr "Full, up to 100 words"
@@ -1210,6 +1239,10 @@ msgstr "If students cannot open the address"
 msgid "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
 msgstr "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
 
+#: src/bank/ContentFolderExams.tsx
+msgid "Import"
+msgstr "Import"
+
 #: src/bank/ImportDialog.tsx
 msgid "Import an exam"
 msgstr "Import an exam"
@@ -1218,10 +1251,12 @@ msgstr "Import an exam"
 msgid "Import the exam"
 msgstr "Import the exam"
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "Importing failed. Reload the page and try again."
 msgstr "Importing failed. Reload the page and try again."
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "Importing…"
 msgstr "Importing…"
@@ -1229,6 +1264,10 @@ msgstr "Importing…"
 #: src/ai/ProviderList.tsx
 msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
 msgstr "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "In the bank"
+msgstr "In the bank"
 
 #: src/results/AddToKey.tsx
 msgid "In the key and published."
@@ -1249,6 +1288,10 @@ msgstr "Instructions clip before it"
 #: src/bank/ExamDialogs.tsx
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
 msgstr "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
+
+#: src/settings/ContentFolderForm.tsx
+msgid "It has no exams folder."
+msgstr "It has no exams folder."
 
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
@@ -1666,6 +1709,10 @@ msgstr "No exam file chosen"
 #: src/pages/ExamsPage.tsx
 msgid "No exam matches the filters."
 msgstr "No exam matches the filters."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "No exams in the folder yet."
+msgstr "No exams in the folder yet."
 
 #: src/pages/ExamsPage.tsx
 msgid "No exams yet."
@@ -2202,6 +2249,10 @@ msgstr "Satisfied: approve it"
 msgid "Satisfied: the text is approved."
 msgstr "Satisfied: the text is approved."
 
+#: src/settings/ContentFolderForm.tsx
+msgid "Save"
+msgstr "Save"
+
 #: src/students/GroupDialog.tsx
 msgid "Save the group"
 msgstr "Save the group"
@@ -2270,11 +2321,12 @@ msgid "Set the new password"
 msgstr "Set the new password"
 
 #: src/pages/AiSettingsPage.tsx
+#: src/pages/ContentSettingsPage.tsx
 #: src/shell/sections.tsx
 msgid "Settings"
 msgstr "Settings"
 
-#: src/pages/AiSettingsPage.tsx
+#: src/settings/SettingsTabs.tsx
 msgid "Settings pages"
 msgstr "Settings pages"
 
@@ -2545,6 +2597,10 @@ msgstr "The answer was not added. Reload the page."
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 
+#: src/pages/ContentSettingsPage.tsx
+msgid "The bank imports exams from the exams folder inside it: one folder per exam, with its .json file and its assets folder. It is a folder on the computer the app runs on."
+msgstr "The bank imports exams from the exams folder inside it: one folder per exam, with its .json file and its assets folder. It is a folder on the computer the app runs on."
+
 #: src/results/Behaviour.tsx
 msgid "The behaviour did not load. Reload the page."
 msgstr "The behaviour did not load. Reload the page."
@@ -2575,6 +2631,7 @@ msgstr "The change was not saved. Edit the field again."
 
 #: src/ai/FeedbackLanguagePicker.tsx
 #: src/ai/ProviderList.tsx
+#: src/settings/ContentFolderForm.tsx
 msgid "The change was not saved. Reload the page and try again."
 msgstr "The change was not saved. Reload the page and try again."
 
@@ -2590,6 +2647,10 @@ msgstr "The copy was not made"
 msgid "The deck was not created. Try again."
 msgstr "The deck was not created. Try again."
 
+#: src/settings/ContentFolderForm.tsx
+msgid "The default: the content repository next to the app."
+msgstr "The default: the content repository next to the app."
+
 #: src/editor/VersionBar.tsx
 msgid "The draft was not discarded. Reload the page."
 msgstr "The draft was not discarded. Reload the page."
@@ -2601,6 +2662,10 @@ msgstr "The draft was not started. Reload the page."
 #: src/pages/ExplanationsPage.tsx
 msgid "The drafts were not asked for. Reload the page."
 msgstr "The drafts were not asked for. Reload the page."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "The exam cannot be imported. Fix its file and try again."
+msgstr "The exam cannot be imported. Fix its file and try again."
 
 #: src/bank/ImportDialog.tsx
 msgid "The exam cannot be imported. Fix the file and try again."
@@ -2665,6 +2730,10 @@ msgstr "The files take over 300 MB together. Choose only the ones this exam uses
 #: src/network/NetworkPanel.tsx
 msgid "The first time, Windows asks whether to allow English School on networks: choose “Allow access”. It needs an administrator's account; with another account Windows blocks the app."
 msgstr "The first time, Windows asks whether to allow English School on networks: choose “Allow access”. It needs an administrator's account; with another account Windows blocks the app."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "The folder is gone. Reload the page."
+msgstr "The folder is gone. Reload the page."
 
 #: src/students/GroupTable.tsx
 msgid "The group was not deleted. Reload the page."
@@ -2890,9 +2959,14 @@ msgstr "There is no such test of yours. Open it from My tests."
 msgid "This address leads nowhere."
 msgstr "This address leads nowhere."
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "This exam is in the bank already. Delete it first to import it again."
 msgstr "This exam is in the bank already. Delete it first to import it again."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "This folder has no exams folder. Choose the content folder in Settings."
+msgstr "This folder has no exams folder. Choose the content folder in Settings."
 
 #: src/bank/ImportDialog.tsx
 msgid "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
@@ -3077,6 +3151,10 @@ msgstr "Use of English"
 #: src/results/WritingMarks.tsx
 msgid "Use the AI's mark"
 msgstr "Use the AI's mark"
+
+#: src/settings/ContentFolderForm.tsx
+msgid "Use the default"
+msgstr "Use the default"
 
 #: src/assignments/TestFields.tsx
 msgid "Use the exam's time: {examTime}"

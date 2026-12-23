@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT content_folder FROM school_settings",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "content_folder",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "school_settings",
+            "name": "content_folder"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "9c644af4b7c8ba244537e0532a7ac3ab4058aa0d27f4ce005e272b3421035993"
+}

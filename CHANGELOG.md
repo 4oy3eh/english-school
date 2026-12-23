@@ -3,6 +3,21 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — The bank imports from the content folder (step 2.2a)
+
+- The bank page lists the exams of the school's content folder, the private
+  content repository next to the code by default, and imports one as a
+  draft with one button, without picking files; an exam already in the
+  bank shows as such, a folder without a readable exam shows why.
+- Settings has a second page, "Content", where the folder is set or put
+  back to the default (`school_settings.content_folder`, migration `0022`).
+- New routes `GET`/`PUT /api/exams/content-folder` and
+  `POST /api/exams/content-folder/import`, teachers only; a folder is
+  imported only by a name the listing gives.
+- An import refuses a Git LFS pointer in place of a recording or a picture
+  and says to run `git lfs pull`: before, such a file was stored as a
+  recording that never plays.
+
 ## 2026-12-24 — Private content repository; the platform is not for sale
 
 - Licensed exams, raw sources and student history move to the private
@@ -22,6 +37,10 @@ followed by bullet points.
   tests too), belongs in the private repository; this one holds only the
   app. The Longman CAE iTest disc's tests are copied there raw, and the old
   version's public repository no longer ships its exams.
+- The content repository stores recordings and PDFs with Git LFS; this
+  repository stays public. Step 2.2 is split: 2.2a (the bank imports from
+  the content folder) is approved and next, 2.2b (every level) waits for the
+  licensed files.
 
 ## 2026-12-23 — Explanations of questions, first experiment (step 4.3)
 

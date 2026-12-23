@@ -101,6 +101,10 @@ msgstr "{count, plural, one {# вибраний файл не потрібен �
 msgid "{count, plural, one {# file chosen, {size} in all} other {# files chosen, {size} in all}}"
 msgstr "{count, plural, one {Вибрано # файл, усього {size}} few {Вибрано # файли, усього {size}} many {Вибрано # файлів, усього {size}} other {Вибрано # файлу, усього {size}}}"
 
+#: src/settings/ContentFolderForm.tsx
+msgid "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
+msgstr "{count, plural, one {У ній # іспит.} few {У ній # іспити.} many {У ній # іспитів.} other {У ній # іспиту.}}"
+
 #: src/results/MarkPanel.tsx
 msgid "{count} words with the key word: {fewest} to {most} are allowed."
 msgstr "Слів разом із ключовим: {count}, а можна від {fewest} до {most}."
@@ -389,7 +393,7 @@ msgstr "після перевірки"
 msgid "After this you cannot change your answers."
 msgstr "Після цього відповіді змінити не можна."
 
-#: src/pages/AiSettingsPage.tsx
+#: src/settings/SettingsTabs.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -630,6 +634,10 @@ msgstr "Повернення у вікно"
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: src/bank/ContentFolderExams.tsx
+msgid "Cannot be imported: {reason}"
+msgstr "Не можна імпортувати: {reason}"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Картка {current} з {total}"
@@ -645,6 +653,10 @@ msgstr "Картки"
 #: src/results/SkillsTable.tsx
 msgid "CEFR level"
 msgstr "Рівень CEFR"
+
+#: src/bank/ContentFolderExams.tsx
+msgid "Change the folder"
+msgstr "Змінити теку"
 
 #: src/explanations/DraftItem.tsx
 msgid "Change the mark"
@@ -804,6 +816,15 @@ msgstr "Зрозуміло"
 #: src/results/WritingMarks.tsx
 msgid "Content"
 msgstr "Зміст"
+
+#: src/settings/SettingsTabs.tsx
+msgctxt "the Settings page of the content folder"
+msgid "Content"
+msgstr "Матеріали"
+
+#: src/pages/ContentSettingsPage.tsx
+msgid "Content folder"
+msgstr "Тека з матеріалами"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Continue the test"
@@ -1100,6 +1121,14 @@ msgstr "Завершено {date} · Частини: {papers}"
 msgid "Flashcards"
 msgstr "Картки"
 
+#: src/settings/ContentFolderForm.tsx
+msgid "Folder"
+msgstr "Тека"
+
+#: src/bank/ContentFolderExams.tsx
+msgid "From the content folder"
+msgstr "З теки з матеріалами"
+
 #: src/explanations/names.ts
 msgid "Full, up to 100 words"
 msgstr "Повне, до 100 слів"
@@ -1210,6 +1239,10 @@ msgstr "Якщо учні не можуть відкрити адресу"
 msgid "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
 msgstr "Якщо тест триває, він закінчиться пізніше. Якщо час вийшов, учень почне ці хвилини в «Моїх тестах», відповіді збережуться."
 
+#: src/bank/ContentFolderExams.tsx
+msgid "Import"
+msgstr "Імпортувати"
+
 #: src/bank/ImportDialog.tsx
 msgid "Import an exam"
 msgstr "Імпортувати іспит"
@@ -1218,10 +1251,12 @@ msgstr "Імпортувати іспит"
 msgid "Import the exam"
 msgstr "Імпортувати"
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "Importing failed. Reload the page and try again."
 msgstr "Імпорт не вдався. Оновіть сторінку й спробуйте ще раз."
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "Importing…"
 msgstr "Імпорт…"
@@ -1229,6 +1264,10 @@ msgstr "Імпорт…"
 #: src/ai/ProviderList.tsx
 msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
 msgstr "Відкрийте в Claude Code теку цього проєкту й запустіть <0>/ai-worker</0>."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "In the bank"
+msgstr "Уже в банку"
 
 #: src/results/AddToKey.tsx
 msgid "In the key and published."
@@ -1249,6 +1288,10 @@ msgstr "Інструкція перед ним"
 #: src/bank/ExamDialogs.tsx
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
 msgstr "Іспит повернеться до чернеток: урок за ним не почати, доки вчитель знову його не опублікує."
+
+#: src/settings/ContentFolderForm.tsx
+msgid "It has no exams folder."
+msgstr "У ній немає теки exams."
 
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
@@ -1666,6 +1709,10 @@ msgstr "Файл іспиту не вибрано"
 #: src/pages/ExamsPage.tsx
 msgid "No exam matches the filters."
 msgstr "Жоден іспит не підходить під фільтри."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "No exams in the folder yet."
+msgstr "У теці ще немає іспитів."
 
 #: src/pages/ExamsPage.tsx
 msgid "No exams yet."
@@ -2202,6 +2249,10 @@ msgstr "Задоволений: затвердити"
 msgid "Satisfied: the text is approved."
 msgstr "Задоволений: текст затверджено."
 
+#: src/settings/ContentFolderForm.tsx
+msgid "Save"
+msgstr "Зберегти"
+
 #: src/students/GroupDialog.tsx
 msgid "Save the group"
 msgstr "Зберегти групу"
@@ -2270,11 +2321,12 @@ msgid "Set the new password"
 msgstr "Встановити новий пароль"
 
 #: src/pages/AiSettingsPage.tsx
+#: src/pages/ContentSettingsPage.tsx
 #: src/shell/sections.tsx
 msgid "Settings"
 msgstr "Налаштування"
 
-#: src/pages/AiSettingsPage.tsx
+#: src/settings/SettingsTabs.tsx
 msgid "Settings pages"
 msgstr "Сторінки налаштувань"
 
@@ -2545,6 +2597,10 @@ msgstr "Відповідь не додано. Оновіть сторінку."
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "Не вдалося відкрити програму для мережі. Під'єднайте цей комп'ютер до Wi-Fi або мережі класу й спробуйте знову."
 
+#: src/pages/ContentSettingsPage.tsx
+msgid "The bank imports exams from the exams folder inside it: one folder per exam, with its .json file and its assets folder. It is a folder on the computer the app runs on."
+msgstr "Банк імпортує іспити з теки exams у ній: по теці на іспит, з його файлом .json і текою assets. Це тека на комп'ютері, де працює застосунок."
+
 #: src/results/Behaviour.tsx
 msgid "The behaviour did not load. Reload the page."
 msgstr "Поведінка не завантажилася. Оновіть сторінку."
@@ -2575,6 +2631,7 @@ msgstr "Зміну не збережено. Відредагуйте поле щ
 
 #: src/ai/FeedbackLanguagePicker.tsx
 #: src/ai/ProviderList.tsx
+#: src/settings/ContentFolderForm.tsx
 msgid "The change was not saved. Reload the page and try again."
 msgstr "Зміну не збережено. Оновіть сторінку й спробуйте ще раз."
 
@@ -2590,6 +2647,10 @@ msgstr "Копію не створено"
 msgid "The deck was not created. Try again."
 msgstr "Колоду не створено. Спробуйте ще раз."
 
+#: src/settings/ContentFolderForm.tsx
+msgid "The default: the content repository next to the app."
+msgstr "Типово: репозиторій з матеріалами поруч із застосунком."
+
 #: src/editor/VersionBar.tsx
 msgid "The draft was not discarded. Reload the page."
 msgstr "Чернетку не видалено. Перезавантажте сторінку."
@@ -2601,6 +2662,10 @@ msgstr "Чернетку не створено. Перезавантажте с�
 #: src/pages/ExplanationsPage.tsx
 msgid "The drafts were not asked for. Reload the page."
 msgstr "Чернетки не замовлено. Перезавантажте сторінку."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "The exam cannot be imported. Fix its file and try again."
+msgstr "Іспит не можна імпортувати. Виправте його файл і спробуйте знову."
 
 #: src/bank/ImportDialog.tsx
 msgid "The exam cannot be imported. Fix the file and try again."
@@ -2665,6 +2730,10 @@ msgstr "Разом файли понад 300 МБ. Виберіть лише т�
 #: src/network/NetworkPanel.tsx
 msgid "The first time, Windows asks whether to allow English School on networks: choose “Allow access”. It needs an administrator's account; with another account Windows blocks the app."
 msgstr "Першого разу Windows запитає, чи дозволити English School доступ до мереж: дозвольте доступ. Для цього потрібен обліковий запис адміністратора; з іншим обліковим записом Windows заблокує програму."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "The folder is gone. Reload the page."
+msgstr "Цієї теки вже немає. Оновіть сторінку."
 
 #: src/students/GroupTable.tsx
 msgid "The group was not deleted. Reload the page."
@@ -2890,9 +2959,14 @@ msgstr "Такого вашого тесту немає. Відкрийте йо
 msgid "This address leads nowhere."
 msgstr "За цією адресою нічого немає."
 
+#: src/bank/ContentFolderExams.tsx
 #: src/bank/ImportDialog.tsx
 msgid "This exam is in the bank already. Delete it first to import it again."
 msgstr "Цей іспит уже є. Щоб імпортувати його знову, спершу видаліть його."
+
+#: src/bank/ContentFolderExams.tsx
+msgid "This folder has no exams folder. Choose the content folder in Settings."
+msgstr "У цій теці немає теки exams. Виберіть теку з матеріалами в налаштуваннях."
 
 #: src/bank/ImportDialog.tsx
 msgid "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
@@ -3077,6 +3151,10 @@ msgstr "Use of English"
 #: src/results/WritingMarks.tsx
 msgid "Use the AI's mark"
 msgstr "Повернути оцінку ШІ"
+
+#: src/settings/ContentFolderForm.tsx
+msgid "Use the default"
+msgstr "Повернути типову"
 
 #: src/assignments/TestFields.tsx
 msgid "Use the exam's time: {examTime}"

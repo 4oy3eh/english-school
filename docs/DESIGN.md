@@ -103,14 +103,14 @@ appear in the navigation; the rest arrive with their step.
 
 | Role | Section | Route | Screen |
 |---|---|---|---|
-| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row (copy as a draft, export as `.zip`, unpublish, delete), import in a dialog |
+| Teacher | Exams: the bank (first section) | `/teacher/exams` | done: search, filters and sort in the address (`?level=…&year=…`), a menu per row (copy as a draft, export as `.zip`, unpublish, delete), import in a dialog; under the table "From the content folder" (step 2.2a): the folder's exams, each imported with one button |
 | | An exam: Preview · Edit | `/teacher/exams/$examId` (+ `/edit`) | Preview done (with the minutes of each paper); Edit done (step 2.4: every question type, a drawing's key read-only). The pages are tabs (links, `aria-current="page"`) under the exam's title. Results belong to a test, not to the exam (step 3.3c) |
 | | Tests: an exam given to students in a window of time | `/teacher/tests` (+ `/new`, `/$testId`, `/$testId/results`, `/$testId/results/$studentId`) | done (step 3.1b): a table of tests with a menu (edit, delete after a question), the form on its own page (exam, papers, minutes, window, students found by level and group, extra minutes each). Results done (step 3.3c, "Results" below): a saved test's pages are tabs "Test · Results" |
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
 | | Explanations: drafts of explanations of questions, checked by the teacher | `/teacher/explanations` | done (step 4.3, "Explanations" below); on a phone in the account menu |
-| | Settings: AI (more pages later) | `/teacher/settings` (→ `/ai`) | done (step 4.1b, "Settings" below); on a phone in the account menu |
+| | Settings: AI · Content | `/teacher/settings` (→ `/ai`), `/teacher/settings/content` | done (AI step 4.1b, Content step 2.2a, "Settings" below); on a phone in the account menu |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
 | | My tests, a test | `/tests`, `/tests/$attemptId` (focus frame) | My tests done (step 3.1b): each test with its papers, window and time, "Start" after a question, "Continue the test" once started; the test done (step 3.2b, "The test runner" below) |
@@ -305,8 +305,8 @@ it (`activeOptions={{ exact: true }}`).
 ## Settings
 
 The teacher's "Settings" section (step 4.1b) has its pages as tabs under
-its `h1`, like an exam's; `/teacher/settings` leads to the first. "AI" is
-the only page so far.
+its `h1`, like an exam's; `/teacher/settings` leads to the first. Its pages
+are "AI" and "Content".
 
 - **AI providers:** an `h2`, a sentence on how a task finds its provider,
   then the providers in order as one bordered list (no card per row):
@@ -326,6 +326,22 @@ the only page so far.
   A second sentence says that explanations below B2 show in it too.
   It saves at once; a polite live region says what changed, a failure
   shows as on the list above.
+- **Content folder** (page "Content", step 2.2a): an `h2`, a sentence on
+  what the folder holds (an `exams` folder, one folder per exam with its
+  `.json` and `assets`) and that it is on the computer the app runs on,
+  then a labelled field "Folder" with the folder made absolute, "Save",
+  and "Use the default" only when another folder is set. A polite live
+  sentence says what the saved folder holds: "It holds 3 exams." or "It
+  has no exams folder.", after "The default: …" when it is the default.
+  A refused save shows as on the list below.
+- **The bank's block:** "From the content folder" is an `h2` section under
+  the bank's table (or its empty state): the folder's path with "Change
+  the folder" (an underlined link to the page above), then one bordered
+  list: each exam's title, its level and folder, and an outline "Import"
+  (its name ends with the title, for a screen reader) or the badge "In
+  the bank"; a folder that cannot be imported shows its name and the
+  server's reason. An import opens the draft's preview, as the import
+  dialog does.
 - **Saving:** each change shows at once, is sent as the whole order and
   asks nothing (it is undone the same way); the changes go one after the
   other. A polite live region says what changed ("Gemini API is number 3

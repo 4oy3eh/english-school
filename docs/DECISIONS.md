@@ -18,7 +18,11 @@ edited here, not left standing.
   repository `4oy3eh/english-school-content`, cloned next to
   this one as `../english-school-content` on every computer, so the owner
   can work on several PCs (owner, 2026-12-24). This repository stays public
-  for the portfolio; Claude reaches the content through
+  for the portfolio (owner, 2026-12-24: on GitHub Free a private repository
+  loses branch protection, and CI would count against 2000 minutes a
+  month). Recordings, PDFs and other big binaries in the content repository
+  are stored with Git LFS (free quota: 10 GiB of storage and 10 GiB of
+  downloads a month). Claude reaches the content through
   `permissions.additionalDirectories` in `.claude/settings.json`. It is also
   the import folder of step 2.2. The old version's public repository no
   longer ships its exams (`deploy/fixtures` removed with a note, history

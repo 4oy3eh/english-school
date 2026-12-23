@@ -17,6 +17,7 @@
 //!   `versions`: start a draft, publish it, copy an exam;
 //!   `edit`: change the draft;
 //!   `files`: list an exam's files and upload a new one.
+//! - `folder`: the content folder, its exams listed and imported by name.
 
 pub mod content;
 pub mod drawing;
@@ -24,6 +25,7 @@ mod edit;
 pub mod exam;
 mod export;
 pub(crate) mod files;
+mod folder;
 pub mod import;
 pub mod item;
 mod manage;
@@ -60,6 +62,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(versions::routes())
         .merge(edit::routes())
         .merge(files::routes())
+        .merge(folder::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

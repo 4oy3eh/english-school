@@ -12,6 +12,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -30,6 +31,10 @@ use super::{
 const ASSET_EXTENSIONS: [&str; 9] = [
     "png", "jpg", "jpeg", "gif", "webp", "mp3", "m4a", "ogg", "wav",
 ];
+
+/// The start of a Git LFS pointer: what a clone of the content repository
+/// holds in place of a recording or a picture until `git lfs pull` runs.
+const LFS_POINTER: &[u8] = b"version https://git-lfs.github.com/spec/";
 
 /// An exam as the old version exports it; fields not listed are ignored
 /// here (the status: an import is always a draft).
@@ -330,6 +335,7 @@ fn locate_assets(
                     AssetFiles::Named(_) => format!("asset {name}: the file was not chosen"),
                 }));
             };
+            refuse_lfs_pointer(name, &path)?;
             Ok(SourceAsset {
                 name: name.clone(),
                 extension,
@@ -337,6 +343,21 @@ fn locate_assets(
             })
         })
         .collect()
+}
+
+/// Refuses the asset `name` at `path` when it is a Git LFS pointer, not
+/// the file: stored, it would be a recording that never plays.
+fn refuse_lfs_pointer(name: &str, path: &Path) -> Result<(), ImportError> {
+    let mut start = [0; LFS_POINTER.len()];
+    let read = std::fs::File::open(path).and_then(|mut file| file.read_exact(&mut start));
+    match read {
+        Ok(()) if start == LFS_POINTER => Err(ImportError::Invalid(format!(
+            "asset {name}: a Git LFS pointer, not the file; run `git lfs pull` in the content folder"
+        ))),
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => Ok(()),
+        Err(error) => Err(ImportError::File(path.to_owned(), error)),
+    }
 }
 
 /// Inserts the exam with its first version, a draft; returns the exam id
