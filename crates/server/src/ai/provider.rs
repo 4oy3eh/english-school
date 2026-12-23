@@ -2,24 +2,38 @@
 //! and the order a job tries them in.
 
 use futures_util::future::BoxFuture;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use utoipa::ToSchema;
 
 use super::jobs::Job;
 
 /// A provider of AI work, as `ai_providers.name` stores it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 pub enum ProviderName {
     /// A Claude Code skill that asks the app for work over HTTP (`skill`).
+    #[serde(rename = "claude_code")]
     ClaudeCode,
     /// The `OpenAI` API.
+    #[serde(rename = "openai")]
     OpenAi,
     /// The Claude API.
+    #[serde(rename = "claude_api")]
     ClaudeApi,
     /// The Gemini API.
+    #[serde(rename = "gemini")]
     Gemini,
 }
 
 impl ProviderName {
+    /// Every provider.
+    pub const ALL: [Self; 4] = [
+        Self::ClaudeCode,
+        Self::OpenAi,
+        Self::ClaudeApi,
+        Self::Gemini,
+    ];
+
     /// Its name in the database and the logs.
     #[must_use]
     pub fn as_str(self) -> &'static str {
@@ -34,14 +48,7 @@ impl ProviderName {
     /// The provider stored as `value`, if any.
     #[must_use]
     pub fn parse(value: &str) -> Option<Self> {
-        [
-            Self::ClaudeCode,
-            Self::OpenAi,
-            Self::ClaudeApi,
-            Self::Gemini,
-        ]
-        .into_iter()
-        .find(|name| name.as_str() == value)
+        Self::ALL.into_iter().find(|name| name.as_str() == value)
     }
 }
 

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_providers AS p\n           SET priority = n.place, enabled = n.enabled\n           FROM unnest($1::text[], $2::boolean[]) WITH ORDINALITY AS n(name, enabled, place)\n           WHERE p.name = n.name",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7e8f772d6fa27cf6497737bef561b6a4153a72929edc1ebecf62f465e32d0700"
+}

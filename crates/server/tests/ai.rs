@@ -1,10 +1,9 @@
 //! Integration tests of the AI layer (step 4.1) with fake providers: the
 //! teacher's order, the fall through on a failure, a job done once when two
-//! workers take it, the log row of every call, and a Claude Code skill
-//! taking its jobs over HTTP.
+//! workers take it, the log row of every call, a Claude Code skill
+//! taking its jobs over HTTP, and the teacher setting the order.
 
-#[allow(dead_code, reason = "these tests need a migrated database only")]
-mod test_database;
+mod common;
 
 use std::{
     path::PathBuf,
@@ -20,13 +19,14 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode, header},
 };
+use common::{App, test_database::TestDatabase};
 use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 use server::{
     AppState,
     ai::{
         Ai,
-        jobs::{self, Job, LEASE_RAN_OUT},
+        jobs::{self, APP_LEASE, Job, LEASE_RAN_OUT},
         provider::{Failure, Provider, ProviderName, Reply},
         worker::run_once,
     },
@@ -35,7 +35,6 @@ use server::{
     router,
 };
 use sqlx::PgPool;
-use test_database::TestDatabase;
 use tower::ServiceExt;
 
 /// The worker token of the tests' skill.
@@ -465,4 +464,130 @@ async fn a_skill_failure_or_a_lease_that_ran_out_passes_the_job_on() -> Result<(
         assert_eq!((status.as_str(), provider.as_str()), ("done", "openai"));
     }
     database.stop().await
+}
+
+/// The providers' names in the order `GET /api/ai/providers` lists them.
+fn names_of(providers: &Value) -> Vec<&str> {
+    providers
+        .as_array()
+        .map(|list| list.iter().filter_map(|row| row["name"].as_str()).collect())
+        .unwrap_or_default()
+}
+
+#[tokio::test]
+async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let pool = app.database.pool();
+    let teacher = app.login("teacher").await?;
+
+    let (status, before, _) = app
+        .call("GET", "/api/ai/providers", Some(&teacher), None)
+        .await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        names_of(&before),
+        ["claude_code", "openai", "claude_api", "gemini"]
+    );
+    assert_eq!(
+        before[0],
+        json!({ "name": "claude_code", "enabled": true, "ready": false, "seen_seconds_ago": null })
+    );
+
+    let order = json!([
+        { "name": "gemini", "enabled": true },
+        { "name": "claude_code", "enabled": false },
+        { "name": "openai", "enabled": true },
+        { "name": "claude_api", "enabled": true },
+    ]);
+    let (status, after, _) = app
+        .call("PUT", "/api/ai/providers", Some(&teacher), Some(order))
+        .await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        names_of(&after),
+        ["gemini", "claude_code", "openai", "claude_api"]
+    );
+    assert_eq!(after[1]["enabled"], false);
+
+    // The queue reads the same order, without the provider turned off.
+    let order = jobs::load_order(pool, |_| true).await?;
+    assert_eq!(
+        order,
+        [
+            ProviderName::Gemini,
+            ProviderName::OpenAi,
+            ProviderName::ClaudeApi
+        ]
+    );
+    let id = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+    assert!(
+        jobs::claim(pool, ProviderName::OpenAi, &order, APP_LEASE)
+            .await?
+            .is_none()
+    );
+    let taken = jobs::claim(pool, ProviderName::Gemini, &order, APP_LEASE).await?;
+    assert_eq!(taken.map(|job| job.id), Some(id));
+
+    // A skill that asked for work shows as ready, even while it is off.
+    jobs::mark_skill_seen(pool).await?;
+    let (_, seen, _) = app
+        .call("GET", "/api/ai/providers", Some(&teacher), None)
+        .await?;
+    assert_eq!(
+        seen[1],
+        json!({ "name": "claude_code", "enabled": false, "ready": true, "seen_seconds_ago": 0 })
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn the_order_names_every_provider_once_and_only_a_teacher_sets_it() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let teacher = app.login("teacher").await?;
+    let student = app.login("student").await?;
+    let every = |first: &str| {
+        json!([
+            { "name": first, "enabled": true },
+            { "name": "openai", "enabled": true },
+            { "name": "claude_api", "enabled": true },
+            { "name": "gemini", "enabled": true },
+        ])
+    };
+
+    for (cookie, expected) in [
+        (None, StatusCode::UNAUTHORIZED),
+        (Some(student.as_str()), StatusCode::FORBIDDEN),
+    ] {
+        let (status, _, _) = app.call("GET", "/api/ai/providers", cookie, None).await?;
+        assert_eq!(status, expected);
+        let reorder = Some(every("claude_code"));
+        let (status, _, _) = app
+            .call("PUT", "/api/ai/providers", cookie, reorder)
+            .await?;
+        assert_eq!(status, expected);
+    }
+
+    let three = json!([
+        { "name": "openai", "enabled": true },
+        { "name": "claude_api", "enabled": true },
+        { "name": "gemini", "enabled": true },
+    ]);
+    for wrong in [every("openai"), every("mistral"), three, json!([])] {
+        // An unknown name is refused by the JSON extractor in plain text.
+        let request = Request::put("/api/ai/providers")
+            .header(header::COOKIE, &teacher)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(wrong.to_string()))?;
+        let status = app.send(request).await?.status();
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{wrong}");
+    }
+
+    let (_, unchanged, _) = app
+        .call("GET", "/api/ai/providers", Some(&teacher), None)
+        .await?;
+    assert_eq!(
+        names_of(&unchanged),
+        ["claude_code", "openai", "claude_api", "gemini"]
+    );
+    app.stop().await
 }

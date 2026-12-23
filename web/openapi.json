@@ -121,6 +121,76 @@
         }
       }
     },
+    "/api/ai/providers": {
+      "get": {
+        "tags": ["ai"],
+        "summary": "The providers in the teacher's order, first one first.",
+        "operationId": "get_providers",
+        "responses": {
+          "200": {
+            "description": "The providers in the teacher's order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderState"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      },
+      "put": {
+        "tags": ["ai"],
+        "summary": "Sets the providers' order and turns each on or off. The list names\nevery provider once, first one first.",
+        "operationId": "set_providers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProviderSetting"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The providers in the new order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderState"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "422": {
+            "description": "The list leaves out a provider or names one twice"
+          }
+        }
+      }
+    },
     "/api/assignments": {
       "get": {
         "tags": ["assignments"],
@@ -5782,6 +5852,50 @@
             "type": ["integer", "null"],
             "format": "int64",
             "description": "The section it is in; none for the exam as a whole."
+          }
+        }
+      },
+      "ProviderName": {
+        "type": "string",
+        "description": "A provider of AI work, as `ai_providers.name` stores it.",
+        "enum": ["claude_code", "openai", "claude_api", "gemini"]
+      },
+      "ProviderSetting": {
+        "type": "object",
+        "description": "One provider of the new order.",
+        "required": ["name", "enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether it gets jobs."
+          },
+          "name": {
+            "$ref": "#/components/schemas/ProviderName",
+            "description": "Which provider."
+          }
+        }
+      },
+      "ProviderState": {
+        "type": "object",
+        "description": "One provider, in the teacher's order.",
+        "required": ["name", "enabled", "ready"],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The teacher turned it on: it gets jobs when it is ready."
+          },
+          "name": {
+            "$ref": "#/components/schemas/ProviderName",
+            "description": "Which provider."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "It could take a job now, on or off: for `claude_code`, a skill asked\nfor work in the last 15 minutes; for an API, its key and model are\nset in the server's environment."
+          },
+          "seen_seconds_ago": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "`claude_code`: seconds since a skill last asked for work, by the\nserver's clock; `null` when none ever did, and for an API."
           }
         }
       },

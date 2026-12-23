@@ -9,17 +9,37 @@
 //! - [`worker`]: the app's worker for the API providers.
 //! - [`api`]: the API providers, stubs until a task needs them.
 //! - [`skill`]: the routes a Claude Code skill takes its jobs through.
+//! - [`settings`]: the teacher's routes for the providers' order.
 
 pub mod api;
 pub mod jobs;
 pub mod provider;
+pub mod settings;
 pub mod skill;
 pub mod worker;
 
 use std::sync::Arc;
 
+use axum::http::StatusCode;
 use provider::{Provider, ProviderName};
-pub use skill::routes;
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::AppState;
+
+/// Tag of the AI operations in the OpenAPI document.
+const TAG: &str = "ai";
+
+/// The routes of the AI layer: the skill's and the teacher's.
+#[must_use]
+pub fn routes() -> OpenApiRouter<AppState> {
+    skill::routes().merge(settings::routes())
+}
+
+/// Logs a failed request and answers `500`.
+fn internal_error(operation: &str, error: &dyn std::fmt::Display) -> StatusCode {
+    tracing::error!(%error, operation, "AI: request failed");
+    StatusCode::INTERNAL_SERVER_ERROR
+}
 
 /// The AI providers the app calls and the worker token of the skill.
 #[derive(Default)]
