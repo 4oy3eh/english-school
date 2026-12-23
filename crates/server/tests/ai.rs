@@ -470,8 +470,30 @@ async fn a_skill_failure_or_a_lease_that_ran_out_passes_the_job_on() -> Result<(
 fn names_of(providers: &Value) -> Vec<&str> {
     providers
         .as_array()
-        .map(|list| list.iter().filter_map(|row| row["name"].as_str()).collect())
-        .unwrap_or_default()
+        .map_or_default(|list| list.iter().filter_map(|row| row["name"].as_str()).collect())
+}
+
+/// Checks the queue follows the order Gemini, `OpenAI`, Claude API (Claude
+/// Code turned off): a new job is Gemini's turn, not `OpenAI`'s.
+async fn assert_the_queue_follows_the_new_order(pool: &PgPool) -> Result<(), db::Error> {
+    let order = jobs::load_order(pool, |_| true).await?;
+    assert_eq!(
+        order,
+        [
+            ProviderName::Gemini,
+            ProviderName::OpenAi,
+            ProviderName::ClaudeApi
+        ]
+    );
+    let id = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+    assert!(
+        jobs::claim(pool, ProviderName::OpenAi, &order, APP_LEASE)
+            .await?
+            .is_none()
+    );
+    let taken = jobs::claim(pool, ProviderName::Gemini, &order, APP_LEASE).await?;
+    assert_eq!(taken.map(|job| job.id), Some(id));
+    Ok(())
 }
 
 #[tokio::test]
@@ -510,23 +532,7 @@ async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db
     assert_eq!(after[1]["enabled"], false);
 
     // The queue reads the same order, without the provider turned off.
-    let order = jobs::load_order(pool, |_| true).await?;
-    assert_eq!(
-        order,
-        [
-            ProviderName::Gemini,
-            ProviderName::OpenAi,
-            ProviderName::ClaudeApi
-        ]
-    );
-    let id = jobs::enqueue(pool, "test.echo", &json!({})).await?;
-    assert!(
-        jobs::claim(pool, ProviderName::OpenAi, &order, APP_LEASE)
-            .await?
-            .is_none()
-    );
-    let taken = jobs::claim(pool, ProviderName::Gemini, &order, APP_LEASE).await?;
-    assert_eq!(taken.map(|job| job.id), Some(id));
+    assert_the_queue_follows_the_new_order(pool).await?;
 
     // A skill that asked for work shows as ready, even while it is off.
     jobs::mark_skill_seen(pool).await?;
