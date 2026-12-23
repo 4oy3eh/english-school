@@ -3,7 +3,10 @@
 // results say a task waits for the teacher, the teacher opens the work,
 // turns a wrong answer right and marks the writing by its subscales (step
 // 4.2a; no AI provider takes the job, so its marking waits), and the results then
-// say "marked". The results page and the work pass axe and the detector.
+// say "marked". The feedback by skill (step 4.2b) waits for every mark, then
+// for the AI; no provider takes it here either, so the report leaves it out
+// and tells the teacher so (approving it is tested in
+// `crates/server/tests/feedback.rs`). The results page and the work pass axe and the detector.
 // "Add this answer to the key" (step 3.3c2) runs on a copy of the seeded
 // exam, since it publishes the exam again. The report to print (step
 // 3.3d): the marks by skill with the Cambridge scale and the writing, the
@@ -122,6 +125,9 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
   await row.getByRole("link", { name: username }).click();
   await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
   await expect(page.getByText(/^Wrong/)).toBeVisible();
+  await expect(
+    page.getByText("The AI writes the feedback once every task is marked."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Mark right" }).click();
   await expect(page.getByText("Marked by you; the key gave 0.")).toBeVisible();
   await expectClean(page, cdpPort, "a work");
@@ -148,6 +154,7 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
   }
   await expect(page.getByText("(3 of 5)")).toBeVisible();
   await expect(page.getByText("(11 of 15)")).toBeVisible();
+  await expect(page.getByText("Waiting for the AI to write the feedback.")).toBeVisible();
   await expectClean(page, cdpPort, "a writing task marked by subscales");
 
   await page
@@ -260,12 +267,17 @@ test("the teacher prints a student's report with the Cambridge scale", async ({
   );
   await expect(page.getByText(text)).toBeVisible();
   await expect(page.getByText("Mark: 12 of 15")).toBeVisible();
-  await expect(page.getByRole("note")).toHaveCount(0);
+  // Every mark is in: the AI's feedback waits, unapproved, so it is left out.
+  await expect(page.getByRole("note")).toHaveText(
+    /^The feedback by skill is not approved, so the report leaves it out\./,
+  );
+  await expect(page.getByRole("heading", { name: "Feedback by skill" })).toHaveCount(0);
   await expectClean(page, cdpPort, "the report");
 
   // On paper: the report without the bar.
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Back to the work" })).toBeHidden();
+  await expect(page.getByRole("note")).toBeHidden();
   await expect(page.getByRole("heading", { level: 2, name: "Marks by skill" })).toBeVisible();
 });

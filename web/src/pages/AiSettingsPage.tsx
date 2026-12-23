@@ -5,6 +5,7 @@ import { Loading } from "@/components/states/Loading";
 import { ServerProblem, Unreachable } from "@/components/states/Problem";
 import { buttonVariants } from "@/components/ui/button";
 import { useGetProviders } from "../api/generated/api.ts";
+import { FeedbackLanguagePicker } from "../ai/FeedbackLanguagePicker.tsx";
 import { ProviderList } from "../ai/ProviderList.tsx";
 
 /** The pages of the "Settings" section, as tabs under its title. */
@@ -44,7 +45,8 @@ function Providers() {
 
 /**
  * The teacher's "Settings" section, its "AI" page: which AI providers do
- * the app's AI tasks, in which order, and whether each is ready.
+ * the app's AI tasks, in which order, and whether each is ready; and the
+ * language of the feedback by skill.
  */
 export function AiSettingsPage() {
   return (
@@ -68,6 +70,20 @@ export function AiSettingsPage() {
           </p>
         </div>
         <Providers />
+      </section>
+      <section aria-labelledby="feedback-language-heading" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="feedback-language-heading" className="text-xl font-semibold">
+            <Trans>Feedback by skill</Trans>
+          </h2>
+          <p className="text-muted-foreground">
+            <Trans>
+              The AI writes the feedback on a marked work in this language. The report prints it for
+              the student and the parents, so choose the language they read.
+            </Trans>
+          </p>
+        </div>
+        <FeedbackLanguagePicker />
       </section>
     </div>
   );

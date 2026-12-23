@@ -6,6 +6,13 @@ export const LOCALES = ["en", "uk", "ru"] as const;
 /** One of the interface languages. */
 export type Locale = (typeof LOCALES)[number];
 
+/** Each language by its own name, so anyone can find theirs. */
+export const LANGUAGE_NAMES: Record<Locale, string> = {
+  en: "English",
+  uk: "Українська",
+  ru: "Русский",
+};
+
 /** Where the user's choice is kept between visits. */
 const STORAGE_KEY = "language";
 

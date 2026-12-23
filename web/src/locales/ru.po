@@ -502,9 +502,22 @@ msgstr "Ответы за часть баллов"
 msgid "Any status"
 msgstr "Любой статус"
 
+#: src/results/FeedbackBlock.tsx
+msgid "Approve for the report"
+msgstr "Одобрить для отчёта"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Approved: the report prints it. Written by AI ({model})."
+msgstr "Одобрено: отчёт его печатает. Написал ИИ ({model})."
+
+#: src/results/FeedbackBlock.tsx
 #: src/results/WritingMarks.tsx
 msgid "Ask the AI again"
 msgstr "Попросить ИИ ещё раз"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Ask the AI to write it"
+msgstr "Попросить ИИ написать"
 
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
@@ -989,6 +1002,12 @@ msgstr "Дополнительные минуты для {username}"
 msgid "Extra minutes must be a whole number from 0 to 600."
 msgstr "Дополнительные минуты — целое число от 0 до 600."
 
+#: src/pages/AiSettingsPage.tsx
+#: src/results/FeedbackBlock.tsx
+#: src/results/FeedbackReport.tsx
+msgid "Feedback by skill"
+msgstr "Отзыв по навыкам"
+
 #: src/editor/TaskFields.tsx
 msgid "Fewest words"
 msgstr "Слов не меньше"
@@ -1249,6 +1268,10 @@ msgstr "Трансформация с ключевым словом"
 #: src/results/WritingMarks.tsx
 msgid "Language"
 msgstr "Язык"
+
+#: src/ai/FeedbackLanguagePicker.tsx
+msgid "Language of the feedback"
+msgstr "Язык отзыва"
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "leave it unmarked"
@@ -1553,6 +1576,10 @@ msgstr "Под фильтры не подходит ни один экзамен
 #: src/pages/ExamsPage.tsx
 msgid "No exams yet."
 msgstr "Экзаменов пока нет."
+
+#: src/results/FeedbackBlock.tsx
+msgid "No feedback yet."
+msgstr "Отзыва ещё нет."
 
 #: src/students/StudentTable.tsx
 msgid "no group"
@@ -2244,6 +2271,14 @@ msgstr "Ученики в той же сети Wi-Fi, что и этот ком�
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Ученики больше её не увидят. Их ответы на неё сохранятся."
 
+#: src/results/FeedbackBlock.tsx
+msgid "Summary"
+msgstr "Итог"
+
+#: src/results/FeedbackReport.tsx
+msgid "Summary:"
+msgstr "Итог:"
+
 #: src/assignments/ChosenStudents.tsx
 msgid "Take {username} out of the test"
 msgstr "Убрать {username} из теста"
@@ -2307,6 +2342,10 @@ msgstr "Аккаунт не создан. Попробуйте ещё раз."
 msgid "The AI could not mark it: {error}"
 msgstr "ИИ не смог оценить: {error}"
 
+#: src/results/FeedbackBlock.tsx
+msgid "The AI could not write the feedback: {error}"
+msgstr "ИИ не смог написать отзыв: {error}"
+
 #: src/results/WritingMarks.tsx
 msgid "The AI gave {aiMark}: {reason}"
 msgstr "ИИ поставил {aiMark}: {reason}"
@@ -2314,6 +2353,22 @@ msgstr "ИИ поставил {aiMark}: {reason}"
 #: src/results/WritingMarks.tsx
 msgid "The AI is marking it."
 msgstr "ИИ оценивает."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The AI is writing the feedback."
+msgstr "ИИ пишет отзыв."
+
+#: src/pages/AiSettingsPage.tsx
+msgid "The AI writes the feedback on a marked work in this language. The report prints it for the student and the parents, so choose the language they read."
+msgstr "ИИ пишет отзыв на оценённую работу на этом языке. Отчёт печатает его для ученика и родителей, поэтому выберите язык, на котором они читают."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The AI writes the feedback once every task is marked."
+msgstr "ИИ напишет отзыв, как только все задания будут оценены."
+
+#: src/ai/FeedbackLanguagePicker.tsx
+msgid "The AI writes the next feedback in {name}."
+msgstr "Следующий отзыв ИИ напишет на языке: {name}."
 
 #: src/results/WritingMarks.tsx
 msgid "The AI's feedback: {feedback}"
@@ -2367,6 +2422,7 @@ msgstr "Изменение не выполнено. Перезагрузите �
 msgid "The change was not saved. Edit the field again."
 msgstr "Изменение не сохранено. Отредактируйте поле ещё раз."
 
+#: src/ai/FeedbackLanguagePicker.tsx
 #: src/ai/ProviderList.tsx
 msgid "The change was not saved. Reload the page and try again."
 msgstr "Изменение не сохранилось. Обновите страницу и попробуйте ещё раз."
@@ -2422,6 +2478,14 @@ msgstr "В черновике экзамена есть ошибки, котор
 #: src/assignments/TestFields.tsx
 msgid "The exam's time."
 msgstr "Время экзамена."
+
+#: src/pages/ReportPage.tsx
+msgid "The feedback by skill is not approved, so the report leaves it out. Approve it on the work's page."
+msgstr "Отзыв по навыкам не одобрен, поэтому отчёт его не содержит. Одобрите его на странице работы."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The feedback was not saved. Reload the page."
+msgstr "Отзыв не сохранён. Обновите страницу."
 
 #: src/cards/CardImport.tsx
 msgid "The file could not be read. Choose it again."
@@ -2486,6 +2550,10 @@ msgstr "показанные линии"
 #: src/results/WorkView.tsx
 msgid "The mark was not saved. Reload the page."
 msgstr "Оценка не сохранилась. Обновите страницу."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The marks changed after the AI wrote the feedback, so it may say what no longer holds. The report leaves it out."
+msgstr "Баллы изменились после того, как ИИ написал отзыв, поэтому он может говорить то, что уже не так. Отчёт его не содержит."
 
 #: src/assignments/TestForm.tsx
 msgid "The minutes must be a whole number from 1 to 600."
@@ -2591,6 +2659,7 @@ msgid "The student controls the player: pause, rewind, play again"
 msgstr "Ученик управляет плеером: пауза, перемотка, повтор"
 
 #: src/results/AddToKey.tsx
+#: src/results/FeedbackBlock.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "Ученик снова отвечает. Обновите страницу, когда работа будет сдана."
@@ -2875,6 +2944,10 @@ msgstr "Громкость"
 msgid "Waiting for the AI to mark it. Mark it yourself if you like."
 msgstr "Ждёт оценки ИИ. Можно оценить самому."
 
+#: src/results/FeedbackBlock.tsx
+msgid "Waiting for the AI to write the feedback."
+msgstr "Ждём, пока ИИ напишет отзыв."
+
 #: src/ai/ProviderList.tsx
 msgid "Waiting for the skill: it has not asked for work yet."
 msgstr "Ждёт навык: он ещё не спрашивал работу."
@@ -2918,6 +2991,22 @@ msgstr "Что должно быть в тексте"
 #: src/editor/TaskFields.tsx
 msgid "What to colour how (for the teacher)"
 msgstr "Что каким цветом раскрасить (для учителя)"
+
+#: src/results/FeedbackBlock.tsx
+msgid "What to work on"
+msgstr "Над чем поработать"
+
+#: src/results/FeedbackReport.tsx
+msgid "What to work on:"
+msgstr "Над чем поработать:"
+
+#: src/results/FeedbackBlock.tsx
+msgid "What went well"
+msgstr "Что получилось"
+
+#: src/results/FeedbackReport.tsx
+msgid "What went well:"
+msgstr "Что получилось:"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "What you drew since you opened the picture is lost."
@@ -2972,6 +3061,10 @@ msgstr "Слово, от которого образовать ответ"
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Письмо"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Written by AI ({model}). Check it, change what is wrong and approve it: the report prints only approved feedback."
+msgstr "Написал ИИ ({model}). Проверьте, исправьте ошибки и одобрите: отчёт печатает только одобренный отзыв."
 
 #: src/results/MarkPanel.tsx
 msgid "written, not counted"
