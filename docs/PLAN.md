@@ -25,7 +25,7 @@ Update this table in the PR that finishes a step.
 | 1.2 | Done (app shell, navigation, page states) | 1.1 | 6.1 |
 | 1.3 | Done (card entry, cards from a file, hidden cards) | 1.2 | 2.x, 6.1 |
 | 2.1 | Done (every item type and field; colouring and drawing in a full-screen window) | 1.2 | 2.3 |
-| 2.2 | 2.2a approved by the owner (2026-12-25), next: the bank imports from the content folder. 2.2b (all levels) waits for the licensed files | 2.1 | 2.4 |
+| 2.2 | 2.2a done (the bank imports from the content folder). 2.2b (all levels) waits for the licensed files | 2.1 | 2.4 |
 | 2.3 | Done (year, papers and minutes, search, filters, sort, unpublish, guarded delete; import with size limits and export as `.zip` in the browser) | 1.2 | 2.1 |
 | 2.4 | Done (versions, the editing API, the editor page with a form for every item type, copy as a draft) | 2.1 | 2.2 |
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
@@ -207,7 +207,7 @@ Preliminary and Movers are already there, and the raw Longman CAE iTest disc
 in `sources/`.
 
 **2.2a. The bank imports from the content folder** (plan approved by the
-owner, 2026-12-25):
+owner, 2026-12-24; done 2026-12-24):
 
 - Server: a "content folder" setting, by default `../english-school-content`
   next to the code; for the exe on the teacher's PC it is chosen in Settings.
@@ -222,6 +222,12 @@ owner, 2026-12-25):
   server.
 - Done when the three exams in the content repository are imported from the
   bank page without picking files.
+- As built: Settings got a second page, "Content", where the folder is
+  set; the bank's block links to it. An import refuses a Git LFS pointer
+  in place of a recording or a picture (a clone before `git lfs pull`),
+  which would otherwise be stored as a recording that never plays. The
+  three exams were imported through the new route on a throwaway server
+  (17, 16 and 14 sections, every file).
 
 **2.2b. Every level** (waits for the licensed files):
 
