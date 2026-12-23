@@ -5,15 +5,18 @@ import { Problem } from "@/components/states/Problem";
 import { TextField } from "@/components/TextField";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Note, WorkMark } from "../api/generated/api.ts";
+import type { Note, WorkMark, WritingWork } from "../api/generated/api.ts";
 import { AddToKey, type KeyAnswer } from "./AddToKey.tsx";
 import { marksText } from "./marks.ts";
+import { WritingMarks } from "./WritingMarks.tsx";
 
 /** A change the teacher makes to one item. */
 export type MarkChange =
   | { kind: "set"; itemId: number; awarded: number }
   | { kind: "clear"; itemId: number }
-  | { kind: "pick"; itemId: number };
+  | { kind: "pick"; itemId: number }
+  | { kind: "subscale"; itemId: number; name: string; mark: number | null }
+  | { kind: "ask"; itemId: number };
 
 /** What the panel may do: change the marks, and the state of the last change. */
 export interface Marking {
@@ -25,6 +28,8 @@ export interface Marking {
   problemOf: (itemId: number) => ReactNode;
   /** The answer to a gap the key marked down, which may go into the key. */
   keyAnswerOf: (mark: WorkMark) => KeyAnswer | null;
+  /** The subscales of a written task marked on its Cambridge scale. */
+  writingOf: (itemId: number) => WritingWork | undefined;
 }
 
 /**
@@ -33,6 +38,7 @@ export interface Marking {
  * "choose one" group, and the controls to change them.
  */
 export function MarkPanel({ mark, marking }: { mark: WorkMark; marking: Marking }) {
+  const writing = marking.writingOf(mark.item_id);
   return (
     <div className="flex flex-col gap-3 rounded-md bg-muted px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -44,9 +50,12 @@ export function MarkPanel({ mark, marking }: { mark: WorkMark; marking: Marking 
           <NoteText note={mark.note} />
         </p>
       ) : null}
-      {mark.by_teacher ? <ByTeacher mark={mark} /> : null}
+      {mark.by_teacher && !writing ? <ByTeacher mark={mark} /> : null}
+      {writing && mark.choice !== "unchosen" ? (
+        <WritingMarks writing={writing} marking={marking} />
+      ) : null}
       {marking.editable && mark.choice !== "unchosen" ? (
-        <Controls mark={mark} marking={marking} />
+        <Controls mark={mark} marking={marking} bySubscales={writing !== undefined} />
       ) : null}
       {marking.problemOf(mark.item_id)}
     </div>
@@ -179,7 +188,16 @@ function ByTeacher({ mark }: { mark: WorkMark }) {
  * key; else a field with the marks. "Use the key's mark" undoes the
  * teacher's. "Add this answer to the key" for a gap the key marked down.
  */
-function Controls({ mark, marking }: { mark: WorkMark; marking: Marking }) {
+function Controls({
+  mark,
+  marking,
+  bySubscales,
+}: {
+  mark: WorkMark;
+  marking: Marking;
+  /** Marked by its subscales, so no field for the sum. */
+  bySubscales: boolean;
+}) {
   const itemId = mark.item_id;
   const keyed = mark.by_key !== null && mark.by_key !== undefined;
   const keyAnswer = marking.keyAnswerOf(mark);
@@ -194,7 +212,7 @@ function Controls({ mark, marking }: { mark: WorkMark; marking: Marking }) {
           <Trans>Count this task instead</Trans>
         </Button>
       ) : null}
-      {keyed && mark.max === 1 ? (
+      {bySubscales ? null : keyed && mark.max === 1 ? (
         <FlipButton mark={mark} marking={marking} />
       ) : (
         <MarksForm

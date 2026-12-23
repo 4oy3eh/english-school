@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (w.item_id) w.item_id, j.status, j.error,\n                  (SELECT c.model_id FROM ai_calls c\n                   WHERE c.job_id = j.id AND c.outcome = 'done' LIMIT 1) AS model_id\n           FROM writing_jobs w\n           JOIN ai_jobs j ON j.id = w.job_id\n           JOIN attempt_answers a ON a.attempt_id = w.attempt_id AND a.item_id = w.item_id\n                                 AND a.revision = w.answer_revision\n           WHERE w.attempt_id = $1\n           ORDER BY w.item_id, w.job_id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "writing_jobs",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "model_id",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "d906e5ba54ea320bc01e24bfad7c6ccc12ae0669aeb0f444a6b6ffb38d3dd902"
+}

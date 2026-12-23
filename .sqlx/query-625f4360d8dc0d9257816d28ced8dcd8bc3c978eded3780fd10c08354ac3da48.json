@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT m.item_id, m.awarded, m.by_key, m.max_marks, m.note, m.choice,\n                  o.item_id IS NOT NULL AS \"by_teacher!\"\n           FROM attempt_marks m\n           LEFT JOIN mark_overrides o ON o.attempt_id = m.attempt_id AND o.item_id = m.item_id\n           WHERE m.attempt_id = $1\n           ORDER BY m.item_id",
+  "query": "SELECT m.item_id, m.awarded, m.by_key, m.max_marks, m.note, m.choice,\n                  (o.item_id IS NOT NULL OR EXISTS (\n                      SELECT 1 FROM criterion_overrides c\n                      JOIN attempt_answers a ON a.attempt_id = c.attempt_id\n                                            AND a.item_id = c.item_id\n                                            AND a.revision = c.answer_revision\n                      WHERE c.attempt_id = m.attempt_id AND c.item_id = m.item_id))\n                      AS \"by_teacher!\"\n           FROM attempt_marks m\n           LEFT JOIN mark_overrides o ON o.attempt_id = m.attempt_id AND o.item_id = m.item_id\n           WHERE m.attempt_id = $1\n           ORDER BY m.item_id",
   "describe": {
     "columns": [
       {
@@ -91,5 +91,5 @@
       null
     ]
   },
-  "hash": "a013b82524568e8303dab9475a500a46fa401bfa8f9eb47eb1e4d258d36f9455"
+  "hash": "625f4360d8dc0d9257816d28ced8dcd8bc3c978eded3780fd10c08354ac3da48"
 }

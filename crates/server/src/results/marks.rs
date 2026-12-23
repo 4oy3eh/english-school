@@ -58,15 +58,18 @@ pub struct ItemMark {
 }
 
 /// The marks of every item of `items` (in order) for `answers` by item
-/// id, at `level`, with what the `teacher` decided. What a person marks
-/// gets 0 when left blank. The optional writing tasks of one section are a
-/// "choose one" group: each gets its role.
+/// id, at `level`, with what the `teacher` decided and the sums of the
+/// subscales of writing (`by_subscales`, by item: the teacher's mark of a
+/// subscale over the AI's). What a person marks gets 0 when left blank.
+/// The optional writing tasks of one section are a "choose one" group:
+/// each gets its role.
 #[must_use]
 pub fn mark_items(
     items: &[SatItem<'_>],
     answers: &HashMap<i64, Answer>,
     level: Level,
     teacher: &Teacher,
+    by_subscales: &HashMap<i64, f64>,
 ) -> Vec<ItemMark> {
     let text = |id: i64| answers.get(&id).map_or("", |answer| answer.text.as_str());
     let mut marks: Vec<ItemMark> = (items.iter())
@@ -79,7 +82,8 @@ pub fn mark_items(
                 item_id: sat.id,
                 awarded: (teacher.marks.get(&sat.id).copied())
                     .or(by_key)
-                    .or(blank_task),
+                    .or(blank_task)
+                    .or_else(|| by_subscales.get(&sat.id).copied()),
                 by_key,
                 max: mark.map_or_else(|| f64::from(sat.item.points()), |mark| mark.max),
                 note: mark

@@ -1,0 +1,40 @@
+//! What the app does with the result of a job of a kind it knows, inside
+//! the transaction that finishes the job: [`accept`] checks the result
+//! before it is stored, [`done`] passes it on once it is. A kind it does
+//! not know is stored as it came.
+
+use serde_json::Value;
+use sqlx::PgConnection;
+
+use crate::{db, results::writing};
+
+/// `result` of job `job` of `kind` as it is stored, or why it is refused:
+/// a `writing.grade` result must have the shape of its text's scale.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn accept(
+    connection: &mut PgConnection,
+    job: i64,
+    kind: &str,
+    result: &Value,
+) -> Result<Result<Value, String>, db::Error> {
+    match kind {
+        writing::KIND => writing::check_result(connection, job, result).await,
+        _ => Ok(Ok(result.clone())),
+    }
+}
+
+/// Passes on the stored result of job `job` of `kind`: a marked text marks
+/// its attempt again.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn done(connection: &mut PgConnection, job: i64, kind: &str) -> Result<(), db::Error> {
+    match kind {
+        writing::KIND => writing::on_done(connection, job).await,
+        _ => Ok(()),
+    }
+}

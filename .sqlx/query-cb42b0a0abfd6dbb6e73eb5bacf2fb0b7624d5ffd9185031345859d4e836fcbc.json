@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO criterion_overrides (attempt_id, item_id, criterion, mark, answer_revision,\n                                          teacher_id, set_at)\n         VALUES ($1, $2, $3, $4, $5, $6, now())\n         ON CONFLICT (attempt_id, item_id, criterion) DO UPDATE\n             SET mark = EXCLUDED.mark, answer_revision = EXCLUDED.answer_revision,\n                 teacher_id = EXCLUDED.teacher_id, set_at = EXCLUDED.set_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int2",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb42b0a0abfd6dbb6e73eb5bacf2fb0b7624d5ffd9185031345859d4e836fcbc"
+}

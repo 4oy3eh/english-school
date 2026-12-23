@@ -3,6 +3,8 @@
 //! Cambridge English Scale score (`scale.rs`). The teacher's changes are
 //! in `change.rs`.
 
+use std::collections::HashMap;
+
 use axum::{
     Json,
     extract::{Path, State},
@@ -17,6 +19,7 @@ use super::{
     TAG, internal_error, job,
     scale::{self, Scale},
     table::SkillMarks,
+    writing::{WritingWork, writing_work},
 };
 use crate::{
     AppState,
@@ -66,7 +69,7 @@ pub struct WorkMark {
     pub note: Option<Note>,
     /// Its role in a "choose one" group.
     pub choice: Option<Choice>,
-    /// The teacher set `awarded`.
+    /// The teacher set `awarded`, or a subscale of the writing.
     pub by_teacher: bool,
 }
 
@@ -97,6 +100,9 @@ pub struct Work {
     pub answers: Vec<WorkAnswer>,
     /// The marks of every item; empty until marked.
     pub marks: Vec<WorkMark>,
+    /// The written texts of the writing tasks marked by subscales: the
+    /// AI's marks and reasons and the teacher's; empty until marked.
+    pub writing: Vec<WritingWork>,
     /// The marks that count by skill, in exam order; empty until marked.
     pub skills: Vec<SkillMarks>,
     /// The approximate Cambridge English Scale score; `null` until marked
@@ -200,18 +206,19 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
     };
     let marked = marked_stop(connection, id, time).await?.is_some();
     let sat = job::sat_attempt(connection, id).await?;
-    let mut answers: Vec<WorkAnswer> = (job::saved_answers(connection, id).await?.into_iter())
-        .map(|(item_id, answer)| WorkAnswer {
-            item_id,
-            answer: answer.text,
-        })
+    let texts: HashMap<i64, String> = (job::saved_answers(connection, id).await?.into_iter())
+        .map(|(item_id, answer)| (item_id, answer.text))
+        .collect();
+    let (marks, writing) = if marked {
+        let writing = writing_work(connection, id, &sat, &texts).await?;
+        (work_marks(connection, id).await?, writing)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let mut answers: Vec<WorkAnswer> = (texts.into_iter())
+        .map(|(item_id, answer)| WorkAnswer { item_id, answer })
         .collect();
     answers.sort_unstable_by_key(|answer| answer.item_id);
-    let marks = if marked {
-        work_marks(connection, id).await?
-    } else {
-        Vec::new()
-    };
     let skills = skills_of(&sat.sections, &marks);
     Ok(Some(Work {
         exam_id: sat.exam_id,
@@ -223,6 +230,7 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
         sections: sat.sections,
         answers,
         marks,
+        writing,
     }))
 }
 
@@ -265,7 +273,13 @@ pub fn skills_of(sections: &[Section], marks: &[WorkMark]) -> Vec<SkillMarks> {
 async fn work_marks(connection: &mut PgConnection, id: i64) -> Result<Vec<WorkMark>, db::Error> {
     let rows = sqlx::query!(
         r#"SELECT m.item_id, m.awarded, m.by_key, m.max_marks, m.note, m.choice,
-                  o.item_id IS NOT NULL AS "by_teacher!"
+                  (o.item_id IS NOT NULL OR EXISTS (
+                      SELECT 1 FROM criterion_overrides c
+                      JOIN attempt_answers a ON a.attempt_id = c.attempt_id
+                                            AND a.item_id = c.item_id
+                                            AND a.revision = c.answer_revision
+                      WHERE c.attempt_id = m.attempt_id AND c.item_id = m.item_id))
+                      AS "by_teacher!"
            FROM attempt_marks m
            LEFT JOIN mark_overrides o ON o.attempt_id = m.attempt_id AND o.item_id = m.item_id
            WHERE m.attempt_id = $1

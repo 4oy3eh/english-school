@@ -11,7 +11,11 @@ use std::time::Duration;
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
 
-use super::provider::{Failure, ProviderName, ProviderRow, Reply, available_order};
+use super::{
+    kinds,
+    provider::{Failure, ProviderName, ProviderRow, Reply, available_order},
+};
+use crate::db;
 
 /// How long an API provider holds a job before it counts as failed.
 pub const APP_LEASE: Duration = Duration::from_mins(10);
@@ -40,7 +44,7 @@ pub struct Job {
 }
 
 /// Whether a result or a failure was written.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Finish {
     /// Written, with the call's latency.
     Recorded {
@@ -50,21 +54,29 @@ pub enum Finish {
     /// The provider does not hold the job (unknown, finished, or its lease
     /// ran out and the job went on): nothing was written.
     NotHeld,
+    /// The result does not have the shape its kind needs, for this reason:
+    /// nothing was written and the provider still holds the job.
+    Refused(String),
 }
 
-/// Queues a job of `kind` with `input`; its id.
+/// Queues a job of `kind` with `input` through `executor` (a pool, or the
+/// transaction the job belongs to); its id.
 ///
 /// # Errors
 ///
 /// Fails when the database fails or `kind` is not a lowercase name of up
 /// to 64 letters, digits, dots and underscores.
-pub async fn enqueue(pool: &PgPool, kind: &str, input: &Value) -> Result<i64, sqlx::Error> {
+pub async fn enqueue(
+    executor: impl sqlx::PgExecutor<'_>,
+    kind: &str,
+    input: &Value,
+) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
         "INSERT INTO ai_jobs (kind, input) VALUES ($1, $2) RETURNING id",
         kind,
         input
     )
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await
 }
 
@@ -173,7 +185,8 @@ pub async fn claim(
 }
 
 /// Writes `reply` as the result of job `id`, which `provider` holds, and
-/// the call's log row.
+/// the call's log row, once the job's kind accepts it (`kinds::accept`);
+/// then the kind passes it on in the same transaction (`kinds::done`).
 ///
 /// # Errors
 ///
@@ -183,33 +196,31 @@ pub async fn complete(
     id: i64,
     provider: ProviderName,
     reply: &Reply,
-) -> Result<Finish, sqlx::Error> {
+) -> Result<Finish, db::Error> {
     let mut transaction = pool.begin().await?;
-    let Some(latency_ms) = held_latency(&mut transaction, id, provider).await? else {
+    let Some((latency_ms, kind)) = held_latency(&mut transaction, id, provider).await? else {
         return Ok(Finish::NotHeld);
     };
-    sqlx::query!(
-        "INSERT INTO ai_calls (job_id, provider, model_id, input_tokens, output_tokens,
-                               latency_ms, outcome)
-         VALUES ($1, $2, $3, $4, $5, $6, 'done')",
+    let result = match kinds::accept(&mut transaction, id, &kind, &reply.result).await? {
+        Ok(result) => result,
+        Err(reason) => {
+            tracing::warn!(
+                job = id,
+                kind,
+                provider = provider.as_str(),
+                reason,
+                "AI result refused"
+            );
+            return Ok(Finish::Refused(reason));
+        }
+    };
+    let call = Call {
         id,
-        provider.as_str(),
-        reply.model_id,
-        reply.input_tokens,
-        reply.output_tokens,
-        latency_ms
-    )
-    .execute(&mut *transaction)
-    .await?;
-    sqlx::query!(
-        "UPDATE ai_jobs
-         SET status = 'done', result = $2, lease_until = NULL, finished_at = clock_timestamp()
-         WHERE id = $1",
-        id,
-        reply.result
-    )
-    .execute(&mut *transaction)
-    .await?;
+        provider,
+        latency_ms,
+    };
+    record_done(&mut transaction, call, reply, &result).await?;
+    kinds::done(&mut transaction, id, &kind).await?;
     transaction.commit().await?;
     tracing::info!(
         job = id,
@@ -221,6 +232,50 @@ pub async fn complete(
         "AI call done"
     );
     Ok(Finish::Recorded { latency_ms })
+}
+
+/// A call of a provider on a job it holds.
+#[derive(Clone, Copy)]
+struct Call {
+    /// The job.
+    id: i64,
+    /// The provider.
+    provider: ProviderName,
+    /// From taking the job to now, in milliseconds.
+    latency_ms: i64,
+}
+
+/// Writes the log row of `call`, done with `reply`, and `result` as the
+/// job's result.
+async fn record_done(
+    connection: &mut PgConnection,
+    call: Call,
+    reply: &Reply,
+    result: &Value,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO ai_calls (job_id, provider, model_id, input_tokens, output_tokens,
+                               latency_ms, outcome)
+         VALUES ($1, $2, $3, $4, $5, $6, 'done')",
+        call.id,
+        call.provider.as_str(),
+        reply.model_id,
+        reply.input_tokens,
+        reply.output_tokens,
+        call.latency_ms
+    )
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query!(
+        "UPDATE ai_jobs
+         SET status = 'done', result = $2, lease_until = NULL, finished_at = clock_timestamp()
+         WHERE id = $1",
+        call.id,
+        result
+    )
+    .execute(connection)
+    .await?;
+    Ok(())
 }
 
 /// Writes `failure` of `provider` on job `id`, which it holds, and the
@@ -237,7 +292,7 @@ pub async fn fail(
     failure: &Failure,
 ) -> Result<Finish, sqlx::Error> {
     let mut transaction = pool.begin().await?;
-    let Some(latency_ms) = held_latency(&mut transaction, id, provider).await? else {
+    let Some((latency_ms, _)) = held_latency(&mut transaction, id, provider).await? else {
         return Ok(Finish::NotHeld);
     };
     sqlx::query!(
@@ -301,15 +356,15 @@ pub async fn expire_leases(pool: &PgPool) -> Result<usize, sqlx::Error> {
 }
 
 /// Locks job `id` when `provider` holds it; the time since it took it, in
-/// milliseconds.
+/// milliseconds, and its kind.
 async fn held_latency(
     connection: &mut PgConnection,
     id: i64,
     provider: ProviderName,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar!(
+) -> Result<Option<(i64, String)>, sqlx::Error> {
+    let row = sqlx::query!(
         r#"SELECT greatest((extract(epoch FROM clock_timestamp() - claimed_at) * 1000)::bigint, 0)
-               AS "latency_ms!"
+               AS "latency_ms!", kind
            FROM ai_jobs
            WHERE id = $1 AND status = 'running' AND provider = $2
            FOR UPDATE"#,
@@ -317,7 +372,8 @@ async fn held_latency(
         provider.as_str()
     )
     .fetch_optional(connection)
-    .await
+    .await?;
+    Ok(row.map(|row| (row.latency_ms, row.kind)))
 }
 
 /// Puts job `id` back in the queue while an enabled provider has not

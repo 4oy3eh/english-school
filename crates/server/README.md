@@ -21,8 +21,8 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `students` | `src/students/` | The teacher's "Students" section: student accounts and groups; see its `README.md`. |
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
-| `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
-| `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV; see its `README.md`. |
+| `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; Cambridge's writing scales and the prompt of a writing job; see its `README.md`. |
+| `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV, writing marked by AI on its Cambridge scale (step 4.2a); see its `README.md`. |
 | `ai` | `src/ai/` | The AI layer (step 4.1): jobs in Postgres, done by the first available provider in the teacher's order and passed on after a failure. Every call is logged. A Claude Code skill takes its jobs over HTTP. See its `README.md`. |
 | `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |

@@ -11,7 +11,8 @@
 //! - [`work`]: one student's work, the answers beside the key;
 //! - [`scale`]: the approximate Cambridge English Scale score of a work;
 //! - [`change`]: the teacher's marks and the "choose one" task that counts;
-//! - [`to_key`]: "Add this answer to the key".
+//! - [`to_key`]: "Add this answer to the key";
+//! - [`writing`]: writing marked by AI on its Cambridge scale.
 
 pub mod change;
 pub mod csv;
@@ -21,6 +22,7 @@ pub mod scale;
 pub mod table;
 pub mod to_key;
 pub mod work;
+pub mod writing;
 
 #[cfg(test)]
 #[path = "marks_tests.rs"]

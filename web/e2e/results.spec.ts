@@ -1,7 +1,8 @@
 // The teacher's results (step 3.3c), at each viewport of the config: a
 // student hands in a test (through the API), the list of tests and the
 // results say a task waits for the teacher, the teacher opens the work,
-// turns a wrong answer right and marks the writing, and the results then
+// turns a wrong answer right and marks the writing by its subscales (step
+// 4.2a; no AI provider takes the job, so its marking waits), and the results then
 // say "marked". The results page and the work pass axe and the detector.
 // "Add this answer to the key" (step 3.3c2) runs on a copy of the seeded
 // exam, since it publishes the exam again. The report to print (step
@@ -130,9 +131,24 @@ test("the teacher marks the writing and turns a wrong answer right", async ({
   await expect(page.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
     "Dear Ann, see you on Tuesday at the shop.",
   );
-  await page.getByLabel("Marks, 0 to 5").fill("4");
-  await page.getByRole("button", { name: "Save the mark" }).click();
-  await expect(page.getByText("Marked by you.")).toBeVisible();
+  // No AI provider takes the job here, so the AI's marking waits and the
+  // teacher marks each subscale of A2 Key's scale, 0 to 5 each.
+  await expect(page.getByText("Waiting for the AI to mark it.", { exact: false })).toBeVisible();
+  for (const [subscale, mark] of [
+    ["Content", "4"],
+    ["Organisation", "3"],
+    ["Language", "4"],
+  ] as const) {
+    const marks = page.getByRole("group", { name: `Your mark for ${subscale}` });
+    await marks.getByRole("button", { name: mark, exact: true }).click();
+    await expect(marks.getByRole("button", { name: mark, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+  await expect(page.getByText("(3 of 5)")).toBeVisible();
+  await expect(page.getByText("(11 of 15)")).toBeVisible();
+  await expectClean(page, cdpPort, "a writing task marked by subscales");
 
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
@@ -185,8 +201,12 @@ test("the teacher adds a student's answer to the key", async ({
   expect(gap?.item.accepted).toContain("rivalry");
 });
 
-/** As the teacher of `page`, gives the writing of `studentId`'s work at test `testId` `awarded` marks. */
-async function markWriting(page: Page, testId: number, studentId: number, awarded: number) {
+/**
+ * As the teacher of `page`, gives each subscale of the writing of
+ * `studentId`'s work at test `testId` (A2 Key: content, organisation,
+ * language, 0 to 5 each) the mark `each`.
+ */
+async function markWriting(page: Page, testId: number, studentId: number, each: number) {
   const work = `/api/assignments/${testId}/students/${studentId}`;
   const { sections } = (await (await page.request.get(`${work}/work`)).json()) as {
     sections: { items: ViewItem[] }[];
@@ -194,8 +214,12 @@ async function markWriting(page: Page, testId: number, studentId: number, awarde
   const writing = sections
     .flatMap((section) => section.items)
     .find((each) => each.item.prompt === "Write 25 words.");
-  const marked = await page.request.put(`${work}/marks/${writing?.id}`, { data: { awarded } });
-  expect(marked.status(), "mark the writing").toBe(200);
+  for (const subscale of ["content", "organisation", "language"]) {
+    const marked = await page.request.put(`${work}/marks/${writing?.id}/subscales/${subscale}`, {
+      data: { mark: each },
+    });
+    expect(marked.status(), `mark the writing's ${subscale}`).toBe(200);
+  }
 }
 
 test("the teacher prints a student's report with the Cambridge scale", async ({
@@ -226,7 +250,7 @@ test("the teacher prints a student's report with the Cambridge scale", async ({
   ).toBeVisible();
 
   // Reading 3 of 5 (a blank "no" row is right) is 18 of 30, 114; writing
-  // 4 of 5 is 24 of 30, 135; no Listening in the test, so no overall score.
+  // 12 of 15 is 24 of 30, 135; no Listening in the test, so no overall score.
   await markWriting(page, testId, studentId, 4);
   await page.reload();
   await expect(page.getByRole("row").filter({ hasText: /^Reading/ })).toContainText("114A1");
@@ -235,7 +259,7 @@ test("the teacher prints a student's report with the Cambridge scale", async ({
     "none: the test left out a skill",
   );
   await expect(page.getByText(text)).toBeVisible();
-  await expect(page.getByText("Mark: 4 of 5")).toBeVisible();
+  await expect(page.getByText("Mark: 12 of 15")).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
   await expectClean(page, cdpPort, "the report");
 

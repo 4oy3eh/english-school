@@ -41,7 +41,7 @@ const FORM_SLACK: usize = 64 << 10;
 const FILE_FIELD: &str = "file";
 
 /// Extensions of the recordings; the other allowed ones are pictures.
-const RECORDINGS: [&str; 4] = ["mp3", "m4a", "ogg", "wav"];
+pub(crate) const RECORDINGS: [&str; 4] = ["mp3", "m4a", "ogg", "wav"];
 
 /// The file routes with their body limit: one file and its form.
 pub fn routes() -> OpenApiRouter<AppState> {

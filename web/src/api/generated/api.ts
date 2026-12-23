@@ -42,6 +42,19 @@ export interface Address {
 }
 
 /**
+ * Where the AI's marking of a text stands.
+ */
+export type AiState = (typeof AiState)[keyof typeof AiState];
+
+export const AiState = {
+  off: "off",
+  queued: "queued",
+  working: "working",
+  done: "done",
+  failed: "failed",
+} as const;
+
+/**
  * An answer as the runner saves it.
  */
 export interface AnswerInput {
@@ -1752,7 +1765,7 @@ export interface WorkMark {
    * @nullable
    */
   by_key?: number | null;
-  /** The teacher set `awarded`. */
+  /** The teacher set `awarded`, or a subscale of the writing. */
   by_teacher: boolean;
   choice?: Choice | null;
   /** Item id. */
@@ -1854,6 +1867,63 @@ export interface SkillMarks {
 }
 
 /**
+ * A subscale of a writing task in a student's work.
+ */
+export interface SubscaleWork {
+  /**
+   * The AI's mark; `null` until the AI marked the text.
+   * @minimum 0
+   * @nullable
+   */
+  by_ai?: number | null;
+  /**
+   * The teacher's mark, which counts over the AI's.
+   * @minimum 0
+   * @nullable
+   */
+  by_teacher?: number | null;
+  /**
+   * Its top mark.
+   * @minimum 0
+   */
+  max: number;
+  /** Its name, such as `content`; the page words it. */
+  name: string;
+  /**
+   * Why the AI gave it.
+   * @nullable
+   */
+  reason?: string | null;
+}
+
+/**
+ * A writing task of a student's work marked by subscales.
+ */
+export interface WritingWork {
+  /** Where the AI's marking stands. */
+  ai: AiState;
+  /**
+   * Why the last provider failed, when every one did.
+   * @nullable
+   */
+  error?: string | null;
+  /**
+   * The AI's feedback for the teacher.
+   * @nullable
+   */
+  feedback?: string | null;
+  /** Item id. */
+  item_id: number;
+  /**
+   * The model that marked it.
+   * @nullable
+   */
+  model_id?: string | null;
+  /** The subscales, in Cambridge's order. */
+  subscales: SubscaleWork[];
+}
+
+/**
  * A student's work at a test.
  */
 export interface Work {
@@ -1877,6 +1947,11 @@ export interface Work {
   skills: SkillMarks[];
   /** The attempt's time. */
   time: AttemptTime;
+  /**
+   * The written texts of the writing tasks marked by subscales: the
+   * AI's marks and reasons and the teacher's; empty until marked.
+   */
+  writing: WritingWork[];
 }
 
 /**
@@ -2351,6 +2426,17 @@ export interface StudentResult {
 }
 
 /**
+ * A subscale's mark the teacher gives.
+ */
+export interface SubscaleInput {
+  /**
+   * From 0 to the subscale's top mark.
+   * @minimum 0
+   */
+  mark: number;
+}
+
+/**
  * Minutes given to a student.
  */
 export interface TimeInput {
@@ -2650,7 +2736,7 @@ export type sendResultResponse409 = {
 };
 
 export type sendResultResponse422 = {
-  data: void;
+  data: string;
   status: 422;
 };
 
@@ -2687,15 +2773,20 @@ export const sendResult = async (
     body: JSON.stringify(skillResult),
   });
 
+  const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: sendResultResponse["data"] = body ? JSON.parse(body) : undefined;
+  const data: sendResultResponse["data"] = body
+    ? contentType.includes("json")
+      ? JSON.parse(body)
+      : body
+    : undefined;
   return { data, status: res.status, headers: res.headers } as sendResultResponse;
 };
 
 export const getSendResultMutationKey = () => ["sendResult"] as const;
 
-export const getSendResultMutationOptions = <TError = void, TContext = unknown>(options?: {
+export const getSendResultMutationOptions = <TError = void | string, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof sendResult>>,
     TError,
@@ -2730,14 +2821,14 @@ export const getSendResultMutationOptions = <TError = void, TContext = unknown>(
 
 export type SendResultMutationResult = NonNullable<Awaited<ReturnType<typeof sendResult>>>;
 export type SendResultMutationBody = SkillResult;
-export type SendResultMutationError = void;
+export type SendResultMutationError = void | string;
 export type SendResultMutationVariables = { id: number; data: SkillResult };
 
 /**
  * @summary Finishes a job the skill holds with its result. The skill cannot see
 its token counts, so the log row has none; the latency is the server's.
  */
-export const useSendResult = <TError = void, TContext = unknown>(
+export const useSendResult = <TError = void | string, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof sendResult>>,
@@ -4630,6 +4721,139 @@ export const useClearMark = <TError = void, TContext = unknown>(
   return useMutation(getClearMarkMutationOptions(options), queryClient);
 };
 
+export type askAiResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type askAiResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type askAiResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type askAiResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type askAiResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type askAiResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type askAiResponseSuccess = askAiResponse200 & {
+  headers: Headers;
+};
+export type askAiResponseError = (
+  | askAiResponse401
+  | askAiResponse403
+  | askAiResponse404
+  | askAiResponse409
+  | askAiResponse422
+) & {
+  headers: Headers;
+};
+
+export type askAiResponse = askAiResponseSuccess | askAiResponseError;
+
+export const getAskAiUrl = (id: number, studentId: number, itemId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}/ai`;
+};
+
+/**
+ * @summary Asks the AI again to mark a written text whose last job failed on every
+provider.
+ */
+export const askAi = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  options?: RequestInit,
+): Promise<askAiResponse> => {
+  const res = await fetch(getAskAiUrl(id, studentId, itemId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: askAiResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as askAiResponse;
+};
+
+export const getAskAiMutationKey = () => ["askAi"] as const;
+
+export const getAskAiMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askAi>>,
+    TError,
+    AskAiMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askAi>>,
+  TError,
+  AskAiMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAskAiMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof askAi>>, AskAiMutationVariables> = (
+    props,
+  ) => {
+    const { id, studentId, itemId } = props ?? {};
+
+    return askAi(id, studentId, itemId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AskAiMutationResult = NonNullable<Awaited<ReturnType<typeof askAi>>>;
+
+export type AskAiMutationError = void;
+export type AskAiMutationVariables = { id: number; studentId: number; itemId: number };
+
+/**
+ * @summary Asks the AI again to mark a written text whose last job failed on every
+provider.
+ */
+export const useAskAi = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof askAi>>,
+      TError,
+      AskAiMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof askAi>>,
+  TError,
+  AskAiMutationVariables,
+  TContext
+> => {
+  return useMutation(getAskAiMutationOptions(options), queryClient);
+};
+
 export type addToKeyResponse200 = {
   data: KeyAdded;
   status: 200;
@@ -4765,6 +4989,287 @@ export const useAddToKey = <TError = void | KeyRefusal, TContext = unknown>(
   TContext
 > => {
   return useMutation(getAddToKeyMutationOptions(options), queryClient);
+};
+
+export type setSubscaleResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type setSubscaleResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setSubscaleResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setSubscaleResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type setSubscaleResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type setSubscaleResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setSubscaleResponseSuccess = setSubscaleResponse200 & {
+  headers: Headers;
+};
+export type setSubscaleResponseError = (
+  | setSubscaleResponse401
+  | setSubscaleResponse403
+  | setSubscaleResponse404
+  | setSubscaleResponse409
+  | setSubscaleResponse422
+) & {
+  headers: Headers;
+};
+
+export type setSubscaleResponse = setSubscaleResponseSuccess | setSubscaleResponseError;
+
+export const getSetSubscaleUrl = (id: number, studentId: number, itemId: number, name: string) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}/subscales/${name}`;
+};
+
+/**
+ * @summary Sets the teacher's mark of a subscale of a writing task, over the AI's.
+ */
+export const setSubscale = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  name: string,
+  subscaleInput: SubscaleInput,
+  options?: RequestInit,
+): Promise<setSubscaleResponse> => {
+  const res = await fetch(getSetSubscaleUrl(id, studentId, itemId, name), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(subscaleInput),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setSubscaleResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setSubscaleResponse;
+};
+
+export const getSetSubscaleMutationKey = () => ["setSubscale"] as const;
+
+export const getSetSubscaleMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setSubscale>>,
+    TError,
+    SetSubscaleMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setSubscale>>,
+  TError,
+  SetSubscaleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetSubscaleMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setSubscale>>,
+    SetSubscaleMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId, name, data } = props ?? {};
+
+    return setSubscale(id, studentId, itemId, name, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetSubscaleMutationResult = NonNullable<Awaited<ReturnType<typeof setSubscale>>>;
+export type SetSubscaleMutationBody = SubscaleInput;
+export type SetSubscaleMutationError = void;
+export type SetSubscaleMutationVariables = {
+  id: number;
+  studentId: number;
+  itemId: number;
+  name: string;
+  data: SubscaleInput;
+};
+
+/** @summary Sets the teacher's mark of a subscale of a writing task, over the AI's. */
+export const useSetSubscale = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setSubscale>>,
+      TError,
+      SetSubscaleMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setSubscale>>,
+  TError,
+  SetSubscaleMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetSubscaleMutationOptions(options), queryClient);
+};
+
+export type clearSubscaleResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type clearSubscaleResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type clearSubscaleResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type clearSubscaleResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type clearSubscaleResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type clearSubscaleResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type clearSubscaleResponseSuccess = clearSubscaleResponse200 & {
+  headers: Headers;
+};
+export type clearSubscaleResponseError = (
+  | clearSubscaleResponse401
+  | clearSubscaleResponse403
+  | clearSubscaleResponse404
+  | clearSubscaleResponse409
+  | clearSubscaleResponse422
+) & {
+  headers: Headers;
+};
+
+export type clearSubscaleResponse = clearSubscaleResponseSuccess | clearSubscaleResponseError;
+
+export const getClearSubscaleUrl = (
+  id: number,
+  studentId: number,
+  itemId: number,
+  name: string,
+) => {
+  return `/api/assignments/${id}/students/${studentId}/marks/${itemId}/subscales/${name}`;
+};
+
+/**
+ * @summary Gives a subscale of a writing task the AI's mark again.
+ */
+export const clearSubscale = async (
+  id: number,
+  studentId: number,
+  itemId: number,
+  name: string,
+  options?: RequestInit,
+): Promise<clearSubscaleResponse> => {
+  const res = await fetch(getClearSubscaleUrl(id, studentId, itemId, name), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: clearSubscaleResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as clearSubscaleResponse;
+};
+
+export const getClearSubscaleMutationKey = () => ["clearSubscale"] as const;
+
+export const getClearSubscaleMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearSubscale>>,
+    TError,
+    ClearSubscaleMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearSubscale>>,
+  TError,
+  ClearSubscaleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getClearSubscaleMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearSubscale>>,
+    ClearSubscaleMutationVariables
+  > = (props) => {
+    const { id, studentId, itemId, name } = props ?? {};
+
+    return clearSubscale(id, studentId, itemId, name, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearSubscaleMutationResult = NonNullable<Awaited<ReturnType<typeof clearSubscale>>>;
+
+export type ClearSubscaleMutationError = void;
+export type ClearSubscaleMutationVariables = {
+  id: number;
+  studentId: number;
+  itemId: number;
+  name: string;
+};
+
+/** @summary Gives a subscale of a writing task the AI's mark again. */
+export const useClearSubscale = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof clearSubscale>>,
+      TError,
+      ClearSubscaleMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof clearSubscale>>,
+  TError,
+  ClearSubscaleMutationVariables,
+  TContext
+> => {
+  return useMutation(getClearSubscaleMutationOptions(options), queryClient);
 };
 
 export type giveTimeResponse200 = {

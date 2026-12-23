@@ -3,6 +3,33 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — Writing marked by AI on the Cambridge scale (step 4.2a)
+
+- A writing task is marked on Cambridge's scale for its level, with the
+  handbooks' descriptors word for word. B1 Preliminary to C2 Proficiency
+  use Content, Communicative Achievement, Organisation and Language, 0 to
+  5 each, 20 a task. A2 Key uses Content, Organisation and Language, 15 a
+  task. A2 Flyers has one story mark, A1 Movers its two marks. A task is
+  worth its scale's sum (it was 5 before). Pre A1 Starters and the
+  reasoning test are still marked by hand.
+- `server`: a written text gets a `writing.grade` AI job. Its prompt holds
+  the scale, the task, the word count and the student's text fenced as
+  data with a random id. A result that does not fit the scale is refused:
+  the next provider gets the job, and the Claude Code skill gets `422` and
+  keeps the job. The AI's marks count at once, and the task's marks are
+  the sum of its subscales.
+- The work page shows, under a writing task, where the AI's marking
+  stands, its feedback, and each subscale with the AI's reason. The
+  teacher marks any subscale with buttons 0 to its top. That mark counts
+  over the AI's, and it stays through a regrade until the student's text
+  changes. "Ask the AI again" appears after the AI failed. While the AI's
+  marking waits, the page refreshes every 10 s.
+- New routes: `PUT`/`DELETE …/marks/{item_id}/subscales/{name}` and
+  `POST …/marks/{item_id}/ai`. A total set with `PUT …/marks/{item_id}`
+  is refused for a task marked by subscales.
+- The `ai-worker` skill marks `writing.grade` jobs and opens the task's
+  pictures from the data directory.
+
 ## 2026-12-23 — The teacher's screen for the AI providers (step 4.1b)
 
 - New "Settings" section for the teacher, with an "AI" page

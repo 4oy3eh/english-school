@@ -82,6 +82,28 @@ async fn set_mark(
     change(app, started, "PUT", &path, Some(body)).await
 }
 
+/// Gives the writing the teacher's `marks` of A2 Key's subscales
+/// (Content, Organisation, Language); the status and the work of the last.
+async fn mark_writing(
+    app: &App,
+    started: &Started,
+    marks: [u8; 3],
+) -> Result<(StatusCode, Value), db::Error> {
+    let writing = item_id(started, "Write 25 words.")?;
+    let mut last = (StatusCode::OK, Value::Null);
+    for (name, mark) in ["content", "organisation", "language"]
+        .into_iter()
+        .zip(marks)
+    {
+        let path = format!("marks/{writing}/subscales/{name}");
+        last = change(app, started, "PUT", &path, Some(json!({ "mark": mark }))).await?;
+        if last.0 != StatusCode::OK {
+            break;
+        }
+    }
+    Ok(last)
+}
+
 /// The mark of the item `id` in `work`.
 fn mark_of(work: &Value, id: i64) -> Value {
     (work["marks"].as_array().into_iter().flatten())
@@ -133,7 +155,7 @@ async fn the_table_shows_the_work_waiting_then_marked_by_the_teacher() -> Result
         ["reading", "listening", "writing", "use_of_english"]
     );
 
-    let (status, work) = set_mark(&app, &started, "Write 25 words.", 4.0).await?;
+    let (status, work) = mark_writing(&app, &started, [2, 1, 1]).await?;
     assert_eq!(status, StatusCode::OK);
     let task = mark_of(&work, item_id(&started, "Write 25 words.")?);
     assert_eq!(task["awarded"], 4.0);
@@ -156,7 +178,7 @@ async fn a_mark_by_hand_corrects_the_event_and_the_keys_mark_corrects_it_back()
     assert_eq!(first, [(partial_event, false, None)]);
 
     set_mark(&app, &started, "There is a lot of ___.", 2.0).await?;
-    set_mark(&app, &started, "Write 25 words.", 5.0).await?;
+    mark_writing(&app, &started, [5, 5, 5]).await?;
     let raised = events_of(&app, &started, gap).await?;
     assert_eq!(
         raised.get(1).map(|event| (event.1, event.2)),
@@ -190,11 +212,11 @@ async fn a_mark_by_hand_holds_until_the_student_changes_the_answer() -> Result<(
     let gap = item_id(&started, "There is a lot of ___.")?;
     let writing = item_id(&started, "Write 25 words.")?;
     set_mark(&app, &started, "There is a lot of ___.", 2.0).await?;
-    set_mark(&app, &started, "Write 25 words.", 5.0).await?;
+    mark_writing(&app, &started, [5, 5, 5]).await?;
 
     // The student writes again: the writing's mark goes, the gap's stays.
     reopen(&app, &started).await?;
-    let (status, _) = set_mark(&app, &started, "Write 25 words.", 3.0).await?;
+    let (status, _) = mark_writing(&app, &started, [3, 3, 3]).await?;
     assert_eq!(status, StatusCode::CONFLICT, "the student answers");
     save(
         &app,
@@ -251,6 +273,47 @@ async fn changes_that_do_not_apply_are_refused() -> Result<(), db::Error> {
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _, _) = app.call("GET", &uri, Some(&started.student), None).await?;
     assert_eq!(status, StatusCode::FORBIDDEN);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn writing_changes_that_do_not_apply_are_refused() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = answer_and_submit(&app).await?;
+    let writing = item_id(&started, "Write 25 words.")?;
+    let sign = item_id(&started, "What does the sign say?")?;
+    let (status, _) = set_mark(&app, &started, "Write 25 words.", 4.0).await?;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "writing is marked by subscales"
+    );
+    let subscale = |name: &str| format!("marks/{writing}/subscales/{name}");
+    let over = Some(json!({ "mark": 6 }));
+    let (status, _) = change(&app, &started, "PUT", &subscale("content"), over).await?;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "over the subscale's top"
+    );
+    let mark = Some(json!({ "mark": 2 }));
+    let (status, _) = change(&app, &started, "PUT", &subscale("style"), mark).await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "no such subscale");
+    let (status, _) = change(
+        &app,
+        &started,
+        "PUT",
+        &format!("marks/{sign}/subscales/content"),
+        Some(json!({ "mark": 1 })),
+    )
+    .await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "not writing");
+    let (status, _) = change(&app, &started, "POST", &format!("marks/{writing}/ai"), None).await?;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "the AI's job did not fail"
+    );
     app.stop().await
 }
 
@@ -314,10 +377,12 @@ async fn the_work_has_its_marks_by_skill_and_the_cambridge_scale() -> Result<(),
     assert_eq!(scale["overall"], json!({ "kind": "waiting" }));
 
     // Every item at full marks: every skill and the whole at the top, 150.
+    let writing = item_id(&started, "Write 25 words.")?;
     let marks: Vec<(Value, Value)> = (work["marks"].as_array().into_iter().flatten())
+        .filter(|mark| mark["item_id"] != writing)
         .map(|mark| (mark["item_id"].clone(), mark["max"].clone()))
         .collect();
-    let mut last = work.clone();
+    let mut last = mark_writing(&app, &started, [5, 5, 5]).await?.1;
     for (item, max) in marks {
         let body = json!({ "awarded": max });
         let (status, work) =

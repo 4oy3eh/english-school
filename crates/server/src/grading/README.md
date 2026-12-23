@@ -24,3 +24,5 @@ key accepts.
 | `canonical_numbers`, `ordinal_suffix` | `numbers.rs` | Numbers written in words (0 to 999, cardinal or ordinal) as digits. Tests: `numbers_tests.rs`. |
 | `answer_words`, `tokens`, `comparable` | `words.rs` | Cambridge word counting (`can't` is one word at B2 only) and contractions in full (`didn't` is `did not`). |
 | `normalize`, `fold_typography` | `normalize.rs` | Case, spaces and typographic characters folded. |
+| `WritingScale`, `Criterion`, `scale_of` | `writing_scale.rs` | Cambridge's assessment scales of writing word for word, with the handbook page of each (step 4.2a): the subscales of a writing task at its level, their top marks and what each band means; `None` for Pre A1 Starters and the reasoning test. |
+| `WritingTask`, `prompt`, `fence`, `check`, `Assessment` | `writing.rs` | The prompt of a `writing.grade` job (the scale, the task, the word count in code, the student's text fenced with a random id) and the check of its result: every subscale once in its order, a whole mark within its range, a reason and the feedback of bounded length. Tests: `writing_tests.rs`. |

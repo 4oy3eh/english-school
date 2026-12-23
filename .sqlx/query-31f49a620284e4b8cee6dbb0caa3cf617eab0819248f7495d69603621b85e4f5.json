@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM criterion_overrides\n             WHERE attempt_id = $1 AND item_id = $2 AND criterion = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "31f49a620284e4b8cee6dbb0caa3cf617eab0819248f7495d69603621b85e4f5"
+}

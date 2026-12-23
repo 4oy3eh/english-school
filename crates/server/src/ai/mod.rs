@@ -4,6 +4,7 @@
 //! (domain rule 4).
 //!
 //! - [`jobs`]: the queue: enqueue, take with a lease, finish, fail.
+//! - [`kinds`]: what the app does with the result of a kind it knows.
 //! - [`provider`]: the providers' names, the trait of those the app calls,
 //!   the order.
 //! - [`worker`]: the app's worker for the API providers.
@@ -13,6 +14,7 @@
 
 pub mod api;
 pub mod jobs;
+pub mod kinds;
 pub mod provider;
 pub mod settings;
 pub mod skill;

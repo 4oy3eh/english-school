@@ -230,6 +230,19 @@ it (`activeOptions={{ exact: true }}`).
   are never disabled while a change is on its way (a disabled button
   loses the keyboard's focus); a second click waits instead. While the
   student answers again, the work shows without marks and says why.
+- **A writing task marked on its Cambridge scale** (step 4.2a: A2 Key to
+  C2 Proficiency, A2 Flyers, A1 Movers) has, in the same muted block,
+  where the AI's marking stands as an icon and a sentence ("Waiting for
+  the AI to mark it. Mark it yourself if you like.", "The AI is marking
+  it.", "Marked by AI (claude-…). Your mark of a subscale counts over
+  it.", "The AI could not mark it: …" with "Ask the AI again"), "The AI's
+  feedback: …", and a list of its subscales: the name with "(4 of 5)" or
+  "(waits, 0 to 5)", the AI's reason in muted text ("The AI gave 4: …"
+  once the teacher's mark counts instead), and a row of buttons 0 to the
+  top mark in a `fieldset` whose hidden legend is "Your mark for
+  Content", the teacher's mark `aria-pressed`. "Use the AI's mark" undoes
+  the teacher's. No field for the task's total: it is the subscales' sum.
+  While the AI's marking waits, the page asks the server again every 10 s.
 - **"Add this answer to the key"** under a gap the key marked down, beside
   the controls above. It publishes the exam again and marks other
   students, so it asks first (`alert-dialog`, the act button not red: it
