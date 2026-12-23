@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — faster rebuilds: less debug info
+
+- Debug builds keep only line tables for our crates and no debug info for
+  dependencies: the rebuild after an edit fell from 13.2 s to 10.9 s on
+  the development laptop, the server's debug symbols from 234 MB to
+  58 MB. Panics still name file and line; the release exe is unchanged.
+- `docs/compile-times.md`: where the time goes now, what was measured and
+  not taken (the `rust-lld` linker), and that rows up to step 3.3d were
+  measured with Defender not scanning the drive.
+
 ## 2026-12-22 — the report to print and the Cambridge scale (step 3.3d)
 
 - `web`: a student's work shows the marks by skill and in all, and for

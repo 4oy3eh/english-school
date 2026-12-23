@@ -1217,6 +1217,22 @@ for `npx`):
   it is: the guide says the tables "should not be used to try to predict
   precise scores in the live exam".
 
+## Build speed (2026-12-23)
+
+- Debug builds keep only line tables for our crates and no debug info for
+  dependencies (`Cargo.toml`, `[profile.dev]`), as the Cargo guide
+  recommends (<https://doc.rust-lang.org/cargo/guide/build-performance.html>):
+  the rebuild after an edit fell from 13.2 s to 10.9 s
+  (`docs/compile-times.md`). Panics and backtraces keep file and line; a
+  debugger session builds with `CARGO_PROFILE_DEV_DEBUG=true`. The release
+  exe is not affected.
+- Not taken: `rust-lld` on Windows (opt-in, the switch to it by default is
+  still open: <https://github.com/rust-lang/rust/issues/71520>), within
+  the spread here. Open: Defender scanning `target/` (a Dev Drive or an
+  exclusion of `target/` only, as nextest's Windows guide suggests:
+  <https://nexte.st/docs/installation/windows/>) and splitting `server`
+  into crates; both wait for a measurement and the owner.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for

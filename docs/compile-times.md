@@ -35,7 +35,10 @@ STEP="4 flashcards" mise run compile-times
   the machine and halves its speed; a run it hits stands out in the spread.
 
 Machine: Intel Core i5-12500H (16 threads), 32 GB RAM, Windows 11,
-rustc 1.100.1, Microsoft Defender real-time protection on.
+rustc 1.100.1, Microsoft Defender real-time protection on. Until
+2026-12-23 an old setting excluded the whole `C:` drive from Defender, so
+every row up to step 3.3d was measured without it scanning the build's
+files; rows from "build speed" on are measured with it.
 
 ## Results
 
@@ -70,6 +73,7 @@ Seconds, median of three runs.
 | 3.3c results | 9.2 |
 | 3.3c2 answer to the key | 19.0 ⚠ |
 | 3.3d report and scale | 21.6 ⚠ |
+| build speed: less debug info | 10.9 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -163,6 +167,34 @@ Seconds, median of three runs.
   add too little Rust for that. The next step is `cargo build --timings`.
   Whether the 3.3c2 row was measured with 4 jobs or the default was not
   written down.
+- Build speed (2026-12-23): runs 11.8, 10.7, 10.8 s, then 11.6, 10.9,
+  10.8 s; `main` in a worktree between them gave 16.6, 13.1, 13.2 s, so
+  about 18 % less. `cargo build --timings` after the edit rebuilt only
+  `server`: the lib 10.1 s and the binary 4.7 s, which relinks after any
+  change in the lib. `cargo check` of the same edit took 3.7 s (macros,
+  type checking), so most of the time was code generation and linking,
+  and the binary's `.pdb` was 234 MB. The change: `debug =
+  "line-tables-only"` for our crates and no debug info for dependencies
+  (Cargo guide, "Optimizing Build Performance"); the `.pdb` is now 58 MB,
+  the lib 5.5 s and the binary 4.0 s (the figures before were taken with
+  the `C:` exclusion still in place, these with Defender scanning). Measured and not taken: the
+  `rust-lld` linker (`linker = "rust-lld.exe"`, not yet the default on
+  Windows), 11.2 s against 10.5 s in alternating blocks, inside the
+  spread. `-Z time-passes` (with `RUSTC_BOOTSTRAP=1`) on what is left:
+  the lib spends 1.3 s expanding macros (`sqlx`, `utoipa` and `serde`
+  are proc macros, expanded again on every edit), 1.0 s writing
+  metadata, about 2 s generating code and 1.2 s writing the `.rlib` and
+  the incremental cache; the binary 2.0 s in the linker and 1.1 s in
+  code generation. The same edit with the old settings and Defender off
+  (the `C:` exclusion above) took 12.7 s against 7.6 s with less debug
+  info, so Defender scanning the build's files may cost 3 to 4 s:
+  measure it with `target/` excluded before deciding. Splitting
+  `server` into crates would save part of the lib's time, not the
+  binary's.
+- The measurements run cargo with `--config` overrides; the linker is
+  not part of cargo's artifact hash, so alternating `rust-lld` with
+  `link.exe` in one `target/` rebuilds every build script each time.
+  Compare linkers in blocks, with one unmeasured build first.
 
 ## Earlier full measurements (steps 0 to 3)
 
