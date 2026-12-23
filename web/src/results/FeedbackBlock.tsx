@@ -113,6 +113,15 @@ function DoneState({
   model: string;
   ask: (words: ReactNode) => ReactNode;
 }) {
+  // An approved text holds while its own job's marks are the work's, even
+  // when a later job's no longer are.
+  if (feedback.approved) {
+    return (
+      <StateLine icon={<CircleCheck aria-hidden className="size-4 shrink-0 text-success" />}>
+        <Trans>Approved: the report prints it. Written by AI ({model}).</Trans>
+      </StateLine>
+    );
+  }
   if (feedback.stale) {
     return (
       <StateLine
@@ -123,13 +132,6 @@ function DoneState({
           The marks changed after the AI wrote the feedback, so it may say what no longer holds. The
           report leaves it out.
         </Trans>
-      </StateLine>
-    );
-  }
-  if (feedback.approved) {
-    return (
-      <StateLine icon={<CircleCheck aria-hidden className="size-4 shrink-0 text-success" />}>
-        <Trans>Approved: the report prints it. Written by AI ({model}).</Trans>
       </StateLine>
     );
   }
@@ -219,7 +221,7 @@ function SkillFields({
   const weaknessesId = useId();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="font-medium">
+      <legend className="mb-2 font-semibold">
         <SkillName skill={skill.skill} />
       </legend>
       <div className="flex flex-col gap-1">

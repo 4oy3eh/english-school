@@ -123,9 +123,18 @@ async fn a_marked_work_gets_feedback_the_teacher_approves_for_the_report() -> Re
         "not in the report until approved"
     );
 
+    approve_edited(&app, &started).await?;
+    let (status, _) = change(&app, &started, "POST", "feedback/ai", None).await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "the text holds");
+    app.stop().await
+}
+
+/// The teacher's text missing skills is refused; an edited one is approved
+/// (trimmed) and the AI's draft stays beside it.
+async fn approve_edited(app: &App, started: &Started) -> Result<(), db::Error> {
     let (status, _) = change(
-        &app,
-        &started,
+        app,
+        started,
         "PUT",
         "feedback",
         Some(json!({
@@ -136,16 +145,14 @@ async fn a_marked_work_gets_feedback_the_teacher_approves_for_the_report() -> Re
     .await?;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let edited = Some(text("  Edited by the teacher. "));
-    let (status, block) = change(&app, &started, "PUT", "feedback", edited).await?;
+    let (status, block) = change(app, started, "PUT", "feedback", edited).await?;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(block["approved"]["summary"], "Edited by the teacher.");
     assert_eq!(
         block["draft"]["summary"], "A solid work.",
         "the AI's text stays"
     );
-    let (status, _) = change(&app, &started, "POST", "feedback/ai", None).await?;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "the text holds");
-    app.stop().await
+    Ok(())
 }
 
 #[tokio::test]
