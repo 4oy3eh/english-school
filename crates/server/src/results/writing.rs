@@ -304,7 +304,7 @@ async fn pictures(
 }
 
 /// A fresh random id for a job's fences: 16 hex digits.
-pub(super) fn nonce() -> Result<String, db::Error> {
+pub(crate) fn nonce() -> Result<String, db::Error> {
     let mut bytes = [0_u8; 8];
     getrandom::fill(&mut bytes).map_err(|error| format!("no random numbers: {error}"))?;
     Ok(bytes.iter().fold(String::new(), |mut hex, byte| {

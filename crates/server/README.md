@@ -24,6 +24,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; Cambridge's writing scales and the prompt of a writing job; see its `README.md`. |
 | `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV, writing marked by AI on its Cambridge scale (step 4.2a), feedback by skill written by AI and approved by the teacher (step 4.2b); see its `README.md`. |
 | `ai` | `src/ai/` | The AI layer (step 4.1): jobs in Postgres, done by the first available provider in the teacher's order and passed on after a failure. Every call is logged. A Claude Code skill takes its jobs over HTTP. See its `README.md`. |
+| `explanations` | `src/explanations/` | Explanations of items, first experiment (step 4.3): drafts by AI on random published items, marked satisfied or not and corrected by the teacher, the statistics of the marks, the approved texts in the preview; see its `README.md`. |
 | `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests run without `DATABASE_URL`. |
@@ -55,6 +56,7 @@ Routes:
 | `GET`/`POST /api/assignments`, `PUT`/`DELETE /api/assignments/{id}`, `GET /api/assignments/exams` | Teacher: tests and the exams they may use; see `src/assignments/README.md` |
 | `GET /api/my/assignments`, `POST /api/my/assignments/{id}/join` | Student: their tests and joining one; see `src/assignments/README.md` |
 | `POST /api/ai/jobs/claim`, `…/{id}/result`, `…/{id}/failure` | The Claude Code skill, with the worker token: take a job, send its result or failure; see `src/ai/README.md` |
+| `GET /api/explanations`, `POST …/drafts`, `PUT …/{job_id}/review`, `GET /api/exams/{id}/explanations` | Teacher: drafts of explanations, their marks and statistics, the approved texts of an exam; see `src/explanations/README.md` |
 | `GET`/`PUT /api/ai/providers` | Teacher: the AI providers' order, on or off, and whether each is ready; see `src/ai/README.md` |
 | `GET`/`PUT /api/network`, `GET /api/network/qr?ip=…` | Teacher: the classroom network switch, its addresses and their QR codes; see `src/network/README.md` |
 | `GET /api/decks` | Teacher: their decks with students and card counts |

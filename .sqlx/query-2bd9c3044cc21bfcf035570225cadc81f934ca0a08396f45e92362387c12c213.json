@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (e.line) e.line, e.basis, r.approved AS \"approved!\"\n           FROM explanation_jobs e JOIN explanation_reviews r ON r.job_id = e.job_id\n           WHERE e.exam_id = $1 AND r.approved IS NOT NULL\n           ORDER BY e.line, r.reviewed_at DESC, r.job_id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "line",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "line"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "basis",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "basis"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "approved!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "approved"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "2bd9c3044cc21bfcf035570225cadc81f934ca0a08396f45e92362387c12c213"
+}

@@ -9,6 +9,7 @@ pub mod attempts;
 pub mod auth;
 pub mod db;
 pub mod exams;
+pub mod explanations;
 pub mod flashcards;
 #[cfg(feature = "bundle")]
 mod frontend;
@@ -119,6 +120,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(integrity::routes())
         .merge(network::routes())
         .merge(ai::routes())
+        .merge(explanations::routes())
         .split_for_parts()
 }
 
@@ -186,7 +188,7 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 64] = [
+    const API_ROUTES: [&str; 68] = [
         "/api/ai/feedback-language",
         "/api/ai/jobs/claim",
         "/api/ai/jobs/{id}/failure",
@@ -225,10 +227,14 @@ mod tests {
         "/api/exams/{id}/draft/sections/{section_id}",
         "/api/exams/{id}/draft/sections/{section_id}/items",
         "/api/exams/{id}/draft/sections/{section_id}/order",
+        "/api/exams/{id}/explanations",
         "/api/exams/{id}/export",
         "/api/exams/{id}/papers",
         "/api/exams/{id}/publish",
         "/api/exams/{id}/unpublish",
+        "/api/explanations",
+        "/api/explanations/drafts",
+        "/api/explanations/{job_id}/review",
         "/api/groups",
         "/api/groups/{id}",
         "/api/lessons",

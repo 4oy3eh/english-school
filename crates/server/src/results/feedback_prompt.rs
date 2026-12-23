@@ -186,7 +186,7 @@ fn shown(text: &str) -> String {
 }
 
 /// The question of `item`, with the options of a choice.
-fn question(item: &Item) -> String {
+pub(crate) fn question(item: &Item) -> String {
     match item {
         Item::SingleChoice {
             prompt, options, ..
@@ -243,7 +243,7 @@ fn answer_words(item: &Item, answer: &str) -> String {
 }
 
 /// The key of `item` as words; empty for what a person marks.
-fn key_words(item: &Item) -> String {
+pub(crate) fn key_words(item: &Item) -> String {
     match item {
         Item::SingleChoice {
             options, correct, ..
@@ -294,7 +294,7 @@ fn writing_facts(item: &Item, level: Level, text: Option<&TextMarks>) -> Option<
 }
 
 /// The exam of `level`, as the teacher names it.
-const fn exam_name(level: Level) -> &'static str {
+pub(crate) const fn exam_name(level: Level) -> &'static str {
     match level {
         Level::PreA1Starters => "Pre A1 Starters",
         Level::A1Movers => "A1 Movers",

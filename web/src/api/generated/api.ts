@@ -1099,6 +1099,91 @@ export interface Deck {
 }
 
 /**
+ * The language the AI writes the feedback on a work in: the school picks
+ * it once, for the report the parents read (step 4.2b).
+ */
+export type FeedbackLanguage = (typeof FeedbackLanguage)[keyof typeof FeedbackLanguage];
+
+export const FeedbackLanguage = {
+  en: "en",
+  uk: "uk",
+  ru: "ru",
+} as const;
+
+/**
+ * The length a draft is asked for: drawn at random per draft, so the
+ * teacher's marks compare the two.
+ */
+export type Length = (typeof Length)[keyof typeof Length];
+
+export const Length = {
+  short: "short",
+  full: "full",
+} as const;
+
+/**
+ * An explanation in each language a text is shown in.
+ */
+export interface Texts {
+  /** In English. */
+  en: string;
+  /** In Russian. */
+  ru: string;
+  /** In Ukrainian. */
+  uk: string;
+}
+
+/**
+ * Why the teacher is not satisfied with a draft.
+ */
+export type Reason = (typeof Reason)[keyof typeof Reason];
+
+export const Reason = {
+  wrong: "wrong",
+  too_long: "too_long",
+  too_short: "too_short",
+  unclear: "unclear",
+  not_needed: "not_needed",
+} as const;
+
+/**
+ * The teacher's mark of a draft.
+ */
+export interface Review {
+  approved?: Texts | null;
+  /**
+   * What is wrong, in the teacher's words, when unsatisfied.
+   * @nullable
+   */
+  comment?: string | null;
+  reason?: Reason | null;
+  /** The teacher is satisfied with the AI's text as it is. */
+  satisfied: boolean;
+}
+
+/**
+ * One accepted answer of a key word transformation, in the two halves
+ * Cambridge marks separately (a mark each). Alternatives of a half are
+ * listed side by side.
+ */
+export interface KwtAnswer {
+  /** Accepted texts of the first half. */
+  part_a: string[];
+  /** Accepted texts of the second half. */
+  part_b: string[];
+}
+
+/**
+ * Who marks a piece of writing.
+ */
+export type GradeMode = (typeof GradeMode)[keyof typeof GradeMode];
+
+export const GradeMode = {
+  llm: "llm",
+  manual: "manual",
+} as const;
+
+/**
  * A zone of a picture the ink should fall into.
  */
 export type Zone =
@@ -1173,81 +1258,6 @@ export type DrawingTarget =
       /** Allowed distance, in sides of the square. */
       tolerance: number;
     };
-
-/**
- * A card to review. The expected answer is included: the page needs it to
- * time the first correct letter.
- */
-export interface DueCard {
-  /** The expected answer. */
-  back: string;
-  /**
-   * When the teacher made the deck and gave it to the student (one step),
-   * RFC 3339 in UTC to the second, for example `2026-12-20T09:30:00Z`.
-   */
-  deck_created_at: string;
-  /** The deck (topic) the card belongs to. */
-  deck_id: number;
-  /** Title of that deck. */
-  deck_title: string;
-  /** The prompt, for example the English word. */
-  front: string;
-  /** Card id, for the review. */
-  id: number;
-}
-
-/**
- * A paper with its minutes.
- */
-export interface PaperMinutes {
-  /**
-   * Minutes for it, from 1 to [`MAX_MINUTES`].
-   * @minimum 0
-   */
-  minutes: number;
-  /** The paper. */
-  paper: Paper;
-}
-
-/**
- * Something that stops a version from being published, with where it is.
- */
-export interface Problem {
-  /**
-   * The item it is in; none for the section's stimulus or the exam.
-   * @nullable
-   */
-  item?: number | null;
-  /** What is wrong, in English. */
-  reason: string;
-  /**
-   * The section it is in; none for the exam as a whole.
-   * @nullable
-   */
-  section?: number | null;
-}
-
-/**
- * One accepted answer of a key word transformation, in the two halves
- * Cambridge marks separately (a mark each). Alternatives of a half are
- * listed side by side.
- */
-export interface KwtAnswer {
-  /** Accepted texts of the first half. */
-  part_a: string[];
-  /** Accepted texts of the second half. */
-  part_b: string[];
-}
-
-/**
- * Who marks a piece of writing.
- */
-export type GradeMode = (typeof GradeMode)[keyof typeof GradeMode];
-
-export const GradeMode = {
-  llm: "llm",
-  manual: "manual",
-} as const;
 
 /**
  * A question of a section, with its answer key. `points` is what a fully
@@ -1469,6 +1479,112 @@ export interface Section {
 }
 
 /**
+ * A draft of an explanation, for the teacher to mark.
+ */
+export interface Draft {
+  /** Where the AI's job stands. */
+  ai: AiState;
+  /**
+   * Why the last provider failed, when every one did.
+   * @nullable
+   */
+  error?: string | null;
+  /** The exam. */
+  exam_id: number;
+  /** The exam's title in that version. */
+  exam_title: string;
+  /** Its job. */
+  job_id: number;
+  /** The language the teacher judges it in. */
+  language: FeedbackLanguage;
+  /** The length it was asked for. */
+  length: Length;
+  /** The exam's level. */
+  level: Level;
+  /**
+   * The model that wrote it.
+   * @nullable
+   */
+  model_id?: string | null;
+  /** The item's number in its section, from 1. */
+  number: number;
+  review?: Review | null;
+  /** The item's section with this item only, as the student sees it. */
+  section: Section;
+  texts?: Texts | null;
+  /**
+   * Words of the AI's text in `language`.
+   * @minimum 0
+   * @nullable
+   */
+  words?: number | null;
+}
+
+/**
+ * How many drafts to ask for.
+ */
+export interface DraftRequest {
+  /**
+   * 1 to 50.
+   * @minimum 0
+   */
+  count: number;
+}
+
+/**
+ * A card to review. The expected answer is included: the page needs it to
+ * time the first correct letter.
+ */
+export interface DueCard {
+  /** The expected answer. */
+  back: string;
+  /**
+   * When the teacher made the deck and gave it to the student (one step),
+   * RFC 3339 in UTC to the second, for example `2026-12-20T09:30:00Z`.
+   */
+  deck_created_at: string;
+  /** The deck (topic) the card belongs to. */
+  deck_id: number;
+  /** Title of that deck. */
+  deck_title: string;
+  /** The prompt, for example the English word. */
+  front: string;
+  /** Card id, for the review. */
+  id: number;
+}
+
+/**
+ * A paper with its minutes.
+ */
+export interface PaperMinutes {
+  /**
+   * Minutes for it, from 1 to [`MAX_MINUTES`].
+   * @minimum 0
+   */
+  minutes: number;
+  /** The paper. */
+  paper: Paper;
+}
+
+/**
+ * Something that stops a version from being published, with where it is.
+ */
+export interface Problem {
+  /**
+   * The item it is in; none for the section's stimulus or the exam.
+   * @nullable
+   */
+  item?: number | null;
+  /** What is wrong, in English. */
+  reason: string;
+  /**
+   * The section it is in; none for the exam as a whole.
+   * @nullable
+   */
+  section?: number | null;
+}
+
+/**
  * Where a content version of an exam stands.
  */
 export type VersionState = (typeof VersionState)[keyof typeof VersionState];
@@ -1604,6 +1720,101 @@ export interface ExamSummary {
 }
 
 /**
+ * The marks of the drafts of one length.
+ */
+export interface LengthStats {
+  /**
+   * The median words of the texts approved from them; none without one.
+   * @nullable
+   */
+  approved_words?: number | null;
+  /**
+   * The median words of its drafts; none without one.
+   * @nullable
+   */
+  draft_words?: number | null;
+  /** The length asked for. */
+  length: Length;
+  /**
+   * Its marked drafts.
+   * @minimum 0
+   */
+  reviewed: number;
+  /**
+   * Of those, the satisfied ones.
+   * @minimum 0
+   */
+  satisfied: number;
+}
+
+/**
+ * How many unsatisfied drafts gave one reason.
+ */
+export interface ReasonCount {
+  /**
+   * The drafts that gave it.
+   * @minimum 0
+   */
+  count: number;
+  /** The reason. */
+  reason: Reason;
+}
+
+/**
+ * The marks of the drafts on one item type.
+ */
+export interface TypeStats {
+  /** The item type, such as `single_choice`. */
+  item_type: string;
+  /**
+   * Its marked drafts.
+   * @minimum 0
+   */
+  reviewed: number;
+  /**
+   * Of those, the satisfied ones.
+   * @minimum 0
+   */
+  satisfied: number;
+}
+
+/**
+ * What the marks so far show.
+ */
+export interface Stats {
+  /** Per length asked for, short first. */
+  lengths: LengthStats[];
+  /**
+   * Per reason, in [`Reason::ALL`]'s order; a reason no draft gave
+   * counts 0.
+   */
+  reasons: ReasonCount[];
+  /**
+   * Marked drafts.
+   * @minimum 0
+   */
+  reviewed: number;
+  /**
+   * Of those, the satisfied ones.
+   * @minimum 0
+   */
+  satisfied: number;
+  /** Per item type with a marked draft, by name. */
+  types: TypeStats[];
+}
+
+/**
+ * The drafts waiting for the teacher and the statistics of the marked
+ * ones.
+ */
+export interface Explanations {
+  /** The drafts not marked yet, oldest first. */
+  drafts: Draft[];
+  /** What the marks so far show. */
+  stats: Stats;
+}
+
+/**
  * What went well and what did not in one skill.
  */
 export interface SkillFeedback {
@@ -1624,18 +1835,6 @@ export interface Feedback {
   /** The work as a whole and what to practise next. */
   summary: string;
 }
-
-/**
- * The language the AI writes the feedback on a work in: the school picks
- * it once, for the report the parents read (step 4.2b).
- */
-export type FeedbackLanguage = (typeof FeedbackLanguage)[keyof typeof FeedbackLanguage];
-
-export const FeedbackLanguage = {
-  en: "en",
-  uk: "uk",
-  ru: "ru",
-} as const;
 
 /**
  * The feedback by skill on a work, for its page and its report.
@@ -1747,6 +1946,25 @@ export interface ImportedExam {
   sections: number;
   /** Names of the uploaded files the exam does not refer to. */
   unused: string[];
+}
+
+/**
+ * The approved explanation of an item.
+ */
+export interface ItemExplanation {
+  /** The item, in the version the preview shows. */
+  item_id: number;
+  /** The language it is shown in: English from B2 up, else the school's. */
+  language: FeedbackLanguage;
+  /**
+   * The question changed since the AI saw it: the text may no longer
+   * fit.
+   */
+  stale: boolean;
+  /** The text in that language. */
+  text: string;
+  /** Every language's text. */
+  texts: Texts;
 }
 
 /**
@@ -9898,6 +10116,192 @@ export const useOrderItems = <TError = void, TContext = unknown>(
   return useMutation(getOrderItemsMutationOptions(options), queryClient);
 };
 
+export type examExplanationsResponse200 = {
+  data: ItemExplanation[];
+  status: 200;
+};
+
+export type examExplanationsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type examExplanationsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type examExplanationsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type examExplanationsResponseSuccess = examExplanationsResponse200 & {
+  headers: Headers;
+};
+export type examExplanationsResponseError = (
+  | examExplanationsResponse401
+  | examExplanationsResponse403
+  | examExplanationsResponse404
+) & {
+  headers: Headers;
+};
+
+export type examExplanationsResponse =
+  | examExplanationsResponseSuccess
+  | examExplanationsResponseError;
+
+export const getExamExplanationsUrl = (id: number) => {
+  return `/api/exams/${id}/explanations`;
+};
+
+/**
+ * @summary The approved explanations of the items of an exam's current version
+(the draft when there is one), as its preview shows them.
+ */
+export const examExplanations = async (
+  id: number,
+  options?: RequestInit,
+): Promise<examExplanationsResponse> => {
+  const res = await fetch(getExamExplanationsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: examExplanationsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as examExplanationsResponse;
+};
+
+export const getExamExplanationsQueryKey = (id: number) => {
+  const queryKey = [`/api/exams/${id}/explanations`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof examExplanations>>, void>;
+};
+
+export const getExamExplanationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof examExplanations>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExamExplanationsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof examExplanations>>> = ({ signal }) =>
+    examExplanations(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+  };
+};
+
+export type ExamExplanationsQueryResult = NonNullable<Awaited<ReturnType<typeof examExplanations>>>;
+export type ExamExplanationsQueryError = void;
+
+/**
+ * @summary The approved explanations of the items of an exam's current version
+(the draft when there is one), as its preview shows them.
+ */
+export function useExamExplanations<
+  TData = Awaited<ReturnType<typeof examExplanations>>,
+  TError = void,
+>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof examExplanations>>,
+          TError,
+          Awaited<ReturnType<typeof examExplanations>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+};
+/**
+ * @summary The approved explanations of the items of an exam's current version
+(the draft when there is one), as its preview shows them.
+ */
+export function useExamExplanations<
+  TData = Awaited<ReturnType<typeof examExplanations>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof examExplanations>>,
+          TError,
+          Awaited<ReturnType<typeof examExplanations>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+};
+/**
+ * @summary The approved explanations of the items of an exam's current version
+(the draft when there is one), as its preview shows them.
+ */
+export function useExamExplanations<
+  TData = Awaited<ReturnType<typeof examExplanations>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+};
+/**
+ * @summary The approved explanations of the items of an exam's current version
+(the draft when there is one), as its preview shows them.
+ */
+export function useExamExplanations<
+  TData = Awaited<ReturnType<typeof examExplanations>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof examExplanations>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+} {
+  const queryOptions = getExamExplanationsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof examExplanations>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export type exportExamResponse200 = {
   data: Blob;
   status: 200;
@@ -10465,6 +10869,430 @@ export const useUnpublishExam = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getUnpublishExamMutationOptions(options), queryClient);
+};
+
+export type listExplanationsResponse200 = {
+  data: Explanations;
+  status: 200;
+};
+
+export type listExplanationsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listExplanationsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listExplanationsResponseSuccess = listExplanationsResponse200 & {
+  headers: Headers;
+};
+export type listExplanationsResponseError = (
+  | listExplanationsResponse401
+  | listExplanationsResponse403
+) & {
+  headers: Headers;
+};
+
+export type listExplanationsResponse =
+  | listExplanationsResponseSuccess
+  | listExplanationsResponseError;
+
+export const getListExplanationsUrl = () => {
+  return `/api/explanations`;
+};
+
+/**
+ * @summary The drafts of explanations waiting for the teacher's mark, and what the
+marks so far show.
+ */
+export const listExplanations = async (
+  options?: RequestInit,
+): Promise<listExplanationsResponse> => {
+  const res = await fetch(getListExplanationsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listExplanationsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listExplanationsResponse;
+};
+
+export const getListExplanationsQueryKey = () => {
+  const queryKey = [`/api/explanations`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExplanations>>, void>;
+};
+
+export const getListExplanationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExplanations>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExplanations>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListExplanationsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listExplanations>>> = ({ signal }) =>
+    listExplanations({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExplanations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError> };
+};
+
+export type ListExplanationsQueryResult = NonNullable<Awaited<ReturnType<typeof listExplanations>>>;
+export type ListExplanationsQueryError = void;
+
+/**
+ * @summary The drafts of explanations waiting for the teacher's mark, and what the
+marks so far show.
+ */
+export function useListExplanations<
+  TData = Awaited<ReturnType<typeof listExplanations>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExplanations>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExplanations>>,
+          TError,
+          Awaited<ReturnType<typeof listExplanations>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError>;
+};
+/**
+ * @summary The drafts of explanations waiting for the teacher's mark, and what the
+marks so far show.
+ */
+export function useListExplanations<
+  TData = Awaited<ReturnType<typeof listExplanations>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExplanations>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExplanations>>,
+          TError,
+          Awaited<ReturnType<typeof listExplanations>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError>;
+};
+/**
+ * @summary The drafts of explanations waiting for the teacher's mark, and what the
+marks so far show.
+ */
+export function useListExplanations<
+  TData = Awaited<ReturnType<typeof listExplanations>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExplanations>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError>;
+};
+/**
+ * @summary The drafts of explanations waiting for the teacher's mark, and what the
+marks so far show.
+ */
+export function useListExplanations<
+  TData = Awaited<ReturnType<typeof listExplanations>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listExplanations>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError>;
+} {
+  const queryOptions = getListExplanationsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExplanations>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type askDraftsResponse200 = {
+  data: Explanations;
+  status: 200;
+};
+
+export type askDraftsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type askDraftsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type askDraftsResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type askDraftsResponseSuccess = askDraftsResponse200 & {
+  headers: Headers;
+};
+export type askDraftsResponseError = (
+  | askDraftsResponse401
+  | askDraftsResponse403
+  | askDraftsResponse422
+) & {
+  headers: Headers;
+};
+
+export type askDraftsResponse = askDraftsResponseSuccess | askDraftsResponseError;
+
+export const getAskDraftsUrl = () => {
+  return `/api/explanations/drafts`;
+};
+
+/**
+ * @summary Asks the AI for drafts on random published items it can explain
+(Reading and Use of English without pictures), each at a length drawn
+at random.
+ */
+export const askDrafts = async (
+  draftRequest: DraftRequest,
+  options?: RequestInit,
+): Promise<askDraftsResponse> => {
+  const res = await fetch(getAskDraftsUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(draftRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: askDraftsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as askDraftsResponse;
+};
+
+export const getAskDraftsMutationKey = () => ["askDrafts"] as const;
+
+export const getAskDraftsMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askDrafts>>,
+    TError,
+    AskDraftsMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askDrafts>>,
+  TError,
+  AskDraftsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAskDraftsMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof askDrafts>>,
+    AskDraftsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return askDrafts(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AskDraftsMutationResult = NonNullable<Awaited<ReturnType<typeof askDrafts>>>;
+export type AskDraftsMutationBody = DraftRequest;
+export type AskDraftsMutationError = void;
+export type AskDraftsMutationVariables = { data: DraftRequest };
+
+/**
+ * @summary Asks the AI for drafts on random published items it can explain
+(Reading and Use of English without pictures), each at a length drawn
+at random.
+ */
+export const useAskDrafts = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof askDrafts>>,
+      TError,
+      AskDraftsMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof askDrafts>>,
+  TError,
+  AskDraftsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAskDraftsMutationOptions(options), queryClient);
+};
+
+export type reviewDraftResponse200 = {
+  data: Draft;
+  status: 200;
+};
+
+export type reviewDraftResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type reviewDraftResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type reviewDraftResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type reviewDraftResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type reviewDraftResponseSuccess = reviewDraftResponse200 & {
+  headers: Headers;
+};
+export type reviewDraftResponseError = (
+  | reviewDraftResponse401
+  | reviewDraftResponse403
+  | reviewDraftResponse404
+  | reviewDraftResponse422
+) & {
+  headers: Headers;
+};
+
+export type reviewDraftResponse = reviewDraftResponseSuccess | reviewDraftResponseError;
+
+export const getReviewDraftUrl = (jobId: number) => {
+  return `/api/explanations/${jobId}/review`;
+};
+
+/**
+ * @summary Marks a draft: satisfied approves the AI's text; unsatisfied needs a
+reason and a comment, and approves the corrected texts when given. A
+draft marked before is marked again.
+ */
+export const reviewDraft = async (
+  jobId: number,
+  reviewRequest: ReviewRequest,
+  options?: RequestInit,
+): Promise<reviewDraftResponse> => {
+  const res = await fetch(getReviewDraftUrl(jobId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reviewRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reviewDraftResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as reviewDraftResponse;
+};
+
+export const getReviewDraftMutationKey = () => ["reviewDraft"] as const;
+
+export const getReviewDraftMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewDraft>>,
+    TError,
+    ReviewDraftMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewDraft>>,
+  TError,
+  ReviewDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviewDraftMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewDraft>>,
+    ReviewDraftMutationVariables
+  > = (props) => {
+    const { jobId, data } = props ?? {};
+
+    return reviewDraft(jobId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewDraftMutationResult = NonNullable<Awaited<ReturnType<typeof reviewDraft>>>;
+export type ReviewDraftMutationBody = ReviewRequest;
+export type ReviewDraftMutationError = void;
+export type ReviewDraftMutationVariables = { jobId: number; data: ReviewRequest };
+
+/**
+ * @summary Marks a draft: satisfied approves the AI's text; unsatisfied needs a
+reason and a comment, and approves the corrected texts when given. A
+draft marked before is marked again.
+ */
+export const useReviewDraft = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reviewDraft>>,
+      TError,
+      ReviewDraftMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reviewDraft>>,
+  TError,
+  ReviewDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviewDraftMutationOptions(options), queryClient);
 };
 
 export type listGroupsResponse200 = {
