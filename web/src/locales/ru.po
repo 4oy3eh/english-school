@@ -1522,6 +1522,10 @@ msgstr "Задание на выбор: если его не выполнили,
 msgid "online"
 msgstr "в сети"
 
+#: src/runner/Runner.tsx
+msgid "Only text from this test can be pasted."
+msgstr "Вставить можно только текст из этого теста."
+
 #: src/results/AddToKey.tsx
 msgid "Open the editor"
 msgstr "Открыть редактор"

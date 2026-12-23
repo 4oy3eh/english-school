@@ -3,6 +3,22 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — the runner records behaviour for integrity (step 3.4a)
+
+- `web`: during a test the runner page records when the student leaves
+  the page and comes back, when the window loses focus, when an answer
+  changes, pastes, and text that came into an answer without typing.
+  Lengths only, never the text or the keys. Events wait in the browser
+  until the server took them, so a closed page's events come with the
+  next load.
+- `web`: text copied inside the test can be pasted, as in Cambridge's
+  digital exam; a paste or drop from outside is refused with "Only text
+  from this test can be pasted."
+- `server`: `POST /api/my/attempts/{id}/events` keeps the events in
+  `integrity_events` (migration 0017), each once, append-only, apart from
+  grading; `GET /api/assignments/{id}/students/{student_id}/events` lists
+  them for the teacher. The rules and the flags come in step 3.4b.
+
 ## 2026-12-23 — faster rebuilds: less debug info
 
 - Debug builds keep only line tables for our crates and no debug info for

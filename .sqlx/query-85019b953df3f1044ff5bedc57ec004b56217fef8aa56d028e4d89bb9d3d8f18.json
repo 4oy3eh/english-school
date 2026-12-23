@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM exam_items i\n           JOIN exam_sections s ON s.id = i.section_id\n           WHERE s.version_id = $1 AND i.id = ANY($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "85019b953df3f1044ff5bedc57ec004b56217fef8aa56d028e4d89bb9d3d8f18"
+}

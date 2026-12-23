@@ -5,7 +5,8 @@
 // the answers kept; the Listening paper plays its recordings in order, a
 // reload does not give a play back, and a recording that fails twice is
 // skipped. Each test makes its own student and test, named for its
-// viewport.
+// viewport. The runner records the student's behaviour (step 3.4a): leaving
+// the page, answers and pastes; a paste from outside the test is refused.
 import { type Browser, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -190,6 +191,93 @@ test("the time runs out, the teacher gives more and the student goes on", async 
   await student.getByRole("button", { name: "Start (10 min)" }).click();
   await expect(student.getByText("Time left: 10 min")).toBeVisible();
   await expect(student.getByRole("radio", { name: /Closed/ })).toBeChecked();
+});
+
+/**
+ * Pastes `text` into the field `name` as the browser would announce it;
+ * whether the page let the paste happen.
+ */
+function paste(page: Page, name: string, text: string): Promise<boolean> {
+  return page.getByRole("textbox", { name }).evaluate((field, pasted) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", pasted);
+    const event = new ClipboardEvent("paste", {
+      clipboardData: data,
+      bubbles: true,
+      cancelable: true,
+    });
+    return field.dispatchEvent(event);
+  }, text);
+}
+
+/** Hides the page and shows it again, as a switch to another tab does. */
+async function leaveAndReturn(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const hidden of [true, false]) {
+      Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+}
+
+/** An event as the teacher's route lists it. */
+interface Recorded {
+  kind: string;
+  page: string;
+  chars: number | null;
+  device: string | null;
+}
+
+test("the runner records leaving, pastes and answers; a paste from outside is refused", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("irina", testInfo);
+  const title = nameOf("Runner integrity", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(browser, username);
+  await startTest(student, title);
+  await student.getByRole("radio", { name: /Closed/ }).click();
+  await leaveAndReturn(student);
+
+  await openPart(student, "Writing Part 1");
+  const outside = "An essay found on a website, about forty characters or more.";
+  expect(await paste(student, "Write 25 words.", outside), "a paste from outside").toBe(false);
+  await expect(student.getByText("Only text from this test can be pasted.")).toBeVisible();
+  expect(await paste(student, "Write 25 words.", "Write 25 words."), "a paste of the test").toBe(
+    true,
+  );
+  await student.reload();
+  await expect(student.getByRole("heading", { level: 1, name: title })).toBeVisible();
+
+  const events = async (): Promise<Recorded[]> => {
+    const response = await page.request.get(
+      `/api/assignments/${testId}/students/${studentId}/events`,
+    );
+    return (await response.json()) as Recorded[];
+  };
+  // Every kind, and a page load before and after the reload.
+  const kinds = ["page_load", "answer", "hidden", "visible", "paste_blocked", "paste"];
+  await expect
+    .poll(
+      async () => {
+        const got = (await events()).map((event) => event.kind);
+        const loads = got.filter((kind) => kind === "page_load").length;
+        return [...kinds.filter((kind) => !got.includes(kind)), ...(loads < 2 ? ["reload"] : [])];
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([]);
+  const recorded = await events();
+  const loads = recorded.filter((event) => event.kind === "page_load");
+  expect(new Set(loads.map((load) => load.device)).size, "one browser").toBe(1);
+  // A click in a field moves the focus inside the page, not the window's.
+  const focus = recorded.filter((event) => event.kind === "focus" || event.kind === "blur");
+  expect(focus, "no window focus change").toEqual([]);
+  const blocked = recorded.find((event) => event.kind === "paste_blocked");
+  expect(blocked?.chars, "the length of the refused paste, not its text").toBe(outside.length);
 });
 
 /** A WAV file of `seconds` of silence: a recording the browser plays. */

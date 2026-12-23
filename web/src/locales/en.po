@@ -1522,6 +1522,10 @@ msgstr "One of the tasks to choose from: left blank, it is not marked"
 msgid "online"
 msgstr "online"
 
+#: src/runner/Runner.tsx
+msgid "Only text from this test can be pasted."
+msgstr "Only text from this test can be pasted."
+
 #: src/results/AddToKey.tsx
 msgid "Open the editor"
 msgstr "Open the editor"

@@ -23,6 +23,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
 | `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV; see its `README.md`. |
+| `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
@@ -164,6 +165,9 @@ it and starts it again; CI runs both on Windows.
 - `tests/results.rs`: the table waiting then marked, a mark by hand that
   corrects its event and holds until the answer changes, the key's mark
   back, refusals, the work with its keys, the CSV.
+- `tests/integrity.rs`: events sent twice kept once in the page order,
+  only the attempt's student and its exam's items, events after a submit,
+  no change or removal, an attempt full of events.
 - `tests/exam_fixture/`: the made-up exam of the exam, lesson and test
   tests; `tests/assignment_fixture/` a test of it; `tests/attempt_fixture/`
   an attempt started, answers saved by prompt, a reopen.

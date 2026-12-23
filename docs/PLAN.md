@@ -31,7 +31,7 @@ Update this table in the PR that finishes a step.
 | 3.1 | Done: 3.1a (student accounts and groups in the teacher's Students section, a wait after wrong passwords); 3.1b (tests: an exam given to students in a window with extra minutes, "My tests", joining makes the attempt); 3.1c (the classroom network: a switch without a restart, the addresses and their QR codes, the firewall note). Two students on their own phones wait for the owner's manual testing | 2.3 | 4.1 |
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
 | 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
-| 3.4 | Not started | 3.2 | 3.3, 4.1 |
+| 3.4 | 3.4a done (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused); 3.4b next (the rules and the flags) | 3.2 | 3.3, 4.1 |
 | 4.1 | Not started | 1.2 | 3.x |
 | 4.2 | Not started | 3.3, 4.1 | 4.3 |
 | 4.3 | Not started | 2.4, 4.1 | 4.2 |
@@ -352,7 +352,7 @@ The exam as students take it, split from the lesson.
 The owner marks it important.
 
 - The browser records behaviour during an exam: tab switches, time away,
-  pastes, fullscreen exits, device changes. Events are append-only and
+  pastes, device changes. Events are append-only and
   separate from grading: a flag never changes a score.
 - Deterministic rules turn them into flags with the attempt's own numbers
   and links to the raw events, which the teacher sees next to the verdict.
@@ -362,6 +362,11 @@ The owner marks it important.
   (after the port).
 - Done when tests cover each rule on recorded event sequences and a flagged
   attempt keeps its score.
+- Split in two PRs (owner, 2026-12-23): 3.4a the recording, 3.4b the
+  rules and the flags. Text copied inside the test may be pasted (as in
+  Cambridge's digital exam), text from outside is refused; no fullscreen
+  and no fullscreen rules; students are not told. `docs/DECISIONS.md`,
+  "Integrity".
 
 ## Stage 4. AI
 

@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import type { AttemptView } from "../api/generated/api.ts";
 import type { Answering } from "../exam/ExamSection.tsx";
+import { useBehaviour } from "./behaviour.ts";
 import { TypingDelay } from "../exam/items/useDraft.ts";
 import { useFlags } from "./flags.ts";
 import { useListening } from "./listening.ts";
@@ -37,13 +38,17 @@ export function Runner({
   const { flags, toggle } = useFlags(attempt.id);
   const place = usePlace(attempt);
   const player = useListening(attempt);
+  const behaviour = useBehaviour(attempt.id);
   const marks: QuestionMarks = {
     answered: (itemId) => time.saver.answerOf(itemId) !== "",
     flags,
   };
   const answering: Answering = {
     valueOf: (itemId) => time.saver.answerOf(itemId),
-    onAnswer: (itemId, answer) => time.saver.set(itemId, answer),
+    onAnswer: (itemId, answer) => {
+      behaviour.answered(itemId);
+      time.saver.set(itemId, answer);
+    },
     disabled: time.ending,
     openTasks: true,
   };
@@ -57,6 +62,7 @@ export function Runner({
       />
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
         {time.ending ? <EndingNote /> : null}
+        <PasteNote shown={behaviour.pasteRefused} />
         {place.reviewing ? (
           <ReviewScreen
             sections={attempt.sections}
@@ -78,6 +84,18 @@ export function Runner({
         )}
       </main>
     </TypingDelay.Provider>
+  );
+}
+
+/**
+ * Why a paste did nothing: only text from the test itself may be pasted.
+ * The region stays in the page so screen readers announce the note.
+ */
+function PasteNote({ shown }: { shown: boolean }) {
+  return (
+    <output aria-live="polite" className="font-medium empty:hidden">
+      {shown ? <Trans>Only text from this test can be pasted.</Trans> : null}
+    </output>
   );
 }
 
