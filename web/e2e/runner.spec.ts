@@ -228,7 +228,7 @@ interface Recorded {
   device: string | null;
 }
 
-test("the runner records leaving, pastes and answers; a paste from outside is refused", async ({
+test("the runner records leaving, pastes and answers; a refused paste is a signal for the teacher", async ({
   page,
   browser,
 }, testInfo) => {
@@ -254,9 +254,9 @@ test("the runner records leaving, pastes and answers; a paste from outside is re
 
   const events = async (): Promise<Recorded[]> => {
     const response = await page.request.get(
-      `/api/assignments/${testId}/students/${studentId}/events`,
+      `/api/assignments/${testId}/students/${studentId}/behaviour`,
     );
-    return (await response.json()) as Recorded[];
+    return ((await response.json()) as { events: Recorded[] }).events;
   };
   // Every kind, and a page load before and after the reload.
   const kinds = ["page_load", "answer", "hidden", "visible", "paste_blocked", "paste"];
@@ -278,6 +278,20 @@ test("the runner records leaving, pastes and answers; a paste from outside is re
   expect(focus, "no window focus change").toEqual([]);
   const blocked = recorded.find((event) => event.kind === "paste_blocked");
   expect(blocked?.chars, "the length of the refused paste, not its text").toBe(outside.length);
+
+  // The refused paste of 61 characters is a medium signal for the teacher.
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await expect(page.getByRole("row", { name: new RegExp(username) })).toContainText(
+    "Medium signal",
+  );
+  await page.getByRole("link", { name: username }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Behaviour" })).toBeVisible();
+  const flag = page.getByRole("listitem").filter({ hasText: "Pastes from outside refused" });
+  await expect(flag).toContainText("1 paste from outside the test was refused.");
+  await flag.getByRole("button", { name: "Its events" }).click();
+  await expect(
+    flag.getByText(`A paste of ${outside.length} characters from outside was refused`),
+  ).toBeVisible();
 });
 
 /** A WAV file of `seconds` of silence: a recording the browser plays. */

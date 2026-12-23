@@ -12,11 +12,12 @@ import {
 import type { ReportedSkill, SkillMarks, StudentResult } from "../api/generated/api.ts";
 import { AttemptState } from "../assignments/GiveTime.tsx";
 import { SkillName } from "../exam/ExamSection.tsx";
+import { SeverityMark } from "./flags.tsx";
 import { marksText, percentText, totalOf, waitingFirst } from "./marks.ts";
 
 /**
  * A test's students, the work that waits for the teacher first: each with
- * where the work stands, the marks over every skill and, from `lg` up, a
+ * where the work stands and the strongest signal of their behaviour, the marks over every skill and, from `lg` up, a
  * column per skill. A started student's name opens their work.
  */
 export function ResultsTable({ testId, results }: { testId: number; results: StudentResult[] }) {
@@ -88,7 +89,10 @@ function ResultRow({
         )}
       </TableCell>
       <TableCell className="whitespace-normal">
-        <WorkStateText result={result} />
+        <span className="flex flex-col gap-1">
+          <WorkStateText result={result} />
+          {result.flag ? <SeverityMark severity={result.flag} /> : null}
+        </span>
       </TableCell>
       <TableCell className="whitespace-normal">
         {total === undefined ? (

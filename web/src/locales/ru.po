@@ -15,6 +15,11 @@ msgstr "({given} из {most})"
 msgid "(teacher)"
 msgstr "(учитель)"
 
+#. placeholder {0}: finding.attempts
+#: src/results/flags.tsx
+msgid "{0, plural, one {# paste from outside the test was refused.} other {# pastes from outside the test were refused.}}"
+msgstr "{0, plural, one {Отклонена # вставка извне.} few {Отклонены # вставки извне.} many {Отклонено # вставок извне.} other {Отклонено # вставки извне.}}"
+
 #. placeholder {0}: student.waiting
 #: src/pages/ReportPage.tsx
 msgid "{0, plural, one {# task waits for your marks: mark it before printing.} other {# tasks wait for your marks: mark them before printing.}}"
@@ -25,10 +30,25 @@ msgstr "{0, plural, one {# задание ждёт вашей оценки: оц
 msgid "{0, plural, one {# word} other {# words}}"
 msgstr "{0, plural, one {# слово} few {# слова} many {# слов} other {# слова}}"
 
+#. placeholder {0}: finding.scripted
+#: src/results/flags.tsx
+msgid "{0, plural, one {A script made # input.} other {A script made # inputs.}}"
+msgstr "{0, plural, one {Скрипт сделал # ввод.} few {Скрипт сделал # ввода.} many {Скрипт сделал # вводов.} other {Скрипт сделал # ввода.}}"
+
 #. placeholder {0}: cards.length
 #: src/cards/CardImport.tsx
 msgid "{0, plural, one {Add # card} other {Add # cards}}"
 msgstr "{0, plural, one {Добавить # карточку} few {Добавить # карточки} many {Добавить # карточек} other {Добавить # карточки}}"
+
+#. placeholder {0}: events.length
+#: src/results/Behaviour.tsx
+msgid "{0, plural, one {Everything recorded (# event)} other {Everything recorded (# events)}}"
+msgstr "{0, plural, one {Всё записанное (# событие)} few {Всё записанное (# события)} many {Всё записанное (# событий)} other {Всё записанное (# события)}}"
+
+#. placeholder {0}: finding.leaves
+#: src/results/flags.tsx
+msgid "{0, plural, one {Left # time.} other {Left # times.}}"
+msgstr "{0, plural, other {Уходов: #.}}"
 
 #. placeholder {0}: item.max_words
 #: src/exam/items/GapItem.tsx
@@ -49,6 +69,10 @@ msgstr "{0}: {1} ({level})"
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} из {total}"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{chars} characters came into {question} without typing"
+msgstr "{question}: без набора появилось символов: {chars}"
 
 #: src/assignments/ChosenStudents.tsx
 msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
@@ -78,6 +102,10 @@ msgstr "{current} (нет файла)"
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
 
+#: src/results/flags.tsx
+msgid "{fast} of {answered} questions were first answered within 2 seconds of coming back to the test ({share})."
+msgstr "Вопросов, на которые первый ответ пришёл в течение 2 секунд после возвращения к тесту: {fast} из {answered} ({share})."
+
 #: src/runner/ReviewScreen.tsx
 msgid "{flagged, plural, =0 {} one {# question is flagged to review.} other {# questions are flagged to review.}}"
 msgstr "{flagged, plural, =0 {} one {# вопрос отмечен, чтобы вернуться.} few {# вопроса отмечены, чтобы вернуться.} many {# вопросов отмечены, чтобы вернуться.} other {# вопроса отмечены, чтобы вернуться.}}"
@@ -95,9 +123,17 @@ msgstr "{given} из {most}"
 msgid "{given} of {most} · {percent}"
 msgstr "{given} из {most} · {percent}"
 
+#: src/results/flags.tsx
+msgid "{inserted} characters came into {question} without typing; the answer has {answer} characters."
+msgstr "{question}: без набора появилось символов: {inserted}; в ответе символов: {answer}."
+
 #: src/runner/RunnerBar.tsx
 msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
 msgstr "{minutes, plural, one {Осталась # минута.} few {Осталось # минуты.} many {Осталось # минут.} other {Осталось # минуты.}}"
+
+#: src/results/flags.tsx
+msgid "{minutes} min {seconds} s"
+msgstr "{minutes} мин {seconds} с"
 
 #: src/results/AddToKey.tsx
 msgid "{others, plural, one {Also counted for # more student.} other {Also counted for # more students.}}"
@@ -119,9 +155,17 @@ msgstr "{points, plural, one {# балл} few {# балла} many {# балло�
 msgid "{problems, plural, one {# problem to fix before publishing.} other {# problems to fix before publishing.}}"
 msgstr "{problems, plural, one {# проблему нужно исправить перед публикацией.} few {# проблемы нужно исправить перед публикацией.} many {# проблем нужно исправить перед публикацией.} other {# проблемы нужно исправить перед публикацией.}}"
 
+#: src/results/flags.tsx
+msgid "{seconds} s"
+msgstr "{seconds} с"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}})"
+
+#: src/results/Behaviour.tsx
+msgid "{title}, question {number}"
+msgstr "{title}, вопрос {number}"
 
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {} one {# question has no answer.} other {# questions have no answer.}}"
@@ -175,6 +219,22 @@ msgstr "Новый пароль для {username}"
 #: src/results/MarkPanel.tsx
 msgid "A partial answer of the key."
 msgstr "Частичный ответ из ключа."
+
+#: src/results/BehaviourEvent.tsx
+msgid "A paste of {chars} characters from outside was refused"
+msgstr "Отклонена вставка извне, символов: {chars}"
+
+#: src/results/Behaviour.tsx
+msgid "a question"
+msgstr "вопрос"
+
+#: src/results/BehaviourEvent.tsx
+msgid "A script put {chars} characters into {question}"
+msgstr "{question}: скрипт вставил символов: {chars}"
+
+#: src/results/Behaviour.tsx
+msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
+msgstr "Сигнал — повод посмотреть события, а не доказательство. На оценку он не влияет."
 
 #: src/assignments/TestTable.tsx
 msgid "A student has started this test, so it stays."
@@ -334,6 +394,10 @@ msgstr "Название цвета по-английски, например re
 msgid "Another account has this username. Choose another one."
 msgstr "Это имя пользователя уже занято. Выберите другое."
 
+#: src/results/flags.tsx
+msgid "Another browser"
+msgstr "Другой браузер"
+
 #: src/students/GroupDialog.tsx
 msgid "Another group has this name. Choose another one."
 msgstr "Группа с таким названием уже есть. Выберите другое."
@@ -370,6 +434,10 @@ msgstr "Ответ:"
 msgid "answered"
 msgstr "есть ответ"
 
+#: src/results/BehaviourEvent.tsx
+msgid "Answered {question}"
+msgstr "Ответ: {question}"
+
 #: src/pages/LessonPage.tsx
 msgid "Answering together."
 msgstr "Отвечаем вместе."
@@ -385,6 +453,10 @@ msgstr "Ответы"
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
 msgstr "Ответы, которые считаются неверными"
+
+#: src/results/flags.tsx
+msgid "Answers right after coming back"
+msgstr "Ответы сразу после возвращения"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
@@ -406,6 +478,10 @@ msgstr "Не меньше 8 символов. Пароль виден, чтоб�
 #: src/assignments/ChosenStudents.tsx
 msgid "Attempt"
 msgstr "Попытка"
+
+#: src/results/flags.tsx
+msgid "Away from the test for {away} in all ({share} of the time it was open); the longest leave was {longest}."
+msgstr "Вне теста всего {away} ({share} времени, пока тест был открыт); самый долгий уход — {longest}."
 
 #: src/runner/ReviewScreen.tsx
 msgid "Back to my answers"
@@ -435,6 +511,10 @@ msgstr "К работе"
 msgid "Back to topics"
 msgstr "Назад к темам"
 
+#: src/results/Behaviour.tsx
+msgid "Behaviour"
+msgstr "Поведение"
+
 #: src/results/SkillsTable.tsx
 msgid "below {lowest}"
 msgstr "ниже {lowest}"
@@ -451,6 +531,14 @@ msgstr "Шкала Cambridge English, примерно: пересчёт по т
 #: src/results/SkillsTable.tsx
 msgid "Cambridge scale"
 msgstr "Шкала Cambridge"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Came back to the page"
+msgstr "Возврат на страницу"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Came back to the window"
+msgstr "Возврат в окно"
 
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
@@ -1017,6 +1105,10 @@ msgstr "Тест ещё не открыт."
 msgid "It plays once, without a pause."
 msgstr "Запись звучит один раз, без паузы."
 
+#: src/results/Behaviour.tsx
+msgid "Its events"
+msgstr "События сигнала"
+
 #: src/pages/TestFormPage.tsx
 msgid "Its exam is not published any more. Publish it again or choose another exam."
 msgstr "Его экзамен больше не опубликован. Опубликуйте его снова или выберите другой экзамен."
@@ -1116,6 +1208,10 @@ msgstr "Выйти из урока"
 #: src/editor/UnsavedGuard.tsx
 msgid "Leave without them"
 msgstr "Уйти без них"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Left the page: another tab or app"
+msgstr "Уход со страницы: другая вкладка или приложение"
 
 #: src/pages/LessonsPage.tsx
 #: src/shell/sections.tsx
@@ -1263,6 +1359,10 @@ msgstr "Баллы, от 0 до {most}"
 #: src/editor/names.tsx
 msgid "Match an option"
 msgstr "Сопоставить с вариантом"
+
+#: src/results/flags.tsx
+msgid "Medium signal"
+msgstr "Средний сигнал"
 
 #: src/assignments/GiveTime.tsx
 msgid "Minutes (1–{MAX_MINUTES})"
@@ -1506,6 +1606,18 @@ msgstr "Пока нет"
 msgid "Nothing to review now."
 msgstr "Сейчас повторять нечего."
 
+#: src/results/Behaviour.tsx
+msgid "Nothing unusual was recorded."
+msgstr "Ничего необычного не записано."
+
+#: src/results/Behaviour.tsx
+msgid "Nothing was recorded during this test."
+msgstr "За время теста ничего не записано."
+
+#: src/results/flags.tsx
+msgid "Of it, {other} in another window while the test stayed on screen."
+msgstr "Из них {other} — в другом окне, пока тест оставался на экране."
+
 #: src/pages/LessonPage.tsx
 msgid "offline"
 msgstr "не в сети"
@@ -1533,6 +1645,10 @@ msgstr "Открыть редактор"
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Открыть экзамен"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Opened the test in browser {browser}"
+msgstr "Тест открыт в браузере {browser}"
 
 #: src/assignments/TestFields.tsx
 msgid "Opens"
@@ -1563,6 +1679,10 @@ msgstr "или"
 #: src/bank/ImportDialog.tsx
 msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
 msgstr "Больше 50 МБ: {names}. Уменьшите эти файлы или не выбирайте их."
+
+#: src/results/BehaviourEvent.tsx
+msgid "Page load {page} · {at}"
+msgstr "Загрузка страницы {page} · {at}"
 
 #: src/shell/frames.tsx
 msgid "Page not found"
@@ -1601,6 +1721,14 @@ msgstr "Части и вопросы"
 #: src/students/NewStudentDialog.tsx
 msgid "Password"
 msgstr "Пароль"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Pasted {chars} characters copied in the test"
+msgstr "Вставлен текст из теста, символов: {chars}"
+
+#: src/results/flags.tsx
+msgid "Pastes from outside refused"
+msgstr "Отклонённые вставки извне"
 
 #: src/pages/LessonPage.tsx
 msgid "People"
@@ -1959,6 +2087,10 @@ msgstr "Статус"
 msgid "Stay in the editor"
 msgstr "Остаться в редакторе"
 
+#: src/results/flags.tsx
+msgid "Strong signal"
+msgstr "Сильный сигнал"
+
 #: src/assignments/ChosenStudents.tsx
 #: src/results/ResultsTable.tsx
 msgid "Student"
@@ -2041,6 +2173,10 @@ msgstr "Текст над вариантами"
 msgid "Text or questions"
 msgstr "Текст или вопросы"
 
+#: src/results/flags.tsx
+msgid "Text that came without typing"
+msgstr "Текст без набора"
+
 #: src/editor/names.tsx
 msgid "Text with gaps"
 msgstr "Текст с пропусками"
@@ -2072,6 +2208,10 @@ msgstr "Ответ не добавлен. Обновите страницу."
 #: src/network/NetworkPanel.tsx
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "Не удалось открыть программу для сети. Подключите этот компьютер к Wi-Fi или сети класса и попробуйте снова."
+
+#: src/results/Behaviour.tsx
+msgid "The behaviour did not load. Reload the page."
+msgstr "Поведение не загрузилось. Обновите страницу."
 
 #: src/runner/TrackPanel.tsx
 msgid "The browser stopped the recording at {at}."
@@ -2192,6 +2332,10 @@ msgstr "Ключевое слово считается. Если оставит�
 #: src/results/MarkPanel.tsx
 msgid "The key word is missing or changed."
 msgstr "Ключевого слова нет или оно изменено."
+
+#: src/results/flags.tsx
+msgid "The largest had {largest} characters."
+msgstr "Самая большая — символов: {largest}."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -2354,6 +2498,10 @@ msgstr "Тест не удалён. Обновите страницу."
 msgid "The test was not saved. Reload the page and try again."
 msgstr "Тест не сохранён. Обновите страницу и попробуйте ещё раз."
 
+#: src/results/flags.tsx
+msgid "The test was opened in {devices} different browsers."
+msgstr "Тест открывали в разных браузерах: {devices}."
+
 #: src/runner/Screens.tsx
 msgid "The time is up. Your answers are saved."
 msgstr "Время вышло. Ответы сохранены."
@@ -2435,6 +2583,10 @@ msgstr "засчитано это задание"
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "Этот тест сейчас закрыт. Спросите учителя."
+
+#: src/results/flags.tsx
+msgid "Time away from the test"
+msgstr "Время вне теста"
 
 #: src/assignments/GiveTime.tsx
 msgid "time is up"
@@ -2588,6 +2740,14 @@ msgstr "Ждёт после неверных паролей"
 #: src/results/MarkPanel.tsx
 msgid "Waits for your marks"
 msgstr "Ждёт вашей оценки"
+
+#: src/results/flags.tsx
+msgid "Weak signal"
+msgstr "Слабый сигнал"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Went to another window"
+msgstr "Переход в другое окно"
 
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"

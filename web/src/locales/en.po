@@ -15,6 +15,11 @@ msgstr "({given} of {most})"
 msgid "(teacher)"
 msgstr "(teacher)"
 
+#. placeholder {0}: finding.attempts
+#: src/results/flags.tsx
+msgid "{0, plural, one {# paste from outside the test was refused.} other {# pastes from outside the test were refused.}}"
+msgstr "{0, plural, one {# paste from outside the test was refused.} other {# pastes from outside the test were refused.}}"
+
 #. placeholder {0}: student.waiting
 #: src/pages/ReportPage.tsx
 msgid "{0, plural, one {# task waits for your marks: mark it before printing.} other {# tasks wait for your marks: mark them before printing.}}"
@@ -25,10 +30,25 @@ msgstr "{0, plural, one {# task waits for your marks: mark it before printing.} 
 msgid "{0, plural, one {# word} other {# words}}"
 msgstr "{0, plural, one {# word} other {# words}}"
 
+#. placeholder {0}: finding.scripted
+#: src/results/flags.tsx
+msgid "{0, plural, one {A script made # input.} other {A script made # inputs.}}"
+msgstr "{0, plural, one {A script made # input.} other {A script made # inputs.}}"
+
 #. placeholder {0}: cards.length
 #: src/cards/CardImport.tsx
 msgid "{0, plural, one {Add # card} other {Add # cards}}"
 msgstr "{0, plural, one {Add # card} other {Add # cards}}"
+
+#. placeholder {0}: events.length
+#: src/results/Behaviour.tsx
+msgid "{0, plural, one {Everything recorded (# event)} other {Everything recorded (# events)}}"
+msgstr "{0, plural, one {Everything recorded (# event)} other {Everything recorded (# events)}}"
+
+#. placeholder {0}: finding.leaves
+#: src/results/flags.tsx
+msgid "{0, plural, one {Left # time.} other {Left # times.}}"
+msgstr "{0, plural, one {Left # time.} other {Left # times.}}"
 
 #. placeholder {0}: item.max_words
 #: src/exam/items/GapItem.tsx
@@ -49,6 +69,10 @@ msgstr "{0}: {1} ({level})"
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} of {total}"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{chars} characters came into {question} without typing"
+msgstr "{chars} characters came into {question} without typing"
 
 #: src/assignments/ChosenStudents.tsx
 msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
@@ -78,6 +102,10 @@ msgstr "{current} (missing)"
 msgid "{due, plural, one {# card} other {# cards}}"
 msgstr "{due, plural, one {# card} other {# cards}}"
 
+#: src/results/flags.tsx
+msgid "{fast} of {answered} questions were first answered within 2 seconds of coming back to the test ({share})."
+msgstr "{fast} of {answered} questions were first answered within 2 seconds of coming back to the test ({share})."
+
 #: src/runner/ReviewScreen.tsx
 msgid "{flagged, plural, =0 {} one {# question is flagged to review.} other {# questions are flagged to review.}}"
 msgstr "{flagged, plural, =0 {} one {# question is flagged to review.} other {# questions are flagged to review.}}"
@@ -95,9 +123,17 @@ msgstr "{given} of {most}"
 msgid "{given} of {most} · {percent}"
 msgstr "{given} of {most} · {percent}"
 
+#: src/results/flags.tsx
+msgid "{inserted} characters came into {question} without typing; the answer has {answer} characters."
+msgstr "{inserted} characters came into {question} without typing; the answer has {answer} characters."
+
 #: src/runner/RunnerBar.tsx
 msgid "{minutes, plural, one {# minute left.} other {# minutes left.}}"
 msgstr "{minutes, plural, one {# minute left.} other {# minutes left.}}"
+
+#: src/results/flags.tsx
+msgid "{minutes} min {seconds} s"
+msgstr "{minutes} min {seconds} s"
 
 #: src/results/AddToKey.tsx
 msgid "{others, plural, one {Also counted for # more student.} other {Also counted for # more students.}}"
@@ -119,9 +155,17 @@ msgstr "{points, plural, one {# mark} other {# marks}}"
 msgid "{problems, plural, one {# problem to fix before publishing.} other {# problems to fix before publishing.}}"
 msgstr "{problems, plural, one {# problem to fix before publishing.} other {# problems to fix before publishing.}}"
 
+#: src/results/flags.tsx
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# card} other {# cards}})"
+
+#: src/results/Behaviour.tsx
+msgid "{title}, question {number}"
+msgstr "{title}, question {number}"
 
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {} one {# question has no answer.} other {# questions have no answer.}}"
@@ -175,6 +219,22 @@ msgstr "A new password for {username}"
 #: src/results/MarkPanel.tsx
 msgid "A partial answer of the key."
 msgstr "A partial answer of the key."
+
+#: src/results/BehaviourEvent.tsx
+msgid "A paste of {chars} characters from outside was refused"
+msgstr "A paste of {chars} characters from outside was refused"
+
+#: src/results/Behaviour.tsx
+msgid "a question"
+msgstr "a question"
+
+#: src/results/BehaviourEvent.tsx
+msgid "A script put {chars} characters into {question}"
+msgstr "A script put {chars} characters into {question}"
+
+#: src/results/Behaviour.tsx
+msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
+msgstr "A signal is a reason to look at the events, not a proof. It never changes the marks."
 
 #: src/assignments/TestTable.tsx
 msgid "A student has started this test, so it stays."
@@ -334,6 +394,10 @@ msgstr "An English colour name, such as red, or a code, such as #ff8800."
 msgid "Another account has this username. Choose another one."
 msgstr "Another account has this username. Choose another one."
 
+#: src/results/flags.tsx
+msgid "Another browser"
+msgstr "Another browser"
+
 #: src/students/GroupDialog.tsx
 msgid "Another group has this name. Choose another one."
 msgstr "Another group has this name. Choose another one."
@@ -370,6 +434,10 @@ msgstr "Answer:"
 msgid "answered"
 msgstr "answered"
 
+#: src/results/BehaviourEvent.tsx
+msgid "Answered {question}"
+msgstr "Answered {question}"
+
 #: src/pages/LessonPage.tsx
 msgid "Answering together."
 msgstr "Answering together."
@@ -385,6 +453,10 @@ msgstr "Answers"
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
 msgstr "Answers marked wrong"
+
+#: src/results/flags.tsx
+msgid "Answers right after coming back"
+msgstr "Answers right after coming back"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers worth part of the marks"
@@ -406,6 +478,10 @@ msgstr "At least 8 characters. It is shown so you can give it to the student."
 #: src/assignments/ChosenStudents.tsx
 msgid "Attempt"
 msgstr "Attempt"
+
+#: src/results/flags.tsx
+msgid "Away from the test for {away} in all ({share} of the time it was open); the longest leave was {longest}."
+msgstr "Away from the test for {away} in all ({share} of the time it was open); the longest leave was {longest}."
 
 #: src/runner/ReviewScreen.tsx
 msgid "Back to my answers"
@@ -435,6 +511,10 @@ msgstr "Back to the work"
 msgid "Back to topics"
 msgstr "Back to topics"
 
+#: src/results/Behaviour.tsx
+msgid "Behaviour"
+msgstr "Behaviour"
+
 #: src/results/SkillsTable.tsx
 msgid "below {lowest}"
 msgstr "below {lowest}"
@@ -451,6 +531,14 @@ msgstr "Cambridge English Scale, approximate: converted by Cambridge’s tables 
 #: src/results/SkillsTable.tsx
 msgid "Cambridge scale"
 msgstr "Cambridge scale"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Came back to the page"
+msgstr "Came back to the page"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Came back to the window"
+msgstr "Came back to the window"
 
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
@@ -1017,6 +1105,10 @@ msgstr "It is not open yet."
 msgid "It plays once, without a pause."
 msgstr "It plays once, without a pause."
 
+#: src/results/Behaviour.tsx
+msgid "Its events"
+msgstr "Its events"
+
 #: src/pages/TestFormPage.tsx
 msgid "Its exam is not published any more. Publish it again or choose another exam."
 msgstr "Its exam is not published any more. Publish it again or choose another exam."
@@ -1116,6 +1208,10 @@ msgstr "Leave the lesson"
 #: src/editor/UnsavedGuard.tsx
 msgid "Leave without them"
 msgstr "Leave without them"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Left the page: another tab or app"
+msgstr "Left the page: another tab or app"
 
 #: src/pages/LessonsPage.tsx
 #: src/shell/sections.tsx
@@ -1263,6 +1359,10 @@ msgstr "Marks, 0 to {most}"
 #: src/editor/names.tsx
 msgid "Match an option"
 msgstr "Match an option"
+
+#: src/results/flags.tsx
+msgid "Medium signal"
+msgstr "Medium signal"
 
 #: src/assignments/GiveTime.tsx
 msgid "Minutes (1–{MAX_MINUTES})"
@@ -1506,6 +1606,18 @@ msgstr "Not yet"
 msgid "Nothing to review now."
 msgstr "Nothing to review now."
 
+#: src/results/Behaviour.tsx
+msgid "Nothing unusual was recorded."
+msgstr "Nothing unusual was recorded."
+
+#: src/results/Behaviour.tsx
+msgid "Nothing was recorded during this test."
+msgstr "Nothing was recorded during this test."
+
+#: src/results/flags.tsx
+msgid "Of it, {other} in another window while the test stayed on screen."
+msgstr "Of it, {other} in another window while the test stayed on screen."
+
 #: src/pages/LessonPage.tsx
 msgid "offline"
 msgstr "offline"
@@ -1533,6 +1645,10 @@ msgstr "Open the editor"
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Open the preview"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Opened the test in browser {browser}"
+msgstr "Opened the test in browser {browser}"
 
 #: src/assignments/TestFields.tsx
 msgid "Opens"
@@ -1563,6 +1679,10 @@ msgstr "or"
 #: src/bank/ImportDialog.tsx
 msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
 msgstr "Over 50 MB: {names}. Make these files smaller or leave them out."
+
+#: src/results/BehaviourEvent.tsx
+msgid "Page load {page} · {at}"
+msgstr "Page load {page} · {at}"
 
 #: src/shell/frames.tsx
 msgid "Page not found"
@@ -1601,6 +1721,14 @@ msgstr "Parts and questions"
 #: src/students/NewStudentDialog.tsx
 msgid "Password"
 msgstr "Password"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Pasted {chars} characters copied in the test"
+msgstr "Pasted {chars} characters copied in the test"
+
+#: src/results/flags.tsx
+msgid "Pastes from outside refused"
+msgstr "Pastes from outside refused"
 
 #: src/pages/LessonPage.tsx
 msgid "People"
@@ -1959,6 +2087,10 @@ msgstr "Status"
 msgid "Stay in the editor"
 msgstr "Stay in the editor"
 
+#: src/results/flags.tsx
+msgid "Strong signal"
+msgstr "Strong signal"
+
 #: src/assignments/ChosenStudents.tsx
 #: src/results/ResultsTable.tsx
 msgid "Student"
@@ -2041,6 +2173,10 @@ msgstr "Text above the options"
 msgid "Text or questions"
 msgstr "Text or questions"
 
+#: src/results/flags.tsx
+msgid "Text that came without typing"
+msgstr "Text that came without typing"
+
 #: src/editor/names.tsx
 msgid "Text with gaps"
 msgstr "Text with gaps"
@@ -2072,6 +2208,10 @@ msgstr "The answer was not added. Reload the page."
 #: src/network/NetworkPanel.tsx
 msgid "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
 msgstr "The app could not be opened to the network. Connect this computer to the classroom Wi-Fi or network and try again."
+
+#: src/results/Behaviour.tsx
+msgid "The behaviour did not load. Reload the page."
+msgstr "The behaviour did not load. Reload the page."
 
 #: src/runner/TrackPanel.tsx
 msgid "The browser stopped the recording at {at}."
@@ -2192,6 +2332,10 @@ msgstr "The key word counts. Left empty, the limits of the exam's level apply."
 #: src/results/MarkPanel.tsx
 msgid "The key word is missing or changed."
 msgstr "The key word is missing or changed."
+
+#: src/results/flags.tsx
+msgid "The largest had {largest} characters."
+msgstr "The largest had {largest} characters."
 
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
@@ -2354,6 +2498,10 @@ msgstr "The test was not deleted. Reload the page."
 msgid "The test was not saved. Reload the page and try again."
 msgstr "The test was not saved. Reload the page and try again."
 
+#: src/results/flags.tsx
+msgid "The test was opened in {devices} different browsers."
+msgstr "The test was opened in {devices} different browsers."
+
 #: src/runner/Screens.tsx
 msgid "The time is up. Your answers are saved."
 msgstr "The time is up. Your answers are saved."
@@ -2435,6 +2583,10 @@ msgstr "this task counts"
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "This test is not open now. Ask your teacher."
+
+#: src/results/flags.tsx
+msgid "Time away from the test"
+msgstr "Time away from the test"
 
 #: src/assignments/GiveTime.tsx
 msgid "time is up"
@@ -2588,6 +2740,14 @@ msgstr "Waits after wrong passwords"
 #: src/results/MarkPanel.tsx
 msgid "Waits for your marks"
 msgstr "Waits for your marks"
+
+#: src/results/flags.tsx
+msgid "Weak signal"
+msgstr "Weak signal"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Went to another window"
+msgstr "Went to another window"
 
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"
