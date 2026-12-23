@@ -1305,6 +1305,48 @@ for `npx`):
   <https://nexte.st/docs/installation/windows/>) and splitting `server`
   into crates; both wait for a measurement and the owner.
 
+### Test databases (2026-12-23)
+
+- Before: every integration test started its own embedded Postgres
+  (`initdb`, start, 17 migrations), about 15 s for a test of milliseconds.
+  Under the gate's parallel load (Rust tests, e2e and `db-prepare-check` at
+  once) that start ran past its 60 s limit, and the gate failed 4 times in
+  a row on tests the change did not touch.
+- Now: `mise run rust-test` runs `cargo test` under `dev-db`, one Postgres
+  for the whole run. Each test binary migrates a template database once;
+  each test gets `CREATE DATABASE … TEMPLATE` of it and drops it at the end
+  (`crates/server/tests/test_database/`). Tests stay isolated. Without
+  `DATABASE_URL` (one test from an IDE) a test still starts its own
+  Postgres. Own helper, not a crate: `#[sqlx::test]` creates a database
+  per test but migrates each one and changes every test's signature
+  (<https://docs.rs/sqlx/0.9.0/sqlx/attr.test.html>);
+  `sqlx-pg-test-template` is one release from 2024
+  (<https://docs.rs/sqlx-pg-test-template>). Copying a small template with
+  the default `WAL_LOG` strategy is the fast case
+  (<https://postgresql.org/docs/18/sql-createdatabase.html>); the same
+  approach: <https://www.nirvanatech.com/blog/how-we-made-postgresql-work-in-unit-tests>.
+- Password hashing (argon2) unoptimized took about a second a hash, and
+  every test creates three users: `argon2` and `blake2` are built with
+  `opt-level = 3` in debug builds too (`Cargo.toml`, profile overrides:
+  <https://doc.rust-lang.org/cargo/reference/profiles.html#overrides>).
+- Measured on the owner's PC (16 threads), `cargo test -p server`, 102
+  integration tests in 16 binaries: 723 s before, 384 s with the shared
+  database, 107 s with the hashing optimized too (tests about 52 s, the
+  rest `dev-db`'s start and cargo). One migrations test: 18.5 s → 0.8 s.
+- `dev-db` removes the variables `cargo run` set for it (`CARGO_MANIFEST_DIR`,
+  `CARGO_PKG_*`) from its command's environment. `cargo build -v` named the
+  cause: "Dirty ring: the env variable CARGO_MANIFEST_DIR changed" (ring's
+  build script tracks it), so every `cargo` under `dev-db` rebuilt about 20
+  crates and the next one outside rebuilt them back.
+- `db-prepare-check` waits for `rust-test` and `web-e2e` (`wait_for`).
+  `cargo sqlx prepare` sets the modification time of the sources of every
+  workspace crate that uses `sqlx-macros` (sqlx-cli's `prepare.rs`,
+  `minimal_project_recompile_action`), so a build started after it relinks
+  `server.exe` or `dev-db.exe`; Windows refuses while the e2e or the tests
+  run them ("failed to remove file … server.exe", twice in the gate). The
+  gate passed before by the order the tasks happened to start in. Cost:
+  the check no longer runs next to the e2e.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
