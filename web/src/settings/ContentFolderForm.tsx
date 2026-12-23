@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { TextField } from "@/components/TextField";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
@@ -35,6 +35,7 @@ function FolderForm({ folder }: { folder: ContentFolder }) {
   const { t } = useLingui();
   const id = useId();
   const [path, setPath] = useState(folder.path);
+  const field = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const save = useSetContentFolder({
     mutation: {
@@ -55,6 +56,7 @@ function FolderForm({ folder }: { folder: ContentFolder }) {
     <form className="flex flex-col gap-3" onSubmit={submit}>
       <TextField
         id={id}
+        ref={field}
         label={<Trans>Folder</Trans>}
         value={path}
         onChange={(event) => setPath(event.target.value)}
@@ -70,7 +72,10 @@ function FolderForm({ folder }: { folder: ContentFolder }) {
             type="button"
             variant="outline"
             disabled={save.isPending}
-            onClick={() => save.mutate({ data: { path: null } })}
+            onClick={() =>
+              // The button goes away once used: focus moves to the field.
+              save.mutate({ data: { path: null } }, { onSuccess: () => field.current?.focus() })
+            }
           >
             <Trans>Use the default</Trans>
           </Button>
