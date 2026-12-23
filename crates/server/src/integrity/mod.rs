@@ -1,19 +1,30 @@
 //! Integrity (step 3.4): what a student's runner page records during an
-//! exam, kept append-only and apart from grading, so a flag never changes
-//! a score. `docs/DECISIONS.md`, "Integrity".
+//! exam, kept append-only and apart from grading, and the rules that turn
+//! it into flags for the teacher. A flag never changes a score.
+//! `docs/DECISIONS.md`, "Integrity".
 //!
 //! - [`events`]: the events a page sends and the checks of a batch, tested
 //!   in `events_tests.rs`;
 //! - `ingest`: the student's route that keeps them, once each;
-//! - `teacher`: the teacher's route that lists them.
+//! - [`read`]: reading them back, and the strongest flag of each attempt
+//!   of a test;
+//! - [`rules`] with `presence`: the flags, tested in `rules_tests.rs`;
+//! - `teacher`: the teacher's route of the flags and the events.
 
 pub mod events;
 mod ingest;
+mod presence;
+pub mod read;
+pub mod rules;
 mod teacher;
 
 #[cfg(test)]
 #[path = "events_tests.rs"]
 mod events_tests;
+
+#[cfg(test)]
+#[path = "rules_tests.rs"]
+mod rules_tests;
 
 use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;

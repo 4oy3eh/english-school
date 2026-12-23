@@ -1,14 +1,17 @@
-//! Integration tests of the integrity events (step 3.4a): the runner
-//! page's events kept once each, append-only, for the student's own
-//! attempt only, and listed for the teacher in the page's order. What an
-//! event of each kind may carry is unit-tested in
-//! `src/integrity/events_tests.rs`.
+//! Integration tests of integrity (step 3.4): the runner page's events
+//! kept once each, append-only, for the student's own attempt only, listed
+//! for the teacher in the page's order with the flags they give, and a
+//! flagged attempt that keeps its marks. What an event of each kind may
+//! carry is unit-tested in `src/integrity/events_tests.rs`, the rules in
+//! `src/integrity/rules_tests.rs`.
 
 mod assignment_fixture;
+mod attempt_fixture;
 mod common;
 mod exam_fixture;
 
-use assignment_fixture::{at, create, join, open_test, published_exam};
+use assignment_fixture::{at, create, join, open_test};
+use attempt_fixture::{Started, item_id, save, send, start};
 use axum::{
     body::Body,
     http::{Request, StatusCode, header},
@@ -17,39 +20,11 @@ use common::App;
 use serde_json::{Value, json};
 use server::db;
 
-/// A started test: the teacher's and the student's cookies, the test, the
-/// attempt and the id of one of its items.
-struct Started {
-    teacher: String,
-    student: String,
-    test_id: i64,
-    attempt: i64,
-    item: i64,
-}
-
-/// The made-up exam given to `student`, started by them.
-async fn start(app: &App) -> Result<Started, db::Error> {
-    let teacher = app.login("teacher").await?;
-    let exam_id = published_exam(app, &teacher).await?;
-    let mut body = open_test(app, exam_id, &[app.student_id]).await?;
-    body["closes_at"] = json!(at(app, "3 hours").await?);
-    let test_id = create(app, &teacher, body).await?;
-    let student = app.login("student").await?;
-    let (status, attempt) = join(app, &student, test_id).await?;
-    assert_eq!(status, StatusCode::CREATED);
-    let attempt = attempt.as_i64().ok_or("no attempt id")?;
-    let uri = format!("/api/my/attempts/{attempt}");
-    let (_, view, _) = app.call("GET", &uri, Some(&student), None).await?;
-    let item = view["sections"][0]["items"][0]["id"]
+/// The id of the first item of the attempt's exam.
+fn first_item(started: &Started) -> Result<i64, db::Error> {
+    started.view["sections"][0]["items"][0]["id"]
         .as_i64()
-        .ok_or("no item")?;
-    Ok(Started {
-        teacher,
-        student,
-        test_id,
-        attempt,
-        item,
-    })
+        .ok_or_else(|| "no item".into())
 }
 
 /// Posts `batch` to attempt `attempt` as `cookie`; the status.
@@ -69,14 +44,21 @@ async fn post(
     Ok(app.send(request).await?.status())
 }
 
-/// The events the teacher reads for the student; the status and the list.
-async fn events(app: &App, started: &Started) -> Result<(StatusCode, Value), db::Error> {
+/// What the teacher reads of the student's behaviour; the status, the
+/// flags and the events.
+async fn behaviour(app: &App, started: &Started) -> Result<(StatusCode, Value, Value), db::Error> {
     let uri = format!(
-        "/api/assignments/{}/students/{}/events",
+        "/api/assignments/{}/students/{}/behaviour",
         started.test_id, app.student_id
     );
     let (status, body, _) = app.call("GET", &uri, Some(&started.teacher), None).await?;
-    Ok((status, body))
+    Ok((status, body["flags"].clone(), body["events"].clone()))
+}
+
+/// The events the teacher reads for the student; the status and the list.
+async fn events(app: &App, started: &Started) -> Result<(StatusCode, Value), db::Error> {
+    let (status, _, list) = behaviour(app, started).await?;
+    Ok((status, list))
 }
 
 /// A page load, a leave and a return, and an answer on page `page`.
@@ -107,7 +89,7 @@ async fn events_sent_twice_are_kept_once_in_the_page_order() -> Result<(), db::E
     let started = start(&app).await?;
     let (_, none) = events(&app, &started).await?;
     assert_eq!(none, json!([]));
-    let first = a_page("page-first", started.item);
+    let first = a_page("page-first", first_item(&started)?);
     assert_eq!(
         post(&app, &started.student, started.attempt, &first).await?,
         StatusCode::NO_CONTENT
@@ -117,7 +99,7 @@ async fn events_sent_twice_are_kept_once_in_the_page_order() -> Result<(), db::E
         post(&app, &started.student, started.attempt, &first).await?,
         StatusCode::NO_CONTENT
     );
-    let second = a_page("page-second", started.item);
+    let second = a_page("page-second", first_item(&started)?);
     assert_eq!(
         post(&app, &started.student, started.attempt, &second).await?,
         StatusCode::NO_CONTENT
@@ -136,7 +118,7 @@ async fn events_sent_twice_are_kept_once_in_the_page_order() -> Result<(), db::E
         Value::Null,
         "the User-Agent goes with page loads only"
     );
-    assert_eq!(list[3]["item_id"], started.item);
+    assert_eq!(list[3]["item_id"], first_item(&started)?);
     app.stop().await
 }
 
@@ -144,7 +126,7 @@ async fn events_sent_twice_are_kept_once_in_the_page_order() -> Result<(), db::E
 async fn only_the_student_of_the_attempt_sends_events_of_its_exam() -> Result<(), db::Error> {
     let app = App::start().await?;
     let started = start(&app).await?;
-    let batch = a_page("page-first", started.item);
+    let batch = a_page("page-first", first_item(&started)?);
     let other = app.login("other").await?;
     assert_eq!(
         post(&app, &other, started.attempt, &batch).await?,
@@ -154,7 +136,7 @@ async fn only_the_student_of_the_attempt_sends_events_of_its_exam() -> Result<()
         post(&app, &started.teacher, started.attempt, &batch).await?,
         StatusCode::FORBIDDEN
     );
-    let foreign = a_page("page-first", started.item + 100_000);
+    let foreign = a_page("page-first", first_item(&started)? + 100_000);
     assert_eq!(
         post(&app, &started.student, started.attempt, &foreign).await?,
         StatusCode::NOT_FOUND
@@ -169,7 +151,7 @@ async fn only_the_student_of_the_attempt_sends_events_of_its_exam() -> Result<()
     assert_eq!(list, json!([]));
     // Another student's view of the teacher's route.
     let uri = format!(
-        "/api/assignments/{}/students/{}/events",
+        "/api/assignments/{}/students/{}/behaviour",
         started.test_id, app.student_id
     );
     let (status, _, _) = app.call("GET", &uri, Some(&started.student), None).await?;
@@ -185,7 +167,7 @@ async fn events_come_after_a_submit_and_stay_unchanged() -> Result<(), db::Error
     let (status, _, _) = app.call("POST", &uri, Some(&started.student), None).await?;
     assert_eq!(status, StatusCode::OK);
     // What the page could not send before the hand-in comes after it.
-    let batch = a_page("page-first", started.item);
+    let batch = a_page("page-first", first_item(&started)?);
     assert_eq!(
         post(&app, &started.student, started.attempt, &batch).await?,
         StatusCode::NO_CONTENT
@@ -215,10 +197,103 @@ async fn an_attempt_full_of_events_takes_no_more() -> Result<(), db::Error> {
     .bind(started.attempt)
     .execute(app.database.pool())
     .await?;
-    let batch = a_page("page-first", started.item);
+    let batch = a_page("page-first", first_item(&started)?);
     assert_eq!(
         post(&app, &started.student, started.attempt, &batch).await?,
         StatusCode::PAYLOAD_TOO_LARGE
     );
+    app.stop().await
+}
+
+/// Answers right, partly right and a writing that waits for the teacher.
+const ANSWERS: [(&str, &str); 3] = [
+    ("What does the sign say?", "B"),
+    ("There is a lot of ___.", "competing"),
+    (
+        "Write 25 words.",
+        "Dear Ann, see you on Tuesday and bring the map, please.",
+    ),
+];
+
+/// Saves [`ANSWERS`] in `started`.
+async fn answer(app: &App, started: &Started) -> Result<(), db::Error> {
+    for (prompt, answer) in ANSWERS {
+        save(app, started, prompt, answer, 1).await?;
+    }
+    Ok(())
+}
+
+/// A second test of the exam of `first`, started by the student.
+async fn start_again(app: &App, first: &Started) -> Result<Started, db::Error> {
+    let exam_id: i64 = sqlx::query_scalar("SELECT exam_id FROM assignments WHERE id = $1")
+        .bind(first.test_id)
+        .fetch_one(app.database.pool())
+        .await?;
+    let mut body = open_test(app, exam_id, &[app.student_id]).await?;
+    body["closes_at"] = json!(at(app, "3 hours").await?);
+    let test_id = create(app, &first.teacher, body).await?;
+    let (status, attempt) = join(app, &first.student, test_id).await?;
+    assert_eq!(status, StatusCode::CREATED);
+    let attempt = attempt.as_i64().ok_or("no attempt id")?;
+    let uri = format!("/api/my/attempts/{attempt}");
+    let (_, view, _) = app.call("GET", &uri, Some(&first.student), None).await?;
+    Ok(Started {
+        teacher: first.teacher.clone(),
+        student: first.student.clone(),
+        test_id,
+        attempt,
+        view,
+    })
+}
+
+/// Hands in, then the student's row of the test's results.
+async fn submitted_row(app: &App, started: &Started) -> Result<Value, db::Error> {
+    assert_eq!(
+        send(app, started, "POST", "submit", None).await?,
+        StatusCode::OK
+    );
+    let uri = format!("/api/assignments/{}/results", started.test_id);
+    let (status, results, _) = app.call("GET", &uri, Some(&started.teacher), None).await?;
+    assert_eq!(status, StatusCode::OK);
+    Ok(results[0].clone())
+}
+
+#[tokio::test]
+async fn a_flagged_attempt_keeps_its_marks() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let flagged = start(&app).await?;
+    answer(&app, &flagged).await?;
+    // The whole writing came in at once, from a script.
+    let writing = item_id(&flagged, "Write 25 words.")?;
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "insert", "page_ms": 9000, "item_id": writing, "chars": 55,
+              "input_type": "insertText", "scripted": true },
+        ],
+    });
+    assert_eq!(
+        post(&app, &flagged.student, flagged.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let flagged_row = submitted_row(&app, &flagged).await?;
+    let (status, flags, _) = behaviour(&app, &flagged).await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(flags[0]["severity"], "strong");
+    assert_eq!(flags[0]["finding"]["rule"], "text_appeared_without_typing");
+    assert_eq!(flags[0]["finding"]["answer_chars"], 55);
+    assert_eq!(
+        flags[0]["events"],
+        json!([{ "page": "page-first", "seq": 1 }])
+    );
+    assert_eq!(flagged_row["flag"], "strong");
+    // The same answers at another test, with nothing recorded.
+    let clean = start_again(&app, &flagged).await?;
+    answer(&app, &clean).await?;
+    let clean_row = submitted_row(&app, &clean).await?;
+    assert_eq!(clean_row["flag"], Value::Null);
+    assert_eq!(flagged_row["skills"], clean_row["skills"]);
+    assert_ne!(flagged_row["skills"], json!([]), "marked");
     app.stop().await
 }

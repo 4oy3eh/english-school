@@ -268,6 +268,56 @@
         }
       }
     },
+    "/api/assignments/{id}/students/{student_id}/behaviour": {
+      "get": {
+        "tags": ["integrity"],
+        "summary": "The flags of the student's attempt at the test, with the events they\nrest on among everything the runner page recorded. Advisory: a flag\nnever changes a score.",
+        "operationId": "get_behaviour",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "Student id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The flags and the events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Behaviour"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/students/{student_id}/choices/{item_id}": {
       "put": {
         "tags": ["results"],
@@ -330,59 +380,6 @@
           },
           "422": {
             "description": "Not a written task of a group"
-          }
-        }
-      }
-    },
-    "/api/assignments/{id}/students/{student_id}/events": {
-      "get": {
-        "tags": ["integrity"],
-        "summary": "What the student's runner page recorded during their attempt at the\ntest, page load by page load in the order they came, each in the\npage's order. Empty when nothing came.",
-        "operationId": "list_events",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Test id",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "student_id",
-            "in": "path",
-            "description": "Student id",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RecordedEvent"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session"
-          },
-          "403": {
-            "description": "Not a teacher"
-          },
-          "404": {
-            "description": "The student has not started the test"
           }
         }
       }
@@ -3614,6 +3611,27 @@
         },
         "additionalProperties": false
       },
+      "Behaviour": {
+        "type": "object",
+        "description": "How a student behaved during their attempt.",
+        "required": ["flags", "events"],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordedEvent"
+            },
+            "description": "What the runner page recorded, page load by page load in the order\nthey came, each in the page's order."
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "description": "What the rules found, strongest first; empty when nothing."
+          }
+        }
+      },
       "Card": {
         "type": "object",
         "description": "A card in a deck.",
@@ -4076,6 +4094,22 @@
         },
         "additionalProperties": false
       },
+      "EventRef": {
+        "type": "object",
+        "description": "An event a flag rests on: its page load and its number there.",
+        "required": ["page", "seq"],
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "The page load."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The event's number on it."
+          }
+        }
+      },
       "Exam": {
         "type": "object",
         "description": "A version of an exam with every section and item, answer key included.",
@@ -4289,6 +4323,193 @@
         "type": "string",
         "description": "What a file of an exam is.",
         "enum": ["picture", "recording"]
+      },
+      "Finding": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Answers came within 2 s of coming back to the test, again and again.",
+            "required": ["fast", "answered", "leaves", "rule"],
+            "properties": {
+              "answered": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Questions answered.",
+                "minimum": 0
+              },
+              "fast": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Questions first answered within 2 s of a return.",
+                "minimum": 0
+              },
+              "leaves": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Times the student left the test.",
+                "minimum": 0
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["systematic_tab_switching"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Some answer came within 2 s of coming back, not often enough to be\nsystematic.",
+            "required": ["fast", "answered", "rule"],
+            "properties": {
+              "answered": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Questions answered.",
+                "minimum": 0
+              },
+              "fast": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Questions first answered within 2 s of a return.",
+                "minimum": 0
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["fast_answer_after_return"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Time spent away from the test: another tab or app, or another\nwindow while the test stayed on screen.",
+            "required": ["away_ms", "other_window_ms", "longest_ms", "leaves", "span_ms", "rule"],
+            "properties": {
+              "away_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Time away in all, in milliseconds."
+              },
+              "leaves": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Times the student left.",
+                "minimum": 0
+              },
+              "longest_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The longest single leave."
+              },
+              "other_window_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Of it, in another window while the test stayed on screen."
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["long_time_away"]
+              },
+              "span_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Time the test was open, summed over its page loads."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The test was opened in more than one browser.",
+            "required": ["devices", "rule"],
+            "properties": {
+              "devices": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Browsers seen.",
+                "minimum": 0
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["device_changed"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Large pastes from outside the test were refused.",
+            "required": ["attempts", "largest_chars", "rule"],
+            "properties": {
+              "attempts": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Refused pastes of 50 characters or more.",
+                "minimum": 0
+              },
+              "largest_chars": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The largest of them, in characters."
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["large_paste_attempt"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Text came into an answer without typing, or a script typed it.",
+            "required": ["item_id", "inserted_chars", "answer_chars", "scripted", "rule"],
+            "properties": {
+              "answer_chars": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Characters of the final answer."
+              },
+              "inserted_chars": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Characters that came without typing."
+              },
+              "item_id": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The item."
+              },
+              "rule": {
+                "type": "string",
+                "enum": ["text_appeared_without_typing"]
+              },
+              "scripted": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Inputs made by a script.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "What a rule found, with the attempt's own numbers."
+      },
+      "Flag": {
+        "type": "object",
+        "description": "A flag on an attempt.",
+        "required": ["severity", "finding", "events"],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventRef"
+            },
+            "description": "The events it rests on, at most 40."
+          },
+          "finding": {
+            "$ref": "#/components/schemas/Finding",
+            "description": "What was found."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity",
+            "description": "How strong it is."
+          }
+        }
       },
       "Grade": {
         "type": "string",
@@ -6197,6 +6418,11 @@
         ],
         "description": "A message from the room to a client."
       },
+      "Severity": {
+        "type": "string",
+        "description": "How strong a flag is.",
+        "enum": ["weak", "medium", "strong"]
+      },
       "Skill": {
         "type": "string",
         "description": "The paper a section belongs to.",
@@ -6500,6 +6726,17 @@
               {
                 "$ref": "#/components/schemas/AttemptTime",
                 "description": "The attempt's time once started."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flag": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Severity",
+                "description": "The strongest flag of the student's behaviour, if any; it never\nchanges the marks."
               },
               {
                 "type": "null"

@@ -180,6 +180,7 @@ mod tests {
             stopped_at: None,
             skills,
             waiting: 0,
+            flag: None,
         }
     }
 

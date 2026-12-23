@@ -16,6 +16,7 @@ import {
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { PAPER_NAMES } from "../exam/papers.ts";
 import { SectionNav } from "../exam/SectionNav.tsx";
+import { Behaviour } from "./Behaviour.tsx";
 import { type MarkChange, MarkPanel, type Marking } from "./MarkPanel.tsx";
 import { SkillsTable } from "./SkillsTable.tsx";
 
@@ -29,7 +30,7 @@ interface WorkOf {
 
 /**
  * A student's work: the marks by skill with the Cambridge scale, the
- * sections of the papers sat as the student saw them, with the key, the student's answers (read only) and under each
+ * behaviour during the test, the sections of the papers sat as the student saw them, with the key, the student's answers (read only) and under each
  * item its marks and the teacher's controls. While the student answers
  * again, the answers show without marks.
  */
@@ -51,6 +52,7 @@ export function WorkView({ work, of }: { work: Work; of: WorkOf }) {
     <div className="flex flex-col gap-6">
       <WorkSummary work={work} />
       {work.marked ? <SkillsTable skills={work.skills} scale={work.scale ?? null} /> : null}
+      <Behaviour testId={of.testId} studentId={of.studentId} sections={work.sections} />
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-56 md:shrink-0">
           <SectionNav

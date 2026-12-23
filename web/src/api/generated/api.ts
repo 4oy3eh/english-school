@@ -740,6 +740,182 @@ export interface Batch {
 }
 
 /**
+ * An event the runner page recorded.
+ */
+export interface RecordedEvent {
+  /**
+   * How many characters were pasted or inserted.
+   * @nullable
+   */
+  chars?: number | null;
+  /**
+   * A page load: the browser's id kept in its storage.
+   * @nullable
+   */
+  device?: string | null;
+  /**
+   * The browser's input type of an insert.
+   * @nullable
+   */
+  input_type?: string | null;
+  /**
+   * The item, for an answer, a paste or an insert.
+   * @nullable
+   */
+  item_id?: number | null;
+  /** What happened. */
+  kind: Kind;
+  /** The page load it happened on. */
+  page: string;
+  /** Milliseconds since the page opened, by the page's clock. */
+  page_ms: number;
+  /** When the server got it, RFC 3339 in UTC. */
+  received_at: string;
+  /**
+   * Whether a script made an insert.
+   * @nullable
+   */
+  scripted?: boolean | null;
+  /** Its number on the page. */
+  seq: number;
+  /**
+   * A page load: the browser's User-Agent.
+   * @nullable
+   */
+  user_agent?: string | null;
+}
+
+/**
+ * An event a flag rests on: its page load and its number there.
+ */
+export interface EventRef {
+  /** The page load. */
+  page: string;
+  /** The event's number on it. */
+  seq: number;
+}
+
+/**
+ * What a rule found, with the attempt's own numbers.
+ */
+export type Finding =
+  | {
+      /**
+       * Questions answered.
+       * @minimum 0
+       */
+      answered: number;
+      /**
+       * Questions first answered within 2 s of a return.
+       * @minimum 0
+       */
+      fast: number;
+      /**
+       * Times the student left the test.
+       * @minimum 0
+       */
+      leaves: number;
+      rule: "systematic_tab_switching";
+    }
+  | {
+      /**
+       * Questions answered.
+       * @minimum 0
+       */
+      answered: number;
+      /**
+       * Questions first answered within 2 s of a return.
+       * @minimum 0
+       */
+      fast: number;
+      rule: "fast_answer_after_return";
+    }
+  | {
+      /** Time away in all, in milliseconds. */
+      away_ms: number;
+      /**
+       * Times the student left.
+       * @minimum 0
+       */
+      leaves: number;
+      /** The longest single leave. */
+      longest_ms: number;
+      /** Of it, in another window while the test stayed on screen. */
+      other_window_ms: number;
+      rule: "long_time_away";
+      /** Time the test was open, summed over its page loads. */
+      span_ms: number;
+    }
+  | {
+      /**
+       * Browsers seen.
+       * @minimum 0
+       */
+      devices: number;
+      rule: "device_changed";
+    }
+  | {
+      /**
+       * Refused pastes of 50 characters or more.
+       * @minimum 0
+       */
+      attempts: number;
+      /** The largest of them, in characters. */
+      largest_chars: number;
+      rule: "large_paste_attempt";
+    }
+  | {
+      /** Characters of the final answer. */
+      answer_chars: number;
+      /** Characters that came without typing. */
+      inserted_chars: number;
+      /** The item. */
+      item_id: number;
+      rule: "text_appeared_without_typing";
+      /**
+       * Inputs made by a script.
+       * @minimum 0
+       */
+      scripted: number;
+    };
+
+/**
+ * How strong a flag is.
+ */
+export type Severity = (typeof Severity)[keyof typeof Severity];
+
+export const Severity = {
+  weak: "weak",
+  medium: "medium",
+  strong: "strong",
+} as const;
+
+/**
+ * A flag on an attempt.
+ */
+export interface Flag {
+  /** The events it rests on, at most 40. */
+  events: EventRef[];
+  /** What was found. */
+  finding: Finding;
+  /** How strong it is. */
+  severity: Severity;
+}
+
+/**
+ * How a student behaved during their attempt.
+ */
+export interface Behaviour {
+  /**
+   * What the runner page recorded, page load by page load in the order
+   * they came, each in the page's order.
+   */
+  events: RecordedEvent[];
+  /** What the rules found, strongest first; empty when nothing. */
+  flags: Flag[];
+}
+
+/**
  * A card in a deck.
  */
 export interface Card {
@@ -1918,52 +2094,6 @@ export type PlayerEvent =
     };
 
 /**
- * An event the runner page recorded.
- */
-export interface RecordedEvent {
-  /**
-   * How many characters were pasted or inserted.
-   * @nullable
-   */
-  chars?: number | null;
-  /**
-   * A page load: the browser's id kept in its storage.
-   * @nullable
-   */
-  device?: string | null;
-  /**
-   * The browser's input type of an insert.
-   * @nullable
-   */
-  input_type?: string | null;
-  /**
-   * The item, for an answer, a paste or an insert.
-   * @nullable
-   */
-  item_id?: number | null;
-  /** What happened. */
-  kind: Kind;
-  /** The page load it happened on. */
-  page: string;
-  /** Milliseconds since the page opened, by the page's clock. */
-  page_ms: number;
-  /** When the server got it, RFC 3339 in UTC. */
-  received_at: string;
-  /**
-   * Whether a script made an insert.
-   * @nullable
-   */
-  scripted?: boolean | null;
-  /** Its number on the page. */
-  seq: number;
-  /**
-   * A page load: the browser's User-Agent.
-   * @nullable
-   */
-  user_agent?: string | null;
-}
-
-/**
  * The student's answer to one card. No timer is shown: the times are
  * measured silently by the page.
  */
@@ -2104,6 +2234,7 @@ export const WorkState = {
  */
 export interface StudentResult {
   attempt?: AttemptTime | null;
+  flag?: Severity | null;
   /** Marks by skill, in exam order; empty until marked. */
   skills: SkillMarks[];
   /** Where the work stands. */
@@ -3236,6 +3367,189 @@ export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TE
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type getBehaviourResponse200 = {
+  data: Behaviour;
+  status: 200;
+};
+
+export type getBehaviourResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getBehaviourResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getBehaviourResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getBehaviourResponseSuccess = getBehaviourResponse200 & {
+  headers: Headers;
+};
+export type getBehaviourResponseError = (
+  | getBehaviourResponse401
+  | getBehaviourResponse403
+  | getBehaviourResponse404
+) & {
+  headers: Headers;
+};
+
+export type getBehaviourResponse = getBehaviourResponseSuccess | getBehaviourResponseError;
+
+export const getGetBehaviourUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/behaviour`;
+};
+
+/**
+ * @summary The flags of the student's attempt at the test, with the events they
+rest on among everything the runner page recorded. Advisory: a flag
+never changes a score.
+ */
+export const getBehaviour = async (
+  id: number,
+  studentId: number,
+  options?: RequestInit,
+): Promise<getBehaviourResponse> => {
+  const res = await fetch(getGetBehaviourUrl(id, studentId), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getBehaviourResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getBehaviourResponse;
+};
+
+export const getGetBehaviourQueryKey = (id: number, studentId: number) => {
+  const queryKey = [`/api/assignments/${id}/students/${studentId}/behaviour`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getBehaviour>>, void>;
+};
+
+export const getGetBehaviourQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBehaviour>>,
+  TError = void,
+>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBehaviourQueryKey(id, studentId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBehaviour>>> = ({ signal }) =>
+    getBehaviour(id, studentId, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && studentId !== null && studentId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+  };
+};
+
+export type GetBehaviourQueryResult = NonNullable<Awaited<ReturnType<typeof getBehaviour>>>;
+export type GetBehaviourQueryError = void;
+
+/**
+ * @summary The flags of the student's attempt at the test, with the events they
+rest on among everything the runner page recorded. Advisory: a flag
+never changes a score.
+ */
+export function useGetBehaviour<TData = Awaited<ReturnType<typeof getBehaviour>>, TError = void>(
+  id: number,
+  studentId: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBehaviour>>,
+          TError,
+          Awaited<ReturnType<typeof getBehaviour>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+};
+/**
+ * @summary The flags of the student's attempt at the test, with the events they
+rest on among everything the runner page recorded. Advisory: a flag
+never changes a score.
+ */
+export function useGetBehaviour<TData = Awaited<ReturnType<typeof getBehaviour>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBehaviour>>,
+          TError,
+          Awaited<ReturnType<typeof getBehaviour>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+};
+/**
+ * @summary The flags of the student's attempt at the test, with the events they
+rest on among everything the runner page recorded. Advisory: a flag
+never changes a score.
+ */
+export function useGetBehaviour<TData = Awaited<ReturnType<typeof getBehaviour>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+};
+/**
+ * @summary The flags of the student's attempt at the test, with the events they
+rest on among everything the runner page recorded. Advisory: a flag
+never changes a score.
+ */
+export function useGetBehaviour<TData = Awaited<ReturnType<typeof getBehaviour>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getBehaviour>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+} {
+  const queryOptions = getGetBehaviourQueryOptions(id, studentId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBehaviour>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export type pickTaskResponse200 = {
   data: Work;
   status: 200;
@@ -3365,189 +3679,6 @@ export const usePickTask = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getPickTaskMutationOptions(options), queryClient);
 };
-
-export type listEventsResponse200 = {
-  data: RecordedEvent[];
-  status: 200;
-};
-
-export type listEventsResponse401 = {
-  data: void;
-  status: 401;
-};
-
-export type listEventsResponse403 = {
-  data: void;
-  status: 403;
-};
-
-export type listEventsResponse404 = {
-  data: void;
-  status: 404;
-};
-
-export type listEventsResponseSuccess = listEventsResponse200 & {
-  headers: Headers;
-};
-export type listEventsResponseError = (
-  | listEventsResponse401
-  | listEventsResponse403
-  | listEventsResponse404
-) & {
-  headers: Headers;
-};
-
-export type listEventsResponse = listEventsResponseSuccess | listEventsResponseError;
-
-export const getListEventsUrl = (id: number, studentId: number) => {
-  return `/api/assignments/${id}/students/${studentId}/events`;
-};
-
-/**
- * @summary What the student's runner page recorded during their attempt at the
-test, page load by page load in the order they came, each in the
-page's order. Empty when nothing came.
- */
-export const listEvents = async (
-  id: number,
-  studentId: number,
-  options?: RequestInit,
-): Promise<listEventsResponse> => {
-  const res = await fetch(getListEventsUrl(id, studentId), {
-    ...options,
-    method: "GET",
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: listEventsResponse["data"] = body ? JSON.parse(body) : {};
-  return { data, status: res.status, headers: res.headers } as listEventsResponse;
-};
-
-export const getListEventsQueryKey = (id: number, studentId: number) => {
-  const queryKey = [`/api/assignments/${id}/students/${studentId}/events`] as const;
-  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listEvents>>, void>;
-};
-
-export const getListEventsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listEvents>>,
-  TError = void,
->(
-  id: number,
-  studentId: number,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
-    fetch?: RequestInit;
-  },
-) => {
-  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListEventsQueryKey(id, studentId);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEvents>>> = ({ signal }) =>
-    listEvents(id, studentId, { signal, ...fetchOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: id !== null && id !== undefined && studentId !== null && studentId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-  };
-};
-
-export type ListEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listEvents>>>;
-export type ListEventsQueryError = void;
-
-/**
- * @summary What the student's runner page recorded during their attempt at the
-test, page load by page load in the order they came, each in the
-page's order. Empty when nothing came.
- */
-export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
-  id: number,
-  studentId: number,
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>> &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listEvents>>,
-          TError,
-          Awaited<ReturnType<typeof listEvents>>
-        >,
-        "initialData"
-      >;
-    fetch?: RequestInit;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-};
-/**
- * @summary What the student's runner page recorded during their attempt at the
-test, page load by page load in the order they came, each in the
-page's order. Empty when nothing came.
- */
-export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
-  id: number,
-  studentId: number,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>> &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listEvents>>,
-          TError,
-          Awaited<ReturnType<typeof listEvents>>
-        >,
-        "initialData"
-      >;
-    fetch?: RequestInit;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-};
-/**
- * @summary What the student's runner page recorded during their attempt at the
-test, page load by page load in the order they came, each in the
-page's order. Empty when nothing came.
- */
-export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
-  id: number,
-  studentId: number,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
-    fetch?: RequestInit;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-};
-/**
- * @summary What the student's runner page recorded during their attempt at the
-test, page load by page load in the order they came, each in the
-page's order. Empty when nothing came.
- */
-export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
-  id: number,
-  studentId: number,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
-    fetch?: RequestInit;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-} {
-  const queryOptions = getListEventsQueryOptions(id, studentId, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
 
 export type setMarkResponse200 = {
   data: Work;

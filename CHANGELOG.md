@@ -3,6 +3,22 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — behaviour signals for the teacher (step 3.4b)
+
+- `server`: rules turn the recorded events into signals with the
+  attempt's own numbers and the events they rest on: answers right after
+  coming back to the test, time away (another tab, app or window), a
+  second browser, large pastes from outside refused, text that came into
+  an answer without typing or from a script. Thresholds from the old
+  version. They never change the marks.
+- `server`: `GET /api/assignments/{id}/students/{student_id}/behaviour`
+  replaces `…/events`: the signals and the events. The results table
+  gets each student's strongest signal.
+- `web`: a "Behaviour" block on a student's work, each signal with its
+  severity in words, a sentence and its events, and everything recorded;
+  the results table shows the strongest signal. English, Russian and
+  Ukrainian.
+
 ## 2026-12-23 — the runner records behaviour for integrity (step 3.4a)
 
 - `web`: during a test the runner page records when the student leaves

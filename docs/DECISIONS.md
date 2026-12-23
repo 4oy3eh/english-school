@@ -1264,6 +1264,31 @@ for `npx`):
   (<https://www.forasoft.com/learn/elearning-video/articles-elearning/anti-cheating-detection-deterrence>).
   Here a flag never changes a score and shows its own numbers and events.
 
+### The rules and the flags (step 3.4b, 2026-12-23)
+
+- **Time in another window counts as time away** (owner): the page on
+  screen without the window's focus is a translator or a chat beside the
+  test on a computer, which the old version did not see. It counts in
+  "time away" and its return in "answers right after coming back"; the
+  flag shows that time apart, so the teacher can tell a tab from a
+  window. A phone's notification shade gives a few seconds, under the
+  30 s and 10 s thresholds.
+- Thresholds are the old version's (`crates/server/src/integrity/README.md`).
+  "Text that came without typing" keeps its two conditions (40 characters
+  and a quarter of the final answer) but counts observed inserts only.
+- When in doubt, no flag: a leave not closed on its page (the tab
+  closed) or ended by an answer without a seen return is dropped; the
+  time the test was open is summed per page load, so the gaps between
+  loads count neither as open nor as away.
+- The flags are computed when read, from the append-only events: a rule
+  that changes applies to old attempts too, and nothing is stored twice.
+  The server sends numbers, not sentences: the sentences are in the
+  interface's languages (`web/src/results/flags.tsx`).
+- A test checks that `grading/` and the marking files of `results/`
+  never use the integrity module or its table, and an integration test
+  that an attempt with a strong flag gets the same marks as the same
+  answers without events.
+
 ## Build speed (2026-12-23)
 
 - Debug builds keep only line tables for our crates and no debug info for

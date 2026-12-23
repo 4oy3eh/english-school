@@ -1,10 +1,21 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT kind, page, seq, page_ms, item_id, chars, input_type, scripted, device,\n                  user_agent,\n                  (extract(epoch FROM received_at) * 1000)::bigint AS \"received_ms!\"\n           FROM integrity_events\n           WHERE attempt_id = $1\n           ORDER BY min(received_at) OVER (PARTITION BY page), page, page_ms, seq",
+  "query": "SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,\n                  e.input_type, e.scripted, e.device, e.user_agent,\n                  (extract(epoch FROM e.received_at) * 1000)::bigint AS \"received_ms!\"\n           FROM integrity_events e\n           JOIN exam_attempts t ON t.id = e.attempt_id\n           WHERE ($1::bigint IS NULL OR e.attempt_id = $1)\n             AND ($2::bigint IS NULL OR t.assignment_id = $2)\n           ORDER BY e.attempt_id, min(e.received_at) OVER (PARTITION BY e.attempt_id, e.page),\n                    e.page, e.page_ms, e.seq",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "kind",
         "type_info": "Text",
         "origin": {
@@ -15,7 +26,7 @@
         }
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "page",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "seq",
         "type_info": "Int4",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "page_ms",
         "type_info": "Int8",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "item_id",
         "type_info": "Int8",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "chars",
         "type_info": "Int4",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "input_type",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "scripted",
         "type_info": "Bool",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "device",
         "type_info": "Text",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "user_agent",
         "type_info": "Text",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "received_ms!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -122,10 +133,12 @@
     ],
     "parameters": {
       "Left": [
+        "Int8",
         "Int8"
       ]
     },
     "nullable": [
+      false,
       false,
       false,
       false,
@@ -139,5 +152,5 @@
       null
     ]
   },
-  "hash": "24bf9d438588b4fbb71f2ba33c78e7886a18201fb33fd381426639b2b9c2f2dc"
+  "hash": "aeb497c5b4cd40153855f1ab403e459167e316f45a234c25f8fa1e45e1c0574d"
 }
