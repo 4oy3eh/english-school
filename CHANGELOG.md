@@ -22,6 +22,10 @@ followed by bullet points.
   tests too), belongs in the private repository; this one holds only the
   app. The Longman CAE iTest disc's tests are copied there raw, and the old
   version's public repository no longer ships its exams.
+- The content repository stores recordings and PDFs with Git LFS; this
+  repository stays public. Step 2.2 is split: 2.2a (the bank imports from
+  the content folder) is approved and next, 2.2b (every level) waits for the
+  licensed files.
 
 ## 2026-12-23 — Explanations of questions, first experiment (step 4.3)
 
