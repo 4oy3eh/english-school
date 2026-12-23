@@ -11,10 +11,10 @@
 //! - `server openapi <path>`: writes the OpenAPI document of the API to
 //!   `path` (the frontend generates its API client from it).
 
-use std::{io::BufRead, net::SocketAddr, path::Path, time::Duration};
+use std::{io::BufRead, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 
 use server::{
-    AppState,
+    AppState, ai,
     auth::{self, Role},
     db, exams,
     flashcards::Config,
@@ -61,17 +61,26 @@ async fn serve() -> Result<(), db::Error> {
         database.pool().clone(),
     )));
     tokio::spawn(server::results::sweep_forever(database.pool().clone()));
+    let ai = Arc::new(ai::Ai {
+        providers: ai::api::providers_from_env(),
+        worker_token: ai::skill::load_or_create_token(&data_dir)?,
+    });
+    tokio::spawn(ai::worker::work_forever(
+        database.pool().clone(),
+        ai.clone(),
+    ));
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "server listening; press Ctrl+C or close this window to stop");
     #[cfg(feature = "bundle")]
     open_browser(addr);
-    let state = AppState::new(
+    let mut state = AppState::new(
         database.pool().clone(),
         config,
         data_dir.join(exams::ASSETS_DIR),
     )?;
+    state.ai = ai;
     state.network.set_local(addr);
     let network = state.network.clone();
     axum::serve(listener, server::router(state))

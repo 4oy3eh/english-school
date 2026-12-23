@@ -20,8 +20,11 @@ bundle = ["postgresql_embedded/bundled", "dep:rust-embed", "dep:webbrowser"]
 axum = { version = "0.8.9", features = ["ws", "multipart"] }
 axum-login = "0.19.0"
 fsrs = "7.0.0"
-# Turns the export's file reads into the stream of the response body.
-futures-util = { version = "0.3", default-features = false }
+# Turns the export's file reads into the stream of the response body; the
+# boxed futures of the AI providers (`alloc`).
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+# The AI worker token (`ai::skill`); the version the tree already has.
+getrandom = "0.4.4"
 password-auth = "2.0.0"
 # The exe's web app; `mime-guess` gives each file its content type.
 rust-embed = { version = "8.14.0", features = ["mime-guess"], optional = true }

@@ -1,0 +1,39 @@
+//! The AI layer (step 4.1): every AI task is a job in Postgres, done by the
+//! first available provider in the teacher's order and passed to the next
+//! on a failure; every call is logged with its model id, tokens and latency
+//! (domain rule 4).
+//!
+//! - [`jobs`]: the queue: enqueue, take with a lease, finish, fail.
+//! - [`provider`]: the providers' names, the trait of those the app calls,
+//!   the order.
+//! - [`worker`]: the app's worker for the API providers.
+//! - [`api`]: the API providers, stubs until a task needs them.
+//! - [`skill`]: the routes a Claude Code skill takes its jobs through.
+
+pub mod api;
+pub mod jobs;
+pub mod provider;
+pub mod skill;
+pub mod worker;
+
+use std::sync::Arc;
+
+use provider::{Provider, ProviderName};
+pub use skill::routes;
+
+/// The AI providers the app calls and the worker token of the skill.
+#[derive(Default)]
+pub struct Ai {
+    /// The providers the app calls itself (APIs).
+    pub providers: Vec<Arc<dyn Provider>>,
+    /// The token a Claude Code skill signs in with; empty lets no skill in.
+    pub worker_token: String,
+}
+
+impl Ai {
+    /// Whether one of the app's providers is `name` and can take a job now.
+    #[must_use]
+    pub fn is_available(&self, name: ProviderName) -> bool {
+        worker::is_available(&self.providers, name)
+    }
+}

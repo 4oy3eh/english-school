@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT greatest((extract(epoch FROM clock_timestamp() - claimed_at) * 1000)::bigint, 0)\n               AS \"latency_ms!\"\n           FROM ai_jobs\n           WHERE id = $1 AND status = 'running' AND provider = $2\n           FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "latency_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "86dbf659929dbc8e8e6f83679a205615e97b8956b64bae33cc2733de50674df0"
+}
