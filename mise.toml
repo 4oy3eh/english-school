@@ -56,9 +56,11 @@ run = "cargo fmt --all --check"
 description = "Lint Rust with clippy; every warning is an error (lints in Cargo.toml)"
 run = "cargo clippy --workspace --all-targets --locked -- -D warnings"
 
+# One throwaway Postgres of dev-db for the whole run: each integration test
+# copies a migrated template on it (crates/server/tests/test_database).
 [tasks.rust-test]
-description = "Run the Rust tests"
-run = "cargo test --workspace --locked"
+description = "Run the Rust tests against one throwaway Postgres (dev-db)"
+run = "cargo run -q -p dev-db -- cargo test --workspace --locked"
 
 [tasks.db-prepare]
 description = "Regenerate the sqlx offline query data (.sqlx/) against a throwaway database"

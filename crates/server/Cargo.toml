@@ -54,5 +54,6 @@ qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 # The version axum's `ws` feature uses: a WebSocket client for the tests.
 tokio-tungstenite = "0.30.0"
-# Raw HTTP over TCP in the classroom network tests.
-tokio = { version = "1.54.2", features = ["io-util"] }
+# Raw HTTP over TCP in the classroom network tests; the template database
+# migrated once per test binary (`tests/test_database`).
+tokio = { version = "1.54.2", features = ["io-util", "sync"] }

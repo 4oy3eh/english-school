@@ -25,7 +25,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV; see its `README.md`. |
 | `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
-| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests. |
+| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests run without `DATABASE_URL`. |
 | `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `frontend` | `src/frontend.rs` | Exe only (feature `bundle`): the built web app (`web/dist`) embedded with `rust-embed`, served for every path no route answers; the app's own routes get `index.html`, unknown `/api` paths stay `404`. |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
@@ -135,11 +135,17 @@ it and starts it again; CI runs both on Windows.
 
 ## Tests
 
+`mise run rust-test` runs them under `dev-db`: one throwaway Postgres for
+the whole run, each integration test on a database of its own copied from a
+template (`tests/test_database/`). A plain `cargo test` without
+`DATABASE_URL` starts an embedded Postgres per test: right for one test from
+an IDE, too slow for the suite.
+
 - Unit tests next to the code (`src/`): no database needed.
-- `tests/database.rs`: starts a throwaway embedded Postgres, applies the
-  migrations and checks `/health` against it. The first run downloads Postgres.
+- `tests/database.rs`: applies the migrations to an empty database (twice)
+  and checks `/health` against it. The first run downloads Postgres.
 - `tests/auth.rs`: login, wrong password, `401` without a session, logout and
-  `create_user` refusals, each on its own throwaway Postgres.
+  `create_user` refusals.
 - `tests/flashcards.rs`: a teacher makes a deck and a card, a student reviews
   it (right and wrong), due cards of one deck, and each role kept to its own
   routes.
@@ -171,5 +177,9 @@ it and starts it again; CI runs both on Windows.
 - `tests/exam_fixture/`: the made-up exam of the exam, lesson and test
   tests; `tests/assignment_fixture/` a test of it; `tests/attempt_fixture/`
   an attempt started, answers saved by prompt, a reopen.
-- `tests/common/`: the shared start of an app (throwaway database, a
+- `tests/common/`: the shared start of an app (a database of its own, a
   teacher and two students, its own assets directory) and its requests.
+- `tests/test_database/`: `TestDatabase`, a test's own database: on the
+  server of `DATABASE_URL` a copy of a template migrated once per test
+  binary (`CREATE DATABASE … TEMPLATE`), dropped at `stop`; without it an
+  embedded Postgres of its own.

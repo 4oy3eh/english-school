@@ -1,6 +1,8 @@
-//! Integration tests of login: each test starts a throwaway embedded Postgres,
-//! creates a teacher and talks to the router as a browser would, carrying the
-//! session cookie by hand.
+//! Integration tests of login: each test gets a database of its own
+//! ([`test_database`]), creates a teacher and talks to the router as a
+//! browser would, carrying the session cookie by hand.
+
+mod test_database;
 
 use axum::{
     Router,
@@ -15,15 +17,15 @@ use server::{
     flashcards::Config,
     router,
 };
+use test_database::TestDatabase;
 use tower::ServiceExt;
 
 const USERNAME: &str = "Anna";
 const PASSWORD: &str = "correct horse battery";
 
-/// A migrated throwaway database with one teacher, and the router over it.
-async fn app_with_teacher() -> Result<(db::Database, Router), db::Error> {
-    let database = db::Database::temporary().await?;
-    db::migrate(database.pool()).await?;
+/// A migrated database of its own with one teacher, and the router over it.
+async fn app_with_teacher() -> Result<(TestDatabase, Router), db::Error> {
+    let database = TestDatabase::migrated().await?;
     auth::create_user(
         database.pool(),
         USERNAME,

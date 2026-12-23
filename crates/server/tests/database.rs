@@ -1,16 +1,20 @@
-//! Integration test: a throwaway embedded Postgres, the migrations and the
-//! health check against it.
+//! Integration test: the migrations applied to an empty database
+//! ([`test_database`]) and the health check against it.
+
+#[allow(dead_code, reason = "this test starts from an empty database only")]
+mod test_database;
 
 use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
 use server::{AppState, db, flashcards::Config, router};
+use test_database::TestDatabase;
 use tower::ServiceExt;
 
 #[tokio::test]
 async fn migrations_apply_and_health_reaches_the_database() -> Result<(), db::Error> {
-    let database = db::Database::temporary().await?;
+    let database = TestDatabase::empty().await?;
 
     db::migrate(database.pool()).await?;
     // A second run finds nothing new: start-up migrates on every launch.
