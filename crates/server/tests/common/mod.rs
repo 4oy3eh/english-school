@@ -1,5 +1,5 @@
-//! Shared by the integration tests: a throwaway database with a teacher and
-//! two students, an assets directory of its own, and requests sent to the
+//! Shared by the integration tests: a database of its own
+//! ([`test_database`]) with a teacher and two students, an assets directory of its own, and requests sent to the
 //! router as a browser would, carrying the session cookie by hand.
 
 use std::{
@@ -27,17 +27,22 @@ use server::{
 };
 use tower::ServiceExt;
 
+#[path = "../test_database/mod.rs"]
+pub mod test_database;
+
+use test_database::TestDatabase;
+
 /// Password of every test account.
 pub const PASSWORD: &str = "correct horse battery";
 
 /// Numbers the assets directories of the apps of one test binary.
 static NEXT_APP: AtomicUsize = AtomicUsize::new(0);
 
-/// A migrated throwaway database with the users `teacher`, `student` and
+/// A migrated database of its own with the users `teacher`, `student` and
 /// `other` (a student), and the router over it.
 pub struct App {
     /// The database.
-    pub database: db::Database,
+    pub database: TestDatabase,
     /// The application router.
     pub router: Router,
     /// Id of `teacher`.
@@ -69,8 +74,7 @@ impl App {
 
     /// [`App::start`] with the classroom network switch `network`.
     pub async fn start_with_network(network: Network) -> Result<Self, db::Error> {
-        let database = db::Database::temporary().await?;
-        db::migrate(database.pool()).await?;
+        let database = TestDatabase::migrated().await?;
         let pool = database.pool();
         let teacher_id =
             auth::create_user(pool, "teacher", PASSWORD.to_owned(), Role::Teacher).await?;
@@ -138,7 +142,7 @@ impl App {
         Ok((status, json, cookie))
     }
 
-    /// Removes the assets directory and stops the database, reporting its
+    /// Removes the assets directory and the database, reporting their
     /// errors; every test ends with it.
     pub async fn stop(self) -> Result<(), db::Error> {
         match std::fs::remove_dir_all(&self.assets_dir) {

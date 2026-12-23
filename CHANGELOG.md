@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — Rust tests on one shared database
+
+- `mise run rust-test` runs the tests under `dev-db`: one throwaway
+  Postgres for the whole run, each integration test on its own copy of a
+  template migrated once per test binary, instead of a Postgres started
+  per test. Password hashing is optimized in debug builds too.
+  `cargo test -p server`: 723 s → 107 s, and the gate no longer fails on
+  database start timeouts under load.
+- `dev-db` no longer passes the variables `cargo run` sets for it
+  (`CARGO_MANIFEST_DIR`, `CARGO_PKG_*`) to its command: a `cargo` under it
+  rebuilt `ring` and about 20 crates above it, and the next `cargo` outside
+  rebuilt them back.
+- `db-prepare-check` runs after the Rust tests and the e2e in the gate:
+  `cargo sqlx prepare` touches the sources of the crates that use sqlx,
+  and a build at the same time had to relink a running `server.exe` or
+  `dev-db.exe`, which Windows refuses.
+
 ## 2026-12-23 — behaviour signals for the teacher (step 3.4b)
 
 - `server`: rules turn the recorded events into signals with the

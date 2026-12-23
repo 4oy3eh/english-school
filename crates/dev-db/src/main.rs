@@ -46,13 +46,35 @@ async fn main() -> Result<ExitCode, Error> {
         .await?;
     pool.close().await;
 
-    let status = tokio::process::Command::new(program)
-        .args(args)
-        .env("DATABASE_URL", &url)
-        .status()
-        .await;
+    let mut command = tokio::process::Command::new(program);
+    command.args(args).env("DATABASE_URL", &url);
+    for name in package_variables() {
+        command.env_remove(name);
+    }
+    let status = command.status().await;
     server.stop().await?;
 
     let code = status?.code().and_then(|code| u8::try_from(code).ok());
     Ok(code.map_or(ExitCode::FAILURE, ExitCode::from))
+}
+
+/// The variables `cargo run` sets for this package (`CARGO_MANIFEST_DIR`,
+/// `CARGO_PKG_NAME`, ...), kept from the command: a `cargo` it runs would
+/// take them as changed and rebuild `ring` and everything above it (its
+/// build script tracks `CARGO_MANIFEST_DIR`), and the next `cargo` outside
+/// would rebuild them again.
+fn package_variables() -> Vec<std::ffi::OsString> {
+    std::env::vars_os()
+        .map(|(name, _)| name)
+        .filter(|name| {
+            name.to_str().is_some_and(|name| {
+                name.starts_with("CARGO_PKG_")
+                    || name.starts_with("CARGO_MANIFEST_")
+                    || matches!(
+                        name,
+                        "CARGO_CRATE_NAME" | "CARGO_BIN_NAME" | "CARGO_PRIMARY_PACKAGE"
+                    )
+            })
+        })
+        .collect()
 }

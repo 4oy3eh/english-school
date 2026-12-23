@@ -56,15 +56,21 @@ run = "cargo fmt --all --check"
 description = "Lint Rust with clippy; every warning is an error (lints in Cargo.toml)"
 run = "cargo clippy --workspace --all-targets --locked -- -D warnings"
 
+# One throwaway Postgres of dev-db for the whole run: each integration test
+# copies a migrated template on it (crates/server/tests/test_database).
 [tasks.rust-test]
-description = "Run the Rust tests"
-run = "cargo test --workspace --locked"
+description = "Run the Rust tests against one throwaway Postgres (dev-db)"
+run = "cargo run -q -p dev-db -- cargo test --workspace --locked"
 
 [tasks.db-prepare]
 description = "Regenerate the sqlx offline query data (.sqlx/) against a throwaway database"
 run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace -- --all-targets"
 
+# Last in the gate: `cargo sqlx prepare` touches the sources of every crate
+# that uses sqlx, so a build running at the same time relinks server.exe or
+# dev-db.exe, which Windows refuses while the e2e or the tests run them.
 [tasks.db-prepare-check]
+wait_for = ["rust-test", "web-e2e"]
 description = "Fail when .sqlx/ does not match the queries and migrations"
 run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace --check -- --all-targets"
 
