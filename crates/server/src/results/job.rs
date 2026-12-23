@@ -9,6 +9,7 @@ use std::{collections::HashMap, time::Duration};
 use sqlx::{PgConnection, PgPool};
 
 use super::{
+    feedback,
     marks::{
         Answer, AnswerEvent, ItemMark, LastEvent, Moments, SatItem, Teacher, answer_events,
         mark_items,
@@ -95,8 +96,8 @@ pub struct Marked {
 }
 
 /// Marks attempt `id`, whose time stopped at `stopped_ms`, by the key and
-/// what the teacher decided, replaces its marks and writes its new answer
-/// events; `graded_before` is when it was last graded, in milliseconds
+/// what the teacher decided, replaces its marks, writes its new answer
+/// events and, once every mark is given, queues its first feedback; `graded_before` is when it was last graded, in milliseconds
 /// since the epoch: answers not changed since then only get an event that
 /// corrects their last one. The caller holds the attempt's row.
 ///
@@ -125,6 +126,7 @@ pub async fn mark(
     let events = answer_events(&items, &marks, &answers, &moments, &last);
     store_marks(connection, id, &marks).await?;
     store_events(connection, id, sat.student_id, &events).await?;
+    feedback::queue_first(connection, id, &sat).await?;
     Ok(Marked {
         items: marks.len(),
         events: events.len(),

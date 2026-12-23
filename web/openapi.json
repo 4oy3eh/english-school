@@ -10,6 +10,67 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/ai/feedback-language": {
+      "get": {
+        "tags": ["ai"],
+        "summary": "The language the AI writes the feedback on a work in.",
+        "operationId": "get_feedback_language",
+        "responses": {
+          "200": {
+            "description": "The language",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      },
+      "put": {
+        "tags": ["ai"],
+        "summary": "Sets the language the AI writes the next feedback in; feedback written\nbefore keeps its language.",
+        "operationId": "set_feedback_language",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The language set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "422": {
+            "description": "Not one of the languages"
+          }
+        }
+      }
+    },
     "/api/ai/jobs/claim": {
       "post": {
         "tags": ["ai"],
@@ -568,6 +629,128 @@
           },
           "422": {
             "description": "Not a written task of a group"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/feedback": {
+      "put": {
+        "tags": ["results"],
+        "summary": "Approves the feedback on a work for the report, as the teacher edited\nit.",
+        "operationId": "approve_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Feedback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Approved: the work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "No text of the AI on the work as it is, or the text is not on its skills within the limits"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/feedback/ai": {
+      "post": {
+        "tags": ["results"],
+        "summary": "Asks the AI to write the feedback on a work again: after every provider\nfailed, once the marks changed, or when none was asked for.",
+        "operationId": "ask_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Queued: the work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "A task waits for marks, a job is queued, or the last text holds"
           }
         }
       }
@@ -4750,6 +4933,89 @@
           }
         }
       },
+      "Feedback": {
+        "type": "object",
+        "description": "The feedback on a work: per skill, and a summary.",
+        "required": ["skills", "summary"],
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillFeedback"
+            },
+            "description": "One per skill of the work, in its order."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The work as a whole and what to practise next."
+          }
+        }
+      },
+      "FeedbackLanguage": {
+        "type": "string",
+        "description": "The language the AI writes the feedback on a work in: the school picks\nit once, for the report the parents read (step 4.2b).",
+        "enum": ["en", "uk", "ru"]
+      },
+      "FeedbackWork": {
+        "type": "object",
+        "description": "The feedback by skill on a work, for its page and its report.",
+        "required": ["complete", "ai", "stale"],
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiState",
+            "description": "Where the AI's last job stands; `off` when none was queued."
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Feedback",
+                "description": "The text the teacher approved, while it holds for the work as it\nis: what the report prints."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Every question that counts has its marks: the AI can write about\nthe work."
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Feedback",
+                "description": "The AI's last text, for the teacher to approve."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Why the last provider failed, when every one did."
+          },
+          "language": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackLanguage",
+                "description": "The language the last job was asked in."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_id": {
+            "type": ["string", "null"],
+            "description": "The model that wrote the last text."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "The work's marks or answers changed since the AI's last job: its\ntext may say what no longer holds, and the teacher asks again."
+          }
+        }
+      },
       "FileForm": {
         "type": "object",
         "description": "The form of a file upload, as the OpenAPI document describes it.",
@@ -5529,6 +5795,17 @@
               "type": "string"
             },
             "description": "Accepted texts of the second half."
+          }
+        }
+      },
+      "LanguageSetting": {
+        "type": "object",
+        "description": "The feedback's language, in a request or an answer.",
+        "required": ["language"],
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/FeedbackLanguage",
+            "description": "The language."
           }
         }
       },
@@ -6930,6 +7207,25 @@
           }
         }
       },
+      "SkillFeedback": {
+        "type": "object",
+        "description": "What went well and what did not in one skill.",
+        "required": ["skill", "strengths", "weaknesses"],
+        "properties": {
+          "skill": {
+            "$ref": "#/components/schemas/ReportedSkill",
+            "description": "The skill."
+          },
+          "strengths": {
+            "type": "string",
+            "description": "What went well."
+          },
+          "weaknesses": {
+            "type": "string",
+            "description": "What did not, or that nothing did."
+          }
+        }
+      },
       "SkillMarks": {
         "type": "object",
         "description": "The marks of one skill.",
@@ -7508,6 +7804,17 @@
             "type": "integer",
             "format": "int64",
             "description": "The exam, for its pictures and recordings."
+          },
+          "feedback": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackWork",
+                "description": "The feedback by skill written by the AI and approved by the\nteacher; `null` until marked."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "level": {
             "$ref": "#/components/schemas/Level",

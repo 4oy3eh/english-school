@@ -1604,6 +1604,71 @@ export interface ExamSummary {
 }
 
 /**
+ * What went well and what did not in one skill.
+ */
+export interface SkillFeedback {
+  /** The skill. */
+  skill: ReportedSkill;
+  /** What went well. */
+  strengths: string;
+  /** What did not, or that nothing did. */
+  weaknesses: string;
+}
+
+/**
+ * The feedback on a work: per skill, and a summary.
+ */
+export interface Feedback {
+  /** One per skill of the work, in its order. */
+  skills: SkillFeedback[];
+  /** The work as a whole and what to practise next. */
+  summary: string;
+}
+
+/**
+ * The language the AI writes the feedback on a work in: the school picks
+ * it once, for the report the parents read (step 4.2b).
+ */
+export type FeedbackLanguage = (typeof FeedbackLanguage)[keyof typeof FeedbackLanguage];
+
+export const FeedbackLanguage = {
+  en: "en",
+  uk: "uk",
+  ru: "ru",
+} as const;
+
+/**
+ * The feedback by skill on a work, for its page and its report.
+ */
+export interface FeedbackWork {
+  /** Where the AI's last job stands; `off` when none was queued. */
+  ai: AiState;
+  approved?: Feedback | null;
+  /**
+   * Every question that counts has its marks: the AI can write about
+   * the work.
+   */
+  complete: boolean;
+  draft?: Feedback | null;
+  /**
+   * Why the last provider failed, when every one did.
+   * @nullable
+   */
+  error?: string | null;
+  language?: FeedbackLanguage | null;
+  /**
+   * The model that wrote the last text.
+   * @nullable
+   */
+  model_id?: string | null;
+  /**
+   * The work's marks or answers changed since the AI's last job: its
+   * text may say what no longer holds, and the teacher asks again.
+   */
+  stale: boolean;
+}
+
+/**
  * The form of a file upload, as the OpenAPI document describes it.
  */
 export interface FileForm {
@@ -1931,6 +1996,7 @@ export interface Work {
   answers: WorkAnswer[];
   /** The exam, for its pictures and recordings. */
   exam_id: number;
+  feedback?: FeedbackWork | null;
   /** Its level. */
   level: Level;
   /**
@@ -1983,6 +2049,14 @@ export type KeyRefusal =
       /** What to fix. */
       problems: Problem[];
     };
+
+/**
+ * The feedback's language, in a request or an answer.
+ */
+export interface LanguageSetting {
+  /** The language. */
+  language: FeedbackLanguage;
+}
 
 /**
  * An open lesson room the user may join.
@@ -2513,6 +2587,302 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
     });
   }
   return result;
+};
+
+export type getFeedbackLanguageResponse200 = {
+  data: LanguageSetting;
+  status: 200;
+};
+
+export type getFeedbackLanguageResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getFeedbackLanguageResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getFeedbackLanguageResponseSuccess = getFeedbackLanguageResponse200 & {
+  headers: Headers;
+};
+export type getFeedbackLanguageResponseError = (
+  | getFeedbackLanguageResponse401
+  | getFeedbackLanguageResponse403
+) & {
+  headers: Headers;
+};
+
+export type getFeedbackLanguageResponse =
+  | getFeedbackLanguageResponseSuccess
+  | getFeedbackLanguageResponseError;
+
+export const getGetFeedbackLanguageUrl = () => {
+  return `/api/ai/feedback-language`;
+};
+
+/**
+ * @summary The language the AI writes the feedback on a work in.
+ */
+export const getFeedbackLanguage = async (
+  options?: RequestInit,
+): Promise<getFeedbackLanguageResponse> => {
+  const res = await fetch(getGetFeedbackLanguageUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getFeedbackLanguageResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getFeedbackLanguageResponse;
+};
+
+export const getGetFeedbackLanguageQueryKey = () => {
+  const queryKey = [`/api/ai/feedback-language`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getFeedbackLanguage>>,
+    void
+  >;
+};
+
+export const getGetFeedbackLanguageQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFeedbackLanguage>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackLanguage>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFeedbackLanguageQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeedbackLanguage>>> = ({ signal }) =>
+    getFeedbackLanguage({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFeedbackLanguage>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError> };
+};
+
+export type GetFeedbackLanguageQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFeedbackLanguage>>
+>;
+export type GetFeedbackLanguageQueryError = void;
+
+/** @summary The language the AI writes the feedback on a work in. */
+export function useGetFeedbackLanguage<
+  TData = Awaited<ReturnType<typeof getFeedbackLanguage>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getFeedbackLanguage>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackLanguage>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackLanguage>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError>;
+};
+/** @summary The language the AI writes the feedback on a work in. */
+export function useGetFeedbackLanguage<
+  TData = Awaited<ReturnType<typeof getFeedbackLanguage>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getFeedbackLanguage>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackLanguage>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackLanguage>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError>;
+};
+/** @summary The language the AI writes the feedback on a work in. */
+export function useGetFeedbackLanguage<
+  TData = Awaited<ReturnType<typeof getFeedbackLanguage>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getFeedbackLanguage>>, TError, TData>
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError>;
+};
+/** @summary The language the AI writes the feedback on a work in. */
+export function useGetFeedbackLanguage<
+  TData = Awaited<ReturnType<typeof getFeedbackLanguage>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getFeedbackLanguage>>, TError, TData>
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError>;
+} {
+  const queryOptions = getGetFeedbackLanguageQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeedbackLanguage>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setFeedbackLanguageResponse200 = {
+  data: LanguageSetting;
+  status: 200;
+};
+
+export type setFeedbackLanguageResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setFeedbackLanguageResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setFeedbackLanguageResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setFeedbackLanguageResponseSuccess = setFeedbackLanguageResponse200 & {
+  headers: Headers;
+};
+export type setFeedbackLanguageResponseError = (
+  | setFeedbackLanguageResponse401
+  | setFeedbackLanguageResponse403
+  | setFeedbackLanguageResponse422
+) & {
+  headers: Headers;
+};
+
+export type setFeedbackLanguageResponse =
+  | setFeedbackLanguageResponseSuccess
+  | setFeedbackLanguageResponseError;
+
+export const getSetFeedbackLanguageUrl = () => {
+  return `/api/ai/feedback-language`;
+};
+
+/**
+ * @summary Sets the language the AI writes the next feedback in; feedback written
+before keeps its language.
+ */
+export const setFeedbackLanguage = async (
+  languageSetting: LanguageSetting,
+  options?: RequestInit,
+): Promise<setFeedbackLanguageResponse> => {
+  const res = await fetch(getSetFeedbackLanguageUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(languageSetting),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setFeedbackLanguageResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setFeedbackLanguageResponse;
+};
+
+export const getSetFeedbackLanguageMutationKey = () => ["setFeedbackLanguage"] as const;
+
+export const getSetFeedbackLanguageMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setFeedbackLanguage>>,
+    TError,
+    SetFeedbackLanguageMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setFeedbackLanguage>>,
+  TError,
+  SetFeedbackLanguageMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetFeedbackLanguageMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setFeedbackLanguage>>,
+    SetFeedbackLanguageMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setFeedbackLanguage(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetFeedbackLanguageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setFeedbackLanguage>>
+>;
+export type SetFeedbackLanguageMutationBody = LanguageSetting;
+export type SetFeedbackLanguageMutationError = void;
+export type SetFeedbackLanguageMutationVariables = { data: LanguageSetting };
+
+/**
+ * @summary Sets the language the AI writes the next feedback in; feedback written
+before keeps its language.
+ */
+export const useSetFeedbackLanguage = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setFeedbackLanguage>>,
+      TError,
+      SetFeedbackLanguageMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setFeedbackLanguage>>,
+  TError,
+  SetFeedbackLanguageMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetFeedbackLanguageMutationOptions(options), queryClient);
 };
 
 export type claimJobResponse200 = {
@@ -4451,6 +4821,277 @@ export const usePickTask = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getPickTaskMutationOptions(options), queryClient);
+};
+
+export type approveFeedbackResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type approveFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type approveFeedbackResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type approveFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type approveFeedbackResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type approveFeedbackResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type approveFeedbackResponseSuccess = approveFeedbackResponse200 & {
+  headers: Headers;
+};
+export type approveFeedbackResponseError = (
+  | approveFeedbackResponse401
+  | approveFeedbackResponse403
+  | approveFeedbackResponse404
+  | approveFeedbackResponse409
+  | approveFeedbackResponse422
+) & {
+  headers: Headers;
+};
+
+export type approveFeedbackResponse = approveFeedbackResponseSuccess | approveFeedbackResponseError;
+
+export const getApproveFeedbackUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/feedback`;
+};
+
+/**
+ * @summary Approves the feedback on a work for the report, as the teacher edited
+it.
+ */
+export const approveFeedback = async (
+  id: number,
+  studentId: number,
+  feedback: Feedback,
+  options?: RequestInit,
+): Promise<approveFeedbackResponse> => {
+  const res = await fetch(getApproveFeedbackUrl(id, studentId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(feedback),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: approveFeedbackResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as approveFeedbackResponse;
+};
+
+export const getApproveFeedbackMutationKey = () => ["approveFeedback"] as const;
+
+export const getApproveFeedbackMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approveFeedback>>,
+    TError,
+    ApproveFeedbackMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof approveFeedback>>,
+  TError,
+  ApproveFeedbackMutationVariables,
+  TContext
+> => {
+  const mutationKey = getApproveFeedbackMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof approveFeedback>>,
+    ApproveFeedbackMutationVariables
+  > = (props) => {
+    const { id, studentId, data } = props ?? {};
+
+    return approveFeedback(id, studentId, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApproveFeedbackMutationResult = NonNullable<
+  Awaited<ReturnType<typeof approveFeedback>>
+>;
+export type ApproveFeedbackMutationBody = Feedback;
+export type ApproveFeedbackMutationError = void;
+export type ApproveFeedbackMutationVariables = { id: number; studentId: number; data: Feedback };
+
+/**
+ * @summary Approves the feedback on a work for the report, as the teacher edited
+it.
+ */
+export const useApproveFeedback = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof approveFeedback>>,
+      TError,
+      ApproveFeedbackMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof approveFeedback>>,
+  TError,
+  ApproveFeedbackMutationVariables,
+  TContext
+> => {
+  return useMutation(getApproveFeedbackMutationOptions(options), queryClient);
+};
+
+export type askFeedbackResponse200 = {
+  data: Work;
+  status: 200;
+};
+
+export type askFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type askFeedbackResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type askFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type askFeedbackResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type askFeedbackResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type askFeedbackResponseSuccess = askFeedbackResponse200 & {
+  headers: Headers;
+};
+export type askFeedbackResponseError = (
+  | askFeedbackResponse401
+  | askFeedbackResponse403
+  | askFeedbackResponse404
+  | askFeedbackResponse409
+  | askFeedbackResponse422
+) & {
+  headers: Headers;
+};
+
+export type askFeedbackResponse = askFeedbackResponseSuccess | askFeedbackResponseError;
+
+export const getAskFeedbackUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/feedback/ai`;
+};
+
+/**
+ * @summary Asks the AI to write the feedback on a work again: after every provider
+failed, once the marks changed, or when none was asked for.
+ */
+export const askFeedback = async (
+  id: number,
+  studentId: number,
+  options?: RequestInit,
+): Promise<askFeedbackResponse> => {
+  const res = await fetch(getAskFeedbackUrl(id, studentId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: askFeedbackResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as askFeedbackResponse;
+};
+
+export const getAskFeedbackMutationKey = () => ["askFeedback"] as const;
+
+export const getAskFeedbackMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askFeedback>>,
+    TError,
+    AskFeedbackMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askFeedback>>,
+  TError,
+  AskFeedbackMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAskFeedbackMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof askFeedback>>,
+    AskFeedbackMutationVariables
+  > = (props) => {
+    const { id, studentId } = props ?? {};
+
+    return askFeedback(id, studentId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AskFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof askFeedback>>>;
+
+export type AskFeedbackMutationError = void;
+export type AskFeedbackMutationVariables = { id: number; studentId: number };
+
+/**
+ * @summary Asks the AI to write the feedback on a work again: after every provider
+failed, once the marks changed, or when none was asked for.
+ */
+export const useAskFeedback = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof askFeedback>>,
+      TError,
+      AskFeedbackMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof askFeedback>>,
+  TError,
+  AskFeedbackMutationVariables,
+  TContext
+> => {
+  return useMutation(getAskFeedbackMutationOptions(options), queryClient);
 };
 
 export type setMarkResponse200 = {

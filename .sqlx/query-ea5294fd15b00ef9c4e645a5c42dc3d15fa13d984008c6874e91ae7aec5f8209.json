@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT basis FROM feedback_jobs WHERE job_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "basis",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "feedback_jobs",
+            "name": "basis"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ea5294fd15b00ef9c4e645a5c42dc3d15fa13d984008c6874e91ae7aec5f8209"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO feedback_approvals (attempt_id, job_id, feedback, teacher_id, approved_at)\n         VALUES ($1, $2, $3, $4, now())\n         ON CONFLICT (attempt_id) DO UPDATE\n             SET job_id = EXCLUDED.job_id, feedback = EXCLUDED.feedback,\n                 teacher_id = EXCLUDED.teacher_id, approved_at = EXCLUDED.approved_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f6a1e2a4d467112e3de05ebc77b0427909f211ff1037ccb0b07f11fd58545d77"
+}

@@ -5,85 +5,30 @@
 //! the prompt and the check of a result are tested in
 //! `src/grading/writing_tests.rs`.
 
+mod ai_fixture;
 mod assignment_fixture;
 mod attempt_fixture;
 mod common;
 mod exam_fixture;
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicUsize, Ordering},
-};
+use std::sync::Arc;
 
+use ai_fixture::{Marker, order, run};
 use attempt_fixture::{Started, item_id, reopen, save, send, start};
 use axum::http::StatusCode;
 use common::App;
-use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 use server::{
     ai::{
-        jobs::Job,
-        provider::{Failure, Provider, ProviderName, Reply},
+        provider::{Provider, ProviderName},
         worker::run_once,
     },
     db,
 };
-use sqlx::PgPool;
 
 /// The writing task of the test exam (A2 Key: Content, Organisation,
 /// Language, 5 each).
 const TASK: &str = "Write 25 words.";
-
-/// A provider that answers every job with the same result, or fails.
-struct Marker {
-    name: ProviderName,
-    /// The result; `None` fails the call.
-    result: Option<Value>,
-    calls: AtomicUsize,
-}
-
-impl Marker {
-    fn new(name: ProviderName, result: Option<Value>) -> Arc<Self> {
-        Arc::new(Self {
-            name,
-            result,
-            calls: AtomicUsize::new(0),
-        })
-    }
-
-    fn calls(&self) -> usize {
-        self.calls.load(Ordering::SeqCst)
-    }
-}
-
-impl Provider for Marker {
-    fn name(&self) -> ProviderName {
-        self.name
-    }
-
-    fn is_available(&self) -> bool {
-        true
-    }
-
-    fn run<'a>(&'a self, _job: &'a Job) -> BoxFuture<'a, Result<Reply, Failure>> {
-        Box::pin(async move {
-            self.calls.fetch_add(1, Ordering::SeqCst);
-            let model_id = format!("{}-model", self.name.as_str());
-            match &self.result {
-                Some(result) => Ok(Reply {
-                    result: result.clone(),
-                    model_id,
-                    input_tokens: Some(900),
-                    output_tokens: Some(150),
-                }),
-                None => Err(Failure {
-                    model_id: Some(model_id),
-                    message: format!("{} is down", self.name.as_str()),
-                }),
-            }
-        })
-    }
-}
 
 /// An A2 Key result with these marks of Content, Organisation, Language.
 fn marked(marks: [u8; 3]) -> Value {
@@ -95,22 +40,6 @@ fn marked(marks: [u8; 3]) -> Value {
         ],
         "feedback": "A clear short email; it could link its ideas more.",
     })
-}
-
-/// The API providers in this order; Claude Code is not present (no skill
-/// asked for work), so it is skipped.
-async fn order(pool: &PgPool, names: &[ProviderName]) -> Result<(), db::Error> {
-    sqlx::query("UPDATE ai_providers SET priority = priority + 100, enabled = false")
-        .execute(pool)
-        .await?;
-    for (place, name) in (1_i32..).zip(names) {
-        sqlx::query("UPDATE ai_providers SET priority = $1, enabled = true WHERE name = $2")
-            .bind(place)
-            .bind(name.as_str())
-            .execute(pool)
-            .await?;
-    }
-    Ok(())
 }
 
 /// Starts the test, writes `text` for the task and submits.
@@ -195,14 +124,12 @@ async fn marked_by_ai(
     let task = item_id(&started, TASK)?;
     let openai = Marker::new(ProviderName::OpenAi, Some(marked(marks)));
     let providers: Vec<Arc<dyn Provider>> = vec![openai.clone()];
-    assert_eq!(run_once(app.database.pool(), &providers).await?, 1);
+    assert_eq!(
+        run_once(app.database.pool(), &providers).await?,
+        2,
+        "the text, then the feedback on the work it completed"
+    );
     Ok((started, task, openai))
-}
-
-/// Runs the round of the app's worker with `provider` alone.
-async fn run(app: &App, provider: &Arc<Marker>) -> Result<usize, db::Error> {
-    let providers: Vec<Arc<dyn Provider>> = vec![provider.clone()];
-    run_once(app.database.pool(), &providers).await
 }
 
 /// The teacher gives time and the student hands in again, with `text` as

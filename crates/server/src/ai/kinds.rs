@@ -1,15 +1,20 @@
 //! What the app does with the result of a job of a kind it knows, inside
 //! the transaction that finishes the job: [`accept`] checks the result
 //! before it is stored, [`done`] passes it on once it is. A kind it does
-//! not know is stored as it came.
+//! not know is stored as it came. The kinds: `writing.grade` (step 4.2a)
+//! and `attempt.feedback` (step 4.2b).
 
 use serde_json::Value;
 use sqlx::PgConnection;
 
-use crate::{db, results::writing};
+use crate::{
+    db,
+    results::{feedback, feedback_prompt, writing},
+};
 
 /// `result` of job `job` of `kind` as it is stored, or why it is refused:
-/// a `writing.grade` result must have the shape of its text's scale.
+/// a `writing.grade` result must have the shape of its text's scale, an
+/// `attempt.feedback` result the skills of its work.
 ///
 /// # Errors
 ///
@@ -22,6 +27,7 @@ pub async fn accept(
 ) -> Result<Result<Value, String>, db::Error> {
     match kind {
         writing::KIND => writing::check_result(connection, job, result).await,
+        feedback_prompt::KIND => feedback::check_result(connection, job, result).await,
         _ => Ok(Ok(result.clone())),
     }
 }

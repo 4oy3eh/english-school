@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.feedback, f.basis FROM feedback_approvals a\n         JOIN feedback_jobs f ON f.job_id = a.job_id\n         WHERE a.attempt_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "feedback",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "feedback_approvals",
+            "name": "feedback"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "basis",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "feedback_jobs",
+            "name": "basis"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2e39b57120eff0be096f804ac0a27a9946f6da2cf825abdb32bdc04a7fd7c04f"
+}
