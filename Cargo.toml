@@ -19,6 +19,15 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# Password hashing (argon2, password-auth's only algorithm here) unoptimized
+# takes about a second a hash; every integration test creates three users
+# and logs in. Optimized it is milliseconds: `tests/auth.rs` 12.4 s -> 3.1 s.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
 # Lints shared by every crate: each crate opts in with `[lints] workspace = true`.
 # `mise run rust-lint` turns every warning into an error.
 [workspace.lints.rust]
