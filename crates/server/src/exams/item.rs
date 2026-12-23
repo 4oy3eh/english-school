@@ -10,6 +10,8 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::grading::writing_scale::scale_of;
+
 use super::{
     content::Level,
     drawing::{DrawingMode, DrawingTarget},
@@ -290,8 +292,15 @@ const fn kwt_word_limits(level: Level) -> (u8, u8) {
 
 impl Item {
     /// Fills what depends on the exam: the word limits of a key word
-    /// transformation from `level`, and its sentence split at the gap.
+    /// transformation from `level`, and its sentence split at the gap; the
+    /// marks of a writing task from the Cambridge scale of `level`, which
+    /// is how Cambridge marks it (`grading::writing_scale`).
     pub fn for_level(&mut self, level: Level) {
+        if let Self::OpenWriting { points, .. } = self
+            && let Some(scale) = scale_of(level, *points)
+        {
+            *points = scale.max();
+        }
         if let Self::KeyWordTransformation {
             gapped_sentence,
             before_gap,

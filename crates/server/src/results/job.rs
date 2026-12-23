@@ -8,8 +8,12 @@ use std::{collections::HashMap, time::Duration};
 
 use sqlx::{PgConnection, PgPool};
 
-use super::marks::{
-    Answer, AnswerEvent, ItemMark, LastEvent, Moments, SatItem, Teacher, answer_events, mark_items,
+use super::{
+    marks::{
+        Answer, AnswerEvent, ItemMark, LastEvent, Moments, SatItem, Teacher, answer_events,
+        mark_items,
+    },
+    writing,
 };
 use crate::{
     attempts::{
@@ -109,7 +113,8 @@ pub async fn mark(
     let items = sat_items(&sat.sections);
     let answers = saved_answers(connection, id).await?;
     let teacher = teacher_marks(connection, id).await?;
-    let marks = mark_items(&items, &answers, sat.level, &teacher);
+    let by_subscales = writing::totals(connection, id, &sat, &answers).await?;
+    let marks = mark_items(&items, &answers, sat.level, &teacher, &by_subscales);
     let moments = Moments {
         started: sat.started_ms,
         first_seen: first_seen(connection, id).await?,
@@ -126,10 +131,21 @@ pub async fn mark(
     })
 }
 
-/// Drops the teacher's marks of attempt `id` whose answer changed since.
+/// Drops the teacher's marks of attempt `id`, of items and of subscales,
+/// whose answer changed since.
 async fn drop_stale_overrides(connection: &mut PgConnection, id: i64) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "DELETE FROM mark_overrides o
+         WHERE o.attempt_id = $1
+           AND o.answer_revision IS DISTINCT FROM
+               (SELECT a.revision FROM attempt_answers a
+                WHERE a.attempt_id = o.attempt_id AND a.item_id = o.item_id)",
+        id
+    )
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query!(
+        "DELETE FROM criterion_overrides o
          WHERE o.attempt_id = $1
            AND o.answer_revision IS DISTINCT FROM
                (SELECT a.revision FROM attempt_answers a

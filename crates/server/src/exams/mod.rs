@@ -23,7 +23,7 @@ pub mod drawing;
 mod edit;
 pub mod exam;
 mod export;
-mod files;
+pub(crate) mod files;
 pub mod import;
 pub mod item;
 mod manage;

@@ -172,7 +172,7 @@ struct SkillResult {
         (status = NO_CONTENT, description = "The job is done"),
         (status = UNAUTHORIZED, description = "No worker token, or a wrong one"),
         (status = CONFLICT, description = "The skill does not hold the job: unknown, finished, or its lease ran out"),
-        (status = UNPROCESSABLE_ENTITY, description = "The model id is empty or longer than 200 characters"),
+        (status = UNPROCESSABLE_ENTITY, description = "The model id is empty or longer than 200 characters, or the result does not have the shape its kind needs: the body says why, and the skill still holds the job", body = String),
     ),
 )]
 async fn send_result(
@@ -180,9 +180,9 @@ async fn send_result(
     headers: HeaderMap,
     UrlPath(id): UrlPath<i64>,
     Json(body): Json<SkillResult>,
-) -> Result<StatusCode, StatusCode> {
-    authorize(&headers, &state.ai.worker_token)?;
-    let model_id = valid_model_id(&body.model_id)?;
+) -> Result<StatusCode, Response> {
+    authorize(&headers, &state.ai.worker_token).map_err(IntoResponse::into_response)?;
+    let model_id = valid_model_id(&body.model_id).map_err(IntoResponse::into_response)?;
     let reply = Reply {
         result: body.result,
         model_id,
@@ -191,8 +191,11 @@ async fn send_result(
     };
     let finish = complete(&state.pool, id, ProviderName::ClaudeCode, &reply)
         .await
-        .map_err(|error| internal_error("finish AI job", &error))?;
-    answer(finish)
+        .map_err(|error| internal_error("finish AI job", &error).into_response())?;
+    match finish {
+        Finish::Refused(reason) => Err((StatusCode::UNPROCESSABLE_ENTITY, reason).into_response()),
+        finish => answer(&finish).map_err(IntoResponse::into_response),
+    }
 }
 
 /// Why the skill did not do a job.
@@ -237,7 +240,7 @@ async fn send_failure(
     let finish = fail(&state.pool, id, ProviderName::ClaudeCode, &failure)
         .await
         .map_err(|error| internal_error("fail AI job", &error))?;
-    answer(finish)
+    answer(&finish)
 }
 
 /// `model_id` trimmed, or `422` when it is empty or too long.
@@ -250,10 +253,11 @@ fn valid_model_id(model_id: &str) -> Result<String, StatusCode> {
 }
 
 /// `204` when written, `409` when the skill did not hold the job.
-fn answer(finish: Finish) -> Result<StatusCode, StatusCode> {
+fn answer(finish: &Finish) -> Result<StatusCode, StatusCode> {
     match finish {
         Finish::Recorded { .. } => Ok(StatusCode::NO_CONTENT),
         Finish::NotHeld => Err(StatusCode::CONFLICT),
+        Finish::Refused(_) => Err(StatusCode::UNPROCESSABLE_ENTITY),
     }
 }
 

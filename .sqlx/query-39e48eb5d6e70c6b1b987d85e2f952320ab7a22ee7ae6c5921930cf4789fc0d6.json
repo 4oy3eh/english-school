@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.item_id, o.criterion, o.mark\n         FROM criterion_overrides o\n         JOIN attempt_answers a ON a.attempt_id = o.attempt_id AND a.item_id = o.item_id\n                               AND a.revision = o.answer_revision\n         WHERE o.attempt_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "criterion_overrides",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "criterion",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "criterion_overrides",
+            "name": "criterion"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mark",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "criterion_overrides",
+            "name": "mark"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "39e48eb5d6e70c6b1b987d85e2f952320ab7a22ee7ae6c5921930cf4789fc0d6"
+}

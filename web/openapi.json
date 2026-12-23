@@ -116,7 +116,14 @@
             "description": "The skill does not hold the job: unknown, finished, or its lease ran out"
           },
           "422": {
-            "description": "The model id is empty or longer than 200 characters"
+            "description": "The model id is empty or longer than 200 characters, or the result does not have the shape its kind needs: the body says why, and the skill still holds the job",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -636,7 +643,7 @@
             "description": "Not marked: the student answers"
           },
           "422": {
-            "description": "Marks out of 0 to the item's maximum"
+            "description": "Marks out of 0 to the item's maximum, or a writing task marked by subscales"
           }
         }
       },
@@ -701,6 +708,72 @@
           },
           "422": {
             "description": "The key does not mark this item"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/marks/{item_id}/ai": {
+      "post": {
+        "tags": ["results"],
+        "summary": "Asks the AI again to mark a written text whose last job failed on every\nprovider.",
+        "operationId": "ask_ai",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "The writing task",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Queued: the work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Not a written task the AI marks, or its last job did not fail"
           }
         }
       }
@@ -774,6 +847,164 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/students/{student_id}/marks/{item_id}/subscales/{name}": {
+      "put": {
+        "tags": ["results"],
+        "summary": "Sets the teacher's mark of a subscale of a writing task, over the AI's.",
+        "operationId": "set_subscale",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "The writing task",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The subscale, such as `content`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscaleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Set: the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Not a written task marked by subscales, no such subscale, or a mark over its top"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["results"],
+        "summary": "Gives a subscale of a writing task the AI's mark again.",
+        "operationId": "clear_subscale",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "The writing task",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The subscale, such as `content`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The AI's mark: the work marked again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "Not started, or not an item of the papers sat"
+          },
+          "409": {
+            "description": "Not marked: the student answers"
+          },
+          "422": {
+            "description": "Not a written task marked by subscales, or no such subscale"
           }
         }
       }
@@ -3420,6 +3651,11 @@
             "description": "The login page at this address: what the QR code holds."
           }
         }
+      },
+      "AiState": {
+        "type": "string",
+        "description": "Where the AI's marking of a text stands.",
+        "enum": ["off", "queued", "working", "done", "failed"]
       },
       "AnswerInput": {
         "type": "object",
@@ -7103,6 +7339,52 @@
           }
         }
       },
+      "SubscaleInput": {
+        "type": "object",
+        "description": "A subscale's mark the teacher gives.",
+        "required": ["mark"],
+        "properties": {
+          "mark": {
+            "type": "integer",
+            "format": "int32",
+            "description": "From 0 to the subscale's top mark.",
+            "minimum": 0
+          }
+        }
+      },
+      "SubscaleWork": {
+        "type": "object",
+        "description": "A subscale of a writing task in a student's work.",
+        "required": ["name", "max"],
+        "properties": {
+          "by_ai": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The AI's mark; `null` until the AI marked the text.",
+            "minimum": 0
+          },
+          "by_teacher": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The teacher's mark, which counts over the AI's.",
+            "minimum": 0
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Its top mark.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name, such as `content`; the page words it."
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "Why the AI gave it."
+          }
+        }
+      },
       "TimeInput": {
         "type": "object",
         "description": "Minutes given to a student.",
@@ -7211,6 +7493,7 @@
           "sections",
           "answers",
           "marks",
+          "writing",
           "skills"
         ],
         "properties": {
@@ -7269,6 +7552,13 @@
           "time": {
             "$ref": "#/components/schemas/AttemptTime",
             "description": "The attempt's time."
+          },
+          "writing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingWork"
+            },
+            "description": "The written texts of the writing tasks marked by subscales: the\nAI's marks and reasons and the teacher's; empty until marked."
           }
         }
       },
@@ -7305,7 +7595,7 @@
           },
           "by_teacher": {
             "type": "boolean",
-            "description": "The teacher set `awarded`."
+            "description": "The teacher set `awarded`, or a subscale of the writing."
           },
           "choice": {
             "oneOf": [
@@ -7345,6 +7635,41 @@
         "type": "string",
         "description": "Where a student's work at a test stands.",
         "enum": ["not_started", "answering", "waiting", "marked"]
+      },
+      "WritingWork": {
+        "type": "object",
+        "description": "A writing task of a student's work marked by subscales.",
+        "required": ["item_id", "ai", "subscales"],
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiState",
+            "description": "Where the AI's marking stands."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Why the last provider failed, when every one did."
+          },
+          "feedback": {
+            "type": ["string", "null"],
+            "description": "The AI's feedback for the teacher."
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Item id."
+          },
+          "model_id": {
+            "type": ["string", "null"],
+            "description": "The model that marked it."
+          },
+          "subscales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscaleWork"
+            },
+            "description": "The subscales, in Cambridge's order."
+          }
+        }
       },
       "Zone": {
         "oneOf": [

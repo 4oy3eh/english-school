@@ -64,7 +64,7 @@ fn marked_cases() -> Vec<(Value, Value)> {
                     "rubric": "Covers all points.", "optional": true }),
             json!({ "item_type": "open_writing", "prompt": "Write an email.", "word_min": 100,
                     "bullet_points": [], "rubric": "Covers all points.", "grade_mode": "llm",
-                    "optional": true, "points": 5 }),
+                    "optional": true, "points": 20 }),
         ),
         (
             json!({ "item_type": "colour_task", "prompt": "Colour the ball.", "asset_id": "park.png" }),
@@ -95,6 +95,24 @@ fn every_item_type_reads_and_writes_back_with_its_defaults() -> Result<(), Strin
     for (file, api) in objective_cases().into_iter().chain(marked_cases()) {
         assert_eq!(round_trip(&file, Level::C1Advanced)?, api, "{file}");
     }
+    Ok(())
+}
+
+#[test]
+fn a_writing_task_is_worth_what_the_cambridge_scale_of_its_level_gives() -> Result<(), String> {
+    let task = |points: u8| {
+        json!({ "item_type": "open_writing", "prompt": "p", "word_min": 25, "rubric": "",
+                "points": points })
+    };
+    let worth = |points, level| round_trip(&task(points), level).map(|api| api["points"].clone());
+    assert_eq!(worth(5, Level::B1Preliminary)?, json!(20));
+    assert_eq!(worth(5, Level::A2Key)?, json!(15));
+    assert_eq!(worth(3, Level::A2Flyers)?, json!(5));
+    assert_eq!(worth(5, Level::A1Movers)?, json!(2));
+    assert_eq!(worth(1, Level::A1Movers)?, json!(1));
+    // No Cambridge scale: the teacher's own marks.
+    assert_eq!(worth(4, Level::PreA1Starters)?, json!(4));
+    assert_eq!(worth(4, Level::Iq)?, json!(4));
     Ok(())
 }
 

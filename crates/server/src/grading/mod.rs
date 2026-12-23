@@ -11,6 +11,8 @@ mod kwt;
 mod normalize;
 mod numbers;
 mod words;
+pub mod writing;
+pub mod writing_scale;
 
 pub use choose_one::{Role, Task, choose_one};
 pub use normalize::normalize;

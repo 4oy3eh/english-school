@@ -85,8 +85,8 @@ async fn a_submit_grades_every_item_of_the_papers_sat() -> Result<(), db::Error>
         ("What does the sign say?", Some(1.0), 1.0),
         ("There is a lot of ___.", Some(1.0), 2.0),
         ("Who likes tea?", Some(0.0), 1.0),
-        // Writing waits for its marks.
-        ("Write 25 words.", None, 5.0),
+        // Writing waits for its marks: A2 Key's scale, 3 subscales of 5.
+        ("Write 25 words.", None, 15.0),
     ];
     for (prompt, awarded, max) in expected {
         assert_eq!(

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (w.item_id) w.item_id, j.result AS \"result!\"\n           FROM writing_jobs w\n           JOIN ai_jobs j ON j.id = w.job_id\n           JOIN attempt_answers a ON a.attempt_id = w.attempt_id AND a.item_id = w.item_id\n                                 AND a.revision = w.answer_revision\n           WHERE w.attempt_id = $1 AND j.status = 'done'\n           ORDER BY w.item_id, w.job_id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "writing_jobs",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "result!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "result"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "f09bab054a3405e3bf3a3fe13be12af31c0b97e1b96f09aacd060a8d52ebad06"
+}

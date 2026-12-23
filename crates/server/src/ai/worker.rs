@@ -8,9 +8,10 @@ use sqlx::PgPool;
 
 use super::{
     Ai,
-    jobs::{APP_LEASE, claim, complete, expire_leases, fail, load_order},
-    provider::{Provider, ProviderName},
+    jobs::{APP_LEASE, Finish, claim, complete, expire_leases, fail, load_order},
+    provider::{Failure, Provider, ProviderName},
 };
+use crate::db;
 
 /// How often the worker looks for jobs.
 pub const WORK_EVERY: Duration = Duration::from_secs(5);
@@ -28,10 +29,7 @@ pub fn is_available(providers: &[Arc<dyn Provider>], name: ProviderName) -> bool
 /// # Errors
 ///
 /// Fails when the database fails.
-pub async fn run_once(
-    pool: &PgPool,
-    providers: &[Arc<dyn Provider>],
-) -> Result<usize, sqlx::Error> {
+pub async fn run_once(pool: &PgPool, providers: &[Arc<dyn Provider>]) -> Result<usize, db::Error> {
     let mut calls = 0;
     loop {
         let order = load_order(pool, |name| is_available(providers, name)).await?;
@@ -44,9 +42,21 @@ pub async fn run_once(
                 took = true;
                 calls += 1;
                 match provider.run(&job).await {
-                    Ok(reply) => complete(pool, job.id, *name, &reply).await?,
-                    Err(failure) => fail(pool, job.id, *name, &failure).await?,
-                };
+                    Ok(reply) => {
+                        if let Finish::Refused(reason) =
+                            complete(pool, job.id, *name, &reply).await?
+                        {
+                            let failure = Failure {
+                                model_id: Some(reply.model_id),
+                                message: format!("the result was refused: {reason}"),
+                            };
+                            fail(pool, job.id, *name, &failure).await?;
+                        }
+                    }
+                    Err(failure) => {
+                        fail(pool, job.id, *name, &failure).await?;
+                    }
+                }
             }
         }
         if !took {

@@ -1,5 +1,7 @@
 //! The teacher's changes to a marked work: a mark set by hand, the key's
-//! mark back, and the task of a "choose one" group that counts. Each holds
+//! mark back, the task of a "choose one" group that counts, and for
+//! writing marked by subscales a subscale's mark, the AI's back, and the
+//! AI asked again once every provider failed. Each holds
 //! the attempt's row, so it waits for a grading and a grant, and is
 //! refused while the student answers again. The attempt is marked again at
 //! once: the totals, the roles and the answer events follow.
@@ -17,6 +19,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{
     TAG, internal_error, job,
     work::{Work, attempt_of, marked_stop, read_work},
+    writing::{self, SubscaleMark},
 };
 use crate::{
     AppState,
@@ -30,6 +33,15 @@ pub(super) fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(set_mark, clear_mark))
         .routes(routes!(pick_task))
+        .routes(routes!(set_subscale, clear_subscale))
+        .routes(routes!(ask_ai))
+}
+
+/// A subscale's mark the teacher gives.
+#[derive(Deserialize, ToSchema)]
+struct SubscaleInput {
+    /// From 0 to the subscale's top mark.
+    mark: u8,
 }
 
 /// Marks the teacher gives.
@@ -60,7 +72,7 @@ impl From<Refusal> for StatusCode {
 }
 
 /// A change to item `item` of a locked, marked attempt.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum Change {
     /// The teacher's marks.
     Set(f64),
@@ -68,6 +80,15 @@ enum Change {
     Clear,
     /// This task of its "choose one" group counts.
     Pick,
+    /// The teacher's mark of a subscale of writing, or the AI's again.
+    Subscale {
+        /// The subscale's name.
+        criterion: String,
+        /// The mark; `None` for the AI's.
+        mark: Option<u8>,
+    },
+    /// The AI marks the text again after every provider failed.
+    AskAi,
 }
 
 /// Sets the marks of an item of a student's work, over the key's.
@@ -87,7 +108,7 @@ enum Change {
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "Not started, or not an item of the papers sat"),
         (status = CONFLICT, description = "Not marked: the student answers"),
-        (status = UNPROCESSABLE_ENTITY, description = "Marks out of 0 to the item's maximum"),
+        (status = UNPROCESSABLE_ENTITY, description = "Marks out of 0 to the item's maximum, or a writing task marked by subscales"),
     ),
 )]
 async fn set_mark(
@@ -174,6 +195,121 @@ async fn pick_task(
     apply(&state, target, Change::Pick).await
 }
 
+/// Sets the teacher's mark of a subscale of a writing task, over the AI's.
+#[utoipa::path(
+    put,
+    path = "/api/assignments/{id}/students/{student_id}/marks/{item_id}/subscales/{name}",
+    tag = TAG,
+    params(
+        ("id" = i64, Path, description = "Test id"),
+        ("student_id" = i64, Path, description = "The student's id"),
+        ("item_id" = i64, Path, description = "The writing task"),
+        ("name" = String, Path, description = "The subscale, such as `content`"),
+    ),
+    request_body = SubscaleInput,
+    responses(
+        (status = OK, description = "Set: the work marked again", body = Work),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "Not started, or not an item of the papers sat"),
+        (status = CONFLICT, description = "Not marked: the student answers"),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a written task marked by subscales, no such subscale, or a mark over its top"),
+    ),
+)]
+async fn set_subscale(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path((id, student_id, item_id, name)): Path<(i64, i64, i64, String)>,
+    Json(input): Json<SubscaleInput>,
+) -> Result<Json<Work>, StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    let target = Target {
+        id,
+        student_id,
+        item_id,
+        teacher: teacher.id,
+    };
+    let change = Change::Subscale {
+        criterion: name,
+        mark: Some(input.mark),
+    };
+    apply(&state, target, change).await
+}
+
+/// Gives a subscale of a writing task the AI's mark again.
+#[utoipa::path(
+    delete,
+    path = "/api/assignments/{id}/students/{student_id}/marks/{item_id}/subscales/{name}",
+    tag = TAG,
+    params(
+        ("id" = i64, Path, description = "Test id"),
+        ("student_id" = i64, Path, description = "The student's id"),
+        ("item_id" = i64, Path, description = "The writing task"),
+        ("name" = String, Path, description = "The subscale, such as `content`"),
+    ),
+    responses(
+        (status = OK, description = "The AI's mark: the work marked again", body = Work),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "Not started, or not an item of the papers sat"),
+        (status = CONFLICT, description = "Not marked: the student answers"),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a written task marked by subscales, or no such subscale"),
+    ),
+)]
+async fn clear_subscale(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path((id, student_id, item_id, name)): Path<(i64, i64, i64, String)>,
+) -> Result<Json<Work>, StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    let target = Target {
+        id,
+        student_id,
+        item_id,
+        teacher: teacher.id,
+    };
+    let change = Change::Subscale {
+        criterion: name,
+        mark: None,
+    };
+    apply(&state, target, change).await
+}
+
+/// Asks the AI again to mark a written text whose last job failed on every
+/// provider.
+#[utoipa::path(
+    post,
+    path = "/api/assignments/{id}/students/{student_id}/marks/{item_id}/ai",
+    tag = TAG,
+    params(
+        ("id" = i64, Path, description = "Test id"),
+        ("student_id" = i64, Path, description = "The student's id"),
+        ("item_id" = i64, Path, description = "The writing task"),
+    ),
+    responses(
+        (status = OK, description = "Queued: the work", body = Work),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "Not started, or not an item of the papers sat"),
+        (status = CONFLICT, description = "Not marked: the student answers"),
+        (status = UNPROCESSABLE_ENTITY, description = "Not a written task the AI marks, or its last job did not fail"),
+    ),
+)]
+async fn ask_ai(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path((id, student_id, item_id)): Path<(i64, i64, i64)>,
+) -> Result<Json<Work>, StatusCode> {
+    let teacher = login::require(&auth, Role::Teacher).await?;
+    let target = Target {
+        id,
+        student_id,
+        item_id,
+        teacher: teacher.id,
+    };
+    apply(&state, target, Change::AskAi).await
+}
+
 /// The item a change is for, and who makes it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Target {
@@ -189,7 +325,7 @@ pub(super) struct Target {
 
 /// Makes `change` for `target` and answers with the work.
 async fn apply(state: &AppState, target: Target, change: Change) -> Result<Json<Work>, StatusCode> {
-    let applied = change_work(state, target, change)
+    let applied = change_work(state, target, &change)
         .await
         .map_err(|error| internal_error("change a mark", &*error))?;
     let attempt = applied.map_err(StatusCode::from)?;
@@ -215,7 +351,7 @@ async fn apply(state: &AppState, target: Target, change: Change) -> Result<Json<
 async fn change_work(
     state: &AppState,
     target: Target,
-    change: Change,
+    change: &Change,
 ) -> Result<Result<i64, Refusal>, db::Error> {
     let mut transaction = state.pool.begin().await?;
     let Some(attempt) = attempt_of(&mut transaction, target.id, target.student_id).await? else {
@@ -241,20 +377,17 @@ async fn store(
     transaction: &mut Transaction<'_, Postgres>,
     attempt: i64,
     target: Target,
-    change: Change,
-) -> Result<Result<(), Refusal>, sqlx::Error> {
+    change: &Change,
+) -> Result<Result<(), Refusal>, db::Error> {
     let Some(mark) = stored_mark(transaction, attempt, target.item_id).await? else {
         return Ok(Err(Refusal::NotFound));
     };
-    let applies = match change {
-        Change::Set(awarded) => awarded.is_finite() && (0.0..=mark.max).contains(&awarded),
-        Change::Clear => mark.by_key,
-        Change::Pick => mark.written_in_group,
-    };
+    let applies = check_or_store(transaction, attempt, target, &mark, change).await?;
     if !applies {
         return Ok(Err(Refusal::Invalid));
     }
-    let query = match change {
+    let query = match *change {
+        Change::Subscale { .. } | Change::AskAi => return Ok(Ok(())),
         Change::Set(awarded) => {
             let mark = HandMark {
                 attempt,
@@ -283,6 +416,39 @@ async fn store(
     };
     query.execute(&mut **transaction).await?;
     Ok(Ok(()))
+}
+
+/// Whether `change` of `target` applies to its item, marked as `mark`; a
+/// change of writing by subscales is stored here as it is checked.
+async fn check_or_store(
+    connection: &mut PgConnection,
+    attempt: i64,
+    target: Target,
+    mark: &StoredMark,
+    change: &Change,
+) -> Result<bool, db::Error> {
+    Ok(match change {
+        Change::Set(awarded) => {
+            awarded.is_finite()
+                && (0.0..=mark.max).contains(awarded)
+                && !writing::is_scaled(connection, attempt, target.item_id).await?
+        }
+        Change::Clear => mark.by_key,
+        Change::Pick => mark.written_in_group,
+        Change::Subscale { criterion, mark } => {
+            let change = SubscaleMark {
+                attempt,
+                item: target.item_id,
+                criterion,
+                mark: *mark,
+                teacher: target.teacher,
+            };
+            writing::set_subscale(connection, change).await?
+        }
+        Change::AskAi => {
+            writing::ask_again(connection, attempt, target.item_id, target.teacher).await?
+        }
+    })
 }
 
 /// A mark the teacher sets for an item of an attempt.
