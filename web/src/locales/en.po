@@ -68,6 +68,13 @@ msgstr "{0, plural, one {Use no more than # word.} other {Use no more than # wor
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 
+#. placeholder {0}: draft.exam_title
+#. placeholder {1}: section.title
+#. placeholder {2}: draft.number
+#: src/explanations/DraftItem.tsx
+msgid "{0}, {1}, question {2}"
+msgstr "{0}, {1}, question {2}"
+
 #. placeholder {0}: test.title
 #. placeholder {1}: test.exam_title
 #: src/pages/ReportPage.tsx
@@ -204,6 +211,7 @@ msgstr "{waiting, plural, one {# task waits for your marks} other {# tasks wait 
 msgid "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
 msgstr "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
 
+#: src/explanations/DraftItem.tsx
 #: src/results/WritingReport.tsx
 msgid "{words, plural, one {# word} other {# words}}"
 msgstr "{words, plural, one {# word} other {# words}}"
@@ -506,18 +514,35 @@ msgstr "Any status"
 msgid "Approve for the report"
 msgstr "Approve for the report"
 
+#: src/explanations/MarkForm.tsx
+msgid "Approve my correction"
+msgstr "Approve my correction"
+
 #: src/results/FeedbackBlock.tsx
 msgid "Approved: the report prints it. Written by AI ({model})."
 msgstr "Approved: the report prints it. Written by AI ({model})."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Ask for drafts on {BATCH} random questions"
+msgstr "Ask for drafts on {BATCH} random questions"
 
 #: src/results/FeedbackBlock.tsx
 #: src/results/WritingMarks.tsx
 msgid "Ask the AI again"
 msgstr "Ask the AI again"
 
+#: src/pages/ExplanationsPage.tsx
+msgid "Ask the AI for drafts on {BATCH} random questions."
+msgstr "Ask the AI for drafts on {BATCH} random questions."
+
 #: src/results/FeedbackBlock.tsx
 msgid "Ask the AI to write it"
 msgstr "Ask the AI to write it"
+
+#. placeholder {0}: names.length[draft.length]
+#: src/explanations/DraftItem.tsx
+msgid "asked for: {0}"
+msgstr "asked for: {0}"
 
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
@@ -577,6 +602,14 @@ msgstr "below {lowest}"
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "By the length asked for"
+msgstr "By the length asked for"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "By the question type"
+msgstr "By the question type"
+
 #: src/results/SkillsTable.tsx
 msgid "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
 msgstr "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
@@ -593,6 +626,10 @@ msgstr "Came back to the page"
 msgid "Came back to the window"
 msgstr "Came back to the window"
 
+#: src/explanations/MarkForm.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Card {current} of {total}"
@@ -608,6 +645,10 @@ msgstr "Cards"
 #: src/results/SkillsTable.tsx
 msgid "CEFR level"
 msgstr "CEFR level"
+
+#: src/explanations/DraftItem.tsx
+msgid "Change the mark"
+msgstr "Change the mark"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Change your colouring"
@@ -688,6 +729,10 @@ msgstr "Choose the exam file…"
 #: src/assignments/StudentPicker.tsx
 msgid "Choose the students"
 msgstr "Choose the students"
+
+#: src/explanations/MarkForm.tsx
+msgid "Choose why."
+msgstr "Choose why."
 
 #: src/network/NetworkPanel.tsx
 msgid "Classroom network"
@@ -875,6 +920,10 @@ msgstr "Discard draft version {version}?"
 msgid "Discard the draft"
 msgstr "Discard the draft"
 
+#: src/explanations/MarkForm.tsx
+msgid "Do not use it"
+msgstr "Do not use it"
+
 #: src/cards/CardImport.tsx
 msgid "Don’t add"
 msgstr "Don’t add"
@@ -903,6 +952,10 @@ msgstr "Draft of version {version}. Lessons keep the published version until you
 #: src/editor/VersionBar.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Draft: students cannot get it yet. Check every section, then publish it."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Drafts to check"
+msgstr "Drafts to check"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Draw on the picture"
@@ -959,6 +1012,10 @@ msgstr "Eraser"
 msgid "Every change in it is lost. The exam goes back to its last version."
 msgstr "Every change in it is lost. The exam goes back to its last version."
 
+#: src/pages/ExplanationsPage.tsx
+msgid "Every such question already has a draft. Publish more exams to get new ones."
+msgstr "Every such question already has a draft. Publish more exams to get new ones."
+
 #: src/pages/LessonPage.tsx
 msgid "Everyone answers for themselves."
 msgstr "Everyone answers for themselves."
@@ -985,6 +1042,19 @@ msgstr "Exam pages"
 #: src/shell/sections.tsx
 msgid "Exams"
 msgstr "Exams"
+
+#: src/explanations/ApprovedExplanation.tsx
+msgid "Explanation (approved)"
+msgstr "Explanation (approved)"
+
+#: src/pages/ExplanationsPage.tsx
+#: src/shell/sections.tsx
+msgid "Explanations"
+msgstr "Explanations"
+
+#: src/pages/AiSettingsPage.tsx
+msgid "Explanations of questions below B2 are shown in this language too; from B2 up, in English."
+msgstr "Explanations of questions below B2 are shown in this language too; from B2 up, in English."
 
 #: src/bank/ExamActions.tsx
 msgid "Export (.zip)"
@@ -1029,6 +1099,10 @@ msgstr "Finished {date} · Papers: {papers}"
 #: src/shell/sections.tsx
 msgid "Flashcards"
 msgstr "Flashcards"
+
+#: src/explanations/names.ts
+msgid "Full, up to 100 words"
+msgstr "Full, up to 100 words"
 
 #: src/assignments/GiveTime.tsx
 msgid "Give {username} more time"
@@ -1095,6 +1169,10 @@ msgstr "Hand in the test?"
 #: src/assignments/GiveTime.tsx
 msgid "handed in"
 msgstr "handed in"
+
+#: src/explanations/names.ts
+msgid "Hard to follow"
+msgstr "Hard to follow"
 
 #: src/runner/RunnerBar.tsx
 msgid "Hide the time"
@@ -1175,6 +1253,10 @@ msgstr "It goes back to the drafts: no lesson can start on it until a teacher pu
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
 msgstr "It is not open yet."
+
+#: src/explanations/names.ts
+msgid "It is wrong"
+msgstr "It is wrong"
 
 #: src/runner/TrackPanel.tsx
 msgid "It plays once, without a pause."
@@ -1292,6 +1374,10 @@ msgstr "Leave without them"
 #: src/results/BehaviourEvent.tsx
 msgid "Left the page: another tab or app"
 msgstr "Left the page: another tab or app"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Length asked for"
+msgstr "Length asked for"
 
 #: src/pages/LessonsPage.tsx
 #: src/shell/sections.tsx
@@ -1565,6 +1651,14 @@ msgstr "No answer."
 msgid "No connection to the server."
 msgstr "No connection to the server."
 
+#: src/explanations/ExplanationStats.tsx
+msgid "No draft is checked yet. The counts appear after the first one."
+msgstr "No draft is checked yet. The counts appear after the first one."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "No drafts to check"
+msgstr "No drafts to check"
+
 #: src/bank/ImportDialog.tsx
 msgid "No exam file chosen"
 msgstr "No exam file chosen"
@@ -1682,6 +1776,18 @@ msgstr "Not marked yet."
 msgid "Not quite. The answer is:"
 msgstr "Not quite. The answer is:"
 
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied"
+msgstr "Not satisfied"
+
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied ({reason}): it is not used."
+msgstr "Not satisfied ({reason}): it is not used."
+
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied ({reason}): your correction is approved."
+msgstr "Not satisfied ({reason}): your correction is approved."
+
 #: src/editor/EditorBlock.tsx
 msgid "Not saved: the server did not take the change."
 msgstr "Not saved: the server did not take the change."
@@ -1697,6 +1803,10 @@ msgstr "Not set up: the server has no key or model for it."
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "not started"
+
+#: src/explanations/names.ts
+msgid "Not worth explaining"
+msgstr "Not worth explaining"
 
 #: src/results/WritingReport.tsx
 msgid "Not written."
@@ -1965,6 +2075,14 @@ msgstr "Question {number}, {state}"
 msgid "Question {number}, {state}, to review"
 msgstr "Question {number}, {state}, to review"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Question type"
+msgstr "Question type"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
+msgstr "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
+
 #: src/runner/QuestionNav.tsx
 msgid "Questions of {partTitle}"
 msgstr "Questions of {partTitle}"
@@ -2067,6 +2185,23 @@ msgstr "Right halves: {right} of 2."
 msgid "Row"
 msgstr "Row"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Satisfied / checked"
+msgstr "Satisfied / checked"
+
+#. placeholder {0}: percentText(satisfied, reviewed, i18n.locale)
+#: src/explanations/ExplanationStats.tsx
+msgid "Satisfied with {satisfied} of {reviewed} drafts as they were ({0})."
+msgstr "Satisfied with {satisfied} of {reviewed} drafts as they were ({0})."
+
+#: src/explanations/DraftItem.tsx
+msgid "Satisfied: approve it"
+msgstr "Satisfied: approve it"
+
+#: src/explanations/DraftItem.tsx
+msgid "Satisfied: the text is approved."
+msgstr "Satisfied: the text is approved."
+
 #: src/students/GroupDialog.tsx
 msgid "Save the group"
 msgstr "Save the group"
@@ -2142,6 +2277,10 @@ msgstr "Settings"
 #: src/pages/AiSettingsPage.tsx
 msgid "Settings pages"
 msgstr "Settings pages"
+
+#: src/explanations/names.ts
+msgid "Short, up to 40 words"
+msgstr "Short, up to 40 words"
 
 #: src/network/NetworkPanel.tsx
 msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
@@ -2342,9 +2481,17 @@ msgstr "The account was not created. Try again."
 msgid "The AI could not mark it: {error}"
 msgstr "The AI could not mark it: {error}"
 
+#: src/explanations/DraftItem.tsx
+msgid "The AI could not write it: {error} Asking for new drafts may pick this question again."
+msgstr "The AI could not write it: {error} Asking for new drafts may pick this question again."
+
 #: src/results/FeedbackBlock.tsx
 msgid "The AI could not write the feedback: {error}"
 msgstr "The AI could not write the feedback: {error}"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "The AI explains why the key of a question is right. Check each draft: only an approved text is shown, in the exam’s preview. Students do not see explanations yet."
+msgstr "The AI explains why the key of a question is right. Check each draft: only an approved text is shown, in the exam’s preview. Students do not see explanations yet."
 
 #: src/results/WritingMarks.tsx
 msgid "The AI gave {aiMark}: {reason}"
@@ -2353,6 +2500,10 @@ msgstr "The AI gave {aiMark}: {reason}"
 #: src/results/WritingMarks.tsx
 msgid "The AI is marking it."
 msgstr "The AI is marking it."
+
+#: src/explanations/DraftItem.tsx
+msgid "The AI is writing it."
+msgstr "The AI is writing it."
 
 #: src/results/FeedbackBlock.tsx
 msgid "The AI is writing the feedback."
@@ -2446,6 +2597,10 @@ msgstr "The draft was not discarded. Reload the page."
 #: src/editor/VersionBar.tsx
 msgid "The draft was not started. Reload the page."
 msgstr "The draft was not started. Reload the page."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "The drafts were not asked for. Reload the page."
+msgstr "The drafts were not asked for. Reload the page."
 
 #: src/bank/ImportDialog.tsx
 msgid "The exam cannot be imported. Fix the file and try again."
@@ -2547,6 +2702,7 @@ msgstr "The lesson has ended."
 msgid "the lines shown"
 msgstr "the lines shown"
 
+#: src/explanations/DraftItem.tsx
 #: src/results/WorkView.tsx
 msgid "The mark was not saved. Reload the page."
 msgstr "The mark was not saved. Reload the page."
@@ -2574,6 +2730,10 @@ msgstr "The picture and the answer key change by exporting the exam and importin
 #: src/exam/items/DrawDialog.tsx
 msgid "The picture did not load. Close this window and try again."
 msgstr "The picture did not load. Close this window and try again."
+
+#: src/explanations/ApprovedExplanation.tsx
+msgid "The question changed after this text was approved. Check that it still fits."
+msgstr "The question changed after this text was approved. Check that it still fits."
 
 #: src/editor/ItemEditor.tsx
 msgid "The question was not deleted. Reload the page."
@@ -2825,6 +2985,10 @@ msgstr "to mark"
 msgid "to review"
 msgstr "to review"
 
+#: src/explanations/names.ts
+msgid "Too long"
+msgstr "Too long"
+
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Too many lines. Undo some or clear the picture."
@@ -2832,6 +2996,10 @@ msgstr "Too many lines. Undo some or clear the picture."
 #: src/pages/LoginPage.tsx
 msgid "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
 msgstr "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
+
+#: src/explanations/names.ts
+msgid "Too short"
+msgstr "Too short"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
@@ -2944,6 +3112,10 @@ msgstr "Volume"
 msgid "Waiting for the AI to mark it. Mark it yourself if you like."
 msgstr "Waiting for the AI to mark it. Mark it yourself if you like."
 
+#: src/explanations/DraftItem.tsx
+msgid "Waiting for the AI to write it."
+msgstr "Waiting for the AI to write it."
+
 #: src/results/FeedbackBlock.tsx
 msgid "Waiting for the AI to write the feedback."
 msgstr "Waiting for the AI to write the feedback."
@@ -2972,9 +3144,17 @@ msgstr "Weak signal"
 msgid "Went to another window"
 msgstr "Went to another window"
 
+#: src/explanations/MarkForm.tsx
+msgid "What is wrong, in your words"
+msgstr "What is wrong, in your words"
+
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"
 msgstr "What picture {key} shows (for screen readers)"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "What the marks show"
+msgstr "What the marks show"
 
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
@@ -3040,6 +3220,14 @@ msgstr "Who marks it"
 msgid "Whole test: {wholeTest}."
 msgstr "Whole test: {wholeTest}."
 
+#: src/explanations/MarkForm.tsx
+msgid "Why are you not satisfied?"
+msgstr "Why are you not satisfied?"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Why not satisfied"
+msgstr "Why not satisfied"
+
 #: src/pages/LessonsPage.tsx
 msgid "With {teacher}."
 msgstr "With {teacher}."
@@ -3056,11 +3244,23 @@ msgstr "Word"
 msgid "Word to form the answer from"
 msgstr "Word to form the answer from"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Words approved (median)"
+msgstr "Words approved (median)"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Words of the drafts (median)"
+msgstr "Words of the drafts (median)"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Writing"
+
+#: src/explanations/DraftItem.tsx
+msgid "Written by AI ({model}):"
+msgstr "Written by AI ({model}):"
 
 #: src/results/FeedbackBlock.tsx
 msgid "Written by AI ({model}). Check it, change what is wrong and approve it: the report prints only approved feedback."
@@ -3111,6 +3311,10 @@ msgstr "You have finished this test."
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "You wrote: {typed}"
+
+#: src/explanations/MarkForm.tsx
+msgid "Your correction (used only with “Approve my correction”)"
+msgstr "Your correction (used only with “Approve my correction”)"
 
 #: src/results/WritingMarks.tsx
 msgid "Your mark for {name}"

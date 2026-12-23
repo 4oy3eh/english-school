@@ -2,7 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { type Exam, useGetExam } from "../api/generated/api.ts";
+import {
+  type Exam,
+  type ItemExplanation,
+  useExamExplanations,
+  useGetExam,
+} from "../api/generated/api.ts";
 import { PublishDraft } from "../editor/VersionBar.tsx";
 import { ExamHeader } from "../exam/ExamHeader.tsx";
 import { ExamSection } from "../exam/ExamSection.tsx";
@@ -11,6 +16,7 @@ import { PaperMinutesForm } from "../exam/PaperMinutesForm.tsx";
 import { PAPER_NAMES } from "../exam/papers.ts";
 import { UnpublishDialog } from "../bank/ExamDialogs.tsx";
 import { StartLesson } from "../lesson/StartLesson.tsx";
+import { ApprovedExplanation } from "../explanations/ApprovedExplanation.tsx";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
@@ -18,7 +24,8 @@ import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem
  * The teacher's preview of one exam's current version: every section as
  * students will see it, plus the answers. The teacher jumps between
  * sections, starts a lesson on the published version and publishes a
- * draft once it is checked.
+ * draft once it is checked. An item with an approved explanation shows it
+ * under the item.
  */
 export function ExamPreviewPage() {
   const { examId } = useParams({ from: "/app/teacher/exams/$examId" });
@@ -48,6 +55,7 @@ function Preview({ exam }: { exam: Exam }) {
   const { t } = useLingui();
   const [index, setIndex] = useState(0);
   const section = exam.sections[index];
+  const explanations = useApprovedExplanations(exam.id);
   return (
     <div className="flex flex-col gap-6">
       <ExamHeader exam={exam} current="preview" />
@@ -79,13 +87,31 @@ function Preview({ exam }: { exam: Exam }) {
           {/* The student's theme inside the teacher's page (docs/DESIGN.md). */}
           <div data-theme="student" className="rounded-xl border bg-background p-4">
             {section ? (
-              <ExamSection key={section.id} examId={exam.id} section={section} showAnswers />
+              <ExamSection
+                key={section.id}
+                examId={exam.id}
+                section={section}
+                showAnswers
+                itemExtra={(itemId) => (
+                  <ApprovedExplanation explanation={explanations.get(itemId)} />
+                )}
+              />
             ) : null}
           </div>
         </section>
       </div>
     </div>
   );
+}
+
+/**
+ * The approved explanations of the exam's items by item; none while they
+ * load or when they cannot be read: the preview works without them.
+ */
+function useApprovedExplanations(examId: number): ReadonlyMap<number, ItemExplanation> {
+  const explanations = useExamExplanations(examId);
+  const list = explanations.data?.status === 200 ? explanations.data.data : [];
+  return new Map(list.map((each) => [each.item_id, each]));
 }
 
 /** Takes the published exam back to the drafts, after asking. */

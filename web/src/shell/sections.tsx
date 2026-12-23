@@ -5,6 +5,7 @@ import {
   Contact,
   GraduationCap,
   Layers,
+  Lightbulb,
   type LucideIcon,
   Settings,
   Users,
@@ -20,6 +21,7 @@ export interface Section {
     | "/teacher/tests"
     | "/teacher/cards"
     | "/teacher/students"
+    | "/teacher/explanations"
     | "/teacher/settings"
     | "/cards"
     | "/tests"
@@ -49,6 +51,12 @@ export function sectionsOf(role: Role): Section[] {
       { to: "/lessons", label: <Trans>Lessons</Trans>, icon: Users },
       { to: "/teacher/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
       { to: "/teacher/students", label: <Trans>Students</Trans>, icon: Contact },
+      {
+        to: "/teacher/explanations",
+        label: <Trans>Explanations</Trans>,
+        icon: Lightbulb,
+        inAccountMenuOnPhone: true,
+      },
       {
         to: "/teacher/settings",
         label: <Trans>Settings</Trans>,

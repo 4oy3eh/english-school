@@ -24,6 +24,12 @@ const SECTIONS: Record<Role, SectionCheck[]> = {
     { link: "Flashcards", path: /\/teacher\/cards$/, heading: "Flashcards" },
     { link: "Students", path: /\/teacher\/students$/, heading: "Students" },
     {
+      link: "Explanations",
+      path: /\/teacher\/explanations$/,
+      heading: "Explanations",
+      inAccountMenuOnPhone: true,
+    },
+    {
       link: "Settings",
       path: /\/teacher\/settings\/ai$/,
       heading: "Settings",

@@ -12,6 +12,7 @@ import { AiSettingsPage } from "./pages/AiSettingsPage.tsx";
 import { ExamEditPage } from "./pages/ExamEditPage.tsx";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
+import { ExplanationsPage } from "./pages/ExplanationsPage.tsx";
 import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
@@ -160,6 +161,12 @@ const teacherStudentsRoute = createRoute({
   component: StudentsPage,
 });
 
+const explanationsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/explanations",
+  component: ExplanationsPage,
+});
+
 /** "Settings" has one page so far: "AI". */
 const settingsRoute = createRoute({
   getParentRoute: () => teacherRoute,
@@ -272,6 +279,7 @@ export function createAppRouter(queryClient: QueryClient) {
           studentWorkRoute,
           teacherCardsRoute,
           teacherStudentsRoute,
+          explanationsRoute,
           settingsRoute,
           aiSettingsRoute,
         ]),
