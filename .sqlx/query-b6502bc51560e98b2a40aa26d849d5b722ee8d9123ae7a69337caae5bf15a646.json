@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE school_settings SET feedback_language = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b6502bc51560e98b2a40aa26d849d5b722ee8d9123ae7a69337caae5bf15a646"
+}

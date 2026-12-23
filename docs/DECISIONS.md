@@ -1487,7 +1487,75 @@ for `npx`):
   (<https://www.jove.com/t/75977/teacher-moderated-generative-artificial-intelligence-feedback-for>).
   Those studies are of students reading the feedback; here the teacher
   reads it. What transfers is only "AI with a teacher beats AI alone".
-  Per-skill strengths and weaknesses are step 4.2b.
+  Per-skill strengths and weaknesses are step 4.2b (below).
+
+## Feedback by skill (step 4.2b, 2026-12-23)
+
+- **What it is.** Once every question of a work that counts has its
+  marks, the grading queues one `attempt.feedback` job. Per skill the AI
+  writes what went well and what to work on, then a summary of the work.
+  The marks come from the code; the AI writes only prose, as in the old
+  version (`app/feedback` there: one call per attempt, scores copied from
+  grading). The reasoning test gets none: it has no skills to talk about.
+- **The teacher approves it before the report prints it** (owner OK
+  2026-12-23; domain rule 1). The work page shows the AI's text in fields
+  the teacher edits; "Approve for the report" stores the text as approved
+  (`feedback_approvals`), and the AI's own text stays in its job. The
+  report prints only approved feedback that still holds for the marks, and
+  its note tells the teacher when it leaves the feedback out. GPT-4
+  feedback on an exam had errors in about 7 % of 2 389 cases, the worst
+  convincing but wrong ([Herklotz et al.
+  2025](https://arxiv.org/abs/2511.04213v1)); the paper goes home to the
+  parents.
+- **A changed mark makes it stale; nothing is written again by itself**
+  (owner OK 2026-12-23). The job keeps what the AI was shown (its
+  `basis`: per skill the marks, each question with the answer, the key
+  and the marks, the writing's subscales). Once the work's facts differ,
+  the page says the text may no longer hold, the report leaves it out,
+  and the teacher asks the AI again. A teacher who changes several marks
+  pays for one job, not one per change.
+- **In the school's language** (owner OK 2026-12-23: "Settings › AI",
+  English, Ukrainian or Russian). The report is for the parents. The
+  teacher's interface language lives only in the browser, and the job is
+  queued at the submit, often with no teacher there, so the server reads
+  one setting of the school (`school_settings`). 4.2a's reasons stay in
+  English for the teacher.
+- **The prompt's rules come from the research**, read before the step
+  (owner's research rule):
+  - Feedback raises learning on average, by how much it says about the
+    task: d = 0.48 over 435 studies, N > 61 000
+    ([Wisniewski, Zierer and Hattie
+    2020](https://www.frontiersin.org/articles/10.3389/fpsyg.2019.03087/full)).
+    Transfers in general: the AI names the questions ("Reading Part 3,
+    questions 2 and 5"), not a general verdict.
+  - More than a third of feedback interventions lowered performance, the
+    more so the nearer the feedback came to the person (d = 0.41 over 607
+    effects; [Kluger and DeNisi
+    1996](https://pluto.huji.ac.il/%7Emskluger/files/Download/Kluger%20&%20%20DeNisi%20abstract.doc)).
+    Transfers directly to a report the parents read: "about the work and
+    the tasks, never about the student as a person".
+  - Subscores rarely add value over the total unless they rest on enough
+    items, and a wrong subscore leads to wrong remediation ([ETS, Sinharay
+    and Haberman 2008](https://www.ets.org/research/policy_research_reports/publications/report/2008/jdne.html),
+    [2010](https://www.ets.org/research/policy_research_reports/publications/report/2010/issf.html)).
+    Cambridge reports its skills with 25 to 40 questions each, so the
+    skill is the unit; a part's 5 questions are not. Hence "a strength or a
+    weakness only when three or more questions show it".
+  - A model told to list errors invented errors in right answers
+    ([TAMIGO 2024](https://arxiv.org/pdf/2407.16805)). Hence "when a skill
+    shows no weakness, say so; never invent one".
+  - Teachers' use of assessment data raised achievement by g = 0.41 over
+    27 studies (2025, [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11636021/)),
+    but those teachers were trained to use it. What transfers: the text
+    helps only when the teacher acts on it; the effect is not ours to
+    claim. No study answers our exact case (AI prose per skill, read by a
+    teacher, printed for parents). Our data can measure how often and how
+    much teachers change the AI's text before approving it (the job's
+    result beside `feedback_approvals`).
+- **The student's answers are fenced** as in 4.2a (a random id; runs of
+  `<<<` cut), and the result is checked: every skill of the work once, in
+  order, each text 1 to 1000 characters. A result that does not fit is
+  refused as in 4.2a. The teacher's edit passes the same check.
 
 ## Domain rules
 

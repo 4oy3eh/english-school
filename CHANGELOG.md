@@ -3,6 +3,33 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — Feedback by skill, written by AI and approved by the teacher (step 4.2b)
+
+- `server`: once every question of a work that counts has its marks, the
+  grading queues an `attempt.feedback` AI job. Per skill the AI writes
+  what went well and what to work on, then a summary; the marks come from
+  the code. The prompt shows the work's results fenced as data and asks
+  for feedback about the tasks, never the person, a pattern only over
+  three or more questions, and "no weakness" rather than an invented one.
+  A result that does not have every skill of the work, or a text over
+  1000 characters, is refused.
+- The work page has "Feedback by skill": where the AI's text stands, then
+  the text in fields the teacher edits and "Approve for the report". Once
+  a mark changes, the text is stale: the page says so, nothing is written
+  again by itself, and "Ask the AI again" queues a new job. "Ask the AI
+  again" also follows a failure.
+- The printed report has the approved feedback only, while it holds for
+  the marks; the note on screen says when the report leaves it out.
+- Settings › AI picks the school's language of the feedback (English,
+  Ukrainian or Russian), since the report is for the parents.
+- New routes: `PUT …/students/{student_id}/feedback`,
+  `POST …/students/{student_id}/feedback/ai`, `GET`/`PUT
+  /api/ai/feedback-language`. Migration `0020_feedback.sql`:
+  `school_settings`, `feedback_jobs`, `feedback_approvals`.
+- The `ai-worker` skill writes `attempt.feedback` jobs.
+- The research behind the prompt's rules is in `docs/DECISIONS.md`,
+  "Feedback by skill".
+
 ## 2026-12-23 — Writing marked by AI on the Cambridge scale (step 4.2a)
 
 - A writing task is marked on Cambridge's scale for its level, with the

@@ -88,12 +88,13 @@ export function StudentWorkPage() {
   const results = useListResults(of.testId);
   const work = useGetWork(of.testId, of.studentId, {
     query: {
-      // While the AI marks a text, its marks come in by themselves.
+      // While the AI marks a text or writes the feedback, it comes in by itself.
       refetchInterval: (query) => {
         const data = query.state.data;
+        const waits = (ai: string | undefined) => ai === "queued" || ai === "working";
         const marking =
           data?.status === 200 &&
-          data.data.writing.some((each) => each.ai === "queued" || each.ai === "working");
+          (data.data.writing.some((each) => waits(each.ai)) || waits(data.data.feedback?.ai));
         return marking ? AI_REFRESH_MS : false;
       },
     },

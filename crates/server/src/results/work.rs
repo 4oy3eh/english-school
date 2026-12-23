@@ -16,7 +16,9 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
-    TAG, internal_error, job,
+    TAG,
+    feedback::{FeedbackWork, feedback_work},
+    internal_error, job,
     scale::{self, Scale},
     table::SkillMarks,
     writing::{WritingWork, writing_work},
@@ -105,6 +107,9 @@ pub struct Work {
     pub writing: Vec<WritingWork>,
     /// The marks that count by skill, in exam order; empty until marked.
     pub skills: Vec<SkillMarks>,
+    /// The feedback by skill written by the AI and approved by the
+    /// teacher; `null` until marked.
+    pub feedback: Option<FeedbackWork>,
     /// The approximate Cambridge English Scale score; `null` until marked
     /// and for an exam without a scale (Young Learners, the reasoning test).
     pub scale: Option<Scale>,
@@ -209,11 +214,12 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
     let texts: HashMap<i64, String> = (job::saved_answers(connection, id).await?.into_iter())
         .map(|(item_id, answer)| (item_id, answer.text))
         .collect();
-    let (marks, writing) = if marked {
+    let (marks, writing, feedback) = if marked {
         let writing = writing_work(connection, id, &sat, &texts).await?;
-        (work_marks(connection, id).await?, writing)
+        let feedback = feedback_work(connection, id, &sat).await?;
+        (work_marks(connection, id).await?, writing, Some(feedback))
     } else {
-        (Vec::new(), Vec::new())
+        (Vec::new(), Vec::new(), None)
     };
     let mut answers: Vec<WorkAnswer> = (texts.into_iter())
         .map(|(item_id, answer)| WorkAnswer { item_id, answer })
@@ -231,6 +237,7 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
         answers,
         marks,
         writing,
+        feedback,
     }))
 }
 
@@ -241,11 +248,7 @@ pub async fn read_work(connection: &mut PgConnection, id: i64) -> Result<Option<
 pub fn skills_of(sections: &[Section], marks: &[WorkMark]) -> Vec<SkillMarks> {
     let mut skills: Vec<SkillMarks> = Vec::new();
     for section in sections {
-        let skill = section.reported_skill.unwrap_or(match section.skill {
-            Skill::Reading => ReportedSkill::Reading,
-            Skill::Listening => ReportedSkill::Listening,
-            Skill::Writing => ReportedSkill::Writing,
-        });
+        let skill = reported_skill(section);
         let counted = (section.items.iter())
             .filter_map(|item| marks.iter().find(|mark| mark.item_id == item.id))
             .filter(|mark| matches!(mark.choice, None | Some(Choice::Counts)));
@@ -269,8 +272,22 @@ pub fn skills_of(sections: &[Section], marks: &[WorkMark]) -> Vec<SkillMarks> {
     skills
 }
 
+/// The skill the marks of `section` are reported under: its own, else its
+/// paper's.
+#[must_use]
+pub fn reported_skill(section: &Section) -> ReportedSkill {
+    section.reported_skill.unwrap_or(match section.skill {
+        Skill::Reading => ReportedSkill::Reading,
+        Skill::Listening => ReportedSkill::Listening,
+        Skill::Writing => ReportedSkill::Writing,
+    })
+}
+
 /// The marks of attempt `id`, by item id.
-async fn work_marks(connection: &mut PgConnection, id: i64) -> Result<Vec<WorkMark>, db::Error> {
+pub(super) async fn work_marks(
+    connection: &mut PgConnection,
+    id: i64,
+) -> Result<Vec<WorkMark>, db::Error> {
     let rows = sqlx::query!(
         r#"SELECT m.item_id, m.awarded, m.by_key, m.max_marks, m.note, m.choice,
                   (o.item_id IS NOT NULL OR EXISTS (

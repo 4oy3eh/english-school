@@ -33,7 +33,7 @@ Update this table in the PR that finishes a step.
 | 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
 | 3.4 | Done: 3.4a (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused), 3.4b (the rules, the signals on the work page and in the results table) | 3.2 | 3.3, 4.1 |
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
-| 4.2 | 4.2a done (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback per skill, in the report) not started | 3.3, 4.1 | 4.3 |
+| 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Not started | 2.4, 4.1 | 4.2 |
 | 5.1 | Not started | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
@@ -427,8 +427,14 @@ itself, running a skill in its context window; APIs are the alternatives.
   `a_refused_result_goes_to_the_next_provider_and_a_failed_job_is_asked_again`,
   `the_teachers_subscale_mark_is_kept_after_a_regrade`); the screen in
   `web/e2e/results.spec.ts`.
-- 4.2b: per-skill strengths and weaknesses for the teacher, on the work
-  page and in the printed report; planned in its own session.
+- 4.2b: per-skill strengths and weaknesses, on the work page and in the
+  printed report: an `attempt.feedback` job once every mark is in, the
+  teacher's approval before the report prints it, stale (and left out)
+  once a mark changes until the teacher asks again, in the school's
+  language from Settings › AI (`DECISIONS.md`, "Feedback by skill").
+  Tested in `crates/server/tests/feedback.rs` and
+  `src/results/feedback_tests.rs`; the screens in
+  `web/e2e/results.spec.ts`.
 
 ### Step 4.3. Explanations, first experiment
 

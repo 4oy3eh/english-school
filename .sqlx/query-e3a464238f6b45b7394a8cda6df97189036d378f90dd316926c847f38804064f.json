@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT feedback_language FROM school_settings",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "feedback_language",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "school_settings",
+            "name": "feedback_language"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e3a464238f6b45b7394a8cda6df97189036d378f90dd316926c847f38804064f"
+}

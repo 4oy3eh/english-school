@@ -502,9 +502,22 @@ msgstr "Answers worth part of the marks"
 msgid "Any status"
 msgstr "Any status"
 
+#: src/results/FeedbackBlock.tsx
+msgid "Approve for the report"
+msgstr "Approve for the report"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Approved: the report prints it. Written by AI ({model})."
+msgstr "Approved: the report prints it. Written by AI ({model})."
+
+#: src/results/FeedbackBlock.tsx
 #: src/results/WritingMarks.tsx
 msgid "Ask the AI again"
 msgstr "Ask the AI again"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Ask the AI to write it"
+msgstr "Ask the AI to write it"
 
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
@@ -989,6 +1002,12 @@ msgstr "Extra minutes for {username}"
 msgid "Extra minutes must be a whole number from 0 to 600."
 msgstr "Extra minutes must be a whole number from 0 to 600."
 
+#: src/pages/AiSettingsPage.tsx
+#: src/results/FeedbackBlock.tsx
+#: src/results/FeedbackReport.tsx
+msgid "Feedback by skill"
+msgstr "Feedback by skill"
+
 #: src/editor/TaskFields.tsx
 msgid "Fewest words"
 msgstr "Fewest words"
@@ -1249,6 +1268,10 @@ msgstr "Key word transformation"
 #: src/results/WritingMarks.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/ai/FeedbackLanguagePicker.tsx
+msgid "Language of the feedback"
+msgstr "Language of the feedback"
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "leave it unmarked"
@@ -1553,6 +1576,10 @@ msgstr "No exam matches the filters."
 #: src/pages/ExamsPage.tsx
 msgid "No exams yet."
 msgstr "No exams yet."
+
+#: src/results/FeedbackBlock.tsx
+msgid "No feedback yet."
+msgstr "No feedback yet."
 
 #: src/students/StudentTable.tsx
 msgid "no group"
@@ -2244,6 +2271,14 @@ msgstr "Students on the same Wi-Fi or network as this computer open the app at i
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Students stop seeing it. Their answers to it are kept."
 
+#: src/results/FeedbackBlock.tsx
+msgid "Summary"
+msgstr "Summary"
+
+#: src/results/FeedbackReport.tsx
+msgid "Summary:"
+msgstr "Summary:"
+
 #: src/assignments/ChosenStudents.tsx
 msgid "Take {username} out of the test"
 msgstr "Take {username} out of the test"
@@ -2307,6 +2342,10 @@ msgstr "The account was not created. Try again."
 msgid "The AI could not mark it: {error}"
 msgstr "The AI could not mark it: {error}"
 
+#: src/results/FeedbackBlock.tsx
+msgid "The AI could not write the feedback: {error}"
+msgstr "The AI could not write the feedback: {error}"
+
 #: src/results/WritingMarks.tsx
 msgid "The AI gave {aiMark}: {reason}"
 msgstr "The AI gave {aiMark}: {reason}"
@@ -2314,6 +2353,22 @@ msgstr "The AI gave {aiMark}: {reason}"
 #: src/results/WritingMarks.tsx
 msgid "The AI is marking it."
 msgstr "The AI is marking it."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The AI is writing the feedback."
+msgstr "The AI is writing the feedback."
+
+#: src/pages/AiSettingsPage.tsx
+msgid "The AI writes the feedback on a marked work in this language. The report prints it for the student and the parents, so choose the language they read."
+msgstr "The AI writes the feedback on a marked work in this language. The report prints it for the student and the parents, so choose the language they read."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The AI writes the feedback once every task is marked."
+msgstr "The AI writes the feedback once every task is marked."
+
+#: src/ai/FeedbackLanguagePicker.tsx
+msgid "The AI writes the next feedback in {name}."
+msgstr "The AI writes the next feedback in {name}."
 
 #: src/results/WritingMarks.tsx
 msgid "The AI's feedback: {feedback}"
@@ -2367,6 +2422,7 @@ msgstr "The change was not made. Reload the page."
 msgid "The change was not saved. Edit the field again."
 msgstr "The change was not saved. Edit the field again."
 
+#: src/ai/FeedbackLanguagePicker.tsx
 #: src/ai/ProviderList.tsx
 msgid "The change was not saved. Reload the page and try again."
 msgstr "The change was not saved. Reload the page and try again."
@@ -2422,6 +2478,14 @@ msgstr "The exam’s draft has problems to fix before it is published. Fix them,
 #: src/assignments/TestFields.tsx
 msgid "The exam's time."
 msgstr "The exam's time."
+
+#: src/pages/ReportPage.tsx
+msgid "The feedback by skill is not approved, so the report leaves it out. Approve it on the work's page."
+msgstr "The feedback by skill is not approved, so the report leaves it out. Approve it on the work's page."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The feedback was not saved. Reload the page."
+msgstr "The feedback was not saved. Reload the page."
 
 #: src/cards/CardImport.tsx
 msgid "The file could not be read. Choose it again."
@@ -2486,6 +2550,10 @@ msgstr "the lines shown"
 #: src/results/WorkView.tsx
 msgid "The mark was not saved. Reload the page."
 msgstr "The mark was not saved. Reload the page."
+
+#: src/results/FeedbackBlock.tsx
+msgid "The marks changed after the AI wrote the feedback, so it may say what no longer holds. The report leaves it out."
+msgstr "The marks changed after the AI wrote the feedback, so it may say what no longer holds. The report leaves it out."
 
 #: src/assignments/TestForm.tsx
 msgid "The minutes must be a whole number from 1 to 600."
@@ -2591,6 +2659,7 @@ msgid "The student controls the player: pause, rewind, play again"
 msgstr "The student controls the player: pause, rewind, play again"
 
 #: src/results/AddToKey.tsx
+#: src/results/FeedbackBlock.tsx
 #: src/results/WorkView.tsx
 msgid "The student is answering again. Reload the page once they hand in."
 msgstr "The student is answering again. Reload the page once they hand in."
@@ -2875,6 +2944,10 @@ msgstr "Volume"
 msgid "Waiting for the AI to mark it. Mark it yourself if you like."
 msgstr "Waiting for the AI to mark it. Mark it yourself if you like."
 
+#: src/results/FeedbackBlock.tsx
+msgid "Waiting for the AI to write the feedback."
+msgstr "Waiting for the AI to write the feedback."
+
 #: src/ai/ProviderList.tsx
 msgid "Waiting for the skill: it has not asked for work yet."
 msgstr "Waiting for the skill: it has not asked for work yet."
@@ -2918,6 +2991,22 @@ msgstr "What the text must cover"
 #: src/editor/TaskFields.tsx
 msgid "What to colour how (for the teacher)"
 msgstr "What to colour how (for the teacher)"
+
+#: src/results/FeedbackBlock.tsx
+msgid "What to work on"
+msgstr "What to work on"
+
+#: src/results/FeedbackReport.tsx
+msgid "What to work on:"
+msgstr "What to work on:"
+
+#: src/results/FeedbackBlock.tsx
+msgid "What went well"
+msgstr "What went well"
+
+#: src/results/FeedbackReport.tsx
+msgid "What went well:"
+msgstr "What went well:"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "What you drew since you opened the picture is lost."
@@ -2972,6 +3061,10 @@ msgstr "Word to form the answer from"
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Writing"
+
+#: src/results/FeedbackBlock.tsx
+msgid "Written by AI ({model}). Check it, change what is wrong and approve it: the report prints only approved feedback."
+msgstr "Written by AI ({model}). Check it, change what is wrong and approve it: the report prints only approved feedback."
 
 #: src/results/MarkPanel.tsx
 msgid "written, not counted"

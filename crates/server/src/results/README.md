@@ -6,7 +6,8 @@ teacher's results, marks by hand, the "choose one" switch and the CSV.
 Step 3.3c2: "Add this answer to the key". Step 3.3d: the marks by skill and
 the approximate Cambridge English Scale score of a work, for its page and
 the report to print. Step 4.2a: writing marked by AI on the Cambridge
-scale of its level, the teacher's marks per subscale.
+scale of its level, the teacher's marks per subscale. Step 4.2b: the
+feedback by skill on a work, written by AI and approved by the teacher.
 The marking rules are in `../grading/`; the decisions in
 `docs/DECISIONS.md`, "Grading".
 
@@ -24,10 +25,12 @@ The marking rules are in `../grading/`; the decisions in
 | `set_mark`, `clear_mark`, `pick_task`                                      | `change.rs` | `PUT`/`DELETE …/students/{student_id}/marks/{item_id}` (marks 0 to the maximum; back to the key's, refused for an item the key does not mark) and `PUT …/choices/{item_id}` (a written task of a group counts). Each holds the attempt's row, is refused with `409` while the student answers, and marks the attempt again; the answer is the work.                                               |
 | `set_subscale`, `clear_subscale`, `ask_ai` | `change.rs` | `PUT`/`DELETE …/marks/{item_id}/subscales/{name}` (`{"mark"}`, 0 to the subscale's top; back to the AI's) and `POST …/marks/{item_id}/ai` (a new job once the last one for this text failed). Held, refused and answered like the routes above; `PUT …/marks/{item_id}` is refused (`422`) for a task marked by subscales. |
 | `totals`, `queue`, `check_result`, `on_done`, `writing_work`, `WritingWork`, `AiState` | `writing.rs` | Writing marked by AI (step 4.2a). `mark` calls `totals`: it queues a `writing.grade` job for each written text of a scaled task that has none for its revision (the prompt and the section's pictures in its input), then sums each text's subscales, the teacher's over the AI's. `check_result` checks a job's result against the scale (`../ai/kinds.rs`); `on_done` marks the attempt again once its time stopped. `writing_work` gives the work page each text's AI state, model, feedback, error and subscales. Tests: `tests/writing.rs`. |
+| `Basis`, `basis`, `prompt`, `check`, `Feedback`, `SkillFeedback`, `KIND` | `feedback_prompt.rs` | The feedback by skill (step 4.2b) as pure functions: what the AI is shown of a work once every question that counts has its marks (per skill the marks, each question with the answer, the key and the marks, the writing's subscales; none for the reasoning test), the prompt of an `attempt.feedback` job (the results fenced; about the tasks, never the person; a pattern only over three or more questions; "no weakness" allowed) and the check of a result or of the teacher's text (every skill once in order, 1 to 1000 characters each). Tests: `feedback_tests.rs`. |
+| `queue_first`, `check_result`, `feedback_work`, `FeedbackWork`, `approve_feedback`, `ask_feedback` | `feedback.rs` | `mark` calls `queue_first`: the first job of a work once every mark is in, in the school's language, with its basis. `feedback_work` gives the work page and the report where the last job stands, its text, whether it is stale (the work's basis differs from the job's) and the approved text while it holds. `PUT …/students/{student_id}/feedback` approves the teacher's text (`422` without a done job that holds, or for a text that does not pass `check`); `POST …/feedback/ai` asks again after a failure, once stale, or when none was asked (`422` otherwise). Both hold the attempt's row and are refused with `409` while the student answers. Tests: `tests/feedback.rs`. |
 | `add_to_key`, `KeyAdded`, `KeyRefusal` | `to_key.rs` | `POST …/students/{student_id}/marks/{item_id}/key`: a gap's answer the key gave less than every mark joins the right answers of the question's copy in the exam's draft (made when there is none; out of the rejected and partial ones too), and the draft is published at once. The answer counts by a mark set by hand for this student and every other student of the test with the same answer (case and spaces aside) that the key marked down and the teacher did not mark. Locks the exam and the draft before the attempts. `422` with a code when refused (not a gap or right already, the question not in the draft, the draft's problems), and nothing changes; a key that has the answer already makes no new version. |
 
 How it is stored (migrations `0014_grading.sql`, `0015_teacher_marks.sql`,
-`0019_writing_ai.sql`;
+`0019_writing_ai.sql`, `0020_feedback.sql`;
 `0016_item_lineage.sql` for the exam's side):
 
 - `attempt_gradings`: per attempt, the stop of its time that was graded
@@ -54,6 +57,10 @@ How it is stored (migrations `0014_grading.sql`, `0015_teacher_marks.sql`,
   overwritten.
 - `criterion_overrides`: a subscale mark the teacher set, with the answer
   revision it was set for; a grading drops it when the text changed.
+- `feedback_jobs`: the `attempt.feedback` job of a work, with what the AI
+  was shown (`basis`), its language and the teacher who asked again.
+  `feedback_approvals`: the text the teacher approved, per attempt, with
+  the job it was approved from (migration `0020_feedback.sql`).
 
 The sweep reads the time of every attempt each minute: a pure function of
 two queries, milliseconds for one school.

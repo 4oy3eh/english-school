@@ -93,7 +93,7 @@ pub(super) fn scaled_tasks(sections: &[Section], level: Level) -> Vec<ScaledTask
 /// The marks of every subscale of a text: the AI's with its reason, and
 /// the teacher's.
 #[derive(Debug, Clone, Default)]
-pub(super) struct TextMarks {
+pub struct TextMarks {
     /// The last checked result of the AI for this text.
     pub ai: Option<Assessment>,
     /// The teacher's marks by subscale.
@@ -102,6 +102,7 @@ pub(super) struct TextMarks {
 
 impl TextMarks {
     /// The mark of `criterion` that counts: the teacher's, else the AI's.
+    #[must_use]
     pub fn counted(&self, criterion: &str) -> Option<u8> {
         (self.teacher.get(criterion).copied()).or_else(|| {
             (self.ai.as_ref())
@@ -111,6 +112,7 @@ impl TextMarks {
     }
 
     /// The task's marks on `scale`: the sum once every subscale has one.
+    #[must_use]
     pub fn total(&self, scale: &WritingScale) -> Option<f64> {
         (scale.criteria.iter())
             .map(|criterion| self.counted(criterion.name).map(u32::from))
@@ -302,7 +304,7 @@ async fn pictures(
 }
 
 /// A fresh random id for a job's fences: 16 hex digits.
-fn nonce() -> Result<String, db::Error> {
+pub(super) fn nonce() -> Result<String, db::Error> {
     let mut bytes = [0_u8; 8];
     getrandom::fill(&mut bytes).map_err(|error| format!("no random numbers: {error}"))?;
     Ok(bytes.iter().fold(String::new(), |mut hex, byte| {

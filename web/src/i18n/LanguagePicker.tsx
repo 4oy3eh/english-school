@@ -8,14 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { chooseLocale, isLocale, LOCALES, type Locale } from "./i18n.ts";
-
-/** Each language by its own name, so anyone can find theirs. */
-const NAMES: Record<Locale, string> = {
-  en: "English",
-  uk: "Українська",
-  ru: "Русский",
-};
+import { chooseLocale, isLocale, LANGUAGE_NAMES, LOCALES } from "./i18n.ts";
 
 /** Lets the user switch the interface language; the choice is saved. */
 export function LanguagePicker() {
@@ -35,14 +28,14 @@ export function LanguagePicker() {
       <Label htmlFor="language-picker" className="max-sm:sr-only">
         <Trans>Language</Trans>
       </Label>
-      <Select items={NAMES} value={i18n.locale} onValueChange={choose}>
+      <Select items={LANGUAGE_NAMES} value={i18n.locale} onValueChange={choose}>
         <SelectTrigger id="language-picker">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {LOCALES.map((locale) => (
             <SelectItem key={locale} value={locale} lang={locale}>
-              {NAMES[locale]}
+              {LANGUAGE_NAMES[locale]}
             </SelectItem>
           ))}
         </SelectContent>

@@ -18,6 +18,7 @@ import { LEVEL_NAMES } from "../exam/levels.ts";
 import { longDate } from "../i18n/dates.ts";
 import { PAPER_NAMES } from "../exam/papers.ts";
 import { LanguagePicker } from "../i18n/LanguagePicker.tsx";
+import { FeedbackReport } from "../results/FeedbackReport.tsx";
 import { SkillsTable } from "../results/SkillsTable.tsx";
 import { WritingReport } from "../results/WritingReport.tsx";
 import { NotFound } from "../shell/frames.tsx";
@@ -28,7 +29,8 @@ const FROM = "/print/teacher/tests/$testId/results/$studentId/report";
 /**
  * A student's report on one test (`/teacher/tests/$testId/results/$studentId/report`),
  * an A4 page for the student and the parents: the marks by skill with the
- * Cambridge scale, and the writing with its marks. Printed by the browser;
+ * Cambridge scale, the feedback by skill the teacher approved, and the
+ * writing with its marks. Printed by the browser;
  * the bar on top and the notes for the teacher stay off the paper.
  */
 export function ReportPage() {
@@ -95,20 +97,27 @@ function ReportBar({ testId, studentId }: { testId: number; studentId: number })
 
 /** What the teacher should know before printing; never printed. */
 function TeacherNote({ work, student }: { work: Work; student: StudentResult }) {
-  if (work.marked && student.waiting === 0) {
+  const unapproved =
+    work.feedback !== null && work.feedback !== undefined && !work.feedback.approved;
+  if (work.marked && student.waiting === 0 && !unapproved) {
     return null;
   }
   return (
     <p role="note" className="flex items-center gap-2 print:hidden">
       <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      {work.marked ? (
+      {!work.marked ? (
+        <Trans>The student is answering. The marks come once the time stops.</Trans>
+      ) : student.waiting > 0 ? (
         <Plural
           value={student.waiting}
           one="# task waits for your marks: mark it before printing."
           other="# tasks wait for your marks: mark them before printing."
         />
       ) : (
-        <Trans>The student is answering. The marks come once the time stops.</Trans>
+        <Trans>
+          The feedback by skill is not approved, so the report leaves it out. Approve it on the
+          work's page.
+        </Trans>
       )}
     </p>
   );
@@ -151,6 +160,7 @@ function Report({ test, student, work }: { test: Assignment; student: StudentRes
           <SkillsTable skills={work.skills} scale={work.scale ?? null} />
         </section>
       ) : null}
+      <FeedbackReport work={work} />
       <WritingReport work={work} />
     </article>
   );

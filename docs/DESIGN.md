@@ -259,6 +259,21 @@ it (`activeOptions={{ exact: true }}`).
   a guide and not a forecast, no Speaking. The cells wrap, so the table
   fits 375 px; it keeps to `max-w-3xl` on a wide screen. Above it the
   work page says only how many tasks wait (the total is in the table).
+- **Feedback by skill** (step 4.2b), on the work page under the marks by
+  skill, `max-w-3xl`: an `h2` "Feedback by skill", where it stands as an
+  icon and a sentence ("The AI writes the feedback once every task is
+  marked.", "Waiting for the AI to write the feedback.", "Written by AI
+  (claude-…). Check it, change what is wrong and approve it: …",
+  "Approved: the report prints it.", "The marks changed after the AI
+  wrote the feedback, … The report leaves it out.", "The AI could not
+  write the feedback: …"), with "Ask the AI again" under it when the text
+  is stale or failed. A written text that holds shows as a form: per
+  skill a `fieldset` with the skill's name as its legend and two labelled
+  text areas, "What went well" and "What to work on", then "Summary" and
+  "Approve for the report". The areas start from the approved text, else
+  the AI's; they are required and take at most 1000 characters. A stale
+  text shows no form: it cannot be approved. While the AI writes, the
+  page asks the server again every 10 s.
 - **Behaviour** (step 3.4b), on the work page under the marks by skill:
   an `h2` "Behaviour", each signal the rules raised, strongest first, in
   a muted block: the severity as an icon and words ("Strong signal",
@@ -277,7 +292,10 @@ it (`activeOptions={{ exact: true }}`).
   prints in the language chosen) and a note when tasks wait or the
   student answers; neither prints (`print:hidden`). On paper: the
   username as `h1`, the test, the exam and its level, the date it
-  finished and the papers, "Marks by skill", then "Writing": each task
+  finished and the papers, "Marks by skill", "Feedback by skill" (only
+  the teacher's approved text while it holds: per skill an `h3` with
+  "What went well:" and "What to work on:", then "Summary:"; the note on
+  screen says when it is left out), then "Writing": each task
   written or counting with the task, the student's text in a bordered
   block, its words and its mark. A task never breaks across pages
   (`break-inside-avoid`). The browser's title names the student and the
@@ -301,6 +319,11 @@ the only page so far.
   server's ("seconds ago"), worded through `Intl.RelativeTimeFormat`.
 - **No provider on and ready:** a note (`role="note"`), "AI tasks wait",
   above the list: nothing failed, the tasks wait.
+- **Feedback by skill:** an `h2` under the providers, a sentence on what
+  the language is for (the report the parents read), and a labelled
+  select "Language of the feedback" with each language by its own name.
+  It saves at once; a polite live region says what changed, a failure
+  shows as on the list above.
 - **Saving:** each change shows at once, is sent as the whole order and
   asks nothing (it is undone the same way); the changes go one after the
   other. A polite live region says what changed ("Gemini API is number 3

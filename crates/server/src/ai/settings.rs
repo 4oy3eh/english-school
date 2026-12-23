@@ -1,9 +1,10 @@
 //! The teacher's settings of the AI layer: the providers' order, which of
-//! them are on, and whether each could take a job now.
+//! them are on, whether each could take a job now, and the language the AI
+//! writes the feedback on a work in.
 
 use axum::{Json, extract::State, http::StatusCode};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -16,7 +17,9 @@ use crate::{
 
 /// The teacher's routes of the AI layer with their OpenAPI operations.
 pub(super) fn routes() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(get_providers, set_providers))
+    OpenApiRouter::new()
+        .routes(routes!(get_providers, set_providers))
+        .routes(routes!(get_feedback_language, set_feedback_language))
 }
 
 /// One provider, in the teacher's order.
@@ -167,4 +170,128 @@ async fn read_providers(state: &AppState) -> Result<Vec<ProviderState>, sqlx::Er
             })
         })
         .collect())
+}
+
+/// The language the AI writes the feedback on a work in: the school picks
+/// it once, for the report the parents read (step 4.2b).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum FeedbackLanguage {
+    /// English.
+    En,
+    /// Ukrainian.
+    Uk,
+    /// Russian.
+    Ru,
+}
+
+impl FeedbackLanguage {
+    /// Its code, as stored.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Uk => "uk",
+            Self::Ru => "ru",
+        }
+    }
+
+    /// Its name in English, as the prompt says it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::En => "English",
+            Self::Uk => "Ukrainian",
+            Self::Ru => "Russian",
+        }
+    }
+
+    /// The language of a stored code.
+    #[must_use]
+    pub fn parse(code: &str) -> Option<Self> {
+        [Self::En, Self::Uk, Self::Ru]
+            .into_iter()
+            .find(|language| language.as_str() == code)
+    }
+}
+
+/// The feedback's language, in a request or an answer.
+#[derive(Serialize, Deserialize, ToSchema)]
+struct LanguageSetting {
+    /// The language.
+    language: FeedbackLanguage,
+}
+
+/// The language the school's feedback is written in.
+///
+/// # Errors
+///
+/// Fails when the database fails or holds an unknown code.
+pub async fn feedback_language(
+    connection: &mut PgConnection,
+) -> Result<FeedbackLanguage, crate::db::Error> {
+    let code = sqlx::query_scalar!("SELECT feedback_language FROM school_settings")
+        .fetch_one(connection)
+        .await?;
+    FeedbackLanguage::parse(&code).ok_or_else(|| format!("unknown language {code}").into())
+}
+
+/// The language the AI writes the feedback on a work in.
+#[utoipa::path(
+    get,
+    path = "/api/ai/feedback-language",
+    tag = TAG,
+    responses(
+        (status = OK, description = "The language", body = LanguageSetting),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+    ),
+)]
+async fn get_feedback_language(
+    auth: AuthSession,
+    State(state): State<AppState>,
+) -> Result<Json<LanguageSetting>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    let read = async {
+        let mut connection = state.pool.acquire().await?;
+        feedback_language(&mut connection).await
+    };
+    let language = read
+        .await
+        .map_err(|error| internal_error("read the feedback's language", &*error))?;
+    Ok(Json(LanguageSetting { language }))
+}
+
+/// Sets the language the AI writes the next feedback in; feedback written
+/// before keeps its language.
+#[utoipa::path(
+    put,
+    path = "/api/ai/feedback-language",
+    tag = TAG,
+    request_body = LanguageSetting,
+    responses(
+        (status = OK, description = "The language set", body = LanguageSetting),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = UNPROCESSABLE_ENTITY, description = "Not one of the languages"),
+    ),
+)]
+async fn set_feedback_language(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Json(setting): Json<LanguageSetting>,
+) -> Result<Json<LanguageSetting>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    sqlx::query!(
+        "UPDATE school_settings SET feedback_language = $1",
+        setting.language.as_str()
+    )
+    .execute(&state.pool)
+    .await
+    .map_err(|error| internal_error("save the feedback's language", &error))?;
+    tracing::info!(
+        language = setting.language.as_str(),
+        "feedback's language set"
+    );
+    Ok(Json(setting))
 }

@@ -12,10 +12,14 @@
 //! - [`scale`]: the approximate Cambridge English Scale score of a work;
 //! - [`change`]: the teacher's marks and the "choose one" task that counts;
 //! - [`to_key`]: "Add this answer to the key";
-//! - [`writing`]: writing marked by AI on its Cambridge scale.
+//! - [`writing`]: writing marked by AI on its Cambridge scale;
+//! - [`feedback`]: the feedback by skill on a work, written by AI and
+//!   approved by the teacher; its prompt and check in [`feedback_prompt`].
 
 pub mod change;
 pub mod csv;
+pub mod feedback;
+pub mod feedback_prompt;
 pub mod job;
 mod marks;
 pub mod scale;
@@ -24,6 +28,9 @@ pub mod to_key;
 pub mod work;
 pub mod writing;
 
+#[cfg(test)]
+#[path = "feedback_tests.rs"]
+mod feedback_tests;
 #[cfg(test)]
 #[path = "marks_tests.rs"]
 mod marks_tests;
@@ -50,6 +57,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(work::routes())
         .merge(change::routes())
         .merge(to_key::routes())
+        .merge(feedback::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.
