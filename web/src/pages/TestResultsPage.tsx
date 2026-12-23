@@ -71,6 +71,9 @@ export function TestResultsPage() {
   );
 }
 
+/** How often a work whose writing the AI is marking is read again. */
+const AI_REFRESH_MS = 10_000;
+
 /**
  * One student's work at a test (`/teacher/tests/$testId/results/$studentId`):
  * the answers beside the key, the marks and the teacher's changes, and a
@@ -83,7 +86,18 @@ export function StudentWorkPage() {
   const of = { testId: Number(testId), studentId: Number(studentId) };
   const tests = useListAssignments();
   const results = useListResults(of.testId);
-  const work = useGetWork(of.testId, of.studentId);
+  const work = useGetWork(of.testId, of.studentId, {
+    query: {
+      // While the AI marks a text, its marks come in by themselves.
+      refetchInterval: (query) => {
+        const data = query.state.data;
+        const marking =
+          data?.status === 200 &&
+          data.data.writing.some((each) => each.ai === "queued" || each.ai === "working");
+        return marking ? AI_REFRESH_MS : false;
+      },
+    },
+  });
   const queries = [tests, results, work];
   if (queries.some((query) => query.isPending)) {
     return <Loading />;

@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/results/WritingMarks.tsx
+msgid "({counted} of {max})"
+msgstr "({counted} of {max})"
+
 #: src/results/MarkPanel.tsx
 msgid "({given} of {most})"
 msgstr "({given} of {most})"
@@ -14,6 +18,10 @@ msgstr "({given} of {most})"
 #: src/pages/LessonPage.tsx
 msgid "(teacher)"
 msgstr "(teacher)"
+
+#: src/results/WritingMarks.tsx
+msgid "(waits, 0 to {max})"
+msgstr "(waits, 0 to {max})"
 
 #. placeholder {0}: finding.attempts
 #: src/results/flags.tsx
@@ -494,6 +502,10 @@ msgstr "Answers worth part of the marks"
 msgid "Any status"
 msgstr "Any status"
 
+#: src/results/WritingMarks.tsx
+msgid "Ask the AI again"
+msgstr "Ask the AI again"
+
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
 msgid "at least {0} asked"
@@ -722,6 +734,18 @@ msgstr "Colours"
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
 msgstr "Come back later."
+
+#: src/results/WritingMarks.tsx
+msgid "Communicative Achievement"
+msgstr "Communicative Achievement"
+
+#: src/results/WritingMarks.tsx
+msgid "Comprehensible"
+msgstr "Comprehensible"
+
+#: src/results/WritingMarks.tsx
+msgid "Content"
+msgstr "Content"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Continue the test"
@@ -1222,6 +1246,7 @@ msgid "Key word transformation"
 msgstr "Key word transformation"
 
 #: src/i18n/LanguagePicker.tsx
+#: src/results/WritingMarks.tsx
 msgid "Language"
 msgstr "Language"
 
@@ -1343,6 +1368,10 @@ msgstr "Mark: {given} of {most}"
 #: src/results/ResultsTable.tsx
 msgid "marked"
 msgstr "marked"
+
+#: src/results/WritingMarks.tsx
+msgid "Marked by AI ({model}). Your mark of a subscale counts over it."
+msgstr "Marked by AI ({model}). Your mark of a subscale counts over it."
 
 #: src/exam/items/WritingItem.tsx
 msgid "marked by AI, checked by the teacher"
@@ -1728,6 +1757,10 @@ msgstr "options shuffled for each student"
 msgid "or"
 msgstr "or"
 
+#: src/results/WritingMarks.tsx
+msgid "Organisation"
+msgstr "Organisation"
+
 #: src/bank/ImportDialog.tsx
 msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
 msgstr "Over 50 MB: {names}. Make these files smaller or leave them out."
@@ -2095,6 +2128,10 @@ msgstr "Show the time"
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 msgstr "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 
+#: src/results/WritingMarks.tsx
+msgid "Shows the picture"
+msgstr "Shows the picture"
+
 #: src/editor/SectionEditor.tsx
 msgid "Shows: {shows}"
 msgstr "Shows: {shows}"
@@ -2159,6 +2196,10 @@ msgstr "Status"
 #: src/editor/UnsavedGuard.tsx
 msgid "Stay in the editor"
 msgstr "Stay in the editor"
+
+#: src/results/WritingMarks.tsx
+msgid "Story"
+msgstr "Story"
 
 #: src/results/flags.tsx
 msgid "Strong signal"
@@ -2261,6 +2302,22 @@ msgstr "Text with numbered gaps"
 #: src/students/NewStudentDialog.tsx
 msgid "The account was not created. Try again."
 msgstr "The account was not created. Try again."
+
+#: src/results/WritingMarks.tsx
+msgid "The AI could not mark it: {error}"
+msgstr "The AI could not mark it: {error}"
+
+#: src/results/WritingMarks.tsx
+msgid "The AI gave {aiMark}: {reason}"
+msgstr "The AI gave {aiMark}: {reason}"
+
+#: src/results/WritingMarks.tsx
+msgid "The AI is marking it."
+msgstr "The AI is marking it."
+
+#: src/results/WritingMarks.tsx
+msgid "The AI's feedback: {feedback}"
+msgstr "The AI's feedback: {feedback}"
 
 #: src/exam/items/DrawingItem.tsx
 msgid "The answer drawn on the picture"
@@ -2780,6 +2837,10 @@ msgstr "Use between {fewest} and {most} words, including the word given."
 msgid "Use of English"
 msgstr "Use of English"
 
+#: src/results/WritingMarks.tsx
+msgid "Use the AI's mark"
+msgstr "Use the AI's mark"
+
 #: src/assignments/TestFields.tsx
 msgid "Use the exam's time: {examTime}"
 msgstr "Use the exam's time: {examTime}"
@@ -2809,6 +2870,10 @@ msgstr "Version {version} is published and lessons use it. Editing makes version
 #: src/runner/TrackPanel.tsx
 msgid "Volume"
 msgstr "Volume"
+
+#: src/results/WritingMarks.tsx
+msgid "Waiting for the AI to mark it. Mark it yourself if you like."
+msgstr "Waiting for the AI to mark it. Mark it yourself if you like."
 
 #: src/ai/ProviderList.tsx
 msgid "Waiting for the skill: it has not asked for work yet."
@@ -2953,6 +3018,10 @@ msgstr "You have finished this test."
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "You wrote: {typed}"
+
+#: src/results/WritingMarks.tsx
+msgid "Your mark for {name}"
+msgstr "Your mark for {name}"
 
 #: src/runner/Screens.tsx
 msgid "Your teacher gave you more time: {time}. Your answers are kept."

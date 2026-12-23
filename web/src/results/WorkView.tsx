@@ -6,12 +6,15 @@ import { Problem } from "@/components/states/Problem";
 import {
   type Work,
   type WorkMark,
+  askAi,
   clearMark,
+  clearSubscale,
   getGetWorkQueryKey,
   getListAssignmentsQueryKey,
   getListResultsQueryKey,
   pickTask,
   setMark,
+  setSubscale,
 } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { PAPER_NAMES } from "../exam/papers.ts";
@@ -136,6 +139,12 @@ function useMarking(work: Work, of: WorkOf): Marking {
           return clearMark(of.testId, of.studentId, next.itemId);
         case "pick":
           return pickTask(of.testId, of.studentId, next.itemId);
+        case "subscale":
+          return next.mark === null
+            ? clearSubscale(of.testId, of.studentId, next.itemId, next.name)
+            : setSubscale(of.testId, of.studentId, next.itemId, next.name, { mark: next.mark });
+        case "ask":
+          return askAi(of.testId, of.studentId, next.itemId);
       }
     },
     onSuccess: async (response) => {
@@ -156,8 +165,10 @@ function useMarking(work: Work, of: WorkOf): Marking {
       .filter((item) => item.item.item_type === "gap_fill")
       .map((item) => item.id),
   );
+  const writing = new Map(work.writing.map((each) => [each.item_id, each]));
   return {
     editable: work.marked,
+    writingOf: (itemId) => writing.get(itemId),
     // One change at a time; the buttons stay enabled, so focus stays on them.
     change: (next) => {
       if (!change.isPending) {

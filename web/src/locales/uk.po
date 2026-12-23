@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
+#: src/results/WritingMarks.tsx
+msgid "({counted} of {max})"
+msgstr "({counted} з {max})"
+
 #: src/results/MarkPanel.tsx
 msgid "({given} of {most})"
 msgstr "({given} з {most})"
@@ -14,6 +18,10 @@ msgstr "({given} з {most})"
 #: src/pages/LessonPage.tsx
 msgid "(teacher)"
 msgstr "(вчитель)"
+
+#: src/results/WritingMarks.tsx
+msgid "(waits, 0 to {max})"
+msgstr "(чекає, від 0 до {max})"
 
 #. placeholder {0}: finding.attempts
 #: src/results/flags.tsx
@@ -494,6 +502,10 @@ msgstr "Відповіді за частину балів"
 msgid "Any status"
 msgstr "Будь-який статус"
 
+#: src/results/WritingMarks.tsx
+msgid "Ask the AI again"
+msgstr "Попросити ШІ ще раз"
+
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
 msgid "at least {0} asked"
@@ -722,6 +734,18 @@ msgstr "Кольори"
 #: src/pages/StudyPage.tsx
 msgid "Come back later."
 msgstr "Зазирни пізніше."
+
+#: src/results/WritingMarks.tsx
+msgid "Communicative Achievement"
+msgstr "Комунікативне завдання"
+
+#: src/results/WritingMarks.tsx
+msgid "Comprehensible"
+msgstr "Зрозуміло"
+
+#: src/results/WritingMarks.tsx
+msgid "Content"
+msgstr "Зміст"
 
 #: src/pages/MyTestsPage.tsx
 msgid "Continue the test"
@@ -1222,6 +1246,7 @@ msgid "Key word transformation"
 msgstr "Трансформація з ключовим словом"
 
 #: src/i18n/LanguagePicker.tsx
+#: src/results/WritingMarks.tsx
 msgid "Language"
 msgstr "Мова"
 
@@ -1343,6 +1368,10 @@ msgstr "Оцінка: {given} з {most}"
 #: src/results/ResultsTable.tsx
 msgid "marked"
 msgstr "перевірено"
+
+#: src/results/WritingMarks.tsx
+msgid "Marked by AI ({model}). Your mark of a subscale counts over it."
+msgstr "Оцінено ШІ ({model}). Ваша оцінка підшкали зараховується замість неї."
 
 #: src/exam/items/WritingItem.tsx
 msgid "marked by AI, checked by the teacher"
@@ -1728,6 +1757,10 @@ msgstr "варіанти перемішано для кожного учня"
 msgid "or"
 msgstr "або"
 
+#: src/results/WritingMarks.tsx
+msgid "Organisation"
+msgstr "Організація"
+
 #: src/bank/ImportDialog.tsx
 msgid "Over 50 MB: {names}. Make these files smaller or leave them out."
 msgstr "Понад 50 МБ: {names}. Зменште ці файли або не вибирайте їх."
@@ -2095,6 +2128,10 @@ msgstr "Показати час"
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
 msgstr "Показано: {shownCount} з {totalCount}. Відкрийте чернетку, щоб перевірити й опублікувати її."
 
+#: src/results/WritingMarks.tsx
+msgid "Shows the picture"
+msgstr "Відповідає картинці"
+
 #: src/editor/SectionEditor.tsx
 msgid "Shows: {shows}"
 msgstr "Показує: {shows}"
@@ -2159,6 +2196,10 @@ msgstr "Стан"
 #: src/editor/UnsavedGuard.tsx
 msgid "Stay in the editor"
 msgstr "Залишитися в редакторі"
+
+#: src/results/WritingMarks.tsx
+msgid "Story"
+msgstr "Історія"
 
 #: src/results/flags.tsx
 msgid "Strong signal"
@@ -2261,6 +2302,22 @@ msgstr "Текст із пронумерованими пропусками"
 #: src/students/NewStudentDialog.tsx
 msgid "The account was not created. Try again."
 msgstr "Акаунт не створено. Спробуйте ще раз."
+
+#: src/results/WritingMarks.tsx
+msgid "The AI could not mark it: {error}"
+msgstr "ШІ не зміг оцінити: {error}"
+
+#: src/results/WritingMarks.tsx
+msgid "The AI gave {aiMark}: {reason}"
+msgstr "ШІ поставив {aiMark}: {reason}"
+
+#: src/results/WritingMarks.tsx
+msgid "The AI is marking it."
+msgstr "ШІ оцінює."
+
+#: src/results/WritingMarks.tsx
+msgid "The AI's feedback: {feedback}"
+msgstr "Відгук ШІ: {feedback}"
 
 #: src/exam/items/DrawingItem.tsx
 msgid "The answer drawn on the picture"
@@ -2780,6 +2837,10 @@ msgstr "Використайте від {fewest} до {most} слів, вклю�
 msgid "Use of English"
 msgstr "Use of English"
 
+#: src/results/WritingMarks.tsx
+msgid "Use the AI's mark"
+msgstr "Повернути оцінку ШІ"
+
 #: src/assignments/TestFields.tsx
 msgid "Use the exam's time: {examTime}"
 msgstr "Повернути час іспиту: {examTime}"
@@ -2809,6 +2870,10 @@ msgstr "Версію {version} опубліковано, за нею йдуть 
 #: src/runner/TrackPanel.tsx
 msgid "Volume"
 msgstr "Гучність"
+
+#: src/results/WritingMarks.tsx
+msgid "Waiting for the AI to mark it. Mark it yourself if you like."
+msgstr "Чекає на оцінку ШІ. Можна оцінити самому."
 
 #: src/ai/ProviderList.tsx
 msgid "Waiting for the skill: it has not asked for work yet."
@@ -2953,6 +3018,10 @@ msgstr "Ви закінчили цей тест."
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твоя відповідь: {typed}"
+
+#: src/results/WritingMarks.tsx
+msgid "Your mark for {name}"
+msgstr "Ваша оцінка: {name}"
 
 #: src/runner/Screens.tsx
 msgid "Your teacher gave you more time: {time}. Your answers are kept."
