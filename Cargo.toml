@@ -8,6 +8,17 @@ rust-version = "1.100"
 publish = false
 license = "LicenseRef-Proprietary"
 
+# Less debug info in debug builds: the rebuild after an edit is mostly code
+# generation and linking, and full debug info is most of what they write
+# (docs/compile-times.md, "Build speed"). Line tables keep file and line in
+# panics and backtraces; dependencies get none. For a debugger, build with
+# `CARGO_PROFILE_DEV_DEBUG=true`. The release exe is not affected.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # Lints shared by every crate: each crate opts in with `[lints] workspace = true`.
 # `mise run rust-lint` turns every warning into an error.
 [workspace.lints.rust]
