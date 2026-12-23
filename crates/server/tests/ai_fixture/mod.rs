@@ -1,7 +1,7 @@
-//! Fake AI providers for the tests of the jobs of results: one that marks
-//! texts (`writing.grade`) and writes feedback on a work
-//! (`attempt.feedback`), the providers' order, and a round of the app's
-//! worker.
+//! Fake AI providers for the tests of the AI's jobs: one that marks texts
+//! (`writing.grade`), writes feedback on a work (`attempt.feedback`) and
+//! explains items (`item.explain`), the providers' order, and a round of
+//! the app's worker.
 
 use std::sync::{
     Arc,
@@ -36,6 +36,8 @@ pub struct Marker {
     calls: AtomicUsize,
     /// Calls on `attempt.feedback` jobs.
     feedback_calls: AtomicUsize,
+    /// The `item.explain` result; `None` fails the call.
+    explanation: Option<Value>,
 }
 
 impl Marker {
@@ -52,15 +54,33 @@ impl Marker {
         Self::with(name, None, summary)
     }
 
+    /// A provider that explains every item with `explanation`, or fails,
+    /// and fails every text.
+    #[allow(dead_code, reason = "only the explanation tests explain items")]
+    pub fn explainer(name: ProviderName, explanation: Option<Value>) -> Arc<Self> {
+        Arc::new(Self {
+            explanation,
+            ..Self::fields(name, None, Some("A solid work."))
+        })
+    }
+
     /// The provider `name` with its answers.
     fn with(name: ProviderName, marks: Option<Value>, summary: Option<&str>) -> Arc<Self> {
-        Arc::new(Self {
+        Arc::new(Self::fields(name, marks, summary))
+    }
+
+    /// The fields of provider `name`, explaining every item in a sentence.
+    fn fields(name: ProviderName, marks: Option<Value>, summary: Option<&str>) -> Self {
+        Self {
             name,
             marks,
             summary: summary.map(str::to_owned),
             calls: AtomicUsize::new(0),
             feedback_calls: AtomicUsize::new(0),
-        })
+            explanation: Some(json!({
+                "en": "The text says so.", "uk": "Так сказано в тексті.", "ru": "Так сказано в тексте.",
+            })),
+        }
     }
 
     /// Calls on `writing.grade` jobs.
@@ -77,6 +97,9 @@ impl Marker {
 
     /// The answer to `job`, or `None` to fail it.
     fn answer(&self, job: &Job) -> Option<Value> {
+        if job.kind == "item.explain" {
+            return self.explanation.clone();
+        }
         if job.kind == "attempt.feedback" {
             self.feedback_calls.fetch_add(1, Ordering::SeqCst);
             let summary = self.summary.as_ref()?;

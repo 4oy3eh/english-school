@@ -1,0 +1,167 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.job_id, e.item_id, e.exam_id, e.length, e.language, j.status, j.error,\n                j.result, r.satisfied AS \"satisfied?\", r.reason, r.comment, r.approved,\n                (SELECT c.model_id FROM ai_calls c\n                 WHERE c.job_id = j.id AND c.outcome = 'done' LIMIT 1) AS model_id\n         FROM explanation_jobs e\n         JOIN ai_jobs j ON j.id = e.job_id\n         LEFT JOIN explanation_reviews r ON r.job_id = e.job_id\n         WHERE ($1::bigint IS NULL AND r.job_id IS NULL\n                AND NOT (j.status = 'failed' AND EXISTS (\n                    SELECT 1 FROM explanation_jobs n\n                    WHERE n.exam_id = e.exam_id AND n.line = e.line AND n.job_id > e.job_id)))\n            OR e.job_id = $1\n         ORDER BY e.job_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "job_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "job_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "length",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "length"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "language",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "language"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "result",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "satisfied?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "satisfied"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "comment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "comment"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "approved",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "approved"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "model_id",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "bf01ac1d98854a7d1e504bc21a5e4424b28fc44172af78f5c755f944a50a4153"
+}

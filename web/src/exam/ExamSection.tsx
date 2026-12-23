@@ -37,7 +37,8 @@ function hasKeys(section: Section | StudentSection): section is Section {
  * around the stimulus (the runner paints highlights in it), and
  * `beforeStimulus` goes between the title and the stimulus (its tools). `renderAudio` replaces the plain
  * player of the section's recording; `itemExtra` adds content under an
- * item.
+ * item. `start` is the first item's number when the section shows only
+ * some of its items (a draft of an explanation shows one).
  */
 export function ExamSection({
   examId,
@@ -48,6 +49,7 @@ export function ExamSection({
   itemExtra,
   stimulusRef,
   beforeStimulus,
+  start,
 }: {
   examId: number;
   section: Section | StudentSection;
@@ -57,6 +59,7 @@ export function ExamSection({
   itemExtra?: (itemId: number) => ReactNode;
   stimulusRef?: Ref<HTMLDivElement>;
   beforeStimulus?: ReactNode;
+  start?: number;
 }) {
   const local = useLocalAnswers();
   const answers = answering ?? local;
@@ -81,7 +84,7 @@ export function ExamSection({
       <div ref={stimulusRef}>
         <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
       </div>
-      <ol className="flex list-decimal flex-col gap-4 pl-6">
+      <ol start={start} className="flex list-decimal flex-col gap-4 pl-6">
         {items.map((each) => (
           <li key={each.id} id={`question-${each.id}`} tabIndex={-1} className="pl-1">
             {/* A flex `li` would lose its number, so the column is inside. */}

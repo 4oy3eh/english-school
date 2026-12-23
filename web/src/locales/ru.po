@@ -68,6 +68,13 @@ msgstr "{0, plural, one {Не больше # слова.} few {Не больше
 msgid "{0, plural, one {Write at least # word.} other {Write at least # words.}}"
 msgstr "{0, plural, one {Напишите не меньше # слова.} few {Напишите не меньше # слов.} many {Напишите не меньше # слов.} other {Напишите не меньше # слова.}}"
 
+#. placeholder {0}: draft.exam_title
+#. placeholder {1}: section.title
+#. placeholder {2}: draft.number
+#: src/explanations/DraftItem.tsx
+msgid "{0}, {1}, question {2}"
+msgstr "{0}, {1}, вопрос {2}"
+
 #. placeholder {0}: test.title
 #. placeholder {1}: test.exam_title
 #: src/pages/ReportPage.tsx
@@ -204,6 +211,7 @@ msgstr "{waiting, plural, one {# задание ждёт вашей оценки
 msgid "{waiting, plural, one {Results: # to mark} other {Results: # to mark}}"
 msgstr "{waiting, plural, one {Результаты: # к оценке} few {Результаты: # к оценке} many {Результаты: # к оценке} other {Результаты: # к оценке}}"
 
+#: src/explanations/DraftItem.tsx
 #: src/results/WritingReport.tsx
 msgid "{words, plural, one {# word} other {# words}}"
 msgstr "{words, plural, one {# слово} few {# слова} many {# слов} other {# слова}}"
@@ -506,18 +514,35 @@ msgstr "Любой статус"
 msgid "Approve for the report"
 msgstr "Одобрить для отчёта"
 
+#: src/explanations/MarkForm.tsx
+msgid "Approve my correction"
+msgstr "Утвердить моё исправление"
+
 #: src/results/FeedbackBlock.tsx
 msgid "Approved: the report prints it. Written by AI ({model})."
 msgstr "Одобрено: отчёт его печатает. Написал ИИ ({model})."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Ask for drafts on {BATCH} random questions"
+msgstr "Запросить черновики к {BATCH} случайным вопросам"
 
 #: src/results/FeedbackBlock.tsx
 #: src/results/WritingMarks.tsx
 msgid "Ask the AI again"
 msgstr "Попросить ИИ ещё раз"
 
+#: src/pages/ExplanationsPage.tsx
+msgid "Ask the AI for drafts on {BATCH} random questions."
+msgstr "Попросите ИИ о черновиках к {BATCH} случайным вопросам."
+
 #: src/results/FeedbackBlock.tsx
 msgid "Ask the AI to write it"
 msgstr "Попросить ИИ написать"
+
+#. placeholder {0}: names.length[draft.length]
+#: src/explanations/DraftItem.tsx
+msgid "asked for: {0}"
+msgstr "заказано: {0}"
 
 #. placeholder {0}: task.wordMin
 #: src/results/WritingReport.tsx
@@ -577,6 +602,14 @@ msgstr "ниже {lowest}"
 msgid "Breadcrumb"
 msgstr "Путь"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "By the length asked for"
+msgstr "По заказанной длине"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "By the question type"
+msgstr "По типу вопроса"
+
 #: src/results/SkillsTable.tsx
 msgid "Cambridge English Scale, approximate: converted by Cambridge’s tables for practice tests (this exam reports {lowest} to {highest}). A guide to the level, not a forecast of the exam’s result. The overall score leaves out Speaking, which is not taken here."
 msgstr "Шкала Cambridge English, примерно: пересчёт по таблицам Cambridge для пробных тестов (этот экзамен даёт от {lowest} до {highest}). Ориентир уровня, а не прогноз результата экзамена. Общий балл без Speaking: его здесь не сдают."
@@ -593,6 +626,10 @@ msgstr "Возврат на страницу"
 msgid "Came back to the window"
 msgstr "Возврат в окно"
 
+#: src/explanations/MarkForm.tsx
+msgid "Cancel"
+msgstr "Отменить"
+
 #: src/pages/StudyPage.tsx
 msgid "Card {current} of {total}"
 msgstr "Карточка {current} из {total}"
@@ -608,6 +645,10 @@ msgstr "Карточки"
 #: src/results/SkillsTable.tsx
 msgid "CEFR level"
 msgstr "Уровень CEFR"
+
+#: src/explanations/DraftItem.tsx
+msgid "Change the mark"
+msgstr "Изменить оценку"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Change your colouring"
@@ -688,6 +729,10 @@ msgstr "Выбрать файл экзамена…"
 #: src/assignments/StudentPicker.tsx
 msgid "Choose the students"
 msgstr "Выберите учеников"
+
+#: src/explanations/MarkForm.tsx
+msgid "Choose why."
+msgstr "Выберите причину."
 
 #: src/network/NetworkPanel.tsx
 msgid "Classroom network"
@@ -875,6 +920,10 @@ msgstr "Удалить черновик версии {version}?"
 msgid "Discard the draft"
 msgstr "Удалить черновик"
 
+#: src/explanations/MarkForm.tsx
+msgid "Do not use it"
+msgstr "Не использовать"
+
 #: src/cards/CardImport.tsx
 msgid "Don’t add"
 msgstr "Не добавлять"
@@ -903,6 +952,10 @@ msgstr "Черновик версии {version}. Уроки идут по опу
 #: src/editor/VersionBar.tsx
 msgid "Draft: students cannot get it yet. Check every section, then publish it."
 msgstr "Черновик: ученики пока не могут его получить. Проверьте каждый раздел, затем опубликуйте."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Drafts to check"
+msgstr "Черновики на проверку"
 
 #: src/exam/items/PictureAnswer.tsx
 msgid "Draw on the picture"
@@ -959,6 +1012,10 @@ msgstr "Ластик"
 msgid "Every change in it is lost. The exam goes back to its last version."
 msgstr "Все изменения в нём пропадут. Экзамен вернётся к последней версии."
 
+#: src/pages/ExplanationsPage.tsx
+msgid "Every such question already has a draft. Publish more exams to get new ones."
+msgstr "Для каждого такого вопроса уже есть черновик. Опубликуйте больше экзаменов, чтобы получить новые."
+
 #: src/pages/LessonPage.tsx
 msgid "Everyone answers for themselves."
 msgstr "Каждый отвечает за себя."
@@ -985,6 +1042,19 @@ msgstr "Страницы экзамена"
 #: src/shell/sections.tsx
 msgid "Exams"
 msgstr "Экзамены"
+
+#: src/explanations/ApprovedExplanation.tsx
+msgid "Explanation (approved)"
+msgstr "Объяснение (утверждено)"
+
+#: src/pages/ExplanationsPage.tsx
+#: src/shell/sections.tsx
+msgid "Explanations"
+msgstr "Объяснения"
+
+#: src/pages/AiSettingsPage.tsx
+msgid "Explanations of questions below B2 are shown in this language too; from B2 up, in English."
+msgstr "Объяснения к вопросам ниже B2 тоже показываются на этом языке; от B2 и выше — на английском."
 
 #: src/bank/ExamActions.tsx
 msgid "Export (.zip)"
@@ -1029,6 +1099,10 @@ msgstr "Завершено {date} · Части: {papers}"
 #: src/shell/sections.tsx
 msgid "Flashcards"
 msgstr "Карточки"
+
+#: src/explanations/names.ts
+msgid "Full, up to 100 words"
+msgstr "Полное, до 100 слов"
 
 #: src/assignments/GiveTime.tsx
 msgid "Give {username} more time"
@@ -1095,6 +1169,10 @@ msgstr "Сдать тест?"
 #: src/assignments/GiveTime.tsx
 msgid "handed in"
 msgstr "сдан"
+
+#: src/explanations/names.ts
+msgid "Hard to follow"
+msgstr "Трудно понять"
 
 #: src/runner/RunnerBar.tsx
 msgid "Hide the time"
@@ -1175,6 +1253,10 @@ msgstr "Экзамен вернётся в черновики: урок по н�
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
 msgstr "Тест ещё не открыт."
+
+#: src/explanations/names.ts
+msgid "It is wrong"
+msgstr "Здесь ошибка"
 
 #: src/runner/TrackPanel.tsx
 msgid "It plays once, without a pause."
@@ -1292,6 +1374,10 @@ msgstr "Уйти без них"
 #: src/results/BehaviourEvent.tsx
 msgid "Left the page: another tab or app"
 msgstr "Уход со страницы: другая вкладка или приложение"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Length asked for"
+msgstr "Заказанная длина"
 
 #: src/pages/LessonsPage.tsx
 #: src/shell/sections.tsx
@@ -1565,6 +1651,14 @@ msgstr "Нет ответа."
 msgid "No connection to the server."
 msgstr "Нет связи с сервером."
 
+#: src/explanations/ExplanationStats.tsx
+msgid "No draft is checked yet. The counts appear after the first one."
+msgstr "Ещё ни один черновик не проверен. Подсчёты появятся после первого."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "No drafts to check"
+msgstr "Нет черновиков на проверку"
+
 #: src/bank/ImportDialog.tsx
 msgid "No exam file chosen"
 msgstr "Файл экзамена не выбран"
@@ -1682,6 +1776,18 @@ msgstr "Ещё не оценено."
 msgid "Not quite. The answer is:"
 msgstr "Не совсем. Правильный ответ:"
 
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied"
+msgstr "Не устраивает"
+
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied ({reason}): it is not used."
+msgstr "Не устраивает ({reason}): не используется."
+
+#: src/explanations/DraftItem.tsx
+msgid "Not satisfied ({reason}): your correction is approved."
+msgstr "Не устраивает ({reason}): ваше исправление утверждено."
+
 #: src/editor/EditorBlock.tsx
 msgid "Not saved: the server did not take the change."
 msgstr "Не сохранено: сервер не принял изменение."
@@ -1697,6 +1803,10 @@ msgstr "Не настроен: у сервера нет ключа или мод
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "не начинал"
+
+#: src/explanations/names.ts
+msgid "Not worth explaining"
+msgstr "Не стоит объяснять"
 
 #: src/results/WritingReport.tsx
 msgid "Not written."
@@ -1965,6 +2075,14 @@ msgstr "Вопрос {number}, {state}"
 msgid "Question {number}, {state}, to review"
 msgstr "Вопрос {number}, {state}, вернуться"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Question type"
+msgstr "Тип вопроса"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
+msgstr "Вопросы выбираются случайно из Reading и Use of English опубликованных экзаменов, без картинок; каждый черновик случайно заказывает короткий или полный текст, чтобы подсчёты могли их сравнить."
+
 #: src/runner/QuestionNav.tsx
 msgid "Questions of {partTitle}"
 msgstr "Вопросы: {partTitle}"
@@ -2067,6 +2185,23 @@ msgstr "Верных половин: {right} из 2."
 msgid "Row"
 msgstr "Строка"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Satisfied / checked"
+msgstr "Устраивает / проверено"
+
+#. placeholder {0}: percentText(satisfied, reviewed, i18n.locale)
+#: src/explanations/ExplanationStats.tsx
+msgid "Satisfied with {satisfied} of {reviewed} drafts as they were ({0})."
+msgstr "Без изменений подошли {satisfied} из {reviewed} черновиков ({0})."
+
+#: src/explanations/DraftItem.tsx
+msgid "Satisfied: approve it"
+msgstr "Устраивает: утвердить"
+
+#: src/explanations/DraftItem.tsx
+msgid "Satisfied: the text is approved."
+msgstr "Устраивает: текст утверждён."
+
 #: src/students/GroupDialog.tsx
 msgid "Save the group"
 msgstr "Сохранить группу"
@@ -2142,6 +2277,10 @@ msgstr "Настройки"
 #: src/pages/AiSettingsPage.tsx
 msgid "Settings pages"
 msgstr "Страницы настроек"
+
+#: src/explanations/names.ts
+msgid "Short, up to 40 words"
+msgstr "Короткое, до 40 слов"
 
 #: src/network/NetworkPanel.tsx
 msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
@@ -2342,9 +2481,17 @@ msgstr "Аккаунт не создан. Попробуйте ещё раз."
 msgid "The AI could not mark it: {error}"
 msgstr "ИИ не смог оценить: {error}"
 
+#: src/explanations/DraftItem.tsx
+msgid "The AI could not write it: {error} Asking for new drafts may pick this question again."
+msgstr "ИИ не смог его написать: {error} Новые черновики могут снова взять этот вопрос."
+
 #: src/results/FeedbackBlock.tsx
 msgid "The AI could not write the feedback: {error}"
 msgstr "ИИ не смог написать отзыв: {error}"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "The AI explains why the key of a question is right. Check each draft: only an approved text is shown, in the exam’s preview. Students do not see explanations yet."
+msgstr "ИИ объясняет, почему ключ вопроса верный. Проверьте каждый черновик: показывается только утверждённый текст, в просмотре экзамена. Ученики пока не видят объяснений."
 
 #: src/results/WritingMarks.tsx
 msgid "The AI gave {aiMark}: {reason}"
@@ -2353,6 +2500,10 @@ msgstr "ИИ поставил {aiMark}: {reason}"
 #: src/results/WritingMarks.tsx
 msgid "The AI is marking it."
 msgstr "ИИ оценивает."
+
+#: src/explanations/DraftItem.tsx
+msgid "The AI is writing it."
+msgstr "ИИ пишет его."
 
 #: src/results/FeedbackBlock.tsx
 msgid "The AI is writing the feedback."
@@ -2446,6 +2597,10 @@ msgstr "Черновик не удалён. Перезагрузите стра�
 #: src/editor/VersionBar.tsx
 msgid "The draft was not started. Reload the page."
 msgstr "Черновик не создан. Перезагрузите страницу."
+
+#: src/pages/ExplanationsPage.tsx
+msgid "The drafts were not asked for. Reload the page."
+msgstr "Черновики не заказаны. Перезагрузите страницу."
 
 #: src/bank/ImportDialog.tsx
 msgid "The exam cannot be imported. Fix the file and try again."
@@ -2547,6 +2702,7 @@ msgstr "Урок завершён."
 msgid "the lines shown"
 msgstr "показанные линии"
 
+#: src/explanations/DraftItem.tsx
 #: src/results/WorkView.tsx
 msgid "The mark was not saved. Reload the page."
 msgstr "Оценка не сохранилась. Обновите страницу."
@@ -2574,6 +2730,10 @@ msgstr "Картинку и ключ можно изменить, только �
 #: src/exam/items/DrawDialog.tsx
 msgid "The picture did not load. Close this window and try again."
 msgstr "Картинка не загрузилась. Закройте это окно и попробуйте снова."
+
+#: src/explanations/ApprovedExplanation.tsx
+msgid "The question changed after this text was approved. Check that it still fits."
+msgstr "Вопрос изменился после утверждения этого текста. Проверьте, подходит ли он ещё."
 
 #: src/editor/ItemEditor.tsx
 msgid "The question was not deleted. Reload the page."
@@ -2825,6 +2985,10 @@ msgstr "оценить"
 msgid "to review"
 msgstr "вернуться"
 
+#: src/explanations/names.ts
+msgid "Too long"
+msgstr "Слишком длинное"
+
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Слишком много линий. Отмените часть или очистите картинку."
@@ -2832,6 +2996,10 @@ msgstr "Слишком много линий. Отмените часть или
 #: src/pages/LoginPage.tsx
 msgid "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
 msgstr "Слишком много неверных паролей. Подождите минуту или попросите учителя впустить вас."
+
+#: src/explanations/names.ts
+msgid "Too short"
+msgstr "Слишком короткое"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "Topic"
@@ -2944,6 +3112,10 @@ msgstr "Громкость"
 msgid "Waiting for the AI to mark it. Mark it yourself if you like."
 msgstr "Ждёт оценки ИИ. Можно оценить самому."
 
+#: src/explanations/DraftItem.tsx
+msgid "Waiting for the AI to write it."
+msgstr "Ждёт, пока ИИ его напишет."
+
 #: src/results/FeedbackBlock.tsx
 msgid "Waiting for the AI to write the feedback."
 msgstr "Ждём, пока ИИ напишет отзыв."
@@ -2972,9 +3144,17 @@ msgstr "Слабый сигнал"
 msgid "Went to another window"
 msgstr "Переход в другое окно"
 
+#: src/explanations/MarkForm.tsx
+msgid "What is wrong, in your words"
+msgstr "Что не так, своими словами"
+
 #: src/editor/ItemFields.tsx
 msgid "What picture {key} shows (for screen readers)"
 msgstr "Что на картинке {key} (для экранного диктора)"
+
+#: src/pages/ExplanationsPage.tsx
+msgid "What the marks show"
+msgstr "Что показывают оценки"
 
 #: src/pages/ExamPreviewPage.tsx
 msgid "What the student sees"
@@ -3040,6 +3220,14 @@ msgstr "Кто оценивает"
 msgid "Whole test: {wholeTest}."
 msgstr "Весь тест: {wholeTest}."
 
+#: src/explanations/MarkForm.tsx
+msgid "Why are you not satisfied?"
+msgstr "Почему не устраивает?"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Why not satisfied"
+msgstr "Почему не устроило"
+
 #: src/pages/LessonsPage.tsx
 msgid "With {teacher}."
 msgstr "Учитель: {teacher}."
@@ -3056,11 +3244,23 @@ msgstr "Слово"
 msgid "Word to form the answer from"
 msgstr "Слово, от которого образовать ответ"
 
+#: src/explanations/ExplanationStats.tsx
+msgid "Words approved (median)"
+msgstr "Слов в утверждённом (медиана)"
+
+#: src/explanations/ExplanationStats.tsx
+msgid "Words of the drafts (median)"
+msgstr "Слов в черновиках (медиана)"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Письмо"
+
+#: src/explanations/DraftItem.tsx
+msgid "Written by AI ({model}):"
+msgstr "Написал ИИ ({model}):"
 
 #: src/results/FeedbackBlock.tsx
 msgid "Written by AI ({model}). Check it, change what is wrong and approve it: the report prints only approved feedback."
@@ -3111,6 +3311,10 @@ msgstr "Вы закончили этот тест."
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твой ответ: {typed}"
+
+#: src/explanations/MarkForm.tsx
+msgid "Your correction (used only with “Approve my correction”)"
+msgstr "Ваше исправление (только для «Утвердить моё исправление»)"
 
 #: src/results/WritingMarks.tsx
 msgid "Your mark for {name}"

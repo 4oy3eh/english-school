@@ -82,6 +82,12 @@ export function AiSettingsPage() {
               the student and the parents, so choose the language they read.
             </Trans>
           </p>
+          <p className="text-muted-foreground">
+            <Trans>
+              Explanations of questions below B2 are shown in this language too; from B2 up, in
+              English.
+            </Trans>
+          </p>
         </div>
         <FeedbackLanguagePicker />
       </section>

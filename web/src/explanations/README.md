@@ -1,0 +1,20 @@
+# explanations
+
+The teacher's "Explanations" section (step 4.3): drafts by the AI of why
+the key of a question is right, checked by the teacher, and what the
+marks show. The page itself is `src/pages/ExplanationsPage.tsx`
+(`/teacher/explanations`); the server's side is
+`crates/server/src/explanations/`, the rules are in `docs/DESIGN.md`,
+"Explanations", and the decisions in `docs/DECISIONS.md`.
+
+| Item                                 | Where                     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DraftItem`                          | `DraftItem.tsx`           | One draft: an `h3` with the exam, section and number, the level and the length asked for, the question as the student sees it with the key (`ExamSection` with `start`, in the student's theme), where the AI stands, the three texts (the language the teacher judges in first), and the mark: "Satisfied: approve it", "Not satisfied" (opens `MarkForm`), or the mark given with "Change the mark". Sends the mark with `reviewDraft`. |
+| `MarkForm`                           | `MarkForm.tsx`            | An unsatisfied mark: the reason (radio buttons, required), what is wrong (required), the three texts to correct; "Approve my correction" sends them, "Do not use it" sends none.                                                                                                                                                                                                                                                          |
+| `ExplanationStats`                   | `ExplanationStats.tsx`    | "What the marks show": the satisfied share, a table per length asked for with the median words, a table per question type, the reasons given.                                                                                                                                                                                                                                                                                             |
+| `ApprovedExplanation`                | `ApprovedExplanation.tsx` | An item's approved text under it in the exam's preview (`itemExtra`), with a note when its question changed since.                                                                                                                                                                                                                                                                                                                        |
+| `useExplanationNames`, `languagesOf` | `names.ts`                | The words for the reasons, the lengths and the question types (the editor's); the three languages with the one the teacher judges in first.                                                                                                                                                                                                                                                                                               |
+
+The page keeps the drafts marked on it in view (the server lists only the
+unmarked ones), so a mark can be changed; while the AI writes it asks the
+server again every 10 s.

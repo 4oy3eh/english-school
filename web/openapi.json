@@ -2580,6 +2580,49 @@
         }
       }
     },
+    "/api/exams/{id}/explanations": {
+      "get": {
+        "tags": ["explanations"],
+        "summary": "The approved explanations of the items of an exam's current version\n(the draft when there is one), as its preview shows them.",
+        "operationId": "exam_explanations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exam id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approved explanations, in exam order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemExplanation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such exam"
+          }
+        }
+      }
+    },
     "/api/exams/{id}/export": {
       "get": {
         "tags": ["exams"],
@@ -2755,6 +2798,122 @@
           },
           "409": {
             "description": "A lesson on the exam is open"
+          }
+        }
+      }
+    },
+    "/api/explanations": {
+      "get": {
+        "tags": ["explanations"],
+        "summary": "The drafts of explanations waiting for the teacher's mark, and what the\nmarks so far show.",
+        "operationId": "list_explanations",
+        "responses": {
+          "200": {
+            "description": "The drafts and the statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      }
+    },
+    "/api/explanations/drafts": {
+      "post": {
+        "tags": ["explanations"],
+        "summary": "Asks the AI for drafts on random published items it can explain\n(Reading and Use of English without pictures), each at a length drawn\nat random.",
+        "operationId": "ask_drafts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Queued: the drafts and the statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "422": {
+            "description": "The count is not 1 to 50, or no item is left to explain"
+          }
+        }
+      }
+    },
+    "/api/explanations/{job_id}/review": {
+      "put": {
+        "tags": ["explanations"],
+        "summary": "Marks a draft: satisfied approves the AI's text; unsatisfied needs a\nreason and a comment, and approves the corrected texts when given. A\ndraft marked before is marked again.",
+        "operationId": "review_draft",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "description": "The draft's job",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplanationMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Marked: the draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such draft"
+          },
+          "422": {
+            "description": "The AI has not written it, or the mark does not fit"
           }
         }
       }
@@ -4541,6 +4700,109 @@
           }
         }
       },
+      "Draft": {
+        "type": "object",
+        "description": "A draft of an explanation, for the teacher to mark.",
+        "required": [
+          "job_id",
+          "ai",
+          "length",
+          "language",
+          "exam_id",
+          "exam_title",
+          "level",
+          "number",
+          "section"
+        ],
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiState",
+            "description": "Where the AI's job stands."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Why the last provider failed, when every one did."
+          },
+          "exam_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The exam."
+          },
+          "exam_title": {
+            "type": "string",
+            "description": "The exam's title in that version."
+          },
+          "job_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its job."
+          },
+          "language": {
+            "$ref": "#/components/schemas/FeedbackLanguage",
+            "description": "The language the teacher judges it in."
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length",
+            "description": "The length it was asked for."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "The exam's level."
+          },
+          "model_id": {
+            "type": ["string", "null"],
+            "description": "The model that wrote it."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The item's number in its section, from 1."
+          },
+          "review": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Review",
+                "description": "The teacher's mark, once given."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section",
+            "description": "The item's section with this item only, as the student sees it."
+          },
+          "texts": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Texts",
+                "description": "The AI's texts, once done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "words": {
+            "type": ["integer", "null"],
+            "description": "Words of the AI's text in `language`.",
+            "minimum": 0
+          }
+        }
+      },
+      "DraftRequest": {
+        "type": "object",
+        "description": "How many drafts to ask for.",
+        "required": ["count"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "1 to 50.",
+            "minimum": 0
+          }
+        }
+      },
       "DrawingMode": {
         "type": "string",
         "description": "What a drawing asks for.",
@@ -4930,6 +5192,61 @@
             "type": ["integer", "null"],
             "format": "int32",
             "description": "The year of the paper, when known."
+          }
+        }
+      },
+      "ExplanationMark": {
+        "type": "object",
+        "description": "The teacher's mark of a draft.",
+        "required": ["satisfied"],
+        "properties": {
+          "comment": {
+            "type": ["string", "null"],
+            "description": "What is wrong; required when unsatisfied, 1 to 2000 characters."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Reason",
+                "description": "Why not; required when unsatisfied."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "satisfied": {
+            "type": "boolean",
+            "description": "Satisfied: the AI's text is approved as it is, with nothing else."
+          },
+          "texts": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Texts",
+                "description": "The corrected texts to approve when unsatisfied; none leaves the\ndraft unused."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Explanations": {
+        "type": "object",
+        "description": "The drafts waiting for the teacher and the statistics of the marked\nones.",
+        "required": ["drafts", "stats"],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "description": "The drafts not marked yet, oldest first."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats",
+            "description": "What the marks so far show."
           }
         }
       },
@@ -5700,6 +6017,34 @@
         ],
         "description": "A question of a section, with its answer key. `points` is what a fully\nright answer earns; a file without it gets the old version's default."
       },
+      "ItemExplanation": {
+        "type": "object",
+        "description": "The approved explanation of an item.",
+        "required": ["item_id", "language", "text", "texts", "stale"],
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The item, in the version the preview shows."
+          },
+          "language": {
+            "$ref": "#/components/schemas/FeedbackLanguage",
+            "description": "The language it is shown in: English from B2 up, else the school's."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "The question changed since the AI saw it: the text may no longer\nfit."
+          },
+          "text": {
+            "type": "string",
+            "description": "The text in that language."
+          },
+          "texts": {
+            "$ref": "#/components/schemas/Texts",
+            "description": "Every language's text."
+          }
+        }
+      },
       "KeyAdded": {
         "type": "object",
         "description": "The answer is in the key.",
@@ -5806,6 +6151,42 @@
           "language": {
             "$ref": "#/components/schemas/FeedbackLanguage",
             "description": "The language."
+          }
+        }
+      },
+      "Length": {
+        "type": "string",
+        "description": "The length a draft is asked for: drawn at random per draft, so the\nteacher's marks compare the two.",
+        "enum": ["short", "full"]
+      },
+      "LengthStats": {
+        "type": "object",
+        "description": "The marks of the drafts of one length.",
+        "required": ["length", "reviewed", "satisfied"],
+        "properties": {
+          "approved_words": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "The median words of the texts approved from them; none without one."
+          },
+          "draft_words": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "The median words of its drafts; none without one."
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length",
+            "description": "The length asked for."
+          },
+          "reviewed": {
+            "type": "integer",
+            "description": "Its marked drafts.",
+            "minimum": 0
+          },
+          "satisfied": {
+            "type": "integer",
+            "description": "Of those, the satisfied ones.",
+            "minimum": 0
           }
         }
       },
@@ -6643,6 +7024,27 @@
         ],
         "description": "A question without its answer key, rubric or marks. Reading an\n[`Item`]'s JSON as this type drops them: serde skips fields it does not\nknow."
       },
+      "Reason": {
+        "type": "string",
+        "description": "Why the teacher is not satisfied with a draft.",
+        "enum": ["wrong", "too_long", "too_short", "unclear", "not_needed"]
+      },
+      "ReasonCount": {
+        "type": "object",
+        "description": "How many unsatisfied drafts gave one reason.",
+        "required": ["reason", "count"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "The drafts that gave it.",
+            "minimum": 0
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason",
+            "description": "The reason."
+          }
+        }
+      },
       "RecordedEvent": {
         "type": "object",
         "description": "An event the runner page recorded.",
@@ -6727,6 +7129,43 @@
         "type": "string",
         "description": "The skill a section's marks are reported under, when it is not its\npaper: B2–C2 Reading and Use of English parts 2–4 are in the Reading\npaper but reported as Use of English.",
         "enum": ["reading", "use_of_english", "listening", "writing"]
+      },
+      "Review": {
+        "type": "object",
+        "description": "The teacher's mark of a draft.",
+        "required": ["satisfied"],
+        "properties": {
+          "approved": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Texts",
+                "description": "The texts approved: the AI's when satisfied, the teacher's\ncorrection otherwise; none when the draft is not used."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "type": ["string", "null"],
+            "description": "What is wrong, in the teacher's words, when unsatisfied."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Reason",
+                "description": "Why not, when unsatisfied."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "satisfied": {
+            "type": "boolean",
+            "description": "The teacher is satisfied with the AI's text as it is."
+          }
+        }
       },
       "ReviewRequest": {
         "type": "object",
@@ -7315,6 +7754,44 @@
         "description": "Where a test stands for the student.",
         "enum": ["upcoming", "open", "running", "waiting", "finished"]
       },
+      "Stats": {
+        "type": "object",
+        "description": "What the marks so far show.",
+        "required": ["reviewed", "satisfied", "lengths", "types", "reasons"],
+        "properties": {
+          "lengths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LengthStats"
+            },
+            "description": "Per length asked for, short first."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReasonCount"
+            },
+            "description": "Per reason, in [`Reason::ALL`]'s order; a reason no draft gave\ncounts 0."
+          },
+          "reviewed": {
+            "type": "integer",
+            "description": "Marked drafts.",
+            "minimum": 0
+          },
+          "satisfied": {
+            "type": "integer",
+            "description": "Of those, the satisfied ones.",
+            "minimum": 0
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStats"
+            },
+            "description": "Per item type with a marked draft, by name."
+          }
+        }
+      },
       "Status": {
         "type": "string",
         "description": "Whether students can get the exam.",
@@ -7681,6 +8158,25 @@
           }
         }
       },
+      "Texts": {
+        "type": "object",
+        "description": "An explanation in each language a text is shown in.",
+        "required": ["en", "uk", "ru"],
+        "properties": {
+          "en": {
+            "type": "string",
+            "description": "In English."
+          },
+          "ru": {
+            "type": "string",
+            "description": "In Russian."
+          },
+          "uk": {
+            "type": "string",
+            "description": "In Ukrainian."
+          }
+        }
+      },
       "TimeInput": {
         "type": "object",
         "description": "Minutes given to a student.",
@@ -7761,6 +8257,27 @@
         "type": "string",
         "description": "Whether a track may play now.",
         "enum": ["waiting", "open", "closed"]
+      },
+      "TypeStats": {
+        "type": "object",
+        "description": "The marks of the drafts on one item type.",
+        "required": ["item_type", "reviewed", "satisfied"],
+        "properties": {
+          "item_type": {
+            "type": "string",
+            "description": "The item type, such as `single_choice`."
+          },
+          "reviewed": {
+            "type": "integer",
+            "description": "Its marked drafts.",
+            "minimum": 0
+          },
+          "satisfied": {
+            "type": "integer",
+            "description": "Of those, the satisfied ones.",
+            "minimum": 0
+          }
+        }
       },
       "UploadRefused": {
         "type": "object",

@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.title AS exam_title, v.level, s.id, s.title, s.skill, s.reported_skill,\n                  s.stimulus, i.content,\n                  (SELECT count(*) FROM exam_items o\n                   WHERE o.section_id = s.id AND o.position <= i.position) AS \"number!\"\n           FROM exam_items i\n           JOIN exam_sections s ON s.id = i.section_id\n           JOIN exam_versions v ON v.id = s.version_id\n           WHERE i.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exam_title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "skill"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "reported_skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "reported_skill"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "stimulus",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "stimulus"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "content",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "exam_items",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "number!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5f7de67e4b0b4f0bf3c969b55fede976e9f99c14a2ab6b343d04cfc1064aa87a"
+}

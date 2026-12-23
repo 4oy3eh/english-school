@@ -6,10 +6,31 @@ edited here, not left standing.
 
 ## Product
 
-- Start with one school; design so the platform can be sold to other schools
-  later. Data-protection work (GDPR, processor agreements) comes later.
-- First it must run on a teacher's PC to hold a test or a lesson; later on an
-  always-on server. Same binary and the same database engine in both cases.
+- One school. A research project on bringing AI into a school's daily
+  work, and a portfolio: it is not for sale and never was (owner,
+  2026-12-24; an earlier note that it would be sold to other schools was a
+  misunderstanding). Data-protection work (GDPR) comes later.
+- The teacher's PC is the server (owner, 2026-12-24); no always-on server is
+  planned yet. Same binary and the same database engine if one comes.
+- Every exam and test, whatever its licence (Cambridge and other
+  publishers, our own, AI-generated, IQ tests), with its recordings and
+  pictures, raw sources and student history, lives in the private
+  repository `4oy3eh/english-school-content`, cloned next to
+  this one as `../english-school-content` on every computer, so the owner
+  can work on several PCs (owner, 2026-12-24). This repository stays public
+  for the portfolio; Claude reaches the content through
+  `permissions.additionalDirectories` in `.claude/settings.json`. It is also
+  the import folder of step 2.2. The old version's public repository no
+  longer ships its exams (`deploy/fixtures` removed with a note, history
+  kept: the owner sees nothing to hide in the sample tests).
+- Student history is in the teacher's personal ChatGPT account, one project
+  per class. ChatGPT's export covers the whole account and does not mark
+  which project a chat belongs to, so the first route is a prompt pasted
+  into each class's project that answers with one JSON per student (level,
+  words, topics, tasks, typical mistakes); the export is the fallback. The
+  JSON goes to `students/` in the private repository (owner, 2026-12-24;
+  [export help](https://help.openai.com/en/articles/7260999-how-can-i-export-my-data-from-chatgpt),
+  [no export by project](https://community.openai.com/t/exporting-chatgpt-history-can-you-please-add-exporting-by-projects-option/1387508)).
 - The previous Python version (`../EnglishSchoolLiza`) stays as it is; its
   test data may be wiped.
 - The repository is public, the code is not open source: no licence is
@@ -1556,6 +1577,99 @@ for `npx`):
   `<<<` cut), and the result is checked: every skill of the work once, in
   order, each text 1 to 1000 characters. A result that does not fit is
   refused as in 4.2a. The teacher's edit passes the same check.
+
+## Explanations (step 4.3, 2026-12-23)
+
+- **What it is.** A first experiment, not yet a feature for students. The
+  teacher asks for drafts on 10 random questions of published exams; an
+  `item.explain` AI job writes why the key is right; the teacher marks
+  each draft "satisfied" (approved as it is) or "not satisfied" with a
+  reason and a comment, and corrects it or leaves it unused. The marks
+  are kept, so the page counts how often a draft is right, which length
+  works and what is worth explaining. An approved text shows in the
+  exam's preview (domain rule 1); it follows the question into later
+  versions (`COALESCE(lineage, id)`) and is marked stale once the
+  question differs from what the AI saw, as the feedback of 4.2b.
+- **Students see explanations only in homework, never during an exam**
+  (owner, 2026-12-23). Nothing student-facing reads them yet; the lesson
+  room keeps its own rule (step 5.2: the teacher's screen only).
+- **Three languages stored, English from B2 up** (owner, 2026-12-23). A
+  job writes English, Ukrainian and Russian. B2 First, C1 Advanced and
+  C2 Proficiency show English; lower levels show the school's language
+  from Settings › AI (the same setting as the feedback's). The teacher
+  judges a draft in the language it is shown in, and the word counts are
+  of that text.
+- **An unsatisfied mark needs a reason and a comment** (owner,
+  2026-12-23: "the developer will not guess what is wrong"). Reasons:
+  wrong, too long, too short, hard to follow, not worth explaining. The
+  owner's wider idea (students report a problem in place, the developer
+  fixes it and thanks the account) is in `IDEAS.md`.
+- **Only Reading and Use of English without pictures, for now.** The app
+  has no transcripts of the recordings and the AI is not given pictures,
+  so an explanation of them would be invented. Listening through a VTT
+  transcript and pictures through Claude Code are later (`IDEAS.md`).
+- **Length is drawn at random per draft**, short (at most 40 words) or
+  full (at most 100), with a hard limit half again over, so a draft a
+  little long still reaches the teacher. Without the draw the page could
+  only report how long the AI writes, not which length the teacher
+  prefers.
+- **The research behind it** (owner's research rule, read 2026-12-23):
+  - Item-based feedback on a computer: elaborated feedback d = 0.49,
+    the correct answer alone 0.32, right or wrong alone 0.05; 40 studies,
+    70 effects ([Van der Kleij, Feskens and Eggen
+    2015](https://people.acer.org/en/publications/effects-of-feedback-in-a-computer-based-learning-environment-on-s/)).
+    Transfers well: our case is exactly an item answered on screen, then
+    feedback; few of its studies were language courses.
+  - Feedback that carries more information works better: high-information
+    feedback d = 0.99 (k = 42), corrective feedback 0.46 (k = 238), all
+    feedback 0.48 over 435 studies ([Wisniewski, Zierer and Hattie
+    2020](https://www.frontiersin.org/articles/10.3389/fpsyg.2019.03087/full);
+    the per-type figures from its table as summarised, not checked word
+    for word). Transfers in general, mixed subjects.
+  - On the same questions an explanation was no better than the correct
+    answer; on new inference questions two days later it was better
+    ([Butler, Godbole and Marsh
+    2013](https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2013-Explanation-feedback-is-better-than-correct-answer-feedback-for-promoting-transfer-of-learning.pdf)).
+    Transfers to Reading: the value is on the next question, hence the
+    prompt's "say what decides the answer … so the student can use it on
+    the next question of this kind". Lab studies with adults.
+  - In second-language learning explicit explanations help most with
+    complex grammar (articles, conditionals); the effect depends on the
+    feature ([2020 meta-analysis](https://link.springer.com/article/10.1186/s40862-020-00097-9),
+    [2022, Chinese EFL](https://www.degruyterbrill.com/document/doi/10.1515/CJAL-2022-0208/html)).
+    Partly transfers: Use of English yes, but those studies explained
+    errors in learners' writing, not exam questions.
+  - Length: "provide elaborated feedback in small enough pieces so that it
+    is not overwhelming and discarded" ([Shute
+    2008](https://myweb.fsu.edu/vshute/pdf/shute%202008_b.pdf)); longer
+    LLM feedback went with worse next steps in two 2026 studies, but
+    length was not varied on purpose
+    ([programming course](https://arxiv.org/pdf/2610.25244),
+    [tutoring](https://arxiv.org/pdf/2607.08952)). A stretch: no
+    experiment varies the length of explanations of language questions,
+    which is why the draw above measures it here.
+  - Accuracy: GPT-4 explained 27 of its 33 right answers correctly (82 %)
+    on 41 radiology exam questions
+    ([preprint](https://medrxiv.org/content/10.1101/2023.09.06.23295144v1.full-text));
+    course directors found GPT-4's rationales usable after review
+    ([BMC Med Educ 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11877964/));
+    about 7 % of GPT-4's exam feedback had errors
+    ([Herklotz et al. 2025](https://arxiv.org/abs/2511.04213v1)). A
+    stretch on subject, but it sets the expectation (5 to 20 % wrong) and
+    keeps the teacher's approval. No study measured explanations of
+    English exam questions; the satisfied share and the "wrong" reason
+    measure it on our items.
+- **The prompt** gives the key and asks the AI to explain it, never to
+  change it; quotes the text's words or names the rule; one sentence on a
+  likely trap; plain words for the level; about the question, never the
+  student. The item is fenced with a random id like the student's text in
+  4.2a.
+- **A Longman CAE iTest CD (2007)** the owner has holds two old-format
+  C1 Advanced tests as XML with keys and MP3s, no transcripts and no
+  explanations. Its licence allows one computer and use with a class but
+  forbids a derivative product, so it may be converted only for the
+  school's own use and kept in the private content repository, never in
+  this public one (`IDEAS.md`).
 
 ## Domain rules
 

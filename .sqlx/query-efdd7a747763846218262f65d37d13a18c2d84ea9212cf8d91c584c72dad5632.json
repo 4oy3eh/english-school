@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.length, e.language, e.basis, j.result, r.satisfied, r.reason, r.approved\n         FROM explanation_reviews r\n         JOIN explanation_jobs e ON e.job_id = r.job_id\n         JOIN ai_jobs j ON j.id = e.job_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "length",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "length"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "language",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "language"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "basis",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "basis"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "result",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "satisfied",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "satisfied"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "approved",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "approved"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "efdd7a747763846218262f65d37d13a18c2d84ea9212cf8d91c584c72dad5632"
+}

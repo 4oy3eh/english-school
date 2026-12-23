@@ -1,8 +1,9 @@
 # English School — Project Context
 
 A platform for a language school: exams, live lessons, homework, flashcards with
-spaced repetition, and per-student analytics. Built for one school first, designed
-so it can later be sold to other schools. The previous Python version lives in
+spaced repetition, and per-student analytics, for one school. A research project
+on bringing AI into a school's daily work, and a portfolio: it is not for sale.
+The previous Python version lives in
 `../EnglishSchoolLiza` (reference only, not a dependency).
 
 Decisions, roadmap and their sources: `docs/DECISIONS.md`. Read it before
@@ -14,7 +15,8 @@ proposing anything that touches scope or stack.
 - Frontend: React + TypeScript (strict), Vite, in `web/`.
 - Database: PostgreSQL via sqlx; one database engine everywhere. Embedded
   Postgres (`postgresql_embedded`) unless `DATABASE_URL` is set.
-- Runs on a teacher's PC for a test or a lesson, later on an always-on server.
+- Runs on the teacher's PC, which is the server; no always-on server is planned
+  yet.
 
 ## Commands
 
@@ -94,9 +96,24 @@ the two themes, tokens, language and banned defaults.
 
 ## Licences
 
-The platform is proprietary and may be sold: only permissive licences in linked
-dependencies (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode). `cargo deny` enforces
-it for Rust; check npm packages by hand until a gate covers them.
+The code is public but all rights reserved, and the exe goes to the school's
+PCs: copyleft in what we link would put the exe under that licence. So only
+permissive licences in linked dependencies (MIT, Apache-2.0, BSD, ISC, Zlib,
+Unicode). `cargo deny` enforces it for Rust; check npm packages by hand until a
+gate covers them.
+
+## Private content
+
+This repository holds only the app. Every exam and test, whatever its licence
+(Cambridge and other publishers, our own, AI-generated, IQ tests), with its
+recordings and pictures, raw sources and student history, lives in the private
+repository
+[`4oy3eh/english-school-content`](https://github.com/4oy3eh/english-school-content),
+cloned next to this one as `../english-school-content` on every computer
+(`.claude/settings.json` gives Claude access to it). Its README describes the
+layout. Nothing from it is ever committed here, quoted in a public PR or sent
+to an outside service. The automated tests keep using the made-up exam in this
+repository: CI cannot read the private one.
 
 ## Git workflow
 

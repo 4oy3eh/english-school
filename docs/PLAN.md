@@ -34,7 +34,7 @@ Update this table in the PR that finishes a step.
 | 3.4 | Done: 3.4a (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused), 3.4b (the rules, the signals on the work page and in the results table) | 3.2 | 3.3, 4.1 |
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
-| 4.3 | Not started | 2.4, 4.1 | 4.2 |
+| 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
 | 5.1 | Not started | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
@@ -203,7 +203,10 @@ data for them is made by hand or by Claude when needed.
 - Import of Starters, Flyers, B2, C1, C2 besides A2, B1 and Movers. The
   licensed files are not in the old repository's checkout; they are on the
   owner's PC in Germany, access comes later, or new copies are found.
-- One documented import folder outside the repository.
+- The import folder is the private content repository,
+  `../english-school-content/exams` (`CLAUDE.md`, `DECISIONS.md`); A2 Key,
+  B1 Preliminary and Movers are already there, and the raw Longman CAE
+  iTest disc in `sources/`.
 - Done when every level the school uses is in the bank as a draft.
 
 ### Step 2.3. Exam bank
@@ -448,6 +451,20 @@ itself, running a skill in its context window; APIs are the alternatives.
   later.
 - Done when the teacher can review a batch of drafts in a few clicks and
   the satisfied share and word counts are visible.
+- Built 2026-12-23 (`DECISIONS.md`, "Explanations"): the "Explanations"
+  section (`/teacher/explanations`) asks for drafts on 10 random
+  questions, each at a length drawn at random (40 or 100 words); "Satisfied:
+  approve it" is one click, "Not satisfied" takes a reason, a comment and an
+  optional correction; "What the marks show" has the satisfied share per
+  length (with the median words of the drafts and of the approved texts),
+  per question type and per reason. Stored in English, Ukrainian and
+  Russian, shown in English from B2 up. Students see explanations only in
+  homework, never during an exam (owner); none sees them yet. Only Reading
+  and Use of English without pictures: listening waits for transcripts
+  (VTT), pictures for Claude Code to read them. Where "Done when" is
+  tested: `crates/server/tests/explanations.rs`
+  (`a_batch_of_random_items_is_drafted_marked_and_counted`) and the screen
+  in `web/e2e/explanations.spec.ts`.
 
 ## Stage 5. Lesson as a mock exam
 
