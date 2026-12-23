@@ -1399,6 +1399,96 @@ for `npx`):
   an API's "ready" from the environment and the skill's from when it last
   asked for work, by the server's clock.
 
+## Writing marked by AI (step 4.2a, 2026-12-23)
+
+- **Cambridge's scales, word for word** (owner OK 2026-12-23: "as
+  Cambridge marks, so do we"). The descriptors sit in
+  `crates/server/src/grading/writing_scale.rs` with the handbook page of
+  each. Step 3.3a gave every writing task 5 marks; Cambridge does not.
+  - B1 Preliminary to C2 Proficiency: Content, Communicative Achievement,
+    Organisation and Language, 0 to 5 in whole marks each, 20 a task.
+    Band 5 holds the descriptors of the exam's CEFR level, band 3 of the
+    level below, band 1 of the one below that; B1's band 1 is the row
+    under A2 ("simple ideas in simple ways"). The old version marked B1
+    with one mark of 0 to 5.
+    [B1 Preliminary handbook 2020](https://cambridgeenglish.org/pl/Images/b1-preliminary-handbook-2020.PDF),
+    pp. 22, 25–27;
+    [B2 First scales](https://cambridgeenglish.org/images/167922-cambridge-english-first-fce-writing-assessment-scales.pdf).
+  - A2 Key: Content, Organisation and Language, 0 to 5 each, 15 for Part 6
+    and 15 for Part 7, a scale of its own
+    ([A2 Key handbook 2020](https://www.cambridgeenglish.org/images/504505-a2-key-handbook-2020.pdf),
+    p. 21).
+  - A2 Flyers Part 7: one mark of 0 to 5 for the story. A1 Movers Part 6:
+    a mark for a comprehensible response and one for showing the picture;
+    a one-mark question has only the second
+    ([Young Learners handbook 2024](https://www.cambridgeenglish.org/es/Images/young-learners-handbook-2024.pdf),
+    pp. 44, 70).
+  - Pre A1 Starters and the reasoning test have no scale: the teacher
+    marks their writing by hand, as before.
+- **A task's maximum is its scale's sum**, set when the exam is saved for
+  its level (`exams::item::for_level`). The task's marks are the sum of its
+  subscales, computed in code; the AI never gives a total. A task marked
+  by subscales takes no total from the teacher either (`422`): the teacher
+  changes a subscale.
+- **The AI's marks count at once** (owner OK 2026-12-23). The work is
+  marked when the AI has marked every subscale; the teacher's mark of a
+  subscale counts over the AI's and stays through a regrade while the
+  student's text is the same. A new text drops the teacher's subscale
+  marks and is marked again. Otherwise every text would wait for the
+  teacher and the AI would save little.
+- **The AI's marks are kept apart from the teacher's**, never overwritten
+  (the job's result and `criterion_overrides`). Agreement of LLMs with
+  trained raters is moderate: pooled QWK 0.572 over TOEFL11 studies
+  ([arXiv 2612.17029](https://arxiv.org/pdf/2612.17029)), mostly 0.30–0.80
+  over 65 studies, higher with a detailed rubric
+  ([arXiv 2512.14561](https://arxiv.org/abs/2512.14561)). Models lean to
+  the middle of a scale; calibrating on about 100 human-marked essays
+  brought agreement to the human–human level, QWK 0.758
+  ([arXiv 2611.39949](https://arxiv.org/pdf/2611.39949),
+  [arXiv 2604.00259](https://arxiv.org/abs/2604.00259)). The teacher's
+  changes are those human marks: calibration comes later, from our data.
+- **A reason per subscale, before its mark, and the feedback, in English.**
+  The teacher reads why a mark was given. Whether reasoning first helps
+  agreement is mixed (lower in the TOEFL11 meta-analysis, higher in
+  [BEA 2024](https://aclanthology.org/2024.bea-1.23.pdf)); the reason is
+  there for the teacher, not for accuracy. English, because Cambridge's
+  descriptors are, and the teacher teaches English.
+- **The student's text is data, fenced** (spotlighting): the prompt puts it
+  between markers with a random id and says that what is inside is never
+  an instruction; runs of three or more `<` or `>` in it are cut to two,
+  so it cannot close its fence. Microsoft measured attack success fall
+  from over 50 % to under 2 % with delimiting
+  ([arXiv 2403.14720](https://arxiv.org/pdf/2403.14720)). Datamarking (a
+  mark between the words) is stronger but changes the text whose language
+  is marked, so it is not used. Second line: the result is checked
+  against the scale (each subscale once, in its order, a whole mark within
+  its range, a reason and feedback of bounded length). A successful attack
+  moves marks only within the scale, in front of the teacher.
+- **A result that does not fit the scale is refused, not stored.** For a
+  provider the app calls, the refusal counts as its failure and the job
+  goes to the next one in the teacher's order. The Claude Code skill gets
+  `422` with the reason and still holds the job, so it can fix its answer
+  or send a failure. Once every provider failed, the work page says why,
+  and "Ask the AI again" queues a new job for the same text; the teacher
+  may also mark it alone.
+- **One job per text**: `writing_jobs` ties a job to the attempt, the item
+  and the answer's revision, so a regrade of the same text asks nothing
+  and pays nothing twice. The job's input carries the whole prompt, built
+  on the server (one place for it), and the file names of the section's
+  pictures, which the skill opens from the data directory.
+- **Only the Claude Code skill marks for now** (owner OK 2026-12-23); the
+  API providers stay stubs. A real API client is its own PR when writing
+  must be marked without Claude Code running on the teacher's PC.
+- **Feedback for the student is a later question.** Automated feedback
+  improves writing (Fleckenstein et al. 2023, 20 studies, N = 2 828,
+  g = 0.55, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10351274/>), and
+  AI feedback checked by a teacher did better than unchecked in an RCT of
+  136 EFL students
+  (<https://www.jove.com/t/75977/teacher-moderated-generative-artificial-intelligence-feedback-for>).
+  Those studies are of students reading the feedback; here the teacher
+  reads it. What transfers is only "AI with a teacher beats AI alone".
+  Per-skill strengths and weaknesses are step 4.2b.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for

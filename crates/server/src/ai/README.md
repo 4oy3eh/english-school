@@ -15,8 +15,9 @@ in `docs/DECISIONS.md`, "AI layer".
 | `ProviderRow`, `available_order` | `provider.rs` | The providers a job may go to now: the enabled ones in the teacher's order that are available. Pure; unit tests beside it. |
 | `enqueue`, `claim`, `complete`, `fail`, `expire_leases` | `jobs.rs` | The queue. `claim` takes the oldest pending job whose turn it is for a provider (the first of the order it has not failed on) in one `UPDATE … FOR UPDATE SKIP LOCKED`, and holds it for a lease. `complete` and `fail` write the result or the failure only when the provider still holds the job, with its `ai_calls` row, in one transaction. A failure puts the job back for the next provider, or fails it once every enabled provider failed on it. A lease that runs out is a failure of its provider. |
 | `load_order`, `mark_skill_seen` | `jobs.rs` | The order with the availability: Claude Code while a skill asked for work within the last 15 minutes, an API when it is configured. |
-| `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is. Jobs whose turn is Claude Code's wait for the skill. |
+| `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is; a result its kind refuses is that provider's failure. Jobs whose turn is Claude Code's wait for the skill. |
 | `ApiStub`, `providers_from_env` | `api.rs` | `OpenAI`, Claude and Gemini as stubs: available once `OPENAI_API_KEY` and `AI_OPENAI_MODEL`, `ANTHROPIC_API_KEY` and `AI_CLAUDE_MODEL`, or `GEMINI_API_KEY` and `AI_GEMINI_MODEL` are set; every call fails ("not built yet"), so the job goes on. A real client replaces a stub when a task needs it. |
+| `accept`, `done` | `kinds.rs` | What a kind of job adds to the queue: `accept` checks a result before it is stored (`Finish::Refused` with a reason when it does not fit), `done` acts on it in the same transaction. Only `writing.grade` (`../results/writing.rs`) has them; other kinds pass. |
 | `routes` | `mod.rs` | The skill's routes and the teacher's, merged. |
 | `get_providers`, `set_providers` | `settings.rs` | The teacher's routes for the order (below). |
 | `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
@@ -33,7 +34,7 @@ in):
 | Route | Answer |
 |---|---|
 | `POST /api/ai/jobs/claim` | Marks the skill present and takes the oldest job whose turn is Claude Code's: `200 {"id", "kind", "input", "lease_seconds"}`, or `204` when none waits |
-| `POST /api/ai/jobs/{id}/result` | `{"result", "model_id"}`: the job is done, `204`; the log row has the model id and no tokens (the skill cannot see them); `409` when the skill does not hold the job (unknown, finished, or the lease ran out); `422` for an empty model id or one over 200 characters |
+| `POST /api/ai/jobs/{id}/result` | `{"result", "model_id"}`: the job is done, `204`; the log row has the model id and no tokens (the skill cannot see them); `422` with a sentence when its kind refuses the result, and the skill still holds the job (fix it and send again, or send a failure); `409` when the skill does not hold the job (unknown, finished, or the lease ran out); `422` for an empty model id or one over 200 characters |
 | `POST /api/ai/jobs/{id}/failure` | `{"error", "model_id"?}`: the job goes to the next provider, `204`; `409` as above; `422` for an empty error or one over 2000 characters |
 
 The teacher's routes, with a teacher's session (`401` without one, `403`
@@ -46,4 +47,6 @@ for a student):
 
 Tests: `available_order` and the token beside their code; the order, the
 fall through, a job done once by two workers, the log rows and the skill's
-routes and the teacher's order in `tests/ai.rs` with fake providers.
+routes and the teacher's order in `tests/ai.rs` with fake providers; a
+refused result (the next provider for one the app calls, `422` for the
+skill) in `tests/writing.rs`.

@@ -76,6 +76,7 @@ Seconds, median of three runs.
 | build speed: less debug info | 10.9 ⚠ |
 | 3.4a integrity events | 7.8 |
 | 3.4b integrity rules | 9.4 |
+| 4.2a writing by AI | 5.7 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
