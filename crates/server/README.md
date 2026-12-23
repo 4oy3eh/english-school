@@ -55,6 +55,7 @@ Routes:
 | `GET`/`POST /api/assignments`, `PUT`/`DELETE /api/assignments/{id}`, `GET /api/assignments/exams` | Teacher: tests and the exams they may use; see `src/assignments/README.md` |
 | `GET /api/my/assignments`, `POST /api/my/assignments/{id}/join` | Student: their tests and joining one; see `src/assignments/README.md` |
 | `POST /api/ai/jobs/claim`, `…/{id}/result`, `…/{id}/failure` | The Claude Code skill, with the worker token: take a job, send its result or failure; see `src/ai/README.md` |
+| `GET`/`PUT /api/ai/providers` | Teacher: the AI providers' order, on or off, and whether each is ready; see `src/ai/README.md` |
 | `GET`/`PUT /api/network`, `GET /api/network/qr?ip=…` | Teacher: the classroom network switch, its addresses and their QR codes; see `src/network/README.md` |
 | `GET /api/decks` | Teacher: their decks with students and card counts |
 | `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |

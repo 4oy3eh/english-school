@@ -1395,7 +1395,9 @@ for `npx`):
   its jobs wait while it works); for an API, configured. A job goes to the
   first available provider it has not failed on. It waits when none is
   available, and fails only once every enabled provider failed on it. The
-  teacher's screen for the order is step 4.1b.
+  teacher's screen for the order is Settings › AI (step 4.1b): it shows
+  an API's "ready" from the environment and the skill's from when it last
+  asked for work, by the server's clock.
 
 ## Domain rules
 

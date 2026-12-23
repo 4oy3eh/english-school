@@ -17,7 +17,9 @@ in `docs/DECISIONS.md`, "AI layer".
 | `load_order`, `mark_skill_seen` | `jobs.rs` | The order with the availability: Claude Code while a skill asked for work within the last 15 minutes, an API when it is configured. |
 | `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is. Jobs whose turn is Claude Code's wait for the skill. |
 | `ApiStub`, `providers_from_env` | `api.rs` | `OpenAI`, Claude and Gemini as stubs: available once `OPENAI_API_KEY` and `AI_OPENAI_MODEL`, `ANTHROPIC_API_KEY` and `AI_CLAUDE_MODEL`, or `GEMINI_API_KEY` and `AI_GEMINI_MODEL` are set; every call fails ("not built yet"), so the job goes on. A real client replaces a stub when a task needs it. |
-| `routes`, `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
+| `routes` | `mod.rs` | The skill's routes and the teacher's, merged. |
+| `get_providers`, `set_providers` | `settings.rs` | The teacher's routes for the order (below). |
+| `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
 
 Lease and presence: an API holds a job for 10 minutes, the skill for 15. The
 skill counts as present for 15 minutes after it last asked for work, so its
@@ -34,6 +36,14 @@ in):
 | `POST /api/ai/jobs/{id}/result` | `{"result", "model_id"}`: the job is done, `204`; the log row has the model id and no tokens (the skill cannot see them); `409` when the skill does not hold the job (unknown, finished, or the lease ran out); `422` for an empty model id or one over 200 characters |
 | `POST /api/ai/jobs/{id}/failure` | `{"error", "model_id"?}`: the job goes to the next provider, `204`; `409` as above; `422` for an empty error or one over 2000 characters |
 
+The teacher's routes, with a teacher's session (`401` without one, `403`
+for a student):
+
+| Route | Answer |
+|---|---|
+| `GET /api/ai/providers` | The providers in order: `[{"name", "enabled", "ready", "seen_seconds_ago"}]`. `ready`: it could take a job now, on or off (the skill asked for work in the last 15 minutes; an API has its key and model). `seen_seconds_ago`: since the skill last asked, by the server's clock; `null` when it never did, and for an API |
+| `PUT /api/ai/providers` | `[{"name", "enabled"}]`, first one first, every provider once: the new order, in one transaction (every `priority` moves out of the way by 100, then takes its place, as it is unique); answers like `GET`. `422` when the list leaves one out, names one twice or names an unknown one |
+
 Tests: `available_order` and the token beside their code; the order, the
 fall through, a job done once by two workers, the log rows and the skill's
-routes in `tests/ai.rs` with fake providers.
+routes and the teacher's order in `tests/ai.rs` with fake providers.

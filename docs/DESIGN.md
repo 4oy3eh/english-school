@@ -69,6 +69,11 @@ role's sections as a sidebar from 768 px up, as a bottom bar on a phone,
 where it stays in thumb reach (hidden menus are found less often than
 visible ones:
 <https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/>).
+The bottom bar holds at most five sections, as Android's navigation bar
+holds three to five
+(<https://developer.android.com/develop/ui/compose/components/navigation-bar>);
+a sixth label was cut off in Russian at 375 px. A section used rarely
+(the teacher's "Settings") sits in the account menu on a phone instead.
 The sidebar never collapses. The language and the account (name, role, "Log
 out") sit at the sidebar's foot, or in a header on a phone. A section's
 name in the navigation is the same words as its page's `h1`.
@@ -104,6 +109,7 @@ appear in the navigation; the rest arrive with their step.
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
+| | Settings: AI (more pages later) | `/teacher/settings` (→ `/ai`) | done (step 4.1b, "Settings" below); on a phone in the account menu |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
 | | My tests, a test | `/tests`, `/tests/$attemptId` (focus frame) | My tests done (step 3.1b): each test with its papers, window and time, "Start" after a question, "Continue the test" once started; the test done (step 3.2b, "The test runner" below) |
@@ -263,6 +269,30 @@ it (`activeOptions={{ exact: true }}`).
   block, its words and its mark. A task never breaks across pages
   (`break-inside-avoid`). The browser's title names the student and the
   test, so "Save as PDF" offers that file name.
+
+## Settings
+
+The teacher's "Settings" section (step 4.1b) has its pages as tabs under
+its `h1`, like an exam's; `/teacher/settings` leads to the first. "AI" is
+the only page so far.
+
+- **AI providers:** an `h2`, a sentence on how a task finds its provider,
+  then the providers in order as one bordered list (no card per row):
+  the place, the name (a product name, never translated), the state as
+  an icon and words, a switch named by the provider, "Move up" and "Move
+  down" (`ArrowUp`, `ArrowDown`).
+- **States:** "Ready."; "Off: it gets no tasks."; for Claude Code
+  "Ready: the skill asked for work 3 minutes ago." or "Waiting for the
+  skill: …" with how to start it (`/ai-worker`); for an API "Not set up:
+  …" with its two environment variables in `code`. Times are the
+  server's ("seconds ago"), worded through `Intl.RelativeTimeFormat`.
+- **No provider on and ready:** a note (`role="note"`), "AI tasks wait",
+  above the list: nothing failed, the tasks wait.
+- **Saving:** each change shows at once, is sent as the whole order and
+  asks nothing (it is undone the same way); the changes go one after the
+  other. A polite live region says what changed ("Gemini API is number 3
+  now."). A change the server did not take shows "The change was not
+  saved. Reload the page and try again." and the list is read again.
 
 ## Banned defaults
 
