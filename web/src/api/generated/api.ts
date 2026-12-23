@@ -675,6 +675,71 @@ export interface AudioView {
 }
 
 /**
+ * What the page recorded.
+ */
+export type Kind = (typeof Kind)[keyof typeof Kind];
+
+export const Kind = {
+  page_load: "page_load",
+  hidden: "hidden",
+  visible: "visible",
+  blur: "blur",
+  focus: "focus",
+  answer: "answer",
+  paste: "paste",
+  paste_blocked: "paste_blocked",
+  insert: "insert",
+} as const;
+
+/**
+ * One event as the page sends it.
+ */
+export interface EventInput {
+  /**
+   * `paste`, `paste_blocked`, `insert`: how many characters.
+   * @nullable
+   */
+  chars?: number | null;
+  /**
+   * `page_load`: the browser's id kept in its storage.
+   * @nullable
+   */
+  device?: string | null;
+  /**
+   * `insert`: the browser's input type.
+   * @nullable
+   */
+  input_type?: string | null;
+  /**
+   * `answer`, `insert` (and `paste`, `paste_blocked` in an answer): the
+   * item.
+   * @nullable
+   */
+  item_id?: number | null;
+  /** What happened. */
+  kind: Kind;
+  /** When, in milliseconds since the page opened (its monotonic clock). */
+  page_ms: number;
+  /**
+   * `insert`: whether a script made the input.
+   * @nullable
+   */
+  scripted?: boolean | null;
+  /** The event's number on its page, from 0. */
+  seq: number;
+}
+
+/**
+ * Events of one page load.
+ */
+export interface Batch {
+  /** Its events, at most 200. */
+  events: EventInput[];
+  /** The page load's random id. */
+  page: string;
+}
+
+/**
  * A card in a deck.
  */
 export interface Card {
@@ -1851,6 +1916,52 @@ export type PlayerEvent =
       /** Milliseconds from the start of the recording. */
       position_ms: number;
     };
+
+/**
+ * An event the runner page recorded.
+ */
+export interface RecordedEvent {
+  /**
+   * How many characters were pasted or inserted.
+   * @nullable
+   */
+  chars?: number | null;
+  /**
+   * A page load: the browser's id kept in its storage.
+   * @nullable
+   */
+  device?: string | null;
+  /**
+   * The browser's input type of an insert.
+   * @nullable
+   */
+  input_type?: string | null;
+  /**
+   * The item, for an answer, a paste or an insert.
+   * @nullable
+   */
+  item_id?: number | null;
+  /** What happened. */
+  kind: Kind;
+  /** The page load it happened on. */
+  page: string;
+  /** Milliseconds since the page opened, by the page's clock. */
+  page_ms: number;
+  /** When the server got it, RFC 3339 in UTC. */
+  received_at: string;
+  /**
+   * Whether a script made an insert.
+   * @nullable
+   */
+  scripted?: boolean | null;
+  /** Its number on the page. */
+  seq: number;
+  /**
+   * A page load: the browser's User-Agent.
+   * @nullable
+   */
+  user_agent?: string | null;
+}
 
 /**
  * The student's answer to one card. No timer is shown: the times are
@@ -3254,6 +3365,189 @@ export const usePickTask = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getPickTaskMutationOptions(options), queryClient);
 };
+
+export type listEventsResponse200 = {
+  data: RecordedEvent[];
+  status: 200;
+};
+
+export type listEventsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listEventsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listEventsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type listEventsResponseSuccess = listEventsResponse200 & {
+  headers: Headers;
+};
+export type listEventsResponseError = (
+  | listEventsResponse401
+  | listEventsResponse403
+  | listEventsResponse404
+) & {
+  headers: Headers;
+};
+
+export type listEventsResponse = listEventsResponseSuccess | listEventsResponseError;
+
+export const getListEventsUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/events`;
+};
+
+/**
+ * @summary What the student's runner page recorded during their attempt at the
+test, page load by page load in the order they came, each in the
+page's order. Empty when nothing came.
+ */
+export const listEvents = async (
+  id: number,
+  studentId: number,
+  options?: RequestInit,
+): Promise<listEventsResponse> => {
+  const res = await fetch(getListEventsUrl(id, studentId), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listEventsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listEventsResponse;
+};
+
+export const getListEventsQueryKey = (id: number, studentId: number) => {
+  const queryKey = [`/api/assignments/${id}/students/${studentId}/events`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listEvents>>, void>;
+};
+
+export const getListEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEvents>>,
+  TError = void,
+>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEventsQueryKey(id, studentId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEvents>>> = ({ signal }) =>
+    listEvents(id, studentId, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && studentId !== null && studentId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+  };
+};
+
+export type ListEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listEvents>>>;
+export type ListEventsQueryError = void;
+
+/**
+ * @summary What the student's runner page recorded during their attempt at the
+test, page load by page load in the order they came, each in the
+page's order. Empty when nothing came.
+ */
+export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
+  id: number,
+  studentId: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listEvents>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+};
+/**
+ * @summary What the student's runner page recorded during their attempt at the
+test, page load by page load in the order they came, each in the
+page's order. Empty when nothing came.
+ */
+export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listEvents>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+};
+/**
+ * @summary What the student's runner page recorded during their attempt at the
+test, page load by page load in the order they came, each in the
+page's order. Empty when nothing came.
+ */
+export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+};
+/**
+ * @summary What the student's runner page recorded during their attempt at the
+test, page load by page load in the order they came, each in the
+page's order. Empty when nothing came.
+ */
+export function useListEvents<TData = Awaited<ReturnType<typeof listEvents>>, TError = void>(
+  id: number,
+  studentId: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEvents>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+} {
+  const queryOptions = getListEventsQueryOptions(id, studentId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listEvents>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export type setMarkResponse200 = {
   data: Work;
@@ -10244,6 +10538,147 @@ export const useSaveAnswer = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSaveAnswerMutationOptions(options), queryClient);
+};
+
+export type recordEventsResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type recordEventsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type recordEventsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type recordEventsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type recordEventsResponse413 = {
+  data: void;
+  status: 413;
+};
+
+export type recordEventsResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type recordEventsResponseSuccess = recordEventsResponse204 & {
+  headers: Headers;
+};
+export type recordEventsResponseError = (
+  | recordEventsResponse401
+  | recordEventsResponse403
+  | recordEventsResponse404
+  | recordEventsResponse413
+  | recordEventsResponse422
+) & {
+  headers: Headers;
+};
+
+export type recordEventsResponse = recordEventsResponseSuccess | recordEventsResponseError;
+
+export const getRecordEventsUrl = (id: number) => {
+  return `/api/my/attempts/${id}/events`;
+};
+
+/**
+ * @summary Keeps what the runner page recorded during the attempt: leaving the
+tab, losing focus, answer moments, pastes, text that came in without
+typing, page loads. An event sent again (same page and number) is kept
+once. Taken also after the time stopped: the page sends what it could
+not send before.
+ */
+export const recordEvents = async (
+  id: number,
+  batch: Batch,
+  options?: RequestInit,
+): Promise<recordEventsResponse> => {
+  const res = await fetch(getRecordEventsUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(batch),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordEventsResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as recordEventsResponse;
+};
+
+export const getRecordEventsMutationKey = () => ["recordEvents"] as const;
+
+export const getRecordEventsMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordEvents>>,
+    TError,
+    RecordEventsMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordEvents>>,
+  TError,
+  RecordEventsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordEventsMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordEvents>>,
+    RecordEventsMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return recordEvents(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordEventsMutationResult = NonNullable<Awaited<ReturnType<typeof recordEvents>>>;
+export type RecordEventsMutationBody = Batch;
+export type RecordEventsMutationError = void;
+export type RecordEventsMutationVariables = { id: number; data: Batch };
+
+/**
+ * @summary Keeps what the runner page recorded during the attempt: leaving the
+tab, losing focus, answer moments, pastes, text that came in without
+typing, page loads. An event sent again (same page and number) is kept
+once. Taken also after the time stopped: the page sends what it could
+not send before.
+ */
+export const useRecordEvents = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordEvents>>,
+      TError,
+      RecordEventsMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordEvents>>,
+  TError,
+  RecordEventsMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordEventsMutationOptions(options), queryClient);
 };
 
 export type resumeAttemptResponse200 = {

@@ -334,6 +334,59 @@
         }
       }
     },
+    "/api/assignments/{id}/students/{student_id}/events": {
+      "get": {
+        "tags": ["integrity"],
+        "summary": "What the student's runner page recorded during their attempt at the\ntest, page load by page load in the order they came, each in the\npage's order. Empty when nothing came.",
+        "operationId": "list_events",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "Student id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordedEvent"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/students/{student_id}/marks/{item_id}": {
       "put": {
         "tags": ["results"],
@@ -2650,6 +2703,55 @@
         }
       }
     },
+    "/api/my/attempts/{id}/events": {
+      "post": {
+        "tags": ["integrity"],
+        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads. An event sent again (same page and number) is kept\nonce. Taken also after the time stopped: the page sends what it could\nnot send before.",
+        "operationId": "record_events",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Attempt id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Batch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Kept"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a student"
+          },
+          "404": {
+            "description": "No such attempt of the student, or an item outside its exam"
+          },
+          "413": {
+            "description": "The attempt holds 20 000 events already"
+          },
+          "422": {
+            "description": "An event breaks the rules of its kind"
+          }
+        }
+      }
+    },
     "/api/my/attempts/{id}/resume": {
       "post": {
         "tags": ["attempts"],
@@ -3493,6 +3595,25 @@
           }
         }
       },
+      "Batch": {
+        "type": "object",
+        "description": "Events of one page load.",
+        "required": ["page", "events"],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventInput"
+            },
+            "description": "Its events, at most 200."
+          },
+          "page": {
+            "type": "string",
+            "description": "The page load's random id."
+          }
+        },
+        "additionalProperties": false
+      },
       "Card": {
         "type": "object",
         "description": "A card in a deck.",
@@ -3910,6 +4031,50 @@
         "type": "string",
         "description": "Why the time stopped.",
         "enum": ["submitted", "time_up"]
+      },
+      "EventInput": {
+        "type": "object",
+        "description": "One event as the page sends it.",
+        "required": ["seq", "kind", "page_ms"],
+        "properties": {
+          "chars": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`paste`, `paste_blocked`, `insert`: how many characters."
+          },
+          "device": {
+            "type": ["string", "null"],
+            "description": "`page_load`: the browser's id kept in its storage."
+          },
+          "input_type": {
+            "type": ["string", "null"],
+            "description": "`insert`: the browser's input type."
+          },
+          "item_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "`answer`, `insert` (and `paste`, `paste_blocked` in an answer): the\nitem."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind",
+            "description": "What happened."
+          },
+          "page_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When, in milliseconds since the page opened (its monotonic clock)."
+          },
+          "scripted": {
+            "type": ["boolean", "null"],
+            "description": "`insert`: whether a script made the input."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The event's number on its page, from 0."
+          }
+        },
+        "additionalProperties": false
       },
       "Exam": {
         "type": "object",
@@ -4666,6 +4831,21 @@
           }
         ],
         "description": "Why the answer did not go into the key; nothing changed."
+      },
+      "Kind": {
+        "type": "string",
+        "description": "What the page recorded.",
+        "enum": [
+          "page_load",
+          "hidden",
+          "visible",
+          "blur",
+          "focus",
+          "answer",
+          "paste",
+          "paste_blocked",
+          "insert"
+        ]
       },
       "KwtAnswer": {
         "type": "object",
@@ -5477,6 +5657,61 @@
           }
         ],
         "description": "A question without its answer key, rubric or marks. Reading an\n[`Item`]'s JSON as this type drops them: serde skips fields it does not\nknow."
+      },
+      "RecordedEvent": {
+        "type": "object",
+        "description": "An event the runner page recorded.",
+        "required": ["kind", "page", "seq", "page_ms", "received_at"],
+        "properties": {
+          "chars": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "How many characters were pasted or inserted."
+          },
+          "device": {
+            "type": ["string", "null"],
+            "description": "A page load: the browser's id kept in its storage."
+          },
+          "input_type": {
+            "type": ["string", "null"],
+            "description": "The browser's input type of an insert."
+          },
+          "item_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The item, for an answer, a paste or an insert."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind",
+            "description": "What happened."
+          },
+          "page": {
+            "type": "string",
+            "description": "The page load it happened on."
+          },
+          "page_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Milliseconds since the page opened, by the page's clock."
+          },
+          "received_at": {
+            "type": "string",
+            "description": "When the server got it, RFC 3339 in UTC."
+          },
+          "scripted": {
+            "type": ["boolean", "null"],
+            "description": "Whether a script made an insert."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Its number on the page."
+          },
+          "user_agent": {
+            "type": ["string", "null"],
+            "description": "A page load: the browser's User-Agent."
+          }
+        }
       },
       "Recording": {
         "type": "object",

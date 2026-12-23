@@ -12,6 +12,7 @@ pub mod flashcards;
 #[cfg(feature = "bundle")]
 mod frontend;
 pub mod grading;
+pub mod integrity;
 pub mod lessons;
 pub mod login;
 pub mod network;
@@ -110,6 +111,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(assignments::routes())
         .merge(attempts::routes())
         .merge(results::routes())
+        .merge(integrity::routes())
         .merge(network::routes())
         .split_for_parts()
 }
@@ -178,13 +180,14 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 53] = [
+    const API_ROUTES: [&str; 55] = [
         "/api/assignments",
         "/api/assignments/exams",
         "/api/assignments/{id}",
         "/api/assignments/{id}/results",
         "/api/assignments/{id}/results.csv",
         "/api/assignments/{id}/students/{student_id}/choices/{item_id}",
+        "/api/assignments/{id}/students/{student_id}/events",
         "/api/assignments/{id}/students/{student_id}/marks/{item_id}",
         "/api/assignments/{id}/students/{student_id}/marks/{item_id}/key",
         "/api/assignments/{id}/students/{student_id}/time",
@@ -223,6 +226,7 @@ mod tests {
         "/api/my/assignments/{id}/join",
         "/api/my/attempts/{id}",
         "/api/my/attempts/{id}/answers/{item_id}",
+        "/api/my/attempts/{id}/events",
         "/api/my/attempts/{id}/resume",
         "/api/my/attempts/{id}/section",
         "/api/my/attempts/{id}/submit",
