@@ -24,6 +24,7 @@ use crate::{
     auth::{AuthSession, Role},
     db,
     exams::content::{ReportedSkill, from_text},
+    integrity::{read::strongest_flags, rules::Severity},
     login,
 };
 
@@ -78,6 +79,9 @@ pub struct StudentResult {
     pub skills: Vec<SkillMarks>,
     /// Items that count and wait for the teacher's marks.
     pub waiting: u32,
+    /// The strongest flag of the student's behaviour, if any; it never
+    /// changes the marks.
+    pub flag: Option<Severity>,
 }
 
 impl StudentResult {
@@ -153,6 +157,7 @@ pub async fn test_results(
     .await?;
     let mut marks = skill_marks(&mut connection, id).await?;
     let (times, now_ms) = times(&mut connection, Attempts::All).await?;
+    let flags = strongest_flags(&mut connection, id).await?;
     let results = (students.into_iter())
         .map(|row| {
             let time = row
@@ -162,12 +167,18 @@ pub async fn test_results(
                 .and_then(|attempt| marks.remove(&attempt))
                 .unwrap_or_default();
             let student = (row.student_id, row.username);
-            result_of(
-                student,
-                time.map(|time| (time, now_ms)),
-                row.graded_ms,
-                marks,
-            )
+            let flag = row
+                .attempt_id
+                .and_then(|attempt| flags.get(&attempt).copied());
+            StudentResult {
+                flag,
+                ..result_of(
+                    student,
+                    time.map(|time| (time, now_ms)),
+                    row.graded_ms,
+                    marks,
+                )
+            }
         })
         .collect();
     Ok(Some(results))
@@ -201,6 +212,7 @@ fn result_of(
         stopped_at: stopped_ms.map(rfc3339),
         skills: if marked { skills } else { Vec::new() },
         waiting: if marked { waiting } else { 0 },
+        flag: None,
     }
 }
 
