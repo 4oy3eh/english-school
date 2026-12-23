@@ -1,7 +1,8 @@
 //! Integration tests of the content folder (step 2.2a): a teacher sets the
 //! folder, sees its exams with whether each is in the bank, and imports one
 //! by its folder's name as a draft; a known exam, a name the listing does
-//! not give and a student are refused.
+//! not give, a Git LFS pointer in place of a recording and a student are
+//! refused.
 //!
 //! The content folder is a temporary one with the made-up exam: the
 //! private content repository is never read by the tests.
@@ -136,6 +137,22 @@ async fn only_a_listed_folder_with_one_exam_file_is_imported() -> Result<(), db:
     let (status, refused, _) = app.call("POST", IMPORT, Some(&cookie), Some(body)).await?;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refused["reason"], "no .json file in the folder");
+
+    // A clone without Git LFS holds pointers in place of the recordings.
+    let mut pointer = exam_file();
+    pointer["id"] = json!("made-up-pointer");
+    write_exam(&app, &pointer, true)?;
+    move_into(&app, &root, "made-up-pointer")?;
+    let talk = root.join("exams/made-up-pointer/assets/talk.mp3");
+    std::fs::write(
+        talk,
+        "version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n",
+    )?;
+    let body = json!({ "folder": "made-up-pointer" });
+    let (status, refused, _) = app.call("POST", IMPORT, Some(&cookie), Some(body)).await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let reason = refused["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("talk.mp3: a Git LFS pointer"), "{reason}");
     app.stop().await
 }
 
