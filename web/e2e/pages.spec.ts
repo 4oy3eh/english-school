@@ -120,6 +120,7 @@ const PAGES: PageCheck[] = [
     heading: "Students",
     reach: openGroupForm,
   },
+  { name: "AI settings", role: "teacher", path: () => "/teacher/settings/ai", heading: "Settings" },
   { name: "study topics", role: "student", path: () => "/cards", heading: "Flashcards" },
   { name: "my tests", role: "student", path: () => "/tests", heading: "My tests" },
   {

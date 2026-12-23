@@ -17,13 +17,11 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
+    TAG, internal_error,
     jobs::{Finish, SKILL_LEASE, claim, complete, fail, load_order, mark_skill_seen},
     provider::{Failure, ProviderName, Reply},
 };
 use crate::{AppState, db};
-
-/// Tag of the AI operations in the OpenAPI document.
-const TAG: &str = "ai";
 
 /// File of the worker token in the data directory.
 pub const TOKEN_FILE: &str = "ai-worker-token";
@@ -35,7 +33,7 @@ const MAX_MODEL_ID: usize = 200;
 const MAX_ERROR: usize = 2000;
 
 /// The routes of the Claude Code skill with their OpenAPI operations.
-pub fn routes() -> OpenApiRouter<AppState> {
+pub(super) fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(claim_job))
         .routes(routes!(send_result))
@@ -97,12 +95,6 @@ fn same_in_constant_time(left: &[u8], right: &[u8]) -> bool {
             .zip(right)
             .fold(0_u8, |difference, (a, b)| difference | (a ^ b))
             == 0
-}
-
-/// Logs a failed request and answers `500`.
-fn internal_error(operation: &str, error: &dyn std::fmt::Display) -> StatusCode {
-    tracing::error!(%error, operation, "AI: request failed");
-    StatusCode::INTERNAL_SERVER_ERROR
 }
 
 /// A job the skill took.

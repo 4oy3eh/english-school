@@ -2117,6 +2117,50 @@ export type PlayerEvent =
     };
 
 /**
+ * A provider of AI work, as `ai_providers.name` stores it.
+ */
+export type ProviderName = (typeof ProviderName)[keyof typeof ProviderName];
+
+export const ProviderName = {
+  claude_code: "claude_code",
+  openai: "openai",
+  claude_api: "claude_api",
+  gemini: "gemini",
+} as const;
+
+/**
+ * One provider of the new order.
+ */
+export interface ProviderSetting {
+  /** Whether it gets jobs. */
+  enabled: boolean;
+  /** Which provider. */
+  name: ProviderName;
+}
+
+/**
+ * One provider, in the teacher's order.
+ */
+export interface ProviderState {
+  /** The teacher turned it on: it gets jobs when it is ready. */
+  enabled: boolean;
+  /** Which provider. */
+  name: ProviderName;
+  /**
+   * It could take a job now, on or off: for `claude_code`, a skill asked
+   * for work in the last 15 minutes; for an API, its key and model are
+   * set in the server's environment.
+   */
+  ready: boolean;
+  /**
+   * `claude_code`: seconds since a skill last asked for work, by the
+   * server's clock; `null` when none ever did, and for an API.
+   * @nullable
+   */
+  seen_seconds_ago?: number | null;
+}
+
+/**
  * The student's answer to one card. No timer is shown: the times are
  * measured silently by the page.
  */
@@ -2711,6 +2755,265 @@ export const useSendResult = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSendResultMutationOptions(options), queryClient);
+};
+
+export type getProvidersResponse200 = {
+  data: ProviderState[];
+  status: 200;
+};
+
+export type getProvidersResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getProvidersResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getProvidersResponseSuccess = getProvidersResponse200 & {
+  headers: Headers;
+};
+export type getProvidersResponseError = (getProvidersResponse401 | getProvidersResponse403) & {
+  headers: Headers;
+};
+
+export type getProvidersResponse = getProvidersResponseSuccess | getProvidersResponseError;
+
+export const getGetProvidersUrl = () => {
+  return `/api/ai/providers`;
+};
+
+/**
+ * @summary The providers in the teacher's order, first one first.
+ */
+export const getProviders = async (options?: RequestInit): Promise<getProvidersResponse> => {
+  const res = await fetch(getGetProvidersUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getProvidersResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getProvidersResponse;
+};
+
+export const getGetProvidersQueryKey = () => {
+  const queryKey = [`/api/ai/providers`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getProviders>>, void>;
+};
+
+export const getGetProvidersQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProviders>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetProvidersQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviders>>> = ({ signal }) =>
+    getProviders({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProviders>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError> };
+};
+
+export type GetProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof getProviders>>>;
+export type GetProvidersQueryError = void;
+
+/** @summary The providers in the teacher's order, first one first. */
+export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>, TError = void>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviders>>,
+          TError,
+          Awaited<ReturnType<typeof getProviders>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError>;
+};
+/** @summary The providers in the teacher's order, first one first. */
+export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviders>>,
+          TError,
+          Awaited<ReturnType<typeof getProviders>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError>;
+};
+/** @summary The providers in the teacher's order, first one first. */
+export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError>;
+};
+/** @summary The providers in the teacher's order, first one first. */
+export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>, TError = void>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError>;
+} {
+  const queryOptions = getGetProvidersQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProviders>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setProvidersResponse200 = {
+  data: ProviderState[];
+  status: 200;
+};
+
+export type setProvidersResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setProvidersResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setProvidersResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setProvidersResponseSuccess = setProvidersResponse200 & {
+  headers: Headers;
+};
+export type setProvidersResponseError = (
+  | setProvidersResponse401
+  | setProvidersResponse403
+  | setProvidersResponse422
+) & {
+  headers: Headers;
+};
+
+export type setProvidersResponse = setProvidersResponseSuccess | setProvidersResponseError;
+
+export const getSetProvidersUrl = () => {
+  return `/api/ai/providers`;
+};
+
+/**
+ * @summary Sets the providers' order and turns each on or off. The list names
+every provider once, first one first.
+ */
+export const setProviders = async (
+  providerSetting: ProviderSetting[],
+  options?: RequestInit,
+): Promise<setProvidersResponse> => {
+  const res = await fetch(getSetProvidersUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(providerSetting),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setProvidersResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setProvidersResponse;
+};
+
+export const getSetProvidersMutationKey = () => ["setProviders"] as const;
+
+export const getSetProvidersMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setProviders>>,
+    TError,
+    SetProvidersMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setProviders>>,
+  TError,
+  SetProvidersMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetProvidersMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setProviders>>,
+    SetProvidersMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setProviders(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetProvidersMutationResult = NonNullable<Awaited<ReturnType<typeof setProviders>>>;
+export type SetProvidersMutationBody = ProviderSetting[];
+export type SetProvidersMutationError = void;
+export type SetProvidersMutationVariables = { data: ProviderSetting[] };
+
+/**
+ * @summary Sets the providers' order and turns each on or off. The list names
+every provider once, first one first.
+ */
+export const useSetProviders = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setProviders>>,
+      TError,
+      SetProvidersMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setProviders>>,
+  TError,
+  SetProvidersMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetProvidersMutationOptions(options), queryClient);
 };
 
 export type listAssignmentsResponse200 = {

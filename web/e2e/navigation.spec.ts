@@ -4,11 +4,15 @@
 import { type Page, expect, test } from "@playwright/test";
 import { type Role, readSeed, storageStateOf } from "./env.ts";
 
-/** A section of the main navigation: its link's name, path and page's `h1`. */
+/**
+ * A section of the main navigation: its link's name, path and page's `h1`;
+ * `inAccountMenuOnPhone`: a phone reaches it through the account menu.
+ */
 interface SectionCheck {
   link: string;
   path: RegExp;
   heading: string;
+  inAccountMenuOnPhone?: true;
 }
 
 /** Each role's sections in order; the first is where `/` leads. */
@@ -19,6 +23,12 @@ const SECTIONS: Record<Role, SectionCheck[]> = {
     { link: "Lessons", path: /\/lessons$/, heading: "Lessons" },
     { link: "Flashcards", path: /\/teacher\/cards$/, heading: "Flashcards" },
     { link: "Students", path: /\/teacher\/students$/, heading: "Students" },
+    {
+      link: "Settings",
+      path: /\/teacher\/settings\/ai$/,
+      heading: "Settings",
+      inAccountMenuOnPhone: true,
+    },
   ],
   student: [
     { link: "Flashcards", path: /\/cards$/, heading: "Flashcards" },
@@ -43,12 +53,21 @@ for (const role of ["teacher", "student"] as const) {
       await expectHeading(page, first?.heading ?? "");
     });
 
-    test("reaches every section through the main navigation", async ({ page }) => {
+    test("reaches every section through the main navigation", async ({ page, viewport }) => {
+      const phone = (viewport?.width ?? 0) < 768;
+      const inMenu = (section: SectionCheck) => phone && section.inAccountMenuOnPhone === true;
       await page.goto("/");
       const main = page.getByRole("navigation", { name: "Main" });
       const links = main.getByRole("link");
-      await expect(links).toHaveCount(SECTIONS[role].length);
+      await expect(links).toHaveCount(SECTIONS[role].filter((section) => !inMenu(section)).length);
       for (const section of SECTIONS[role]) {
+        if (inMenu(section)) {
+          await page.getByRole("button", { name: role }).click();
+          await page.getByRole("menuitem", { name: section.link }).click();
+          await expect(page).toHaveURL(section.path);
+          await expectHeading(page, section.heading);
+          continue;
+        }
         await main.getByRole("link", { name: section.link }).click();
         await expect(page).toHaveURL(section.path);
         await expectHeading(page, section.heading);

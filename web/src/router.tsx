@@ -8,6 +8,7 @@ import {
 import { Loading } from "@/components/states/Loading";
 import { validateBankSearch } from "./bank/bankSearch.ts";
 import { RouteFailure } from "@/components/states/Problem";
+import { AiSettingsPage } from "./pages/AiSettingsPage.tsx";
 import { ExamEditPage } from "./pages/ExamEditPage.tsx";
 import { ExamPreviewPage } from "./pages/ExamPreviewPage.tsx";
 import { ExamsPage } from "./pages/ExamsPage.tsx";
@@ -159,6 +160,21 @@ const teacherStudentsRoute = createRoute({
   component: StudentsPage,
 });
 
+/** "Settings" has one page so far: "AI". */
+const settingsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/settings",
+  beforeLoad: () => {
+    throw redirect({ to: "/teacher/settings/ai" });
+  },
+});
+
+const aiSettingsRoute = createRoute({
+  getParentRoute: () => teacherRoute,
+  path: "/settings/ai",
+  component: AiSettingsPage,
+});
+
 const studyRoute = createRoute({
   getParentRoute: () => studentRoute,
   path: "/cards",
@@ -256,6 +272,8 @@ export function createAppRouter(queryClient: QueryClient) {
           studentWorkRoute,
           teacherCardsRoute,
           teacherStudentsRoute,
+          settingsRoute,
+          aiSettingsRoute,
         ]),
         studentRoute.addChildren([studyRoute, myTestsRoute]),
         lessonsRoute,

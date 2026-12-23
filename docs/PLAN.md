@@ -32,7 +32,7 @@ Update this table in the PR that finishes a step.
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
 | 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
 | 3.4 | Done: 3.4a (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused), 3.4b (the rules, the signals on the work page and in the results table) | 3.2 | 3.3, 4.1 |
-| 4.1 | 4.1a done (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (the teacher's screen for the order) not started | 1.2 | 3.x |
+| 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Not started | 3.3, 4.1 | 4.3 |
 | 4.3 | Not started | 2.4, 4.1 | 4.2 |
 | 5.1 | Not started | 3.2 | 4.x |
@@ -400,7 +400,8 @@ itself, running a skill in its context window; APIs are the alternatives.
   row of every call.
 - 4.1a: the jobs, the providers, the worker, the skill's routes, the
   `ai-worker` skill. 4.1b: the teacher's screen for the providers' order
-  and on/off. Where "Done when" is tested: `crates/server/tests/ai.rs`
+  and on/off (Settings › AI, `/teacher/settings/ai`; the server's side in
+  `tests/ai.rs`, the screen in `web/e2e/ai.spec.ts`). Where "Done when" is tested: `crates/server/tests/ai.rs`
   (`a_job_goes_to_the_first_available_provider_in_the_teachers_order`,
   `a_failing_provider_passes_the_job_to_the_next_and_every_call_is_logged`,
   `a_job_is_done_once_when_two_workers_take_it`).

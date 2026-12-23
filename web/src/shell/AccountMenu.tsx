@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { type Me, getMeQueryKey, useLogout } from "../api/generated/api.ts";
+import type { Section } from "./sections.tsx";
 
 /** Logs out, forgets the user and goes to the login page. */
 function useLogoutThenLogin() {
@@ -31,10 +32,12 @@ function useLogoutThenLogin() {
 
 /**
  * Who is logged in, as a button with their name (only its icon on a
- * phone); it opens a menu with their name, role and "Log out".
+ * phone); it opens a menu with their name, role, the `sections` given
+ * (those a phone keeps out of its bottom bar) and "Log out".
  */
-export function AccountMenu({ me }: { me: Me }) {
+export function AccountMenu({ me, sections = [] }: { me: Me; sections?: Section[] }) {
   const logout = useLogoutThenLogin();
+  const navigate = useNavigate();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -56,6 +59,12 @@ export function AccountMenu({ me }: { me: Me }) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {sections.map((section) => (
+          <DropdownMenuItem key={section.to} onClick={() => void navigate({ to: section.to })}>
+            <section.icon aria-hidden />
+            {section.label}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate()}>
           <LogOut aria-hidden />
           <Trans>Log out</Trans>

@@ -1,0 +1,170 @@
+//! The teacher's settings of the AI layer: the providers' order, which of
+//! them are on, and whether each could take a job now.
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+use super::{TAG, internal_error, jobs::SKILL_PRESENT_FOR, provider::ProviderName};
+use crate::{
+    AppState,
+    auth::{AuthSession, Role},
+    login,
+};
+
+/// The teacher's routes of the AI layer with their OpenAPI operations.
+pub(super) fn routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new().routes(routes!(get_providers, set_providers))
+}
+
+/// One provider, in the teacher's order.
+#[derive(Serialize, ToSchema)]
+struct ProviderState {
+    /// Which provider.
+    name: ProviderName,
+    /// The teacher turned it on: it gets jobs when it is ready.
+    enabled: bool,
+    /// It could take a job now, on or off: for `claude_code`, a skill asked
+    /// for work in the last 15 minutes; for an API, its key and model are
+    /// set in the server's environment.
+    ready: bool,
+    /// `claude_code`: seconds since a skill last asked for work, by the
+    /// server's clock; `null` when none ever did, and for an API.
+    seen_seconds_ago: Option<i64>,
+}
+
+/// The providers in the teacher's order, first one first.
+#[utoipa::path(
+    get,
+    path = "/api/ai/providers",
+    tag = TAG,
+    responses(
+        (status = OK, description = "The providers in the teacher's order", body = Vec<ProviderState>),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+    ),
+)]
+async fn get_providers(
+    auth: AuthSession,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ProviderState>>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    let providers = read_providers(&state)
+        .await
+        .map_err(|error| internal_error("read the AI providers", &error))?;
+    Ok(Json(providers))
+}
+
+/// One provider of the new order.
+#[derive(Deserialize, ToSchema)]
+struct ProviderSetting {
+    /// Which provider.
+    name: ProviderName,
+    /// Whether it gets jobs.
+    enabled: bool,
+}
+
+/// Sets the providers' order and turns each on or off. The list names
+/// every provider once, first one first.
+#[utoipa::path(
+    put,
+    path = "/api/ai/providers",
+    tag = TAG,
+    request_body = Vec<ProviderSetting>,
+    responses(
+        (status = OK, description = "The providers in the new order", body = Vec<ProviderState>),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = UNPROCESSABLE_ENTITY, description = "The list leaves out a provider or names one twice"),
+    ),
+)]
+async fn set_providers(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Json(settings): Json<Vec<ProviderSetting>>,
+) -> Result<Json<Vec<ProviderState>>, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    if !names_every_provider_once(&settings) {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let error = |error: sqlx::Error| internal_error("save the AI providers' order", &error);
+    save_order(&state.pool, &settings).await.map_err(error)?;
+    let order: Vec<&str> = settings
+        .iter()
+        .map(|setting| setting.name.as_str())
+        .collect();
+    let off: Vec<&str> = settings
+        .iter()
+        .filter(|setting| !setting.enabled)
+        .map(|setting| setting.name.as_str())
+        .collect();
+    tracing::info!(?order, ?off, "AI providers' order set");
+    Ok(Json(read_providers(&state).await.map_err(error)?))
+}
+
+/// Whether `settings` names each provider exactly once.
+fn names_every_provider_once(settings: &[ProviderSetting]) -> bool {
+    settings.len() == ProviderName::ALL.len()
+        && ProviderName::ALL
+            .iter()
+            .all(|name| settings.iter().any(|setting| setting.name == *name))
+}
+
+/// Writes the order and the switches in one transaction. `priority` is
+/// unique and checked row by row, so every provider first moves out of the
+/// way (`+ 100`), then takes its place.
+async fn save_order(pool: &PgPool, settings: &[ProviderSetting]) -> Result<(), sqlx::Error> {
+    let names: Vec<String> = settings
+        .iter()
+        .map(|setting| setting.name.as_str().to_owned())
+        .collect();
+    let enabled: Vec<bool> = settings.iter().map(|setting| setting.enabled).collect();
+    let mut transaction = pool.begin().await?;
+    sqlx::query!("UPDATE ai_providers SET priority = priority + 100")
+        .execute(&mut *transaction)
+        .await?;
+    sqlx::query!(
+        r#"UPDATE ai_providers AS p
+           SET priority = n.place, enabled = n.enabled
+           FROM unnest($1::text[], $2::boolean[]) WITH ORDINALITY AS n(name, enabled, place)
+           WHERE p.name = n.name"#,
+        &names,
+        &enabled
+    )
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await
+}
+
+/// The providers in the teacher's order with whether each is ready.
+async fn read_providers(state: &AppState) -> Result<Vec<ProviderState>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT name, enabled,
+                  floor(extract(epoch FROM clock_timestamp() - seen_at))::bigint
+                      AS seen_seconds_ago
+           FROM ai_providers ORDER BY priority"#
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    let present_for = i64::try_from(SKILL_PRESENT_FOR.as_secs()).unwrap_or(i64::MAX);
+    Ok(rows
+        .into_iter()
+        .filter_map(|row| {
+            let name = ProviderName::parse(&row.name)?;
+            let ready = match name {
+                ProviderName::ClaudeCode => row
+                    .seen_seconds_ago
+                    .is_some_and(|seconds| seconds < present_for),
+                _ => state.ai.is_available(name),
+            };
+            Some(ProviderState {
+                name,
+                enabled: row.enabled,
+                ready,
+                seen_seconds_ago: row.seen_seconds_ago,
+            })
+        })
+        .collect())
+}

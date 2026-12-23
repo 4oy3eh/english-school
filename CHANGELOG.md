@@ -3,6 +3,20 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — The teacher's screen for the AI providers (step 4.1b)
+
+- New "Settings" section for the teacher, with an "AI" page
+  (`/teacher/settings/ai`): the AI providers in order, each with an on/off
+  switch, "Move up" and "Move down", and its state in words ("Ready",
+  "Waiting for the skill: it last asked for work 2 hours ago", "Not set
+  up" with the environment variables to set). A note says when tasks wait
+  because no provider is both on and ready. Each change saves at once.
+- `server`: `GET` and `PUT /api/ai/providers`, for teachers only. A new
+  order names every provider once (`422` otherwise) and is written in one
+  transaction.
+- On a phone, "Settings" sits in the account menu: the bottom bar keeps
+  five sections, and a sixth label was cut off in Russian.
+
 ## 2026-12-23 — AI jobs and providers (step 4.1a)
 
 - `server`: AI tasks are jobs in Postgres. Each job goes to the first

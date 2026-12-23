@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_providers SET priority = priority + 100",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "c23930c8118618c037b21dbb245d9894c4553f012fccb3d5e46fbfb2b8228b1e"
+}

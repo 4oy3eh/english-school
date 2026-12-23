@@ -163,6 +163,18 @@ msgstr "{seconds} с"
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}})"
 
+#: src/ai/ProviderList.tsx
+msgid "{title} is number {place} now."
+msgstr "{title} теперь на {place}-м месте."
+
+#: src/ai/ProviderList.tsx
+msgid "{title} is off."
+msgstr "{title} выключен."
+
+#: src/ai/ProviderList.tsx
+msgid "{title} is on."
+msgstr "{title} включён."
+
 #: src/results/Behaviour.tsx
 msgid "{title}, question {number}"
 msgstr "{title}, вопрос {number}"
@@ -361,6 +373,18 @@ msgstr "после проверки"
 msgid "After this you cannot change your answers."
 msgstr "После этого ответы изменить нельзя."
 
+#: src/pages/AiSettingsPage.tsx
+msgid "AI"
+msgstr "AI"
+
+#: src/pages/AiSettingsPage.tsx
+msgid "AI providers"
+msgstr "AI-провайдеры"
+
+#: src/ai/ProviderList.tsx
+msgid "AI tasks wait"
+msgstr "AI-задания ждут"
+
 #: src/editor/TaskFields.tsx
 msgid "AI, checked by the teacher"
 msgstr "ИИ, затем учитель"
@@ -385,6 +409,10 @@ msgstr "Все годы"
 #: src/exam/items/GapItem.tsx
 msgid "also"
 msgstr "также"
+
+#: src/pages/AiSettingsPage.tsx
+msgid "An AI task goes to the first provider that is on and ready, and to the next one if it fails."
+msgstr "AI-задание получает первый провайдер, который включён и готов, а если он не справился — следующий."
 
 #: src/editor/TaskFields.tsx
 msgid "An English colour name, such as red, or a code, such as #ff8800."
@@ -1077,6 +1105,10 @@ msgstr "Импорт не удался. Обновите страницу и п�
 msgid "Importing…"
 msgstr "Импорт…"
 
+#: src/ai/ProviderList.tsx
+msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
+msgstr "Откройте в Claude Code папку этого проекта и запустите <0>/ai-worker</0>."
+
 #: src/results/AddToKey.tsx
 msgid "In the key and published."
 msgstr "Ответ в ключе, экзамен опубликован."
@@ -1389,6 +1421,14 @@ msgstr "Засчитываемые варианты написания"
 msgid "Most words"
 msgstr "Слов не больше"
 
+#: src/ai/ProviderList.tsx
+msgid "Move {title} down"
+msgstr "Переместить {title} ниже"
+
+#: src/ai/ProviderList.tsx
+msgid "Move {title} up"
+msgstr "Переместить {title} выше"
+
 #: src/editor/ItemEditor.tsx
 msgid "Move question {number} down"
 msgstr "Переместить вопрос {number} вниз"
@@ -1497,6 +1537,10 @@ msgstr "Групп пока нет."
 msgid "No lesson is open for you now."
 msgstr "Сейчас для вас нет открытых уроков."
 
+#: src/ai/ProviderList.tsx
+msgid "No provider is on and ready. Tasks wait until one is."
+msgstr "Нет провайдера, который включён и готов. Задания ждут, пока такой появится."
+
 #: src/editor/ExamEditor.tsx
 msgid "No sections yet"
 msgstr "Разделов пока нет"
@@ -1590,6 +1634,10 @@ msgstr "Не сохранено: сервер не принял изменени
 msgid "Not saved. Trying again…"
 msgstr "Не сохранено. Пробую ещё раз…"
 
+#: src/ai/ProviderList.tsx
+msgid "Not set up: the server has no key or model for it."
+msgstr "Не настроен: у сервера нет ключа или модели для него."
+
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "не начинал"
@@ -1617,6 +1665,10 @@ msgstr "За время теста ничего не записано."
 #: src/results/flags.tsx
 msgid "Of it, {other} in another window while the test stayed on screen."
 msgstr "Из них {other} — в другом окне, пока тест оставался на экране."
+
+#: src/ai/ProviderList.tsx
+msgid "Off: it gets no tasks."
+msgstr "Выключен: заданий не получает."
 
 #: src/pages/LessonPage.tsx
 msgid "offline"
@@ -1862,6 +1914,14 @@ msgstr "Вопросы: {partTitle}"
 msgid "Reading"
 msgstr "Чтение"
 
+#: src/ai/ProviderList.tsx
+msgid "Ready: the skill asked for work {ago}."
+msgstr "Готов: навык спрашивал работу {ago}."
+
+#: src/ai/ProviderList.tsx
+msgid "Ready."
+msgstr "Готов."
+
 #: src/pages/LessonPage.tsx
 msgid "Reconnecting…"
 msgstr "Переподключаемся…"
@@ -2006,9 +2066,22 @@ msgstr "Разделы"
 msgid "Sentence to transform"
 msgstr "Предложение для трансформации"
 
+#: src/ai/ProviderList.tsx
+msgid "Set <0>{key}</0> and <1>{model}</1> in the server's environment, then restart it."
+msgstr "Задайте <0>{key}</0> и <1>{model}</1> в переменных окружения сервера и перезапустите его."
+
 #: src/students/PasswordDialog.tsx
 msgid "Set the new password"
 msgstr "Установить новый пароль"
+
+#: src/pages/AiSettingsPage.tsx
+#: src/shell/sections.tsx
+msgid "Settings"
+msgstr "Настройки"
+
+#: src/pages/AiSettingsPage.tsx
+msgid "Settings pages"
+msgstr "Страницы настроек"
 
 #: src/network/NetworkPanel.tsx
 msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
@@ -2236,6 +2309,10 @@ msgstr "Изменение не выполнено. Перезагрузите �
 #: src/cards/DeckCards.tsx
 msgid "The change was not saved. Edit the field again."
 msgstr "Изменение не сохранено. Отредактируйте поле ещё раз."
+
+#: src/ai/ProviderList.tsx
+msgid "The change was not saved. Reload the page and try again."
+msgstr "Изменение не сохранилось. Обновите страницу и попробуйте ещё раз."
 
 #: src/bank/ExamActions.tsx
 msgid "The copy opens in the editor"
@@ -2732,6 +2809,14 @@ msgstr "Версия {version} опубликована, по ней идут у
 #: src/runner/TrackPanel.tsx
 msgid "Volume"
 msgstr "Громкость"
+
+#: src/ai/ProviderList.tsx
+msgid "Waiting for the skill: it has not asked for work yet."
+msgstr "Ждёт навык: он ещё не спрашивал работу."
+
+#: src/ai/ProviderList.tsx
+msgid "Waiting for the skill: it last asked for work {ago}."
+msgstr "Ждёт навык: последний раз он спрашивал работу {ago}."
 
 #: src/students/StudentTable.tsx
 msgid "Waits after wrong passwords"
