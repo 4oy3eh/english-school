@@ -3,6 +3,7 @@
 //! The binary in `main.rs` only reads the configuration, starts the
 //! [`db::Database`] and serves the [`router`]; everything testable lives here.
 
+pub mod ai;
 pub mod assignments;
 pub mod attempts;
 pub mod auth;
@@ -43,6 +44,9 @@ pub struct AppState {
     pub login_throttle: Arc<throttle::LoginThrottle>,
     /// The classroom network switch; closed on every start.
     pub network: Arc<network::Network>,
+    /// The AI providers the app calls and the skill's worker token; none
+    /// and empty until `main` sets them (`ai::Ai`).
+    pub ai: Arc<ai::Ai>,
 }
 
 impl AppState {
@@ -64,6 +68,7 @@ impl AppState {
             lessons: Arc::default(),
             login_throttle: Arc::default(),
             network: Arc::default(),
+            ai: Arc::default(),
         })
     }
 }
@@ -113,6 +118,7 @@ fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .merge(results::routes())
         .merge(integrity::routes())
         .merge(network::routes())
+        .merge(ai::routes())
         .split_for_parts()
 }
 
@@ -180,7 +186,10 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 55] = [
+    const API_ROUTES: [&str; 58] = [
+        "/api/ai/jobs/claim",
+        "/api/ai/jobs/{id}/failure",
+        "/api/ai/jobs/{id}/result",
         "/api/assignments",
         "/api/assignments/exams",
         "/api/assignments/{id}",

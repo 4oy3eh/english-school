@@ -10,6 +10,117 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/ai/jobs/claim": {
+      "post": {
+        "tags": ["ai"],
+        "summary": "Takes the oldest job whose turn is Claude Code's. Each call also marks\nthe skill as present, so the jobs wait for it rather than go to an API.",
+        "operationId": "claim_job",
+        "responses": {
+          "200": {
+            "description": "The job, held for `lease_seconds`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimedJob"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No job is waiting for Claude Code"
+          },
+          "401": {
+            "description": "No worker token, or a wrong one"
+          }
+        }
+      }
+    },
+    "/api/ai/jobs/{id}/failure": {
+      "post": {
+        "tags": ["ai"],
+        "summary": "Gives back a job the skill holds and could not do: it goes to the next\nprovider, or fails once every enabled one failed on it.",
+        "operationId": "send_failure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillFailure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The failure is written"
+          },
+          "401": {
+            "description": "No worker token, or a wrong one"
+          },
+          "409": {
+            "description": "The skill does not hold the job: unknown, finished, or its lease ran out"
+          },
+          "422": {
+            "description": "The error is empty or longer than 2000 characters, or the model id is empty or longer than 200"
+          }
+        }
+      }
+    },
+    "/api/ai/jobs/{id}/result": {
+      "post": {
+        "tags": ["ai"],
+        "summary": "Finishes a job the skill holds with its result. The skill cannot see\nits token counts, so the log row has none; the latency is the server's.",
+        "operationId": "send_result",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillResult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The job is done"
+          },
+          "401": {
+            "description": "No worker token, or a wrong one"
+          },
+          "409": {
+            "description": "The skill does not hold the job: unknown, finished, or its lease ran out"
+          },
+          "422": {
+            "description": "The model id is empty or longer than 200 characters"
+          }
+        }
+      }
+    },
     "/api/assignments": {
       "get": {
         "tags": ["assignments"],
@@ -3724,6 +3835,32 @@
         ],
         "description": "One option of a single-choice item."
       },
+      "ClaimedJob": {
+        "type": "object",
+        "description": "A job the skill took.",
+        "required": ["id", "kind", "input", "lease_seconds"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its id, for the result."
+          },
+          "input": {
+            "type": "object",
+            "description": "The input, in the shape its kind defines."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What to do; the skill's instructions say how for each kind."
+          },
+          "lease_seconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds the skill holds the job; after that it goes to the next\nprovider and its result is refused.",
+            "minimum": 0
+          }
+        }
+      },
       "ClientMessage": {
         "oneOf": [
           {
@@ -6428,6 +6565,21 @@
         "description": "The paper a section belongs to.",
         "enum": ["reading", "listening", "writing"]
       },
+      "SkillFailure": {
+        "type": "object",
+        "description": "Why the skill did not do a job.",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "What went wrong, up to 2000 characters."
+          },
+          "model_id": {
+            "type": ["string", "null"],
+            "description": "The model the skill ran on, when it knows it."
+          }
+        }
+      },
       "SkillMarks": {
         "type": "object",
         "description": "The marks of one skill.",
@@ -6452,6 +6604,21 @@
             "format": "int32",
             "description": "How many of its items wait for the teacher's marks.",
             "minimum": 0
+          }
+        }
+      },
+      "SkillResult": {
+        "type": "object",
+        "description": "The skill's result of a job.",
+        "required": ["result", "model_id"],
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "description": "The model the skill ran on, as Claude Code names it."
+          },
+          "result": {
+            "type": "object",
+            "description": "The result, in the shape the job's kind defines."
           }
         }
       },

@@ -2255,6 +2255,7 @@ dependencies = [
  "axum-login",
  "fsrs",
  "futures-util",
+ "getrandom 0.4.4",
  "if-addrs",
  "password-auth",
  "postgresql_embedded",

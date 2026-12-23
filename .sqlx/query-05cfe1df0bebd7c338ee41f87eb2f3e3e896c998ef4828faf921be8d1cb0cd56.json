@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_providers SET seen_at = clock_timestamp() WHERE name = 'claude_code'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "05cfe1df0bebd7c338ee41f87eb2f3e3e896c998ef4828faf921be8d1cb0cd56"
+}

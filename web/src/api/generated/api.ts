@@ -963,6 +963,29 @@ export const Choice = {
 } as const;
 
 /**
+ * The input, in the shape its kind defines.
+ */
+export type ClaimedJobInput = { [key: string]: unknown };
+
+/**
+ * A job the skill took.
+ */
+export interface ClaimedJob {
+  /** Its id, for the result. */
+  id: number;
+  /** The input, in the shape its kind defines. */
+  input: ClaimedJobInput;
+  /** What to do; the skill's instructions say how for each kind. */
+  kind: string;
+  /**
+   * Seconds the skill holds the job; after that it goes to the next
+   * provider and its result is refused.
+   * @minimum 0
+   */
+  lease_seconds: number;
+}
+
+/**
  * Who may switch sections, play, pause, seek and check.
  */
 export type Control = (typeof Control)[keyof typeof Control];
@@ -2201,6 +2224,34 @@ export type ServerMessage =
     };
 
 /**
+ * Why the skill did not do a job.
+ */
+export interface SkillFailure {
+  /** What went wrong, up to 2000 characters. */
+  error: string;
+  /**
+   * The model the skill ran on, when it knows it.
+   * @nullable
+   */
+  model_id?: string | null;
+}
+
+/**
+ * The result, in the shape the job's kind defines.
+ */
+export type SkillResultResult = { [key: string]: unknown };
+
+/**
+ * The skill's result of a job.
+ */
+export interface SkillResult {
+  /** The model the skill ran on, as Claude Code names it. */
+  model_id: string;
+  /** The result, in the shape the job's kind defines. */
+  result: SkillResultResult;
+}
+
+/**
  * A student account.
  */
 export interface Student {
@@ -2332,6 +2383,334 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
     });
   }
   return result;
+};
+
+export type claimJobResponse200 = {
+  data: ClaimedJob;
+  status: 200;
+};
+
+export type claimJobResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type claimJobResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type claimJobResponseSuccess = (claimJobResponse200 | claimJobResponse204) & {
+  headers: Headers;
+};
+export type claimJobResponseError = claimJobResponse401 & {
+  headers: Headers;
+};
+
+export type claimJobResponse = claimJobResponseSuccess | claimJobResponseError;
+
+export const getClaimJobUrl = () => {
+  return `/api/ai/jobs/claim`;
+};
+
+/**
+ * @summary Takes the oldest job whose turn is Claude Code's. Each call also marks
+the skill as present, so the jobs wait for it rather than go to an API.
+ */
+export const claimJob = async (options?: RequestInit): Promise<claimJobResponse> => {
+  const res = await fetch(getClaimJobUrl(), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: claimJobResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as claimJobResponse;
+};
+
+export const getClaimJobMutationKey = () => ["claimJob"] as const;
+
+export const getClaimJobMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof claimJob>>, TError, void, TContext>;
+  fetch?: RequestInit;
+}): UseMutationOptions<Awaited<ReturnType<typeof claimJob>>, TError, void, TContext> => {
+  const mutationKey = getClaimJobMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimJob>>, void> = () => {
+    return claimJob(fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClaimJobMutationResult = NonNullable<Awaited<ReturnType<typeof claimJob>>>;
+
+export type ClaimJobMutationError = void;
+
+/**
+ * @summary Takes the oldest job whose turn is Claude Code's. Each call also marks
+the skill as present, so the jobs wait for it rather than go to an API.
+ */
+export const useClaimJob = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof claimJob>>, TError, void, TContext>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof claimJob>>, TError, void, TContext> => {
+  return useMutation(getClaimJobMutationOptions(options), queryClient);
+};
+
+export type sendFailureResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type sendFailureResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type sendFailureResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type sendFailureResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type sendFailureResponseSuccess = sendFailureResponse204 & {
+  headers: Headers;
+};
+export type sendFailureResponseError = (
+  | sendFailureResponse401
+  | sendFailureResponse409
+  | sendFailureResponse422
+) & {
+  headers: Headers;
+};
+
+export type sendFailureResponse = sendFailureResponseSuccess | sendFailureResponseError;
+
+export const getSendFailureUrl = (id: number) => {
+  return `/api/ai/jobs/${id}/failure`;
+};
+
+/**
+ * @summary Gives back a job the skill holds and could not do: it goes to the next
+provider, or fails once every enabled one failed on it.
+ */
+export const sendFailure = async (
+  id: number,
+  skillFailure: SkillFailure,
+  options?: RequestInit,
+): Promise<sendFailureResponse> => {
+  const res = await fetch(getSendFailureUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(skillFailure),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: sendFailureResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as sendFailureResponse;
+};
+
+export const getSendFailureMutationKey = () => ["sendFailure"] as const;
+
+export const getSendFailureMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendFailure>>,
+    TError,
+    SendFailureMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendFailure>>,
+  TError,
+  SendFailureMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendFailureMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendFailure>>,
+    SendFailureMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return sendFailure(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendFailureMutationResult = NonNullable<Awaited<ReturnType<typeof sendFailure>>>;
+export type SendFailureMutationBody = SkillFailure;
+export type SendFailureMutationError = void;
+export type SendFailureMutationVariables = { id: number; data: SkillFailure };
+
+/**
+ * @summary Gives back a job the skill holds and could not do: it goes to the next
+provider, or fails once every enabled one failed on it.
+ */
+export const useSendFailure = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendFailure>>,
+      TError,
+      SendFailureMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendFailure>>,
+  TError,
+  SendFailureMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendFailureMutationOptions(options), queryClient);
+};
+
+export type sendResultResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type sendResultResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type sendResultResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type sendResultResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type sendResultResponseSuccess = sendResultResponse204 & {
+  headers: Headers;
+};
+export type sendResultResponseError = (
+  | sendResultResponse401
+  | sendResultResponse409
+  | sendResultResponse422
+) & {
+  headers: Headers;
+};
+
+export type sendResultResponse = sendResultResponseSuccess | sendResultResponseError;
+
+export const getSendResultUrl = (id: number) => {
+  return `/api/ai/jobs/${id}/result`;
+};
+
+/**
+ * @summary Finishes a job the skill holds with its result. The skill cannot see
+its token counts, so the log row has none; the latency is the server's.
+ */
+export const sendResult = async (
+  id: number,
+  skillResult: SkillResult,
+  options?: RequestInit,
+): Promise<sendResultResponse> => {
+  const res = await fetch(getSendResultUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(skillResult),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: sendResultResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as sendResultResponse;
+};
+
+export const getSendResultMutationKey = () => ["sendResult"] as const;
+
+export const getSendResultMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendResult>>,
+    TError,
+    SendResultMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendResult>>,
+  TError,
+  SendResultMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendResultMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendResult>>,
+    SendResultMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return sendResult(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendResultMutationResult = NonNullable<Awaited<ReturnType<typeof sendResult>>>;
+export type SendResultMutationBody = SkillResult;
+export type SendResultMutationError = void;
+export type SendResultMutationVariables = { id: number; data: SkillResult };
+
+/**
+ * @summary Finishes a job the skill holds with its result. The skill cannot see
+its token counts, so the log row has none; the latency is the server's.
+ */
+export const useSendResult = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendResult>>,
+      TError,
+      SendResultMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendResult>>,
+  TError,
+  SendResultMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendResultMutationOptions(options), queryClient);
 };
 
 export type listAssignmentsResponse200 = {

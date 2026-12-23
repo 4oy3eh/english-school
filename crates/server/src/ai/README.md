@@ -1,0 +1,39 @@
+# ai
+
+The AI layer (step 4.1). Every AI task is a job in Postgres (`ai_jobs`):
+nothing is lost or paid twice, and a slow provider never blocks a request.
+A job goes to the first provider that is available in the teacher's order
+(`ai_providers`), and to the next one when that provider fails. Every call
+of a provider, done or failed, leaves a row in `ai_calls` with the model id,
+the tokens and the latency (domain rule 4) and a log line. The decisions are
+in `docs/DECISIONS.md`, "AI layer".
+
+| Item | Where | What it does |
+|---|---|---|
+| `Ai` | `mod.rs` | The providers the app calls and the worker token of the skill; in `AppState.ai`. `main` fills it from the environment and the data directory. |
+| `ProviderName`, `Provider`, `Reply`, `Failure` | `provider.rs` | The four providers (`claude_code`, `openai`, `claude_api`, `gemini`), the trait of those the app calls (name, available, run), what a call returns. |
+| `ProviderRow`, `available_order` | `provider.rs` | The providers a job may go to now: the enabled ones in the teacher's order that are available. Pure; unit tests beside it. |
+| `enqueue`, `claim`, `complete`, `fail`, `expire_leases` | `jobs.rs` | The queue. `claim` takes the oldest pending job whose turn it is for a provider (the first of the order it has not failed on) in one `UPDATE … FOR UPDATE SKIP LOCKED`, and holds it for a lease. `complete` and `fail` write the result or the failure only when the provider still holds the job, with its `ai_calls` row, in one transaction. A failure puts the job back for the next provider, or fails it once every enabled provider failed on it. A lease that runs out is a failure of its provider. |
+| `load_order`, `mark_skill_seen` | `jobs.rs` | The order with the availability: Claude Code while a skill asked for work within the last 15 minutes, an API when it is configured. |
+| `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is. Jobs whose turn is Claude Code's wait for the skill. |
+| `ApiStub`, `providers_from_env` | `api.rs` | `OpenAI`, Claude and Gemini as stubs: available once `OPENAI_API_KEY` and `AI_OPENAI_MODEL`, `ANTHROPIC_API_KEY` and `AI_CLAUDE_MODEL`, or `GEMINI_API_KEY` and `AI_GEMINI_MODEL` are set; every call fails ("not built yet"), so the job goes on. A real client replaces a stub when a task needs it. |
+| `routes`, `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
+
+Lease and presence: an API holds a job for 10 minutes, the skill for 15. The
+skill counts as present for 15 minutes after it last asked for work, so its
+jobs wait for it while it works on one; after that they go to the next
+provider in the order.
+
+Routes, for the skill only, with `Authorization: Bearer <worker token>`
+(`401` without it or with a wrong one; a server without a token lets nobody
+in):
+
+| Route | Answer |
+|---|---|
+| `POST /api/ai/jobs/claim` | Marks the skill present and takes the oldest job whose turn is Claude Code's: `200 {"id", "kind", "input", "lease_seconds"}`, or `204` when none waits |
+| `POST /api/ai/jobs/{id}/result` | `{"result", "model_id"}`: the job is done, `204`; the log row has the model id and no tokens (the skill cannot see them); `409` when the skill does not hold the job (unknown, finished, or the lease ran out); `422` for an empty model id or one over 200 characters |
+| `POST /api/ai/jobs/{id}/failure` | `{"error", "model_id"?}`: the job goes to the next provider, `204`; `409` as above; `422` for an empty error or one over 2000 characters |
+
+Tests: `available_order` and the token beside their code; the order, the
+fall through, a job done once by two workers, the log rows and the skill's
+routes in `tests/ai.rs` with fake providers.

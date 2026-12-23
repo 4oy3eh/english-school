@@ -7,7 +7,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
-| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler, the exam files' directory, the open lesson rooms and the failed logins; `AppState::new(pool, config, assets_dir)`. |
+| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler, the exam files' directory, the open lesson rooms, the failed logins, the classroom network and the AI providers; `AppState::new(pool, config, assets_dir)`. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
@@ -23,6 +23,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; see its `README.md`. |
 | `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV; see its `README.md`. |
+| `ai` | `src/ai/` | The AI layer (step 4.1): jobs in Postgres, done by the first available provider in the teacher's order and passed on after a failure. Every call is logged. A Claude Code skill takes its jobs over HTTP. See its `README.md`. |
 | `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
 | `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests run without `DATABASE_URL`. |
@@ -34,7 +35,7 @@ Commands:
 
 | Command | What it does |
 |---|---|
-| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. The exe opens the app in the browser after start. |
+| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. Every 5 s it gives the waiting AI jobs to the configured API providers. At the first start it writes the AI worker token to the data directory. The exe opens the app in the browser after start. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use the same data directory. |
 | `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `assets/` in the data directory). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |
@@ -53,6 +54,7 @@ Routes:
 | `GET /api/groups`, `POST /api/groups`, `PUT`/`DELETE /api/groups/{id}` | Teacher: groups of students; see `src/students/README.md` |
 | `GET`/`POST /api/assignments`, `PUT`/`DELETE /api/assignments/{id}`, `GET /api/assignments/exams` | Teacher: tests and the exams they may use; see `src/assignments/README.md` |
 | `GET /api/my/assignments`, `POST /api/my/assignments/{id}/join` | Student: their tests and joining one; see `src/assignments/README.md` |
+| `POST /api/ai/jobs/claim`, `…/{id}/result`, `…/{id}/failure` | The Claude Code skill, with the worker token: take a job, send its result or failure; see `src/ai/README.md` |
 | `GET`/`PUT /api/network`, `GET /api/network/qr?ip=…` | Teacher: the classroom network switch, its addresses and their QR codes; see `src/network/README.md` |
 | `GET /api/decks` | Teacher: their decks with students and card counts |
 | `POST /api/decks` | Teacher: `{"title", "student_ids"}`; `201 {"id"}`, `422` for an empty title or an id that is not a student |

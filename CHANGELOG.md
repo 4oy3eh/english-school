@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — AI jobs and providers (step 4.1a)
+
+- `server`: AI tasks are jobs in Postgres. Each job goes to the first
+  available provider in the teacher's order (a Claude Code skill first,
+  then the `OpenAI`, Claude and Gemini APIs). A provider that fails or
+  runs out of time passes the job to the next. Two workers never do the
+  same job. Every call is logged with the provider, the model id, the
+  tokens and the latency.
+- A Claude Code skill (`.claude/skills/ai-worker/`) takes its jobs through
+  `/api/ai/jobs/…` with a worker token from the data directory. It reports
+  its model id but no tokens: it cannot see them (`docs/DECISIONS.md`, "AI
+  layer").
+- The API providers are stubs for now. Each is available once its key and
+  model are set in the environment (`OPENAI_API_KEY` and
+  `AI_OPENAI_MODEL`, and so on). The teacher's screen for the order comes
+  in 4.1b.
+
 ## 2026-12-23 — Rust tests on one shared database
 
 - `mise run rust-test` runs the tests under `dev-db`: one throwaway

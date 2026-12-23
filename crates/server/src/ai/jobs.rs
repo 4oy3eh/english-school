@@ -1,0 +1,349 @@
+//! AI jobs in Postgres: queued, taken by one provider at a time with a
+//! lease, finished once, and passed to the next provider on a failure.
+//!
+//! A job is taken in one statement (`UPDATE … WHERE id = (SELECT … FOR
+//! UPDATE SKIP LOCKED)`), so two workers never take the same one. Every
+//! result and every failure is written as an `ai_calls` row, in the same
+//! transaction that finishes the job, and logged.
+
+use std::time::Duration;
+
+use serde_json::Value;
+use sqlx::{PgConnection, PgPool};
+
+use super::provider::{Failure, ProviderName, ProviderRow, Reply, available_order};
+
+/// How long an API provider holds a job before it counts as failed.
+pub const APP_LEASE: Duration = Duration::from_mins(10);
+
+/// How long a Claude Code skill holds a job: it works in a context window
+/// and may do a long job slowly.
+pub const SKILL_LEASE: Duration = Duration::from_mins(15);
+
+/// How long a Claude Code skill counts as available after it last asked
+/// for work: as long as it may hold a job, so its other jobs wait for it
+/// while it works on one.
+pub const SKILL_PRESENT_FOR: Duration = SKILL_LEASE;
+
+/// The failure written when a lease runs out.
+pub const LEASE_RAN_OUT: &str = "the provider did not finish the job before its lease ran out";
+
+/// A job as a provider gets it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Job {
+    /// Its id.
+    pub id: i64,
+    /// What to do (`writing.grade`, …).
+    pub kind: String,
+    /// The input, in the shape its kind defines.
+    pub input: Value,
+}
+
+/// Whether a result or a failure was written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Finish {
+    /// Written, with the call's latency.
+    Recorded {
+        /// From taking the job to now, in milliseconds.
+        latency_ms: i64,
+    },
+    /// The provider does not hold the job (unknown, finished, or its lease
+    /// ran out and the job went on): nothing was written.
+    NotHeld,
+}
+
+/// Queues a job of `kind` with `input`; its id.
+///
+/// # Errors
+///
+/// Fails when the database fails or `kind` is not a lowercase name of up
+/// to 64 letters, digits, dots and underscores.
+pub async fn enqueue(pool: &PgPool, kind: &str, input: &Value) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar!(
+        "INSERT INTO ai_jobs (kind, input) VALUES ($1, $2) RETURNING id",
+        kind,
+        input
+    )
+    .fetch_one(pool)
+    .await
+}
+
+/// Notes that a Claude Code skill asked for work now.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn mark_skill_seen(pool: &PgPool) -> Result<(), sqlx::Error> {
+    sqlx::query!("UPDATE ai_providers SET seen_at = clock_timestamp() WHERE name = 'claude_code'")
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// The providers a job may go to now, first one first: the enabled ones in
+/// the teacher's order, Claude Code while a skill came by within
+/// [`SKILL_PRESENT_FOR`], an API when `api_available` says so.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn load_order(
+    pool: &PgPool,
+    api_available: impl Fn(ProviderName) -> bool,
+) -> Result<Vec<ProviderName>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT name, enabled,
+                  coalesce(seen_at > clock_timestamp() - make_interval(secs => $1), false)
+                      AS "seen!"
+           FROM ai_providers ORDER BY priority"#,
+        SKILL_PRESENT_FOR.as_secs_f64()
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut skill_seen = false;
+    let rows: Vec<ProviderRow> = rows
+        .into_iter()
+        .filter_map(|row| {
+            let name = ProviderName::parse(&row.name)?;
+            skill_seen |= name == ProviderName::ClaudeCode && row.seen;
+            Some(ProviderRow {
+                name,
+                enabled: row.enabled,
+            })
+        })
+        .collect();
+    Ok(available_order(&rows, |name| match name {
+        ProviderName::ClaudeCode => skill_seen,
+        _ => api_available(name),
+    }))
+}
+
+/// Takes the oldest pending job whose turn it is for `provider`: the first
+/// provider of `order` the job has not failed on. It holds the job for
+/// `lease`.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn claim(
+    pool: &PgPool,
+    provider: ProviderName,
+    order: &[ProviderName],
+    lease: Duration,
+) -> Result<Option<Job>, sqlx::Error> {
+    if !order.contains(&provider) {
+        return Ok(None);
+    }
+    let names: Vec<&str> = order.iter().map(|name| name.as_str()).collect();
+    let job = sqlx::query_as!(
+        Job,
+        r#"UPDATE ai_jobs
+           SET status = 'running', provider = $1, claimed_at = clock_timestamp(),
+               lease_until = clock_timestamp() + make_interval(secs => $3)
+           WHERE id = (
+               SELECT j.id FROM ai_jobs j
+               WHERE j.status = 'pending'
+                 AND (SELECT o.name
+                      FROM unnest($2::text[]) WITH ORDINALITY AS o (name, place)
+                      WHERE NOT EXISTS (
+                          SELECT 1 FROM ai_calls c
+                          WHERE c.job_id = j.id AND c.provider = o.name
+                            AND c.outcome = 'failed')
+                      ORDER BY o.place
+                      LIMIT 1) = $1
+               ORDER BY j.id
+               LIMIT 1
+               FOR UPDATE SKIP LOCKED)
+           RETURNING id, kind, input"#,
+        provider.as_str(),
+        &names as &[&str],
+        lease.as_secs_f64()
+    )
+    .fetch_optional(pool)
+    .await?;
+    if let Some(job) = &job {
+        tracing::info!(
+            job = job.id,
+            kind = job.kind,
+            provider = provider.as_str(),
+            "AI job taken"
+        );
+    }
+    Ok(job)
+}
+
+/// Writes `reply` as the result of job `id`, which `provider` holds, and
+/// the call's log row.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn complete(
+    pool: &PgPool,
+    id: i64,
+    provider: ProviderName,
+    reply: &Reply,
+) -> Result<Finish, sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    let Some(latency_ms) = held_latency(&mut transaction, id, provider).await? else {
+        return Ok(Finish::NotHeld);
+    };
+    sqlx::query!(
+        "INSERT INTO ai_calls (job_id, provider, model_id, input_tokens, output_tokens,
+                               latency_ms, outcome)
+         VALUES ($1, $2, $3, $4, $5, $6, 'done')",
+        id,
+        provider.as_str(),
+        reply.model_id,
+        reply.input_tokens,
+        reply.output_tokens,
+        latency_ms
+    )
+    .execute(&mut *transaction)
+    .await?;
+    sqlx::query!(
+        "UPDATE ai_jobs
+         SET status = 'done', result = $2, lease_until = NULL, finished_at = clock_timestamp()
+         WHERE id = $1",
+        id,
+        reply.result
+    )
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    tracing::info!(
+        job = id,
+        provider = provider.as_str(),
+        model = reply.model_id,
+        input_tokens = reply.input_tokens,
+        output_tokens = reply.output_tokens,
+        latency_ms,
+        "AI call done"
+    );
+    Ok(Finish::Recorded { latency_ms })
+}
+
+/// Writes `failure` of `provider` on job `id`, which it holds, and the
+/// call's log row. The job goes back to the queue for the next provider,
+/// or fails once every enabled provider failed on it.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn fail(
+    pool: &PgPool,
+    id: i64,
+    provider: ProviderName,
+    failure: &Failure,
+) -> Result<Finish, sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    let Some(latency_ms) = held_latency(&mut transaction, id, provider).await? else {
+        return Ok(Finish::NotHeld);
+    };
+    sqlx::query!(
+        "INSERT INTO ai_calls (job_id, provider, model_id, latency_ms, outcome, error)
+         VALUES ($1, $2, $3, $4, 'failed', $5)",
+        id,
+        provider.as_str(),
+        failure.model_id,
+        latency_ms,
+        failure.message
+    )
+    .execute(&mut *transaction)
+    .await?;
+    let status = requeue_or_fail(&mut transaction, id, &failure.message).await?;
+    transaction.commit().await?;
+    tracing::warn!(
+        job = id,
+        provider = provider.as_str(),
+        model = failure.model_id,
+        latency_ms,
+        error = failure.message,
+        status,
+        "AI call failed"
+    );
+    Ok(Finish::Recorded { latency_ms })
+}
+
+/// Fails every running job whose lease ran out, as a failure of the
+/// provider holding it; how many.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn expire_leases(pool: &PgPool) -> Result<usize, sqlx::Error> {
+    let expired = sqlx::query!(
+        r#"SELECT id, provider AS "provider!" FROM ai_jobs
+           WHERE status = 'running' AND lease_until < clock_timestamp()
+           ORDER BY id"#
+    )
+    .fetch_all(pool)
+    .await?;
+    let failure = Failure {
+        model_id: None,
+        message: LEASE_RAN_OUT.to_owned(),
+    };
+    let mut count = 0;
+    for job in expired {
+        let Some(provider) = ProviderName::parse(&job.provider) else {
+            tracing::error!(
+                job = job.id,
+                provider = job.provider,
+                "AI job of an unknown provider"
+            );
+            continue;
+        };
+        if fail(pool, job.id, provider, &failure).await? != Finish::NotHeld {
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
+/// Locks job `id` when `provider` holds it; the time since it took it, in
+/// milliseconds.
+async fn held_latency(
+    connection: &mut PgConnection,
+    id: i64,
+    provider: ProviderName,
+) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT greatest((extract(epoch FROM clock_timestamp() - claimed_at) * 1000)::bigint, 0)
+               AS "latency_ms!"
+           FROM ai_jobs
+           WHERE id = $1 AND status = 'running' AND provider = $2
+           FOR UPDATE"#,
+        id,
+        provider.as_str()
+    )
+    .fetch_optional(connection)
+    .await
+}
+
+/// Puts job `id` back in the queue while an enabled provider has not
+/// failed on it, else fails it with `error`; the new status.
+async fn requeue_or_fail(
+    connection: &mut PgConnection,
+    id: i64,
+    error: &str,
+) -> Result<String, sqlx::Error> {
+    sqlx::query_scalar!(
+        "UPDATE ai_jobs j
+         SET status = CASE WHEN o.untried THEN 'pending' ELSE 'failed' END,
+             error = CASE WHEN o.untried THEN NULL ELSE $2 END,
+             finished_at = CASE WHEN o.untried THEN NULL ELSE clock_timestamp() END,
+             lease_until = NULL
+         FROM (SELECT EXISTS (
+                   SELECT 1 FROM ai_providers p
+                   WHERE p.enabled AND NOT EXISTS (
+                       SELECT 1 FROM ai_calls c
+                       WHERE c.job_id = $1 AND c.provider = p.name AND c.outcome = 'failed'))
+               AS untried) o
+         WHERE j.id = $1
+         RETURNING j.status",
+        id,
+        error
+    )
+    .fetch_one(connection)
+    .await
+}
