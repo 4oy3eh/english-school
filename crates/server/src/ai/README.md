@@ -17,9 +17,10 @@ in `docs/DECISIONS.md`, "AI layer".
 | `load_order`, `mark_skill_seen` | `jobs.rs` | The order with the availability: Claude Code while a skill asked for work within the last 15 minutes, an API when it is configured. |
 | `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is; a result its kind refuses is that provider's failure. Jobs whose turn is Claude Code's wait for the skill. |
 | `ApiStub`, `providers_from_env` | `api.rs` | `OpenAI`, Claude and Gemini as stubs: available once `OPENAI_API_KEY` and `AI_OPENAI_MODEL`, `ANTHROPIC_API_KEY` and `AI_CLAUDE_MODEL`, or `GEMINI_API_KEY` and `AI_GEMINI_MODEL` are set; every call fails ("not built yet"), so the job goes on. A real client replaces a stub when a task needs it. |
-| `accept`, `done` | `kinds.rs` | What a kind of job adds to the queue: `accept` checks a result before it is stored (`Finish::Refused` with a reason when it does not fit), `done` acts on it in the same transaction. Only `writing.grade` (`../results/writing.rs`) has them; other kinds pass. |
+| `accept`, `done` | `kinds.rs` | What a kind of job adds to the queue: `accept` checks a result before it is stored (`Finish::Refused` with a reason when it does not fit), `done` acts on it in the same transaction. `writing.grade` (`../results/writing.rs`) and `attempt.feedback` (`../results/feedback.rs`, `accept` only) have them; other kinds pass. |
 | `routes` | `mod.rs` | The skill's routes and the teacher's, merged. |
 | `get_providers`, `set_providers` | `settings.rs` | The teacher's routes for the order (below). |
+| `FeedbackLanguage`, `feedback_language`, `get_feedback_language`, `set_feedback_language` | `settings.rs` | The language the AI writes the feedback by skill in (step 4.2b): one setting of the school in `school_settings` (migration `0020_feedback.sql`), read when a job is queued, and its routes (below). |
 | `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
 
 Lease and presence: an API holds a job for 10 minutes, the skill for 15. The
@@ -44,6 +45,8 @@ for a student):
 |---|---|
 | `GET /api/ai/providers` | The providers in order: `[{"name", "enabled", "ready", "seen_seconds_ago"}]`. `ready`: it could take a job now, on or off (the skill asked for work in the last 15 minutes; an API has its key and model). `seen_seconds_ago`: since the skill last asked, by the server's clock; `null` when it never did, and for an API |
 | `PUT /api/ai/providers` | `[{"name", "enabled"}]`, first one first, every provider once: the new order, in one transaction (every `priority` moves out of the way by 100, then takes its place, as it is unique); answers like `GET`. `422` when the list leaves one out, names one twice or names an unknown one |
+| `GET /api/ai/feedback-language` | `{"language"}`: `en`, `uk` or `ru`, the language the next feedback is written in |
+| `PUT /api/ai/feedback-language` | `{"language"}`: sets it, answers like `GET`; feedback queued before keeps its language. `422` for another code |
 
 Tests: `available_order` and the token beside their code; the order, the
 fall through, a job done once by two workers, the log rows and the skill's

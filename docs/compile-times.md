@@ -77,6 +77,7 @@ Seconds, median of three runs.
 | 3.4a integrity events | 7.8 |
 | 3.4b integrity rules | 9.4 |
 | 4.2a writing by AI | 5.7 |
+| 4.2b feedback by skill | 11.7 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -203,6 +204,11 @@ Seconds, median of three runs.
 - Step 3.4b: runs 9.9, 9.4, 9.2 s, under 10 s, so `main` was not
   measured. Two pure modules (`rules`, `presence`) and one route; the
   results table now reads the integrity events too. No dependency.
+- Step 4.2b: runs 11.7, 11.7, 11.4 s, over the 10 s line, but the
+  machine was slow that hour: `main` measured in a worktree right after
+  gave 15.0, 11.5, 11.6 s, the same median. The step adds no measurable
+  time: two modules in `server` (`results/feedback.rs`,
+  `results/feedback_prompt.rs`), no dependency.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.
