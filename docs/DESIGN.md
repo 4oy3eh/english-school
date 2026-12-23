@@ -109,6 +109,7 @@ appear in the navigation; the rest arrive with their step.
 | | Lessons | `/lessons` | done |
 | | Flashcards | `/teacher/cards` | card entry done (a deck's cards as blocks, cards from a file); every student's words with statistics and Quizlet sets later (`IDEAS.md`) |
 | | Students: accounts, groups, levels per skill | `/teacher/students` | accounts and groups done (step 3.1a): a new account and a new password in dialogs, "Let in now" for a student whose logins wait, groups made and edited in one dialog; levels per skill later (`IDEAS.md`) |
+| | Explanations: drafts of explanations of questions, checked by the teacher | `/teacher/explanations` | done (step 4.3, "Explanations" below); on a phone in the account menu |
 | | Settings: AI (more pages later) | `/teacher/settings` (→ `/ai`) | done (step 4.1b, "Settings" below); on a phone in the account menu |
 | Student | Flashcards (first section) | `/cards` | done |
 | | Lessons | `/lessons` | done |
@@ -322,6 +323,7 @@ the only page so far.
 - **Feedback by skill:** an `h2` under the providers, a sentence on what
   the language is for (the report the parents read), and a labelled
   select "Language of the feedback" with each language by its own name.
+  A second sentence says that explanations below B2 show in it too.
   It saves at once; a polite live region says what changed, a failure
   shows as on the list above.
 - **Saving:** each change shows at once, is sent as the whole order and
@@ -329,6 +331,49 @@ the only page so far.
   other. A polite live region says what changed ("Gemini API is number 3
   now."). A change the server did not take shows "The change was not
   saved. Reload the page and try again." and the list is read again.
+
+## Explanations
+
+The teacher's "Explanations" section (step 4.3), `max-w-3xl`, a page of
+its own because it is used now and then, so on a phone it sits in the
+account menu (the bottom bar holds five).
+
+- **Top:** the `h1` and a sentence: what the AI does, that only an
+  approved text is shown (in the exam's preview) and that students see
+  none yet.
+- **"What the marks show"** (`h2`): "No draft is checked yet." until the
+  first mark; then "Satisfied with 3 of 5 drafts as they were (60 %)", a
+  table per length asked for (satisfied / checked with the percentage,
+  the median words of the drafts and of the approved texts, "—" without
+  one), a table per question type (the editor's names), and "Why not
+  satisfied" as a list of the reasons given with their counts. Each table
+  has a hidden caption.
+- **"Drafts to check"** (`h2`): a sentence on how questions are picked,
+  "Ask for drafts on 10 random questions", and a polite live region that
+  says when no question is left. Then the drafts as a list divided by
+  lines (no card per draft): an `h3` "exam, section, question 3", the
+  level and the length asked for in muted text, the question as the
+  student sees it with the key (the student's theme, numbered as in the
+  exam), and under it where the AI stands as an icon and a sentence
+  ("Waiting for the AI to write it.", "The AI is writing it.", "The AI
+  could not write it: …"). A written draft says "Written by AI (claude-…):
+  23 words" and shows its three texts in a muted block, the language the
+  teacher judges in first, each under the language's own name.
+- **The mark:** "Satisfied: approve it" (primary, one click) and "Not
+  satisfied" (outline), which opens a form in place: "Why are you not
+  satisfied?" (radio buttons, required; "Choose why." when missing),
+  "What is wrong, in your words" (required), "Your correction" with a
+  labelled field per language starting from the AI's text, then "Approve
+  my correction", "Do not use it" and "Cancel". A marked draft stays on
+  the page as an icon and a sentence ("Satisfied: the text is
+  approved.", "Not satisfied (Too long): your correction is approved.",
+  "… it is not used.") with "Change the mark". While the AI writes, the
+  page asks the server again every 10 s.
+- **In the exam's preview** an item with an approved text shows it under
+  the item in a muted block: a light bulb icon, "Explanation (approved)"
+  and the text in the language it is shown in; a stale one adds "The
+  question changed after this text was approved. Check that it still
+  fits." with a warning icon.
 
 ## Banned defaults
 

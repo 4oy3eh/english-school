@@ -3,6 +3,36 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-23 — Explanations of questions, first experiment (step 4.3)
+
+- New teacher section "Explanations" (`/teacher/explanations`; on a phone
+  in the account menu). "Ask for drafts on 10 random questions" queues
+  `item.explain` AI jobs on random Reading and Use of English questions of
+  published exams that show no picture; each draft asks for a short (40
+  words) or a full (100 words) text at random. The AI explains why the key
+  is right in English, Ukrainian and Russian.
+- The teacher checks each draft under its question as the student sees it:
+  "Satisfied: approve it" in one click, or "Not satisfied" with a reason
+  (wrong, too long, too short, hard to follow, not worth explaining), a
+  comment and an optional correction. A mark can be changed.
+- "What the marks show": the satisfied share, per length with the median
+  words of the drafts and of the approved texts, per question type and per
+  reason.
+- The exam's preview shows an item's approved explanation under it, in
+  English from B2 up and in the school's language below; it says when the
+  question changed after the text was approved. Students see none yet;
+  later only in homework, never during an exam.
+- New routes: `GET /api/explanations`, `POST /api/explanations/drafts`,
+  `PUT /api/explanations/{job_id}/review`, `GET
+  /api/exams/{id}/explanations`. Migration `0021_explanations.sql`:
+  `explanation_jobs`, `explanation_reviews`.
+- The `ai-worker` skill explains items. Settings › AI says that
+  explanations below B2 use the feedback's language.
+- The research and the owner's decisions are in `docs/DECISIONS.md`,
+  "Explanations"; new ideas (listening through VTT transcripts, pictures
+  through Claude Code, reading texts by level, reporting a problem in
+  place, the Longman CAE CD) in `docs/IDEAS.md`.
+
 ## 2026-12-23 — Feedback by skill, written by AI and approved by the teacher (step 4.2b)
 
 - `server`: once every question of a work that counts has its marks, the
