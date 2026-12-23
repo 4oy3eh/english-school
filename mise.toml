@@ -66,7 +66,11 @@ run = "cargo run -q -p dev-db -- cargo test --workspace --locked"
 description = "Regenerate the sqlx offline query data (.sqlx/) against a throwaway database"
 run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace -- --all-targets"
 
+# Last in the gate: `cargo sqlx prepare` touches the sources of every crate
+# that uses sqlx, so a build running at the same time relinks server.exe or
+# dev-db.exe, which Windows refuses while the e2e or the tests run them.
 [tasks.db-prepare-check]
+wait_for = ["rust-test", "web-e2e"]
 description = "Fail when .sqlx/ does not match the queries and migrations"
 run = "cargo run -q -p dev-db -- cargo sqlx prepare --workspace --check -- --all-targets"
 
