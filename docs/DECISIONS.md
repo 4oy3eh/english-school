@@ -1347,6 +1347,56 @@ for `npx`):
   gate passed before by the order the tasks happened to start in. Cost:
   the check no longer runs next to the e2e.
 
+## AI layer (step 4.1a, 2026-12-23)
+
+- **The queue is our own table, not a crate** (owner OK 2026-12-23). A
+  job is taken in one statement, `UPDATE … WHERE id = (SELECT … FOR UPDATE
+  SKIP LOCKED LIMIT 1)`, and held for a lease: a job whose provider did not
+  finish in time counts as that provider's failure. This is the common
+  Postgres pattern
+  (<https://techcommunity.microsoft.com/blog/adforpostgresql/potential-consequences-of-using-postgres-as-a-job-queue/4514332>,
+  <https://encore.dev/articles/postgres-job-queue-skip-locked>). The live
+  crates were checked on 2026-12-23: `apalis` 1.5 with `apalis-postgres` 1.3
+  (572k and 219k downloads in 90 days; the latter's licence is
+  "non-standard" on crates.io, so `cargo deny` would need an exception)
+  and `graphile_worker` 0.15 (156k, 14 contributors, its own schema and
+  migrations). Both run handlers inside the process. Our first provider
+  takes its jobs over HTTP, and a job falls through the teacher's order
+  of providers; neither crate does that. `underway` and `sqlxmq` stopped
+  in 2025.
+- **A Claude Code skill takes its jobs over HTTP with curl**, not through
+  an MCP server. For one user on one PC, a skill calling a local API is
+  the lighter way: no protocol layer, and easy to debug
+  (<https://builder.aws.com/content/3AXTTz6IRsrQPbzMamElxly8F0J/agent-skills-and-cli-tools-ditch-the-mcp-overhead>,
+  <https://agentsroom.dev/blog/skills-over-mcp-claude-code-tested>). It
+  signs in with a worker token that the server writes to its data
+  directory at the first start (`ai-worker-token`), never with a
+  teacher's account. Only a process on the same PC can read that file.
+- **The skill reports no tokens: an exception to domain rule 4** (owner OK
+  2026-12-23). A skill cannot see its own token counts. Claude Code's
+  official route is the OpenTelemetry metric `claude_code.token.usage`,
+  exported every 60 s and not tied to a job
+  (<https://code.claude.com/docs/en/monitoring-usage>). The session
+  transcript has no stable format, and its `input_tokens` is often a
+  streaming placeholder
+  (<https://github.com/anthropics/claude-code/issues/28197>). So an
+  `ai_calls` row of `claude_code` has NULL tokens. The model id is the one
+  the skill reports (from its system prompt). The latency is the server's,
+  from taking the job to its result.
+- **Providers the app calls sit behind one trait** (`ai::provider::Provider`:
+  name, available, run). The skill is not an implementation of it: it
+  pulls its jobs. It shares the order, the lease, the fall through and the
+  log row with the rest. The API providers are stubs until a task needs
+  them. One is available once its key and model are set in the
+  environment (the model name comes from configuration: domain rule 4).
+  Every call of a stub fails, so the job goes on.
+- **Available** means: enabled by the teacher; for Claude Code, a skill
+  asked for work in the last 15 minutes (as long as it may hold a job, so
+  its jobs wait while it works); for an API, configured. A job goes to the
+  first available provider it has not failed on. It waits when none is
+  available, and fails only once every enabled provider failed on it. The
+  teacher's screen for the order is step 4.1b.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
