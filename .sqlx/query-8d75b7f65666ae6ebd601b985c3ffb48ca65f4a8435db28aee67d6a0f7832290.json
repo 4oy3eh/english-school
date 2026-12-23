@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE school_settings SET content_folder = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8d75b7f65666ae6ebd601b985c3ffb48ca65f4a8435db28aee67d6a0f7832290"
+}

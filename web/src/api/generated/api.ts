@@ -1067,6 +1067,65 @@ export type ClientMessage =
     };
 
 /**
+ * An exam in the content folder.
+ */
+export interface ContentExam {
+  /** Its folder inside `exams`: the name an import gives. */
+  folder: string;
+  /** Whether an exam with its id is in the bank already. */
+  imported: boolean;
+  /** The exam's level. */
+  level: Level;
+  /** The exam's title. */
+  title: string;
+}
+
+/**
+ * A folder in `exams` that holds no readable exam.
+ */
+export interface UnreadableFolder {
+  /** Its name. */
+  folder: string;
+  /** What is wrong, in English: no `.json` file, several, or not an exam. */
+  reason: string;
+}
+
+/**
+ * The content folder and the exams in it.
+ */
+export interface ContentFolder {
+  /** Its exams, by folder name. */
+  exams: ContentExam[];
+  /** Whether the folder has an `exams` folder. */
+  found: boolean;
+  /** Whether no folder is set and the default is used. */
+  is_default: boolean;
+  /** The folder, made absolute against the server's working directory. */
+  path: string;
+  /** Folders in `exams` that hold no readable exam, with the reason. */
+  unreadable: UnreadableFolder[];
+}
+
+/**
+ * The content folder to use.
+ */
+export interface ContentFolderSetting {
+  /**
+   * A folder on the server's computer; empty or missing for the default.
+   * @nullable
+   */
+  path?: string | null;
+}
+
+/**
+ * The exam to import from the content folder.
+ */
+export interface ContentImport {
+  /** Its folder, as the listing names it. */
+  folder: string;
+}
+
+/**
  * Id of a created deck.
  */
 export interface Created {
@@ -7678,6 +7737,421 @@ export function useListExams<TData = Awaited<ReturnType<typeof listExams>>, TErr
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type getContentFolderResponse200 = {
+  data: ContentFolder;
+  status: 200;
+};
+
+export type getContentFolderResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getContentFolderResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getContentFolderResponseSuccess = getContentFolderResponse200 & {
+  headers: Headers;
+};
+export type getContentFolderResponseError = (
+  | getContentFolderResponse401
+  | getContentFolderResponse403
+) & {
+  headers: Headers;
+};
+
+export type getContentFolderResponse =
+  | getContentFolderResponseSuccess
+  | getContentFolderResponseError;
+
+export const getGetContentFolderUrl = () => {
+  return `/api/exams/content-folder`;
+};
+
+/**
+ * @summary The content folder and its exams.
+ */
+export const getContentFolder = async (
+  options?: RequestInit,
+): Promise<getContentFolderResponse> => {
+  const res = await fetch(getGetContentFolderUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getContentFolderResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as getContentFolderResponse;
+};
+
+export const getGetContentFolderQueryKey = () => {
+  const queryKey = [`/api/exams/content-folder`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getContentFolder>>, void>;
+};
+
+export const getGetContentFolderQueryOptions = <
+  TData = Awaited<ReturnType<typeof getContentFolder>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getContentFolder>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetContentFolderQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getContentFolder>>> = ({ signal }) =>
+    getContentFolder({ signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getContentFolder>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError> };
+};
+
+export type GetContentFolderQueryResult = NonNullable<Awaited<ReturnType<typeof getContentFolder>>>;
+export type GetContentFolderQueryError = void;
+
+/** @summary The content folder and its exams. */
+export function useGetContentFolder<
+  TData = Awaited<ReturnType<typeof getContentFolder>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getContentFolder>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getContentFolder>>,
+          TError,
+          Awaited<ReturnType<typeof getContentFolder>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError>;
+};
+/** @summary The content folder and its exams. */
+export function useGetContentFolder<
+  TData = Awaited<ReturnType<typeof getContentFolder>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getContentFolder>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getContentFolder>>,
+          TError,
+          Awaited<ReturnType<typeof getContentFolder>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError>;
+};
+/** @summary The content folder and its exams. */
+export function useGetContentFolder<
+  TData = Awaited<ReturnType<typeof getContentFolder>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getContentFolder>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError>;
+};
+/** @summary The content folder and its exams. */
+export function useGetContentFolder<
+  TData = Awaited<ReturnType<typeof getContentFolder>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getContentFolder>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError>;
+} {
+  const queryOptions = getGetContentFolderQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContentFolder>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type setContentFolderResponse200 = {
+  data: ContentFolder;
+  status: 200;
+};
+
+export type setContentFolderResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type setContentFolderResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type setContentFolderResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type setContentFolderResponseSuccess = setContentFolderResponse200 & {
+  headers: Headers;
+};
+export type setContentFolderResponseError = (
+  | setContentFolderResponse401
+  | setContentFolderResponse403
+  | setContentFolderResponse422
+) & {
+  headers: Headers;
+};
+
+export type setContentFolderResponse =
+  | setContentFolderResponseSuccess
+  | setContentFolderResponseError;
+
+export const getSetContentFolderUrl = () => {
+  return `/api/exams/content-folder`;
+};
+
+/**
+ * @summary Sets the content folder; an empty path goes back to the default.
+ */
+export const setContentFolder = async (
+  contentFolderSetting: ContentFolderSetting,
+  options?: RequestInit,
+): Promise<setContentFolderResponse> => {
+  const res = await fetch(getSetContentFolderUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(contentFolderSetting),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setContentFolderResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as setContentFolderResponse;
+};
+
+export const getSetContentFolderMutationKey = () => ["setContentFolder"] as const;
+
+export const getSetContentFolderMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setContentFolder>>,
+    TError,
+    SetContentFolderMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setContentFolder>>,
+  TError,
+  SetContentFolderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetContentFolderMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setContentFolder>>,
+    SetContentFolderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setContentFolder(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetContentFolderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setContentFolder>>
+>;
+export type SetContentFolderMutationBody = ContentFolderSetting;
+export type SetContentFolderMutationError = void;
+export type SetContentFolderMutationVariables = { data: ContentFolderSetting };
+
+/** @summary Sets the content folder; an empty path goes back to the default. */
+export const useSetContentFolder = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setContentFolder>>,
+      TError,
+      SetContentFolderMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setContentFolder>>,
+  TError,
+  SetContentFolderMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetContentFolderMutationOptions(options), queryClient);
+};
+
+export type importFromContentFolderResponse201 = {
+  data: ImportedExam;
+  status: 201;
+};
+
+export type importFromContentFolderResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type importFromContentFolderResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type importFromContentFolderResponse404 = {
+  data: UploadRefused;
+  status: 404;
+};
+
+export type importFromContentFolderResponse409 = {
+  data: UploadRefused;
+  status: 409;
+};
+
+export type importFromContentFolderResponse422 = {
+  data: UploadRefused;
+  status: 422;
+};
+
+export type importFromContentFolderResponseSuccess = importFromContentFolderResponse201 & {
+  headers: Headers;
+};
+export type importFromContentFolderResponseError = (
+  | importFromContentFolderResponse401
+  | importFromContentFolderResponse403
+  | importFromContentFolderResponse404
+  | importFromContentFolderResponse409
+  | importFromContentFolderResponse422
+) & {
+  headers: Headers;
+};
+
+export type importFromContentFolderResponse =
+  | importFromContentFolderResponseSuccess
+  | importFromContentFolderResponseError;
+
+export const getImportFromContentFolderUrl = () => {
+  return `/api/exams/content-folder/import`;
+};
+
+/**
+ * @summary Imports the exam in one folder of the content folder as a draft.
+ */
+export const importFromContentFolder = async (
+  contentImport: ContentImport,
+  options?: RequestInit,
+): Promise<importFromContentFolderResponse> => {
+  const res = await fetch(getImportFromContentFolderUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(contentImport),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: importFromContentFolderResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as importFromContentFolderResponse;
+};
+
+export const getImportFromContentFolderMutationKey = () => ["importFromContentFolder"] as const;
+
+export const getImportFromContentFolderMutationOptions = <
+  TError = void | UploadRefused,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importFromContentFolder>>,
+    TError,
+    ImportFromContentFolderMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importFromContentFolder>>,
+  TError,
+  ImportFromContentFolderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getImportFromContentFolderMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importFromContentFolder>>,
+    ImportFromContentFolderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importFromContentFolder(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportFromContentFolderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importFromContentFolder>>
+>;
+export type ImportFromContentFolderMutationBody = ContentImport;
+export type ImportFromContentFolderMutationError = void | UploadRefused;
+export type ImportFromContentFolderMutationVariables = { data: ContentImport };
+
+/** @summary Imports the exam in one folder of the content folder as a draft. */
+export const useImportFromContentFolder = <TError = void | UploadRefused, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof importFromContentFolder>>,
+      TError,
+      ImportFromContentFolderMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof importFromContentFolder>>,
+  TError,
+  ImportFromContentFolderMutationVariables,
+  TContext
+> => {
+  return useMutation(getImportFromContentFolderMutationOptions(options), queryClient);
+};
 
 export type importUploadResponse201 = {
   data: ImportedExam;

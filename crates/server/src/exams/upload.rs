@@ -30,7 +30,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG,
-    import::{AssetFiles, ImportError, import_text},
+    import::{AssetFiles, ImportError, Imported, import_text},
     internal_error,
 };
 use crate::{
@@ -79,7 +79,7 @@ struct ImportForm {
 
 /// What an import stored.
 #[derive(Serialize, ToSchema)]
-struct ImportedExam {
+pub(super) struct ImportedExam {
     /// Id of the new draft.
     id: i64,
     /// Number of sections.
@@ -90,6 +90,18 @@ struct ImportedExam {
     assets: usize,
     /// Names of the uploaded files the exam does not refer to.
     unused: Vec<String>,
+}
+
+impl From<Imported> for ImportedExam {
+    fn from(imported: Imported) -> Self {
+        Self {
+            id: imported.id,
+            sections: imported.sections,
+            items: imported.items,
+            assets: imported.assets,
+            unused: imported.unused,
+        }
+    }
 }
 
 /// Why an upload was refused, for the teacher who prepared the file.
@@ -157,13 +169,7 @@ async fn receive_and_import(
     )
     .await
     .map_err(|error| import_refused(&error))?;
-    Ok(ImportedExam {
-        id: imported.id,
-        sections: imported.sections,
-        items: imported.items,
-        assets: imported.assets,
-        unused: imported.unused,
-    })
+    Ok(imported.into())
 }
 
 /// Reads the form: the exam file's text, and each other file saved into
@@ -287,7 +293,7 @@ pub(super) fn multipart_refused(error: &MultipartError) -> Response {
 }
 
 /// The answer to an exam that cannot be imported.
-fn import_refused(error: &ImportError) -> Response {
+pub(super) fn import_refused(error: &ImportError) -> Response {
     match error {
         ImportError::Format(_) | ImportError::Invalid(_) => {
             refused(StatusCode::UNPROCESSABLE_ENTITY, error.to_string())

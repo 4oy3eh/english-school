@@ -1678,6 +1678,132 @@
         }
       }
     },
+    "/api/exams/content-folder": {
+      "get": {
+        "tags": ["exams"],
+        "summary": "The content folder and its exams.",
+        "operationId": "get_content_folder",
+        "responses": {
+          "200": {
+            "description": "The folder and its exams",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentFolder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      },
+      "put": {
+        "tags": ["exams"],
+        "summary": "Sets the content folder; an empty path goes back to the default.",
+        "operationId": "set_content_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentFolderSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The folder set, and its exams",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentFolder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "422": {
+            "description": "A path over 1000 characters"
+          }
+        }
+      }
+    },
+    "/api/exams/content-folder/import": {
+      "post": {
+        "tags": ["exams"],
+        "summary": "Imports the exam in one folder of the content folder as a draft.",
+        "operationId": "import_from_content_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The exam is a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedExam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such folder in the content folder's exams",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefused"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An exam with this id is imported already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No single exam file, not a valid exam, or a file it refers to is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/exams/import": {
       "post": {
         "tags": ["exams"],
@@ -4638,6 +4764,83 @@
           }
         ],
         "description": "A message from a client to the room."
+      },
+      "ContentExam": {
+        "type": "object",
+        "description": "An exam in the content folder.",
+        "required": ["folder", "title", "level", "imported"],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Its folder inside `exams`: the name an import gives."
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "Whether an exam with its id is in the bank already."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level",
+            "description": "The exam's level."
+          },
+          "title": {
+            "type": "string",
+            "description": "The exam's title."
+          }
+        }
+      },
+      "ContentFolder": {
+        "type": "object",
+        "description": "The content folder and the exams in it.",
+        "required": ["path", "is_default", "found", "exams", "unreadable"],
+        "properties": {
+          "exams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentExam"
+            },
+            "description": "Its exams, by folder name."
+          },
+          "found": {
+            "type": "boolean",
+            "description": "Whether the folder has an `exams` folder."
+          },
+          "is_default": {
+            "type": "boolean",
+            "description": "Whether no folder is set and the default is used."
+          },
+          "path": {
+            "type": "string",
+            "description": "The folder, made absolute against the server's working directory."
+          },
+          "unreadable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnreadableFolder"
+            },
+            "description": "Folders in `exams` that hold no readable exam, with the reason."
+          }
+        }
+      },
+      "ContentFolderSetting": {
+        "type": "object",
+        "description": "The content folder to use.",
+        "properties": {
+          "path": {
+            "type": ["string", "null"],
+            "description": "A folder on the server's computer; empty or missing for the default."
+          }
+        }
+      },
+      "ContentImport": {
+        "type": "object",
+        "description": "The exam to import from the content folder.",
+        "required": ["folder"],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Its folder, as the listing names it."
+          }
+        }
       },
       "Control": {
         "type": "string",
@@ -8276,6 +8479,21 @@
             "type": "integer",
             "description": "Of those, the satisfied ones.",
             "minimum": 0
+          }
+        }
+      },
+      "UnreadableFolder": {
+        "type": "object",
+        "description": "A folder in `exams` that holds no readable exam.",
+        "required": ["folder", "reason"],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "reason": {
+            "type": "string",
+            "description": "What is wrong, in English: no `.json` file, several, or not an exam."
           }
         }
       },
