@@ -240,6 +240,18 @@ it (`activeOptions={{ exact: true }}`).
   a guide and not a forecast, no Speaking. The cells wrap, so the table
   fits 375 px; it keeps to `max-w-3xl` on a wide screen. Above it the
   work page says only how many tasks wait (the total is in the table).
+- **Behaviour** (step 3.4b), on the work page under the marks by skill:
+  an `h2` "Behaviour", each signal the rules raised, strongest first, in
+  a muted block: the severity as an icon and words ("Strong signal",
+  "Medium signal", "Weak signal": the colour only repeats the word), the
+  rule's title, a sentence with the attempt's own numbers ("Away from the
+  test for 4 min 10 s in all (12 % of the time it was open) …") and "Its
+  events", a button (`aria-expanded`) that lists the events it rests on.
+  Then "Everything recorded (42 events)" and a muted note: a signal is a
+  reason to look, not a proof, and never changes the marks. Nothing found
+  says "Nothing unusual was recorded." with an icon. In the results table
+  the strongest signal sits under where the work stands. The student never
+  sees any of it.
 - **The report to print** ("Print the report" on the work page): its own
   page outside the shell, the teacher's theme, a column as wide as A4.
   On screen a bar ("Back to the work", "Print", the language: the report

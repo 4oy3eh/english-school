@@ -75,6 +75,7 @@ Seconds, median of three runs.
 | 3.3d report and scale | 21.6 ⚠ |
 | build speed: less debug info | 10.9 ⚠ |
 | 3.4a integrity events | 7.8 |
+| 3.4b integrity rules | 9.4 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -198,6 +199,9 @@ Seconds, median of three runs.
   dependency. On a clean PC in the morning of 2026-12-23 `main` took
   about 8 s and the build-speed branch about 5 s (not a table row); the
   10.9 s row above was measured under load at night.
+- Step 3.4b: runs 9.9, 9.4, 9.2 s, under 10 s, so `main` was not
+  measured. Two pure modules (`rules`, `presence`) and one route; the
+  results table now reads the integrity events too. No dependency.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.
