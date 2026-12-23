@@ -486,7 +486,7 @@ async fn ask_drafts(
 
 /// The teacher's mark of a draft.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
-pub struct ReviewRequest {
+pub struct ExplanationMark {
     /// Satisfied: the AI's text is approved as it is, with nothing else.
     pub satisfied: bool,
     /// Why not; required when unsatisfied.
@@ -503,7 +503,7 @@ pub struct ReviewRequest {
 /// unsatisfied one without its reason and comment, or a text out of its
 /// limits.
 #[must_use]
-pub fn review_of(request: &ReviewRequest, draft: &Texts) -> Option<Review> {
+pub fn review_of(request: &ExplanationMark, draft: &Texts) -> Option<Review> {
     if request.satisfied {
         let alone =
             request.reason.is_none() && request.comment.is_none() && request.texts.is_none();
@@ -535,7 +535,7 @@ pub fn review_of(request: &ReviewRequest, draft: &Texts) -> Option<Review> {
 async fn mark(
     connection: &mut PgConnection,
     job: i64,
-    request: &ReviewRequest,
+    request: &ExplanationMark,
     teacher: i64,
 ) -> Result<Result<Draft, StatusCode>, db::Error> {
     let Some(draft) = read_drafts(connection, Some(job)).await?.pop() else {
@@ -582,7 +582,7 @@ async fn mark(
     path = "/api/explanations/{job_id}/review",
     tag = TAG,
     params(("job_id" = i64, Path, description = "The draft's job")),
-    request_body = ReviewRequest,
+    request_body = ExplanationMark,
     responses(
         (status = OK, description = "Marked: the draft", body = Draft),
         (status = UNAUTHORIZED, description = "No session"),
@@ -595,7 +595,7 @@ async fn review_draft(
     auth: AuthSession,
     State(state): State<AppState>,
     Path(job): Path<i64>,
-    Json(request): Json<ReviewRequest>,
+    Json(request): Json<ExplanationMark>,
 ) -> Result<Json<Draft>, StatusCode> {
     let teacher = login::require(&auth, Role::Teacher).await?;
     let error = |error: db::Error| internal_error("mark an explanation", &*error);

@@ -2886,7 +2886,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReviewRequest"
+                "$ref": "#/components/schemas/ExplanationMark"
               }
             }
           },
@@ -5192,6 +5192,43 @@
             "type": ["integer", "null"],
             "format": "int32",
             "description": "The year of the paper, when known."
+          }
+        }
+      },
+      "ExplanationMark": {
+        "type": "object",
+        "description": "The teacher's mark of a draft.",
+        "required": ["satisfied"],
+        "properties": {
+          "comment": {
+            "type": ["string", "null"],
+            "description": "What is wrong; required when unsatisfied, 1 to 2000 characters."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Reason",
+                "description": "Why not; required when unsatisfied."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "satisfied": {
+            "type": "boolean",
+            "description": "Satisfied: the AI's text is approved as it is, with nothing else."
+          },
+          "texts": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Texts",
+                "description": "The corrected texts to approve when unsatisfied; none leaves the\ndraft unused."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

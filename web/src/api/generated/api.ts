@@ -1720,6 +1720,21 @@ export interface ExamSummary {
 }
 
 /**
+ * The teacher's mark of a draft.
+ */
+export interface ExplanationMark {
+  /**
+   * What is wrong; required when unsatisfied, 1 to 2000 characters.
+   * @nullable
+   */
+  comment?: string | null;
+  reason?: Reason | null;
+  /** Satisfied: the AI's text is approved as it is, with nothing else. */
+  satisfied: boolean;
+  texts?: Texts | null;
+}
+
+/**
  * The marks of the drafts of one length.
  */
 export interface LengthStats {
@@ -11214,14 +11229,14 @@ draft marked before is marked again.
  */
 export const reviewDraft = async (
   jobId: number,
-  reviewRequest: ReviewRequest,
+  explanationMark: ExplanationMark,
   options?: RequestInit,
 ): Promise<reviewDraftResponse> => {
   const res = await fetch(getReviewDraftUrl(jobId), {
     ...options,
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(reviewRequest),
+    body: JSON.stringify(explanationMark),
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
@@ -11266,9 +11281,9 @@ export const getReviewDraftMutationOptions = <TError = void, TContext = unknown>
 };
 
 export type ReviewDraftMutationResult = NonNullable<Awaited<ReturnType<typeof reviewDraft>>>;
-export type ReviewDraftMutationBody = ReviewRequest;
+export type ReviewDraftMutationBody = ExplanationMark;
 export type ReviewDraftMutationError = void;
-export type ReviewDraftMutationVariables = { jobId: number; data: ReviewRequest };
+export type ReviewDraftMutationVariables = { jobId: number; data: ExplanationMark };
 
 /**
  * @summary Marks a draft: satisfied approves the AI's text; unsatisfied needs a
