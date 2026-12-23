@@ -69,20 +69,26 @@ function SideNav({ me, sections }: { me: Me; sections: Section[] }) {
  * The app's name, the classroom network (a teacher's), the language and the
  * account in one row, on a phone.
  */
-function PhoneHeader({ me }: { me: Me }) {
+function PhoneHeader({ me, sections }: { me: Me; sections: Section[] }) {
   return (
     <header className="flex items-center justify-between gap-2 border-b px-4 py-2 md:hidden">
       <AppName />
       <div className="flex min-w-0 items-center gap-2">
         {me.role === "teacher" ? <NetworkButton /> : null}
         <LanguagePicker />
-        <AccountMenu me={me} />
+        <AccountMenu
+          me={me}
+          sections={sections.filter((section) => section.inAccountMenuOnPhone)}
+        />
       </div>
     </header>
   );
 }
 
-/** The sections as tabs fixed to the bottom of a phone's screen, in thumb reach. */
+/**
+ * The sections as tabs fixed to the bottom of a phone's screen, in thumb
+ * reach; those that sit in the account menu on a phone are left out.
+ */
 function BottomNav({ sections }: { sections: Section[] }) {
   const { t } = useLingui();
   const { pathname } = useLocation();
@@ -91,23 +97,25 @@ function BottomNav({ sections }: { sections: Section[] }) {
       aria-label={t`Main`}
       className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background md:hidden"
     >
-      {sections.map((section) => {
-        const active = isInSection(pathname, section);
-        return (
-          <Link
-            key={section.to}
-            to={section.to}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 py-2 text-xs",
-              active ? "font-medium text-primary" : "text-muted-foreground",
-            )}
-          >
-            <section.icon aria-hidden className="size-5" />
-            {section.label}
-          </Link>
-        );
-      })}
+      {sections
+        .filter((section) => !section.inAccountMenuOnPhone)
+        .map((section) => {
+          const active = isInSection(pathname, section);
+          return (
+            <Link
+              key={section.to}
+              to={section.to}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 py-2 text-xs",
+                active ? "font-medium text-primary" : "text-muted-foreground",
+              )}
+            >
+              <section.icon aria-hidden className="size-5" />
+              {section.label}
+            </Link>
+          );
+        })}
     </nav>
   );
 }
@@ -124,7 +132,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <SideNav me={me} sections={sections} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <PhoneHeader me={me} />
+        <PhoneHeader me={me} sections={sections} />
         {/* Room at the bottom on a phone, so the bar never covers the page's end. */}
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 md:pb-6">
           <Outlet />

@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Layers,
   type LucideIcon,
+  Settings,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ export interface Section {
     | "/teacher/tests"
     | "/teacher/cards"
     | "/teacher/students"
+    | "/teacher/settings"
     | "/cards"
     | "/tests"
     | "/lessons";
@@ -26,6 +28,12 @@ export interface Section {
   label: ReactNode;
   /** Its icon, next to the name. */
   icon: LucideIcon;
+  /**
+   * On a phone it sits in the account menu, not in the bottom bar: the bar
+   * holds three to five destinations
+   * (<https://developer.android.com/develop/ui/compose/components/navigation-bar>).
+   */
+  inAccountMenuOnPhone?: true;
 }
 
 /**
@@ -41,6 +49,12 @@ export function sectionsOf(role: Role): Section[] {
       { to: "/lessons", label: <Trans>Lessons</Trans>, icon: Users },
       { to: "/teacher/cards", label: <Trans>Flashcards</Trans>, icon: Layers },
       { to: "/teacher/students", label: <Trans>Students</Trans>, icon: Contact },
+      {
+        to: "/teacher/settings",
+        label: <Trans>Settings</Trans>,
+        icon: Settings,
+        inAccountMenuOnPhone: true,
+      },
     ];
   }
   return [
