@@ -43,7 +43,7 @@ export type Recorded = Omit<EventInput, "seq" | "page_ms">;
  * A random id of 32 hex digits. `crypto.getRandomValues` works on the
  * classroom network's plain `http` too, where `crypto.randomUUID` does not.
  */
-export function randomId(): string {
+function randomId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
