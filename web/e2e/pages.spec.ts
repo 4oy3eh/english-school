@@ -122,6 +122,12 @@ const PAGES: PageCheck[] = [
   },
   { name: "AI settings", role: "teacher", path: () => "/teacher/settings/ai", heading: "Settings" },
   {
+    name: "content settings",
+    role: "teacher",
+    path: () => "/teacher/settings/content",
+    heading: "Settings",
+  },
+  {
     name: "explanations",
     role: "teacher",
     path: () => "/teacher/explanations",

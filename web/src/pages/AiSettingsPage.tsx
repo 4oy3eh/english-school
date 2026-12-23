@@ -1,32 +1,10 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
+import { Trans } from "@lingui/react/macro";
 import { Loading } from "@/components/states/Loading";
 import { ServerProblem, Unreachable } from "@/components/states/Problem";
-import { buttonVariants } from "@/components/ui/button";
 import { useGetProviders } from "../api/generated/api.ts";
 import { FeedbackLanguagePicker } from "../ai/FeedbackLanguagePicker.tsx";
 import { ProviderList } from "../ai/ProviderList.tsx";
-
-/** The pages of the "Settings" section, as tabs under its title. */
-function SettingsTabs() {
-  const { t } = useLingui();
-  return (
-    <nav aria-label={t`Settings pages`}>
-      <ul className="flex gap-1 border-b pb-2">
-        <li>
-          <Link
-            to="/teacher/settings/ai"
-            aria-current="page"
-            className={cn(buttonVariants({ variant: "secondary" }), "font-semibold")}
-          >
-            <Trans>AI</Trans>
-          </Link>
-        </li>
-      </ul>
-    </nav>
-  );
-}
+import { SettingsTabs } from "../settings/SettingsTabs.tsx";
 
 /** The AI providers: the list once it is read, or why it is not. */
 function Providers() {
@@ -55,7 +33,7 @@ export function AiSettingsPage() {
         <h1 className="text-2xl font-semibold">
           <Trans>Settings</Trans>
         </h1>
-        <SettingsTabs />
+        <SettingsTabs current="ai" />
       </div>
       <section aria-labelledby="providers-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">

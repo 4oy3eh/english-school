@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { type ExamSummary, useListExams } from "../api/generated/api.ts";
 import { BankFilters } from "../bank/BankFilters.tsx";
+import { ContentFolderExams } from "../bank/ContentFolderExams.tsx";
 import { ExamActions } from "../bank/ExamActions.tsx";
 import { ImportButton } from "../bank/ImportDialog.tsx";
 import { type BankSearch, applyBankSearch } from "../bank/bankSearch.ts";
@@ -150,8 +151,8 @@ function Bank({ exams }: { exams: ExamSummary[] }) {
 
 /**
  * The exam bank for a teacher: every exam of the school, searched,
- * filtered and sorted, each with its papers and minutes, and the import of
- * a new one.
+ * filtered and sorted, each with its papers and minutes, the import of a
+ * new one, and the exams of the school's content folder.
  */
 export function ExamsPage() {
   const exams = useListExams();
@@ -184,6 +185,7 @@ export function ExamsPage() {
       ) : (
         <Bank exams={exams.data.data} />
       )}
+      <ContentFolderExams />
     </div>
   );
 }
