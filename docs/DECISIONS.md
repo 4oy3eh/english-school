@@ -1217,6 +1217,53 @@ for `npx`):
   it is: the guide says the tables "should not be used to try to predict
   precise scores in the live exam".
 
+## Integrity (step 3.4, 2026-12-23)
+
+- Split in two PRs (owner): 3.4a the recording (the runner page, the
+  append-only table, the ingest route, the teacher's raw list); 3.4b the
+  rules, the flags on the work page and a mark in the results table.
+- **Paste inside the test, not from outside** (owner). Cambridge's digital
+  exam lets candidates "copy and paste, delete and edit" in Writing and
+  paste from their notes in Reading
+  (<https://Www.cambridgeenglish.org/Images/696254-faqs-digital-cambridge-english-qualifications.pdf>);
+  the old version refused every paste. Here text copied on the page, or
+  found in it, pastes; anything else is refused with a note and recorded
+  with its length.
+- **No fullscreen** (owner): iPhone Safari takes only video elements
+  fullscreen in 2026 (<https://bugs.webkit.org/show_bug.cgi?id=310661>),
+  and leaving fullscreen nearly always comes with leaving the page, which
+  is recorded anyway. The old fullscreen rules are not ported.
+- **Students are not told** the page records their behaviour (owner).
+  The note on a refused paste says only what may be pasted.
+- **The old false flags are removed by construction.** Replayed telemetry
+  counted twice: every event carries its page load's id and its number,
+  unique in the table, so a retry is kept once. "Text appeared without
+  typing" by subtraction (final length minus what was typed) fired when
+  telemetry was lost: here an insert is recorded only when observed (one
+  input of 12 characters or more, or a script's), and there is no
+  subtraction, so no "telemetry gap" downgrade is needed.
+- **Time from the page's monotonic clock** (`performance.now()`), not the
+  server's arrival stamp: the old version stamped a batch on arrival and
+  had to send some events at once to measure "answered within 2 s of
+  returning". A sleeping device may not count its sleep, which can only
+  shorten a time away (a missed flag, never a false one).
+- **A device is the browser's id in its storage**, not the IP (a phone
+  changes IP between Wi-Fi and mobile data) and not the session (a new
+  login in the same browser is no new device). The server adds the
+  User-Agent of each page load for the teacher.
+- Not ported (own judgement, open to the owner): the screenshot key and
+  "overlay blur" signal (cannot be confirmed; pulling down a phone's
+  notifications looks the same), "typing speed implausible" (swipe typing
+  on phones), keystroke timing histograms (much code and personal data for
+  little), and the noisy-OR "suspicion" number (a precision it does not
+  have; 3.4b shows the strongest signal instead).
+- No published measurement of how often tab-switch or blur signals are
+  innocent exists for commercial proctoring
+  (<https://www.researchsquare.com/article/rs-10540699>); practitioners
+  advise using them only as a reason for a person to look
+  (<https://www.forasoft.com/learn/elearning-video/articles-elearning/anti-cheating-detection-deterrence>).
+  Here a flag never changes a score and shows its own numbers and events.
+
 ## Build speed (2026-12-23)
 
 - Debug builds keep only line tables for our crates and no debug info for

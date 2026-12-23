@@ -74,6 +74,7 @@ Seconds, median of three runs.
 | 3.3c2 answer to the key | 19.0 ⚠ |
 | 3.3d report and scale | 21.6 ⚠ |
 | build speed: less debug info | 10.9 ⚠ |
+| 3.4a integrity events | 7.8 |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -191,6 +192,12 @@ Seconds, median of three runs.
   measure it with `target/` excluded before deciding. Splitting
   `server` into crates would save part of the lib's time, not the
   binary's.
+- Step 3.4a: runs 8.2, 7.2, 7.8 s with cargo's default jobs, under 10 s,
+  so `main` was not measured. A new module in `server` (`integrity/`:
+  two routes with `utoipa` and `sqlx` macros, pure checks), no
+  dependency. On a clean PC in the morning of 2026-12-23 `main` took
+  about 8 s and the build-speed branch about 5 s (not a table row); the
+  10.9 s row above was measured under load at night.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.
