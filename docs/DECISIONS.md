@@ -12,13 +12,17 @@ edited here, not left standing.
   misunderstanding). Data-protection work (GDPR) comes later.
 - The teacher's PC is the server (owner, 2026-12-24); no always-on server is
   planned yet. Same binary and the same database engine if one comes.
-- Licensed exams, their recordings, raw sources and student history live in
-  the private repository `4oy3eh/english-school-content`, cloned next to
+- Every exam and test, whatever its licence (Cambridge and other
+  publishers, our own, AI-generated, IQ tests), with its recordings and
+  pictures, raw sources and student history, lives in the private
+  repository `4oy3eh/english-school-content`, cloned next to
   this one as `../english-school-content` on every computer, so the owner
   can work on several PCs (owner, 2026-12-24). This repository stays public
   for the portfolio; Claude reaches the content through
   `permissions.additionalDirectories` in `.claude/settings.json`. It is also
-  the import folder of step 2.2.
+  the import folder of step 2.2. The old version's public repository no
+  longer ships its exams (`deploy/fixtures` removed with a note, history
+  kept: the owner sees nothing to hide in the sample tests).
 - Student history is in the teacher's personal ChatGPT account, one project
   per class. ChatGPT's export covers the whole account and does not mark
   which project a chat belongs to, so the first route is a prompt pasted

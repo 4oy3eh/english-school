@@ -18,6 +18,10 @@ followed by bullet points.
 - The teacher's PC is the server; no always-on server is planned yet.
 - Decided how student history comes from the teacher's ChatGPT projects: a
   prompt per class project first, the account export as the fallback.
+- Every exam and test, whatever its licence (our own, AI-generated and IQ
+  tests too), belongs in the private repository; this one holds only the
+  app. The Longman CAE iTest disc's tests are copied there raw, and the old
+  version's public repository no longer ships its exams.
 
 ## 2026-12-23 — Explanations of questions, first experiment (step 4.3)
 

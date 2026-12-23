@@ -104,13 +104,16 @@ gate covers them.
 
 ## Private content
 
-The repository is public. Licensed exams and their recordings, raw sources and
-student history live in the private repository
+This repository holds only the app. Every exam and test, whatever its licence
+(Cambridge and other publishers, our own, AI-generated, IQ tests), with its
+recordings and pictures, raw sources and student history, lives in the private
+repository
 [`4oy3eh/english-school-content`](https://github.com/4oy3eh/english-school-content),
 cloned next to this one as `../english-school-content` on every computer
 (`.claude/settings.json` gives Claude access to it). Its README describes the
 layout. Nothing from it is ever committed here, quoted in a public PR or sent
-to an outside service; tests use made-up content.
+to an outside service. The automated tests keep using the made-up exam in this
+repository: CI cannot read the private one.
 
 ## Git workflow
 

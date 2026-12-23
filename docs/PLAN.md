@@ -205,7 +205,8 @@ data for them is made by hand or by Claude when needed.
   owner's PC in Germany, access comes later, or new copies are found.
 - The import folder is the private content repository,
   `../english-school-content/exams` (`CLAUDE.md`, `DECISIONS.md`); A2 Key,
-  B1 Preliminary and Movers are already there.
+  B1 Preliminary and Movers are already there, and the raw Longman CAE
+  iTest disc in `sources/`.
 - Done when every level the school uses is in the bank as a draft.
 
 ### Step 2.3. Exam bank
