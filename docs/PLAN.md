@@ -203,7 +203,9 @@ data for them is made by hand or by Claude when needed.
 - Import of Starters, Flyers, B2, C1, C2 besides A2, B1 and Movers. The
   licensed files are not in the old repository's checkout; they are on the
   owner's PC in Germany, access comes later, or new copies are found.
-- One documented import folder outside the repository.
+- The import folder is the private content repository,
+  `../english-school-content/exams` (`CLAUDE.md`, `DECISIONS.md`); A2 Key,
+  B1 Preliminary and Movers are already there.
 - Done when every level the school uses is in the bank as a draft.
 
 ### Step 2.3. Exam bank

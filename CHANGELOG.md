@@ -3,6 +3,22 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — Private content repository; the platform is not for sale
+
+- Licensed exams, raw sources and student history move to the private
+  repository `4oy3eh/english-school-content`, cloned next to this one;
+  `.claude/settings.json` gives Claude access to it
+  (`permissions.additionalDirectories`). It holds A2 Key 2022, B1
+  Preliminary 2022 and Movers 2022 with their assets, and is the import
+  folder of step 2.2.
+- The platform is a research project and a portfolio for one school, not
+  for sale: the wrong "sold to other schools" goal is gone from `CLAUDE.md`,
+  `DECISIONS.md`, `deny.toml` and the research skill. The permissive-licence
+  rule stays, now for its real reason (the exe goes to the school's PCs).
+- The teacher's PC is the server; no always-on server is planned yet.
+- Decided how student history comes from the teacher's ChatGPT projects: a
+  prompt per class project first, the account export as the fallback.
+
 ## 2026-12-23 — Explanations of questions, first experiment (step 4.3)
 
 - New teacher section "Explanations" (`/teacher/explanations`; on a phone

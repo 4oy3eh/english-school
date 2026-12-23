@@ -14,7 +14,7 @@ memory. Pick the part that matches the question.
    recommended. Several queries in one turn; prefer primary sources (official
    docs, release notes) over SEO blogs.
 2. Recommend one option, give the trade-offs that matter for this project
-   (Rust + React, teacher's PC first, later a sold product), cite sources.
+   (Rust + React, the teacher's PC as the server, one school), cite sources.
 
 ## B. Adopting open source
 
@@ -27,7 +27,8 @@ Check quality with real data before recommending it:
 - Usage: crates.io (`https://crates.io/api/v1/crates/<name>`, recent downloads)
   or npm (`https://api.npmjs.org/downloads/point/last-week/<name>`).
 - Licence: permissive only (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode). No AGPL,
-  GPL or LGPL in what we link: the product may be sold.
+  GPL or LGPL in what we link: the code is all rights reserved and the exe
+  goes to the school's PCs.
 
 Verdict per project: take it, take it with a named risk, or build it ourselves.
 

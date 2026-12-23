@@ -10,7 +10,8 @@ all-features = true
 ignore = []
 
 [licenses]
-# The platform is proprietary and will be sold: permissive licences only.
+# The code is all rights reserved and the exe goes to the school's PCs:
+# permissive licences only.
 # No copyleft (GPL, LGPL, AGPL, MPL) in what we link.
 allow = [
   "Apache-2.0",
