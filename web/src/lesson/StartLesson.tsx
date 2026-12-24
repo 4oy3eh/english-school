@@ -8,14 +8,17 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   AnswerMode,
   Control,
+  type Group,
   type NewLesson,
   Pace,
   type PaperMinutes,
   type Student,
+  useListGroups,
   useListStudents,
   useOpenLesson,
 } from "../api/generated/api.ts";
 import { Problem } from "@/components/states/Problem";
+import { StudentPicker } from "../assignments/StudentPicker.tsx";
 import { MockExamFields } from "./MockExamFields.tsx";
 import { type MockExam, mockExamReady, paperMinutes } from "./mockExam.ts";
 
@@ -36,29 +39,45 @@ function useOpenLessonAndJoin() {
   });
 }
 
+/** No student has started anything in a lesson that is not open yet. */
+const NONE_STARTED: ReadonlySet<number> = new Set();
+
 /**
  * The teacher opens a lesson on a published exam: the students who may
- * join, and either answering together (who has control) or a mock exam,
+ * join (by level, then group, as for a test), and either answering together (who has control) or a mock exam,
  * each student alone with the server timer (papers, minutes, who leads the
  * parts). Then the teacher goes to the room.
  */
 export function StartLesson({ examId, papers }: { examId: number; papers: PaperMinutes[] }) {
   const students = useListStudents();
-  if (students.isPending) {
+  const groups = useListGroups();
+  if (students.isPending || groups.isPending) {
     return (
       <p className="text-muted-foreground">
         <Trans>Loading the students…</Trans>
       </p>
     );
   }
-  if (students.isError || students.data.status !== 200) {
+  if (
+    students.isError ||
+    students.data.status !== 200 ||
+    groups.isError ||
+    groups.data.status !== 200
+  ) {
     return (
       <Problem>
         <Trans>The students cannot be loaded. Reload the page.</Trans>
       </Problem>
     );
   }
-  return <StartLessonForm examId={examId} papers={papers} students={students.data.data} />;
+  return (
+    <StartLessonForm
+      examId={examId}
+      papers={papers}
+      students={students.data.data}
+      groups={groups.data.data}
+    />
+  );
 }
 
 /** The body that opens the lesson: answering together, or a mock exam. */
@@ -89,10 +108,12 @@ function StartLessonForm({
   examId,
   papers,
   students,
+  groups,
 }: {
   examId: number;
   papers: PaperMinutes[];
   students: Student[];
+  groups: Group[];
 }) {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [control, setControl] = useState<Control>("teacher");
@@ -103,10 +124,14 @@ function StartLessonForm({
     teacherPaced: false,
   }));
   const open = useOpenLessonAndJoin();
-  const toggle = (id: number) => {
+  const choose = (ids: number[], chosenNow: boolean) => {
     const next = new Set(chosen);
-    if (!next.delete(id)) {
-      next.add(id);
+    for (const id of ids) {
+      if (chosenNow) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
     }
     setChosen(next);
   };
@@ -123,7 +148,13 @@ function StartLessonForm({
         <legend className="mb-4 font-medium">
           <Trans>Start a lesson on this exam</Trans>
         </legend>
-        <StudentChoice students={students} chosen={chosen} onToggle={toggle} />
+        <StudentPicker
+          students={students}
+          groups={groups}
+          chosen={chosen}
+          started={NONE_STARTED}
+          onChoose={choose}
+        />
         <LessonKind mockExam={mockExam} onMockExam={setMockExam} />
         {mockExam ? (
           <MockExamFields papers={papers} mock={mock} onChange={setMock} />
@@ -173,36 +204,6 @@ function LessonKind({
           {t`Mock exam: each student sits the test alone, with the exam's time`}
         </Label>
       </RadioGroup>
-    </fieldset>
-  );
-}
-
-/** A checkbox per student; the ticked ones may join. */
-function StudentChoice({
-  students,
-  chosen,
-  onToggle,
-}: {
-  students: Student[];
-  chosen: Set<number>;
-  onToggle: (id: number) => void;
-}) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-muted-foreground">
-        <Trans>Students</Trans>
-      </legend>
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {students.map((student) => (
-          <Label key={student.id} className="font-normal">
-            <Checkbox
-              checked={chosen.has(student.id)}
-              onCheckedChange={() => onToggle(student.id)}
-            />
-            {student.username}
-          </Label>
-        ))}
-      </div>
     </fieldset>
   );
 }

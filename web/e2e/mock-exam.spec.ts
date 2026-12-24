@@ -7,9 +7,10 @@
 // The whole lesson (step 5.1f), in two browsers: the student waits, gets
 // the test at "Start now", follows the part the teacher shows, and sees
 // which recording plays from the teacher's speaker. Checking together
-// (step 5.1g): after "Stop the exam" the teacher shows a part's answers,
-// with names and how many got each right; the student sees their own
-// answer and the right one.
+// (step 5.1g): "Stop the exam" ends the student's test at once; the
+// teacher shows a part's answers and how many got each right, without
+// names until the teacher turns them on, and no "Give time"; the student
+// sees their own answer and the right one.
 import { type Page, expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -182,9 +183,15 @@ test("the class checks a mock exam together after it ends", async ({ page, brows
 
   await page.getByRole("button", { name: "Stop the exam" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop the exam" }).click();
+  await expect(student.getByText("You handed in the test.")).toBeVisible();
   await expect(page.getByText("Everyone has finished.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Show this part's answers" }).click();
   await expect(page.getByText("Right: 1 of 1")).toBeVisible();
+  await expect(page.getByText("B × 1")).toBeVisible();
+  await expect(page.getByText(`${username}: B`)).toHaveCount(0);
+  const row = page.getByRole("row").filter({ hasText: username });
+  await expect(row.getByRole("button", { name: /Give time/ })).toHaveCount(0);
+  await page.getByRole("switch", { name: "Show the students' names" }).click();
   await expect(page.getByText(`${username}: B`)).toBeVisible();
 
   await expect(student.getByRole("heading", { level: 1, name: "Checking together" })).toBeVisible();

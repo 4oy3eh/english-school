@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, PenLine, Pencil, Play, Trash2 } from "lucide-react";
+import { EllipsisVertical, MonitorPlay, PenLine, Pencil, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -26,6 +26,7 @@ import {
   TestKind,
   getListAssignmentsQueryKey,
   useDeleteAssignment,
+  useOpenTestLesson,
 } from "../api/generated/api.ts";
 import { minutesText } from "../exam/papers.ts";
 import { canStartNow } from "./onSite.ts";
@@ -163,10 +164,39 @@ function StartedCount({ test }: { test: Assignment }) {
   );
 }
 
-/** The menu of one test: start it now on site, edit it, delete it (both ask first). */
+/**
+ * Opens the lesson of an on-site test, or the one open on it, and goes to
+ * its live screen: the start, the speaker and checking together are there.
+ */
+function useOpenTestLessonAndGo() {
+  const navigate = useNavigate();
+  return useOpenTestLesson({
+    mutation: {
+      onSuccess: async (response) => {
+        if (response.status === 200 || response.status === 201) {
+          await navigate({
+            to: "/lessons/$lessonId",
+            params: { lessonId: String(response.data.id) },
+          });
+        }
+      },
+    },
+  });
+}
+
+/**
+ * The menu of one test: on site its lesson and "Start now", edit it,
+ * delete it (starting and deleting ask first).
+ */
 function TestActions({ test }: { test: Assignment }) {
   const { t, i18n } = useLingui();
   const navigate = useNavigate();
+  const openLesson = useOpenTestLessonAndGo();
+  const lessonFailed =
+    openLesson.isError ||
+    (openLesson.data !== undefined &&
+      openLesson.data.status !== 200 &&
+      openLesson.data.status !== 201);
   const [deleting, setDeleting] = useState(false);
   const [starting, setStarting] = useState(false);
   // When the menu opened: whether the test may still start is read then.
@@ -182,6 +212,12 @@ function TestActions({ test }: { test: Assignment }) {
           <EllipsisVertical aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-48">
+          {test.kind === TestKind.on_site && test.exam_published ? (
+            <DropdownMenuItem onClick={() => openLesson.mutate({ id: test.id })}>
+              <MonitorPlay aria-hidden />
+              <Trans>Open the lesson</Trans>
+            </DropdownMenuItem>
+          ) : null}
           {openedAt !== null && canStartNow(test, openedAt.getTime()) ? (
             <DropdownMenuItem onClick={() => setStarting(true)}>
               <Play aria-hidden />
@@ -209,6 +245,11 @@ function TestActions({ test }: { test: Assignment }) {
         onOpenChange={setStarting}
       />
       <DeleteTestDialog test={test} open={deleting} onOpenChange={setDeleting} />
+      {lessonFailed ? (
+        <p role="alert" className="text-destructive">
+          <Trans>The lesson did not open. Reload the page and try again.</Trans>
+        </p>
+      ) : null}
     </>
   );
 }
