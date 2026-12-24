@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notice cards</title>
+<style>
+  body { margin: 0; padding: 40px; background: transparent; font-family: "Segoe UI", Arial, sans-serif; color: #222; }
+  /* Each card is screenshot alone by shoot_cards.mjs; data-name names its PNG. */
+  .card { display: table; margin: 0 40px 60px 0; vertical-align: top; }
+
+  /* Q1: a notice pinned to a cork board */
+  .board { padding: 26px; background: #b98a5a; background-image: radial-gradient(#a67646 1px, transparent 1.4px), radial-gradient(#c99b6a 1px, transparent 1.4px); background-size: 7px 7px, 11px 11px; border: 10px solid #6f4a2a; border-radius: 6px; }
+  .notice { position: relative; width: 380px; padding: 34px 28px 24px; background: #fffef8; box-shadow: 3px 5px 10px rgba(0,0,0,.35); transform: rotate(-1.5deg); text-align: center; }
+  .pin { position: absolute; top: 10px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff7b7b, #c0151a); box-shadow: 1px 2px 3px rgba(0,0,0,.4); }
+  .notice h2 { margin: 0 0 4px; font-size: 26px; letter-spacing: .5px; }
+  .notice .when { font-weight: 600; font-size: 19px; margin-bottom: 12px; color: #c0151a; }
+  .notice p { margin: 6px 0; font-size: 18px; line-height: 1.35; }
+
+  /* Q2: a text message on a phone */
+  .phone { width: 320px; padding: 14px; background: #1d1d1f; border-radius: 38px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+  .screen { background: #f2f2f7; border-radius: 26px; overflow: hidden; }
+  .bar { display: flex; justify-content: space-between; padding: 10px 22px 4px; font-size: 13px; font-weight: 600; }
+  .chat-head { text-align: center; padding: 6px 0 10px; border-bottom: 1px solid #d8d8de; background: #f9f9fb; }
+  .avatar { width: 38px; height: 38px; margin: 0 auto 3px; border-radius: 50%; background: #8e8e93; color: #fff; font-weight: 600; line-height: 38px; }
+  .chat-head .name { font-size: 13px; }
+  .msgs { padding: 16px 14px 26px; min-height: 180px; }
+  .bubble { max-width: 82%; padding: 10px 14px; background: #e5e5ea; border-radius: 18px 18px 18px 4px; font-size: 16px; line-height: 1.38; }
+  .time { margin: 0 0 8px; text-align: center; font-size: 11px; color: #8e8e93; }
+
+  /* Q3: a printed library sign */
+  .sign { width: 400px; padding: 10px; background: #1f5f8b; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+  .sign-in { padding: 20px 26px; background: #fff; border-radius: 6px; border: 2px dashed #1f5f8b; text-align: center; }
+  .sign h2 { margin: 0; font-size: 34px; color: #1f5f8b; letter-spacing: 2px; }
+  .sign .where { margin: 2px 0 12px; font-size: 17px; font-weight: 600; }
+  .sign p { margin: 8px 0; font-size: 18px; line-height: 1.35; }
+  .sign .polite { margin-top: 12px; font-style: italic; color: #444; }
+
+  /* Q4: an email window */
+  .win { width: 460px; border: 1px solid #8a8a8a; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .titlebar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #3a6ea5; color: #fff; font-size: 15px; }
+  .titlebar .btns span { display: inline-block; width: 22px; text-align: center; margin-left: 4px; background: rgba(255,255,255,.18); }
+  .titlebar .btns span.x { background: #d33; }
+  .fields { padding: 8px 14px; background: #f3f3f3; border-bottom: 1px solid #ccc; font-size: 15px; }
+  .fields div { padding: 3px 0; }
+  .fields b { display: inline-block; width: 60px; color: #555; font-weight: 600; }
+  .body { padding: 16px 16px 22px; font-size: 17px; line-height: 1.45; }
+
+  /* Q5: a flyer taped to a wall */
+  .flyer { position: relative; width: 380px; padding: 30px 26px 22px; background: #fff3a8; box-shadow: 2px 4px 10px rgba(0,0,0,.3); transform: rotate(1.2deg); text-align: center; }
+  .tape { position: absolute; top: -12px; width: 90px; height: 26px; background: rgba(220,220,210,.75); }
+  .tape.l { left: 20px; transform: rotate(-8deg); } .tape.r { right: 20px; transform: rotate(7deg); }
+  .flyer h2 { margin: 0; font-size: 25px; }
+  .flyer .big { display: block; margin: 4px 0 10px; font-size: 32px; color: #b4231d; letter-spacing: 1px; }
+  .flyer p { margin: 8px 0; font-size: 18px; line-height: 1.35; }
+  .flyer .ask { margin-top: 12px; font-weight: 600; }
+
+  /* Q6: a handwritten note */
+  .note { width: 400px; padding: 24px 28px 20px 60px; background-color: #fff; background-image: linear-gradient(#e7eefc 1px, transparent 1px); background-size: 100% 32px; background-position: 0 14px; border-left: 2px solid #f2a6a6; box-shadow: 2px 4px 10px rgba(0,0,0,.25); font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: 17px; line-height: 32px; color: #1c3b8a; transform: rotate(-1deg); }
+  .note p { margin: 0; }
+</style>
+</head>
+<body>
+<!--
+  Notice cards of the reading part with notices and messages (A2 Key Part 1,
+  B1 Preliminary Part 1), drawn like the real paper. Copy this file next to
+  the exam (assets-src/), keep one card per question with the kind that fits
+  its text, replace the texts, and set data-name to the PNG's name without
+  ".png" (the group's prefix first). The kinds:
+    board  - a notice pinned to a cork board
+    phone  - a text message on a phone
+    sign   - a printed sign
+    win    - an email window
+    flyer  - a flyer taped to a wall
+    note   - a handwritten note
+  Use &nbsp; where a line must not break ("5&nbsp;p.m.").
+-->
+
+<div class="card" data-name="prefix-r1-q1-board"><div class="board"><div class="notice"><span class="pin"></span>
+  <h2>TITLE OF THE NOTICE</h2>
+  <div class="when">Day, time</div>
+  <p>First line of the notice.</p>
+  <p>Second line of the notice.</p>
+</div></div></div>
+
+<div class="card" data-name="prefix-r1-q2-phone"><div class="phone"><div class="screen">
+  <div class="bar"><span>16:42</span><span>▮▮▮ 78%</span></div>
+  <div class="chat-head"><div class="avatar">A</div><div class="name">Sender</div></div>
+  <div class="msgs">
+    <p class="time">Today 16:41</p>
+    <div class="bubble">The message, signed with the sender's name.</div>
+  </div>
+</div></div></div>
+
+<div class="card" data-name="prefix-r1-q3-sign"><div class="sign"><div class="sign-in">
+  <h2>SIGN</h2>
+  <div class="where">Place – when</div>
+  <p>What the sign says.</p>
+  <p class="polite">A last line in italics.</p>
+</div></div></div>
+
+<div class="card" data-name="prefix-r1-q4-email"><div class="win">
+  <div class="titlebar"><span>New message</span><span class="btns"><span>–</span><span>□</span><span class="x">×</span></span></div>
+  <div class="fields"><div><b>From:</b> Sender</div><div><b>To:</b> Receiver</div></div>
+  <div class="body">The email's text.</div>
+</div></div>
+
+<div class="card" data-name="prefix-r1-q5-flyer"><div class="flyer"><span class="tape l"></span><span class="tape r"></span>
+  <h2>FIRST LINE</h2>
+  <span class="big"><b>BIG</b> word!</span>
+  <p>What the flyer says.</p>
+  <p class="ask">Who to ask.</p>
+</div></div>
+
+<div class="card" data-name="prefix-r1-q6-note"><div class="note">
+  <p>Name,</p>
+  <p>The note's text.</p>
+  <p style="text-align:right">Signature</p>
+</div></div>
+
+</body>
+</html>
