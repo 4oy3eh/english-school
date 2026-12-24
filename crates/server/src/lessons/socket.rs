@@ -2,7 +2,9 @@
 //! the page's origin and the membership; the connection then sends the
 //! client its view after every change and applies the client's messages.
 //! The teacher of a mock exam also gets the students' progress, read at
-//! most twice a second and again at the earliest deadline.
+//! most twice a second and again at the earliest deadline. Once a mock
+//! exam's parts are checked, each view carries the attempts' answers to
+//! them: everyone's for the teacher, a student's own for the student.
 
 use std::{future, sync::Arc, time::Duration};
 
@@ -22,8 +24,8 @@ use tokio::{
 
 use super::{
     TAG,
-    messages::{ClientMessage, ServerMessage},
-    progress::progress,
+    messages::{AnswerView, ClientMessage, ServerMessage},
+    progress::{all_finished, progress, review_answers},
     room::{Applied, Change, LessonAnswer, Room},
     routes::any_user,
 };
@@ -194,7 +196,48 @@ async fn send_view(
             }
         };
     }
+    if let Some(answers) = review(room, user_id, state).await {
+        view.answers = answers;
+    }
     send(socket, &ServerMessage::Snapshot { room: view }).await
+}
+
+/// The attempts' answers to the checked parts of a mock exam, as
+/// `user_id` sees them: every student's for the teacher, their own for a
+/// student; `None` before a check or in another lesson.
+async fn review(room: &Room, user_id: i64, state: &AppState) -> Option<Vec<AnswerView>> {
+    let test = room.assignment_id.filter(|_| room.has_checked())?;
+    let only = (user_id != room.teacher.id).then_some(user_id);
+    let items = room.checked_items();
+    let read = match state.pool.acquire().await {
+        Ok(mut connection) => review_answers(&mut connection, test, &items, only).await,
+        Err(error) => Err(error.into()),
+    };
+    match read {
+        Ok(answers) => Some(room.reviewed(answers)),
+        Err(error) => {
+            tracing::error!(%error, lesson = room.id, "lesson: answers to review not read");
+            Some(Vec::new())
+        }
+    }
+}
+
+/// Why the teacher cannot check a mock exam's part yet: a student is still
+/// answering or has minutes to start.
+async fn check_refusal(room: &Room, user_id: i64, state: &AppState) -> Option<String> {
+    let test = room.assignment_id.filter(|_| user_id == room.teacher.id)?;
+    let finished = match state.pool.acquire().await {
+        Ok(mut connection) => all_finished(&mut connection, test).await,
+        Err(error) => Err(error.into()),
+    };
+    match finished {
+        Ok(true) => None,
+        Ok(false) => Some("Check the answers once every student has finished.".to_owned()),
+        Err(error) => {
+            tracing::error!(%error, lesson = room.id, "lesson: attempts not read for a check");
+            Some("The attempts could not be read; try again.".to_owned())
+        }
+    }
 }
 
 /// Sends one message; `false` when the connection is gone.
@@ -220,6 +263,12 @@ async fn receive(
 ) -> bool {
     let refusal = match serde_json::from_str::<ClientMessage>(text) {
         Err(_) => Some("The message could not be read.".to_owned()),
+        Ok(ClientMessage::Check) if room.assignment_id.is_some() => {
+            match check_refusal(room, user_id, state).await {
+                Some(reason) => Some(reason),
+                None => room.apply(user_id, ClientMessage::Check).err(),
+            }
+        }
         Ok(message) => match room.apply(user_id, message) {
             Ok(Applied::Changed) => None,
             Ok(Applied::End) => {

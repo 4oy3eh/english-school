@@ -531,6 +531,11 @@ impl Room {
         if !state.checked.insert(section.id) {
             return Err("This section is checked already.".into());
         }
+        if self.assignment_id.is_some() {
+            // A mock exam's answers are the attempts': its check reveals
+            // them and records nothing more (step 5.1g).
+            return Ok(Applied::Changed);
+        }
         let shown = state
             .first_shown
             .get(&section.id)
@@ -575,6 +580,61 @@ impl Room {
             .sections
             .get(state.section_index)
             .ok_or_else(|| "The exam has no sections.".to_owned())
+    }
+
+    /// Whether a part's answers were revealed (checked).
+    #[must_use]
+    pub fn has_checked(&self) -> bool {
+        !lock(&self.state).checked.is_empty()
+    }
+
+    /// The items of the parts revealed so far.
+    #[must_use]
+    pub fn checked_items(&self) -> Vec<i64> {
+        let state = lock(&self.state);
+        (self.exam.sections.iter())
+            .filter(|section| state.checked.contains(&section.id))
+            .flat_map(|section| section.items.iter().map(|item| item.id))
+            .collect()
+    }
+
+    /// The attempts' answers to revealed items, each marked right or not
+    /// by the exam's rules: `(student, item, answer)` in.
+    #[must_use]
+    pub fn reviewed(&self, answers: Vec<(i64, i64, String)>) -> Vec<AnswerView> {
+        let items: HashMap<i64, &Item> = (self.exam.sections.iter())
+            .flat_map(|section| section.items.iter().map(|item| (item.id, &item.item)))
+            .collect();
+        answers
+            .into_iter()
+            .filter_map(|(student, item_id, answer)| {
+                let item = items.get(&item_id)?;
+                Some(AnswerView {
+                    item_id,
+                    user_id: student,
+                    username: self.username(student),
+                    correct: Some(is_right(item, &answer, self.exam.level)),
+                    answer,
+                })
+            })
+            .collect()
+    }
+
+    /// The exam as `user_id` gets it. A student of a mock exam gets the
+    /// questions and keys of the revealed parts only: the other parts come
+    /// without items, so no key reaches the student during the test.
+    #[must_use]
+    pub fn exam_for(&self, user_id: i64) -> Exam {
+        let mut exam = self.exam.clone();
+        if self.assignment_id.is_some() && user_id != self.teacher.id {
+            let state = lock(&self.state);
+            for section in &mut exam.sections {
+                if !state.checked.contains(&section.id) {
+                    section.items.clear();
+                }
+            }
+        }
+        exam
     }
 
     /// The room as `user_id` sees it.
@@ -661,7 +721,8 @@ fn refusal_of(message: &ClientMessage, is_teacher: bool, mock_exam: bool) -> Opt
             | ClientMessage::End
             | ClientMessage::SetPace { .. }
             | ClientMessage::Track { .. }
-    ) || (mock_exam && matches!(message, ClientMessage::GoTo { .. }));
+    ) || (mock_exam
+        && matches!(message, ClientMessage::GoTo { .. } | ClientMessage::Check));
     if teacher_only && !is_teacher {
         return Some("Only the teacher can do this.");
     }
@@ -674,7 +735,7 @@ fn refusal_of(message: &ClientMessage, is_teacher: bool, mock_exam: bool) -> Opt
         {
             Some("In a mock exam the recordings follow the exam's rules.")
         }
-        ClientMessage::Answer { .. } | ClientMessage::Check if mock_exam => {
+        ClientMessage::Answer { .. } if mock_exam => {
             Some("In a mock exam the students answer in the test.")
         }
         _ => None,

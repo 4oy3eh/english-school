@@ -256,7 +256,8 @@ fn summary(room: &Room) -> LessonSummary {
 }
 
 /// The exam a room runs, for its members, answer key included (answers are
-/// revealed section by section by the room's check).
+/// revealed section by section by the room's check). A student of a mock
+/// exam gets the items of the checked parts only: the others come empty.
 #[utoipa::path(
     get,
     path = "/api/lessons/{id}/exam",
@@ -279,5 +280,5 @@ async fn lesson_exam(
     if !room.may_join(user.id) {
         return Err(StatusCode::FORBIDDEN);
     }
-    Ok(Json(room.exam.clone()))
+    Ok(Json(room.exam_for(user.id)))
 }

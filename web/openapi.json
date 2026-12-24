@@ -3390,7 +3390,7 @@
     "/api/lessons/{id}/exam": {
       "get": {
         "tags": ["lessons"],
-        "summary": "The exam a room runs, for its members, answer key included (answers are\nrevealed section by section by the room's check).",
+        "summary": "The exam a room runs, for its members, answer key included (answers are\nrevealed section by section by the room's check). A student of a mock\nexam gets the items of the checked parts only: the others come empty.",
         "operationId": "lesson_exam",
         "parameters": [
           {
@@ -3598,7 +3598,7 @@
             "description": "No such test, or the student is not in it"
           },
           "409": {
-            "description": "The test is not open now (on site: not started, or the student's time from its start is over), or its exam is not published"
+            "description": "The test is not open now (on site: not started, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"
           }
         }
       }
