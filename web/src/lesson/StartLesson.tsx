@@ -4,9 +4,8 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  type AnswerMode,
+  AnswerMode,
   type Control,
   type Student,
   useListStudents,
@@ -33,8 +32,9 @@ function useOpenLessonAndJoin() {
 
 /**
  * The teacher opens a lesson on a published exam: the students who may
- * join, who has control, and whether the room answers together or each
- * student alone. Then the teacher goes to the room.
+ * join and who has control; the room answers together. The mock exam, each
+ * student alone with the server timer, comes back here in step 5.1d. Then
+ * the teacher goes to the room.
  */
 export function StartLesson({ examId }: { examId: number }) {
   const students = useListStudents();
@@ -59,7 +59,6 @@ export function StartLesson({ examId }: { examId: number }) {
 function StartLessonForm({ examId, students }: { examId: number; students: Student[] }) {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [control, setControl] = useState<Control>("teacher");
-  const [answerMode, setAnswerMode] = useState<AnswerMode>("shared");
   const open = useOpenLessonAndJoin();
   const toggle = (id: number) => {
     const next = new Set(chosen);
@@ -71,7 +70,7 @@ function StartLessonForm({ examId, students }: { examId: number; students: Stude
   const submit = (event: FormEvent) => {
     event.preventDefault();
     open.mutate({
-      data: { exam_id: examId, student_ids: [...chosen], control, answer_mode: answerMode },
+      data: { exam_id: examId, student_ids: [...chosen], control, answer_mode: AnswerMode.shared },
     });
   };
   const failed = open.isError || (open.data !== undefined && open.data.status !== 201);
@@ -82,12 +81,7 @@ function StartLessonForm({ examId, students }: { examId: number; students: Stude
           <Trans>Start a lesson on this exam</Trans>
         </legend>
         <StudentChoice students={students} chosen={chosen} onToggle={toggle} />
-        <LessonOptions
-          answerMode={answerMode}
-          onAnswerMode={setAnswerMode}
-          control={control}
-          onControl={setControl}
-        />
+        <ControlOption control={control} onControl={setControl} />
         <div>
           <Button type="submit" disabled={chosen.size === 0 || open.isPending}>
             <Trans>Start the lesson</Trans>
@@ -133,46 +127,21 @@ function StudentChoice({
   );
 }
 
-/** Whether the room answers together, and whether students have control. */
-function LessonOptions({
-  answerMode,
-  onAnswerMode,
+/** Whether students have control. */
+function ControlOption({
   control,
   onControl,
 }: {
-  answerMode: AnswerMode;
-  onAnswerMode: (mode: AnswerMode) => void;
   control: Control;
   onControl: (control: Control) => void;
 }) {
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <p id="lesson-answer-mode" className="text-muted-foreground">
-          <Trans>Answers</Trans>
-        </p>
-        <RadioGroup
-          aria-labelledby="lesson-answer-mode"
-          value={answerMode}
-          onValueChange={(mode) => onAnswerMode(mode === "individual" ? "individual" : "shared")}
-        >
-          <Label className="font-normal leading-normal">
-            <RadioGroupItem value="shared" />
-            <Trans>Answer together</Trans>
-          </Label>
-          <Label className="font-normal leading-normal">
-            <RadioGroupItem value="individual" />
-            <Trans>Each student answers alone, then check together</Trans>
-          </Label>
-        </RadioGroup>
-      </div>
-      <Label className="font-normal leading-normal">
-        <Checkbox
-          checked={control === "everyone"}
-          onCheckedChange={() => onControl(control === "everyone" ? "teacher" : "everyone")}
-        />
-        <Trans>Students may also switch sections, play and check</Trans>
-      </Label>
-    </>
+    <Label className="font-normal leading-normal">
+      <Checkbox
+        checked={control === "everyone"}
+        onCheckedChange={() => onControl(control === "everyone" ? "teacher" : "everyone")}
+      />
+      <Trans>Students may also switch sections, play and check</Trans>
+    </Label>
   );
 }
