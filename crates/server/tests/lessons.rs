@@ -751,25 +751,36 @@ async fn stop_the_exam_hands_in_every_running_attempt() -> Result<(), db::Error>
     served.app.stop().await
 }
 
+/// As the teacher: creates a test of Reading & Writing of `kind` for the
+/// student, an on-site one waiting for "Start now"; its id.
+async fn planned_test(served: &Served, kind: &str) -> Result<i64, db::Error> {
+    let app = &served.app;
+    let teacher = app.login("teacher").await?;
+    let window = |at: &str| {
+        if kind == "window" {
+            json!(at)
+        } else {
+            Value::Null
+        }
+    };
+    let body = json!({ "title": "A2 Key on Friday", "exam_id": served.exam_id,
+                       "papers": ["reading_writing"], "minutes": null, "kind": kind,
+                       "opens_at": window("2026-01-01T09:00:00Z"),
+                       "closes_at": window("2026-01-01T10:00:00Z"), "starts_at": null,
+                       "students": [{ "student_id": app.student_id, "extra_minutes": 0 }] });
+    let (status, created, _) = app
+        .call("POST", "/api/assignments", Some(&teacher), Some(body))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    Ok(created["id"].as_i64().ok_or("no test")?)
+}
+
 #[tokio::test]
 async fn an_on_site_test_from_tests_opens_one_room() -> Result<(), db::Error> {
     let served = Served::start().await?;
     let app = &served.app;
     let teacher = app.login("teacher").await?;
-    let students = json!([{ "student_id": app.student_id, "extra_minutes": 0 }]);
-    let mut body = json!({ "title": "A2 Key on Friday", "exam_id": served.exam_id,
-                           "papers": ["reading_writing"], "minutes": null, "kind": "on_site",
-                           "opens_at": null, "closes_at": null, "starts_at": null,
-                           "students": students });
-    let (_, created, _) = app
-        .call(
-            "POST",
-            "/api/assignments",
-            Some(&teacher),
-            Some(body.clone()),
-        )
-        .await?;
-    let test = created["id"].as_i64().ok_or("no test")?;
+    let test = planned_test(&served, "on_site").await?;
     let open = format!("/api/assignments/{test}/lesson");
 
     let (status, opened, _) = app.call("POST", &open, Some(&teacher), None).await?;
@@ -783,42 +794,36 @@ async fn an_on_site_test_from_tests_opens_one_room() -> Result<(), db::Error> {
         (&room["assignment_id"], &room["answer_mode"]),
         (&json!(test), &json!("individual"))
     );
-    let titles: Vec<Value> = (app
-        .call(
-            "GET",
-            &format!("/api/lessons/{lesson}/exam"),
-            Some(&teacher),
-            None,
-        )
-        .await?
-        .1)["sections"]
-        .as_array()
-        .into_iter()
-        .flatten()
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = app.call("GET", &uri, Some(&teacher), None).await?;
+    let skills: Vec<Value> = (exam["sections"].as_array().into_iter().flatten())
         .map(|section| section["skill"].clone())
         .collect();
     assert!(
-        titles.iter().all(|skill| skill != "listening"),
-        "{titles:?}"
+        !skills.is_empty() && skills.iter().all(|skill| skill != "listening"),
+        "{skills:?}"
     );
+    served.app.stop().await
+}
 
-    body["kind"] = json!("window");
-    body["opens_at"] = json!("2026-01-01T09:00:00Z");
-    body["closes_at"] = json!("2026-01-01T10:00:00Z");
-    let (_, window, _) = app
-        .call("POST", "/api/assignments", Some(&teacher), Some(body))
-        .await?;
-    let window_open = format!("/api/assignments/{}/lesson", window["id"]);
-    assert_eq!(
-        app.call("POST", &window_open, Some(&teacher), None)
-            .await?
-            .0,
-        StatusCode::CONFLICT
-    );
-    let missing = format!("/api/assignments/{}/lesson", test + 100);
-    assert_eq!(
-        app.call("POST", &missing, Some(&teacher), None).await?.0,
-        StatusCode::NOT_FOUND
-    );
+#[tokio::test]
+async fn only_an_on_site_test_opens_a_room() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let teacher = served.app.login("teacher").await?;
+    let window = planned_test(&served, "window").await?;
+    for (test, status) in [
+        (window, StatusCode::CONFLICT),
+        (window + 100, StatusCode::NOT_FOUND),
+    ] {
+        let open = format!("/api/assignments/{test}/lesson");
+        assert_eq!(
+            served
+                .app
+                .call("POST", &open, Some(&teacher), None)
+                .await?
+                .0,
+            status
+        );
+    }
     served.app.stop().await
 }
