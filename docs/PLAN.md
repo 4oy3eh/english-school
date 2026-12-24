@@ -706,6 +706,6 @@ Quizlet replacement, the pace reader and help at the breakpoints. Also:
   by hand with Claude Code, `../EnglishSchoolLiza/docs/INGEST_VIA_CLAUDE_CODE.md`).
 - Explanations at the breakpoints the pace reader finds, then live in a
   lesson (after the experiment of step 4.3).
-- Generated tasks: not before an eval with a golden set and a quick
-  satisfied / unsatisfied review exist (`IDEAS.md`). Until then content is
-  real Cambridge exams only.
+- Generated tasks inside the app, with an eval on a golden set. Until
+  then Claude writes tasks in a session on the class's words and the
+  teacher approves each test (`DECISIONS.md`, "Mixed tests").

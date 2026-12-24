@@ -10,6 +10,13 @@ followed by bullet points.
   "A, C, B". The answer saved, the marks and the teacher's views still use
   the option's own key.
 
+## 2026-12-24 — Mixed tests (owner's decision)
+
+- Tests may mix real Cambridge tasks with short tasks Claude writes on the
+  class's words and grammar; the teacher approves every test, nothing is
+  published automatically. Replaces "real Cambridge exams only"
+  (`DECISIONS.md`, `PLAN.md`, `IDEAS.md`).
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a
