@@ -664,7 +664,8 @@ export const Turn = {
 } as const;
 
 /**
- * A recording of the Listening paper as its student sees it.
+ * A recording of the Listening paper as its student sees it, or on site
+ * the room of the test.
  */
 export interface TrackView {
   /** Asset id of the recording. */
@@ -1061,6 +1062,35 @@ export const Control = {
 } as const;
 
 /**
+ * What a player reports: a student's, or on site the teacher's.
+ */
+export type PlayerEvent =
+  | {
+      action: "start";
+    }
+  | {
+      action: "resume";
+    }
+  | {
+      action: "progress";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "ended";
+    }
+  | {
+      action: "stopped";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    }
+  | {
+      action: "error";
+      /** Milliseconds from the start of the recording. */
+      position_ms: number;
+    };
+
+/**
  * Who moves through the parts of a mock exam.
  */
 export type Pace = (typeof Pace)[keyof typeof Pace];
@@ -1123,6 +1153,13 @@ export type ClientMessage =
       /** The new control mode. */
       control: Control;
       type: "set_control";
+    }
+  | {
+      /** What the player did. */
+      event: PlayerEvent;
+      /** The part that starts the recording. */
+      section_id: number;
+      type: "track";
     }
   | {
       /** The new pace. */
@@ -2629,35 +2666,6 @@ export interface Person {
 }
 
 /**
- * What a student's player reports.
- */
-export type PlayerEvent =
-  | {
-      action: "start";
-    }
-  | {
-      action: "resume";
-    }
-  | {
-      action: "progress";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    }
-  | {
-      action: "ended";
-    }
-  | {
-      action: "stopped";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    }
-  | {
-      action: "error";
-      /** Milliseconds from the start of the recording. */
-      position_ms: number;
-    };
-
-/**
  * A provider of AI work, as `ai_providers.name` stores it.
  */
 export type ProviderName = (typeof ProviderName)[keyof typeof ProviderName];
@@ -2795,6 +2803,11 @@ export interface RoomView {
    * @minimum 0
    */
   section_index: number;
+  /**
+   * The recordings of a mock exam's Listening paper, played from the
+   * teacher's screen through one speaker; empty otherwise.
+   */
+  tracks: TrackView[];
   /** The user this view is for. */
   you: number;
 }

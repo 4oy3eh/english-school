@@ -152,8 +152,8 @@ pub fn turn(tracks: &[Track], progress: &[Progress], index: usize) -> Turn {
     }
 }
 
-/// What a student's player reports.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
+/// What a player reports: a student's, or on site the teacher's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum PlayerEvent {
     /// Starts a play: spends one.

@@ -3964,7 +3964,7 @@
             "description": "No such attempt of the student, or no track starts at the part"
           },
           "409": {
-            "description": "Refused: the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"
+            "description": "Refused: the test is on site (the teacher's player plays), the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"
           },
           "422": {
             "description": "The position is outside 0 to 24 hours"
@@ -4918,6 +4918,26 @@
               "type": {
                 "type": "string",
                 "enum": ["set_control"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Teacher only, in a mock exam: what the teacher's player did with\nthe recording that starts at a part, by the exam's rules.",
+            "required": ["section_id", "event", "type"],
+            "properties": {
+              "event": {
+                "$ref": "#/components/schemas/PlayerEvent",
+                "description": "What the player did."
+              },
+              "section_id": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The part that starts the recording."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["track"]
               }
             }
           },
@@ -7122,7 +7142,7 @@
             }
           }
         ],
-        "description": "What a student's player reports."
+        "description": "What a player reports: a student's, or on site the teacher's."
       },
       "PoolOption": {
         "type": "object",
@@ -7645,7 +7665,8 @@
           "checked_sections",
           "answers",
           "people",
-          "progress"
+          "progress",
+          "tracks"
         ],
         "properties": {
           "answer_mode": {
@@ -7713,6 +7734,13 @@
             "format": "int32",
             "description": "Index of the section everyone sees; in a mock exam, of the part the\nteacher shows. The sections of a mock exam are those of its papers.",
             "minimum": 0
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackView"
+            },
+            "description": "The recordings of a mock exam's Listening paper, played from the\nteacher's screen through one speaker; empty otherwise."
           },
           "you": {
             "type": "integer",
@@ -8678,7 +8706,7 @@
       },
       "TrackView": {
         "type": "object",
-        "description": "A recording of the Listening paper as its student sees it.",
+        "description": "A recording of the Listening paper as its student sees it, or on site\nthe room of the test.",
         "required": [
           "section_id",
           "section_ids",

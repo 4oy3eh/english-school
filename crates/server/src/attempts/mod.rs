@@ -20,6 +20,8 @@ pub mod time;
 mod tracks;
 mod view;
 
+pub use tracks::{TrackView, track_views};
+
 #[cfg(test)]
 #[path = "time_tests.rs"]
 mod time_tests;

@@ -23,6 +23,11 @@ use super::messages::{
     AnswerMode, AnswerView, AudioView, ClientMessage, Control, Pace, Person, RoomView,
 };
 use crate::{
+    attempts::{
+        TrackView,
+        listening::{self, PlayerEvent, Progress, Refusal, Track},
+        track_views,
+    },
     auth::Role,
     exams::{Exam, Section, content::Level, item::Item},
     grading,
@@ -230,6 +235,8 @@ struct State {
     audio: Audio,
     /// Who moves through the parts of a mock exam.
     pace: Pace,
+    /// Where each of the room's tracks stands, in their order.
+    track_progress: Vec<Progress>,
     /// The shared answer of each item, by item.
     answers: HashMap<i64, Given>,
     checked: HashSet<i64>,
@@ -286,6 +293,9 @@ pub struct Room {
     pub answer_mode: AnswerMode,
     /// The on-site test of a mock exam.
     pub assignment_id: Option<i64>,
+    /// The recordings of a mock exam's Listening paper, in play order,
+    /// played from the teacher's screen; none otherwise.
+    tracks: Vec<Track>,
     state: Mutex<State>,
     changes: broadcast::Sender<Change>,
 }
@@ -307,12 +317,18 @@ impl Room {
             first_shown.insert(section.id, Instant::now());
         }
         let track = exam.sections.first().and_then(track_of);
+        let tracks = if answer_mode == AnswerMode::Individual {
+            listening::tracks((exam.sections.iter()).map(|s| (s.id, s.paper, &s.stimulus)))
+        } else {
+            Vec::new()
+        };
         let state = State {
             control,
             section_index: 0,
             first_shown,
             audio: Audio::stopped(track),
             pace,
+            track_progress: vec![Progress::default(); tracks.len()],
             answers: HashMap::new(),
             checked: HashSet::new(),
             online: HashMap::new(),
@@ -324,6 +340,7 @@ impl Room {
             exam,
             answer_mode,
             assignment_id,
+            tracks,
             state: Mutex::new(state),
             changes: broadcast::channel(CHANGES_CAPACITY).0,
         }
@@ -389,23 +406,14 @@ impl Room {
         let is_teacher = user_id == self.teacher.id;
         let has_control = is_teacher || state.control == Control::Everyone;
         let mock_exam = self.answer_mode == AnswerMode::Individual;
+        if let Some(reason) = refusal_of(&message, is_teacher, mock_exam) {
+            return Err(reason.into());
+        }
         match message {
-            ClientMessage::SetControl { control } if is_teacher => state.control = control,
-            ClientMessage::SetPace { pace } if is_teacher && mock_exam => state.pace = pace,
-            ClientMessage::End if is_teacher => return Ok(Applied::End),
-            ClientMessage::SetControl { .. } | ClientMessage::End => {
-                return Err("Only the teacher can do this.".into());
-            }
-            ClientMessage::SetPace { .. } if is_teacher => {
-                return Err("This lesson is not a mock exam.".into());
-            }
-            ClientMessage::SetPace { .. } => return Err("Only the teacher can do this.".into()),
-            ClientMessage::Answer { .. } | ClientMessage::Check if mock_exam => {
-                return Err("In a mock exam the students answer in the test.".into());
-            }
-            ClientMessage::GoTo { .. } if mock_exam && !is_teacher => {
-                return Err("Only the teacher can do this.".into());
-            }
+            ClientMessage::SetControl { control } => state.control = control,
+            ClientMessage::SetPace { pace } => state.pace = pace,
+            ClientMessage::End => return Ok(Applied::End),
+            ClientMessage::Track { section_id, event } => self.track(state, section_id, event)?,
             ClientMessage::Answer { item_id, answer } => {
                 self.answer(state, user_id, item_id, &answer)?;
             }
@@ -439,6 +447,42 @@ impl Room {
         let track = track_of(section);
         if track != state.audio.track {
             state.audio = Audio::stopped(track);
+        }
+        Ok(())
+    }
+
+    /// Applies the teacher's player `event` to the track starting at
+    /// `section_id`, by the exam's rules (step 3.2c).
+    fn track(&self, state: &mut State, section_id: i64, event: PlayerEvent) -> Result<(), String> {
+        if !event.position_ok() {
+            return Err("The position is outside the recording.".into());
+        }
+        let index = (self.tracks.iter())
+            .position(|track| track.section_id == section_id)
+            .ok_or("No recording starts at this part.")?;
+        let next = listening::apply(&self.tracks, &state.track_progress, index, event).map_err(
+            |refusal| {
+                tracing::info!(
+                    lesson = self.id,
+                    section_id,
+                    ?event,
+                    ?refusal,
+                    "lesson: track refused"
+                );
+                refusal_text(refusal)
+            },
+        )?;
+        if let Some(slot) = state.track_progress.get_mut(index) {
+            if *slot != next {
+                tracing::info!(
+                    lesson = self.id,
+                    section_id,
+                    ?event,
+                    ?next,
+                    "lesson: track moved"
+                );
+            }
+            *slot = next;
         }
         Ok(())
     }
@@ -562,7 +606,12 @@ impl Room {
             answers,
             people: self.people(&state),
             progress: Vec::new(),
+            tracks: self.track_views(&state),
         }
+    }
+
+    fn track_views(&self, state: &State) -> Vec<TrackView> {
+        track_views(self.tracks.clone(), &state.track_progress)
     }
 
     fn answer_view(&self, state: &State, item_id: i64, given: &Given) -> AnswerView {
@@ -601,6 +650,47 @@ impl Room {
             })
             .collect()
     }
+}
+
+/// Why `message` is refused for who sends it and what the room runs, if
+/// it is; control is checked after.
+fn refusal_of(message: &ClientMessage, is_teacher: bool, mock_exam: bool) -> Option<&'static str> {
+    let teacher_only = matches!(
+        message,
+        ClientMessage::SetControl { .. }
+            | ClientMessage::End
+            | ClientMessage::SetPace { .. }
+            | ClientMessage::Track { .. }
+    ) || (mock_exam && matches!(message, ClientMessage::GoTo { .. }));
+    if teacher_only && !is_teacher {
+        return Some("Only the teacher can do this.");
+    }
+    match message {
+        ClientMessage::SetPace { .. } | ClientMessage::Track { .. } if !mock_exam => {
+            Some("This lesson is not a mock exam.")
+        }
+        ClientMessage::Play { .. } | ClientMessage::Pause { .. } | ClientMessage::Seek { .. }
+            if mock_exam =>
+        {
+            Some("In a mock exam the recordings follow the exam's rules.")
+        }
+        ClientMessage::Answer { .. } | ClientMessage::Check if mock_exam => {
+            Some("In a mock exam the students answer in the test.")
+        }
+        _ => None,
+    }
+}
+
+/// A refused report of the teacher's player, in words for the teacher.
+fn refusal_text(refusal: Refusal) -> String {
+    match refusal {
+        Refusal::NotItsTurn => {
+            "This recording cannot play now: one before it has not ended, or one after it started."
+        }
+        Refusal::NoPlaysLeft => "This recording has no plays left.",
+        Refusal::NotNow => "This does not fit where the recording stands.",
+    }
+    .to_owned()
 }
 
 /// Asset id of the recording a section plays, if any.

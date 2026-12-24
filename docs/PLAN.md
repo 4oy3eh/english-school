@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server). Next: 5.1c (Listening on site), 5.1d (in the browser), 5.1e (checking together) | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server). Next: 5.1d (in the browser), 5.1e (checking together) | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -609,10 +609,10 @@ keeps working between them: until 5.1d the lesson's start form offers only
     running out for both (an answer after it refused, both graded, both
     shown as time up); in teacher-paced an answer to another part refused,
     and allowed after the switch to student-paced; "Stop the exam".
-- **5.1c. Listening on site on the server.** The tracks of an on-site test
-  kept by the room and driven by the teacher's player by the rules of
-  3.2c; a student's track report refused on site; the students' snapshot
-  shows which recording plays.
+- **5.1c. Listening on site on the server** (done). The tracks of an
+  on-site test kept by the room and driven by the teacher's player by the
+  rules of 3.2c; a student's track report refused on site; the students'
+  snapshot shows which recording plays.
 - **5.1d. In the browser.** The test form's kind and start time; "My
   tests" before the start; the lesson's start form; the student's runner
   inside the lesson, following the teacher's part, with no player on site;

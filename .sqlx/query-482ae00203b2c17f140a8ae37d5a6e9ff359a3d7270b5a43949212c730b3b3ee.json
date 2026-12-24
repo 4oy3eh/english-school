@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.assignment_id, t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
+  "query": "SELECT t.assignment_id, a.kind = 'on_site' AS \"on_site!\", t.version_id, t.section_id,\n                v.exam_id, v.level, a.title, a.papers\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,12 @@
       },
       {
         "ordinal": 1,
+        "name": "on_site!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
         "name": "version_id",
         "type_info": "Int8",
         "origin": {
@@ -26,7 +32,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "section_id",
         "type_info": "Int8",
         "origin": {
@@ -37,7 +43,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "exam_id",
         "type_info": "Int8",
         "origin": {
@@ -48,7 +54,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "level",
         "type_info": "Text",
         "origin": {
@@ -59,7 +65,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "title",
         "type_info": "Text",
         "origin": {
@@ -70,7 +76,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "papers",
         "type_info": "TextArray",
         "origin": {
@@ -89,6 +95,7 @@
     },
     "nullable": [
       false,
+      null,
       false,
       true,
       false,
@@ -97,5 +104,5 @@
       false
     ]
   },
-  "hash": "c558dc68d5c7b58d816decf622269a4ebec6c66f181b23c9519288463c324c27"
+  "hash": "482ae00203b2c17f140a8ae37d5a6e9ff359a3d7270b5a43949212c730b3b3ee"
 }
