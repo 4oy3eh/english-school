@@ -5,7 +5,8 @@ import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import type { ExamOption, Paper } from "../api/generated/api.ts";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { type ExamOption, type Paper, TestKind } from "../api/generated/api.ts";
 import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
 import { MAX_MINUTES, type TestDraft, validMinutes } from "./draft.ts";
 
@@ -108,10 +109,12 @@ function PaperChecks({
 export function MinutesField({
   draft,
   standard,
+  locked,
   onChange,
 }: {
   draft: TestDraft;
   standard: number;
+  locked: boolean;
   onChange: ChangeDraft;
 }) {
   const { i18n } = useLingui();
@@ -128,10 +131,11 @@ export function MinutesField({
         min={1}
         max={MAX_MINUTES}
         aria-invalid={draft.minutes !== null && !validMinutes(draft.minutes, 1)}
+        disabled={locked}
         value={typed}
         onChange={(event) => onChange({ minutes: event.target.value })}
       />
-      {draft.minutes === null || Number(draft.minutes) === standard ? (
+      {locked || draft.minutes === null || Number(draft.minutes) === standard ? (
         <p className="pb-2 text-muted-foreground">
           <Trans>The exam's time.</Trans>
         </p>
@@ -166,6 +170,83 @@ export function WindowFields({ draft, onChange }: { draft: TestDraft; onChange: 
         value={draft.closesAt}
         onChange={(event) => onChange({ closesAt: event.target.value })}
       />
+    </div>
+  );
+}
+
+/**
+ * How the students sit the test: in a window, each when they like with
+ * the full minutes, or on site, everyone at once from one start. Once a
+ * student started, it stays.
+ */
+export function KindField({
+  draft,
+  locked,
+  onChange,
+}: {
+  draft: TestDraft;
+  locked: boolean;
+  onChange: ChangeDraft;
+}) {
+  const { t } = useLingui();
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend id="test-kind" className="mb-2 text-sm font-medium">
+        <Trans>How students sit it</Trans>
+      </legend>
+      <RadioGroup
+        aria-labelledby="test-kind"
+        disabled={locked}
+        value={draft.kind}
+        onValueChange={(kind) =>
+          onChange({ kind: kind === TestKind.on_site ? kind : TestKind.window })
+        }
+      >
+        <Label className="items-start leading-normal font-normal has-data-disabled:opacity-50">
+          <RadioGroupItem value={TestKind.window} className="mt-1" />
+          {t`In a window: each student starts when they like and gets the full time.`}
+        </Label>
+        <Label className="items-start leading-normal font-normal has-data-disabled:opacity-50">
+          <RadioGroupItem value={TestKind.on_site} className="mt-1" />
+          {t`On site: everyone starts at once and finishes at the same time.`}
+        </Label>
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
+/**
+ * When everyone starts an on-site test: a time, or empty for "Start now"
+ * in the tests' list. Once a student joined, it stays.
+ */
+export function StartField({
+  draft,
+  locked,
+  onChange,
+}: {
+  draft: TestDraft;
+  locked: boolean;
+  onChange: ChangeDraft;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <TextField
+        id="test-starts"
+        label={<Trans>Starts</Trans>}
+        className="w-64"
+        type="datetime-local"
+        disabled={locked}
+        aria-describedby="test-starts-hint"
+        value={draft.startsAt}
+        onChange={(event) => onChange({ startsAt: event.target.value })}
+      />
+      <p id="test-starts-hint" className="text-muted-foreground">
+        {locked ? (
+          <Trans>A student has joined, so the start and the minutes stay.</Trans>
+        ) : (
+          <Trans>Leave it empty to start the test with "Start now" in the tests' list.</Trans>
+        )}
+      </p>
     </div>
   );
 }

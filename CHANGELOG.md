@@ -3,6 +3,20 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — On-site tests in Tests (step 5.1d)
+
+- The test form takes the kind ("In a window" or "On site") and, on site,
+  the start time; empty, the test waits for the teacher.
+- "Start now" in the tests' menu starts an on-site test for everyone,
+  after a confirmation; the list shows "On site, from ..." or "On site,
+  when you start it".
+- Once a student joined, the form locks the kind, and on site the start
+  and the minutes; a re-save keeps the start to the second.
+- "My tests" shows when everyone starts an on-site test, no "Start" until
+  then, and reads the list every 5 s while one waits; starting tells when
+  the student's time ends.
+- The browser work of step 5.1 is split into 5.1d–5.1g in `docs/PLAN.md`.
+
 ## 2026-12-24 — Listening of a mock exam from the teacher's speaker (step 5.1c)
 
 - A mock exam's room keeps the recordings of its Listening paper; the
@@ -31,7 +45,7 @@ followed by bullet points.
 - `POST /api/assignments/{id}/stop` ("Stop the exam") hands in and grades
   every running attempt of an on-site test.
 - The lesson's start form offers only "together" until the mock exam's
-  form (step 5.1d).
+  form (step 5.1e).
 
 ## 2026-12-24 — On-site tests on the server (step 5.1a)
 

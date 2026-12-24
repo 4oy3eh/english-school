@@ -19,20 +19,37 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   type MyAssignment,
+  type myAssignmentsResponse,
+  TestKind,
   getMyAssignmentsQueryKey,
   useJoinAssignment,
   useMyAssignments,
 } from "../api/generated/api.ts";
-import { scheduleText } from "../assignments/times.ts";
+import { momentText, scheduleText } from "../assignments/times.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
 import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
 
 /** How often the list is read again, so a test that opens shows "Start". */
 const REFRESH_MS = 30_000;
 
+/** How often while an on-site test waits for its start: the class starts together. */
+const START_REFRESH_MS = 5000;
+
+/** Whether an on-site test of the list waits for its start. */
+function waitsForStart(response: myAssignmentsResponse | undefined): boolean {
+  return (
+    response?.status === 200 &&
+    response.data.some((test) => test.kind === TestKind.on_site && test.standing === "upcoming")
+  );
+}
+
 /** The student's "My tests": the tests given to them that have not closed. */
 export function MyTestsPage() {
-  const tests = useMyAssignments({ query: { refetchInterval: REFRESH_MS } });
+  const tests = useMyAssignments({
+    query: {
+      refetchInterval: (query) => (waitsForStart(query.state.data) ? START_REFRESH_MS : REFRESH_MS),
+    },
+  });
   if (tests.isPending) {
     return <Loading />;
   }
@@ -67,10 +84,7 @@ export function MyTestsPage() {
 
 /** One test: its title, level and papers, when it is open, its time, and what to do. */
 function TestItem({ test }: { test: MyAssignment }) {
-  const { i18n } = useLingui();
   const papers = test.papers.map((paper) => PAPER_NAMES[paper]).join(", ");
-  const time = minutesText(test.minutes, i18n.locale);
-  const when = scheduleText(test, i18n.locale);
   return (
     <li className="flex flex-col gap-2 p-4">
       <h2 className="font-semibold">{test.title}</h2>
@@ -78,12 +92,35 @@ function TestItem({ test }: { test: MyAssignment }) {
         {LEVEL_NAMES[test.level]} · {papers}
       </p>
       <p>
-        <Trans>
-          When: {when}. Time: {time}.
-        </Trans>
+        <WhenText test={test} />
       </p>
       <TestStep test={test} />
     </li>
+  );
+}
+
+/**
+ * When the test is sat and its time: in a window when it is open, on site
+ * when everyone starts, or that the teacher starts it.
+ */
+function WhenText({ test }: { test: MyAssignment }) {
+  const { i18n } = useLingui();
+  const time = minutesText(test.minutes, i18n.locale);
+  const when = scheduleText(test, i18n.locale);
+  if (test.kind === TestKind.window) {
+    return (
+      <Trans>
+        When: {when}. Time: {time}.
+      </Trans>
+    );
+  }
+  if (when === null) {
+    return <Trans>Everyone starts together when the teacher starts the test. Time: {time}.</Trans>;
+  }
+  return (
+    <Trans>
+      Everyone starts together at {when}. Time: {time}.
+    </Trans>
   );
 }
 
@@ -97,7 +134,11 @@ function TestStep({ test }: { test: MyAssignment }) {
     case "upcoming":
       return (
         <p className="text-muted-foreground">
-          <Trans>It is not open yet.</Trans>
+          {test.kind === TestKind.on_site ? (
+            <Trans>It has not started yet.</Trans>
+          ) : (
+            <Trans>It is not open yet.</Trans>
+          )}
         </p>
       );
     case "open":
@@ -161,7 +202,6 @@ function StartButton({ test }: { test: MyAssignment }) {
       },
     },
   });
-  const time = minutesText(test.minutes, i18n.locale);
   const title = test.title;
   return (
     <AlertDialog open={asking} onOpenChange={(open) => (join.reset(), setAsking(open))}>
@@ -175,7 +215,7 @@ function StartButton({ test }: { test: MyAssignment }) {
             <Trans>Start {title}?</Trans>
           </AlertDialogTitle>
           <AlertDialogDescription>
-            <Trans>Your time starts now: {time}.</Trans>
+            <StartText test={test} locale={i18n.locale} />
           </AlertDialogDescription>
         </AlertDialogHeader>
         <JoinProblem failed={join.isError} status={join.data?.status} />
@@ -190,6 +230,20 @@ function StartButton({ test }: { test: MyAssignment }) {
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+/**
+ * What starting means: in a window the student's own time starts now; on
+ * site it runs from everyone's start, so it says when it ends.
+ */
+function StartText({ test, locale }: { test: MyAssignment; locale: string }) {
+  if (test.kind === TestKind.on_site && test.starts_at != null) {
+    const ends = new Date(new Date(test.starts_at).getTime() + test.minutes * 60_000);
+    const end = momentText(ends, locale);
+    return <Trans>The test started for everyone. Your time ends at {end}.</Trans>;
+  }
+  const time = minutesText(test.minutes, locale);
+  return <Trans>Your time starts now: {time}.</Trans>;
 }
 
 /** Why the test did not start, in the student's language. */

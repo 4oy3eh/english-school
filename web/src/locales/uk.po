@@ -268,13 +268,17 @@ msgstr "{question}: скрипт вставив символів: {chars}"
 msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
 msgstr "Сигнал — привід переглянути події, а не доказ. На оцінку він не впливає."
 
+#: src/assignments/TestFields.tsx
+msgid "A student has joined, so the start and the minutes stay."
+msgstr "Учень уже увійшов, тому початок і хвилини не змінюються."
+
 #: src/assignments/TestTable.tsx
 msgid "A student has started this test, so it stays."
 msgstr "Учень уже почав цей тест, тому тест залишається."
 
 #: src/assignments/TestForm.tsx
-msgid "A student has started this test, so its exam, papers and started students stay. Reload the page."
-msgstr "Учень уже почав цей тест, тому його іспит, частини й учні, що почали, не змінюються. Оновіть сторінку."
+msgid "A student has started this test, so its exam, papers, kind and started students stay, and on site its start and minutes. Reload the page."
+msgstr "Учень уже почав цей тест, тому іспит, частини, вид тесту й учні, що почали, не змінюються, а в класі ще початок і хвилини. Оновіть сторінку."
 
 #: src/assignments/TestFields.tsx
 msgid "A student has started, so the exam and its papers stay."
@@ -1033,6 +1037,18 @@ msgstr "Кожен відповідає за себе."
 msgid "Everyone has control."
 msgstr "Керують усі."
 
+#: src/pages/MyTestsPage.tsx
+msgid "Everyone starts together at {when}. Time: {time}."
+msgstr "Усі починають разом о {when}. Час: {time}."
+
+#: src/pages/MyTestsPage.tsx
+msgid "Everyone starts together when the teacher starts the test. Time: {time}."
+msgstr "Усі починають разом, коли вчитель запустить тест. Час: {time}."
+
+#: src/assignments/StartNow.tsx
+msgid "Everyone's time starts now: {minutes}. A student who joins later has less time."
+msgstr "Час піде одразу в усіх: {minutes}. Хто увійде пізніше, матиме менше часу."
+
 #: src/assignments/TestFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Exam"
@@ -1211,6 +1227,10 @@ msgstr "На головну"
 msgid "How far the recording got"
 msgstr "Скільки запису прозвучало"
 
+#: src/assignments/TestFields.tsx
+msgid "How students sit it"
+msgstr "Як учні пишуть тест"
+
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
 msgstr "Як оцінювати (учні цього не бачать)"
@@ -1249,6 +1269,10 @@ msgstr "Імпорт не вдався. Оновіть сторінку й сп�
 msgid "Importing…"
 msgstr "Імпорт…"
 
+#: src/assignments/TestFields.tsx
+msgid "In a window: each student starts when they like and gets the full time."
+msgstr "У вікні часу: кожен починає, коли хоче, і отримує весь час."
+
 #: src/ai/ProviderList.tsx
 msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
 msgstr "Відкрийте в Claude Code теку цього проєкту й запустіть <0>/ai-worker</0>."
@@ -1280,6 +1304,10 @@ msgstr "Іспит повернеться до чернеток: урок за �
 #: src/settings/ContentFolderForm.tsx
 msgid "It has no exams folder."
 msgstr "У ній немає теки exams."
+
+#: src/pages/MyTestsPage.tsx
+msgid "It has not started yet."
+msgstr "Тест ще не почався."
 
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
@@ -1385,6 +1413,10 @@ msgstr "Мова"
 #: src/ai/FeedbackLanguagePicker.tsx
 msgid "Language of the feedback"
 msgstr "Мова відгуку"
+
+#: src/assignments/TestFields.tsx
+msgid "Leave it empty to start the test with \"Start now\" in the tests' list."
+msgstr "Залиште порожнім, щоб запустити тест кнопкою «Почати зараз» у списку тестів."
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "leave it unmarked"
@@ -1847,6 +1879,7 @@ msgstr "Не варто пояснювати"
 msgid "Not written."
 msgstr "Не написано."
 
+#: src/assignments/StartNow.tsx
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
 msgstr "Поки ні"
@@ -1878,6 +1911,18 @@ msgstr "не в мережі"
 #: src/pages/LessonPage.tsx
 msgid "OK"
 msgstr "Зрозуміло"
+
+#: src/assignments/TestTable.tsx
+msgid "On site, from {when}"
+msgstr "У класі, з {when}"
+
+#: src/assignments/TestTable.tsx
+msgid "On site, when you start it"
+msgstr "У класі, коли ви запустите"
+
+#: src/assignments/TestFields.tsx
+msgid "On site: everyone starts at once and finishes at the same time."
+msgstr "У класі: усі починають одразу й закінчують одночасно."
 
 #: src/editor/TaskFields.tsx
 msgid "One of the tasks to choose from: left blank, it is not marked"
@@ -2370,6 +2415,10 @@ msgstr "Почати"
 msgid "Start ({time})"
 msgstr "Почати ({time})"
 
+#: src/assignments/StartNow.tsx
+msgid "Start {title} now?"
+msgstr "Почати {title} зараз?"
+
 #: src/pages/MyTestsPage.tsx
 msgid "Start {title}?"
 msgstr "Почати «{title}»?"
@@ -2377,6 +2426,11 @@ msgstr "Почати «{title}»?"
 #: src/lesson/StartLesson.tsx
 msgid "Start a lesson on this exam"
 msgstr "Почати урок за цим іспитом"
+
+#: src/assignments/StartNow.tsx
+#: src/assignments/TestTable.tsx
+msgid "Start now"
+msgstr "Почати зараз"
 
 #: src/pages/LessonsPage.tsx
 msgid "Start one from an exam: open it in <0>Exams</0>."
@@ -2393,6 +2447,10 @@ msgstr "Почати тест"
 #: src/assignments/TestTable.tsx
 msgid "Started: {started} of {total}"
 msgstr "Почали: {started} з {total}"
+
+#: src/assignments/TestFields.tsx
+msgid "Starts"
+msgstr "Початок"
 
 #: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
@@ -2906,9 +2964,17 @@ msgstr "Вчитель"
 msgid "The teacher has control."
 msgstr "Керує вчитель."
 
+#: src/assignments/StartNow.tsx
+msgid "The test has started already. Reload the page."
+msgstr "Тест уже почався. Оновіть сторінку."
+
 #: src/assignments/TestForm.tsx
 msgid "The test must close after it opens."
 msgstr "Тест має закриватися пізніше, ніж відкривається."
+
+#: src/pages/MyTestsPage.tsx
+msgid "The test started for everyone. Your time ends at {end}."
+msgstr "Тест уже йде в усіх. Ваш час закінчиться о {end}."
 
 #: src/assignments/TestTable.tsx
 msgid "The test was not deleted. Reload the page."
@@ -2917,6 +2983,10 @@ msgstr "Тест не видалено. Оновіть сторінку."
 #: src/assignments/TestForm.tsx
 msgid "The test was not saved. Reload the page and try again."
 msgstr "Тест не збережено. Оновіть сторінку і спробуйте ще раз."
+
+#: src/assignments/StartNow.tsx
+msgid "The test was not started. Reload the page and try again."
+msgstr "Тест не запущено. Оновіть сторінку й спробуйте ще раз."
 
 #: src/results/flags.tsx
 msgid "The test was opened in {devices} different browsers."

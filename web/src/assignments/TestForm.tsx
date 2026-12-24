@@ -13,6 +13,7 @@ import {
   type ExamOption,
   type Group,
   type Student,
+  TestKind,
   getListAssignmentsQueryKey,
   useCreateAssignment,
   useUpdateAssignment,
@@ -27,7 +28,7 @@ import {
   problemOf,
 } from "./draft.ts";
 import { StudentPicker } from "./StudentPicker.tsx";
-import { ExamFields, MinutesField, WindowFields } from "./TestFields.tsx";
+import { ExamFields, KindField, MinutesField, StartField, WindowFields } from "./TestFields.tsx";
 
 /** Saves the test (new when `id` is `null`), then goes back to the list. */
 function useSaveTest() {
@@ -52,8 +53,8 @@ function useSaveTest() {
 }
 
 /**
- * A test's form: its title, exam, papers, minutes, window and students
- * with their extra minutes, saved all at once.
+ * A test's form: its title, exam, papers, minutes, kind, window or start,
+ * and students with their extra minutes, saved all at once.
  */
 export function TestForm({
   test,
@@ -74,7 +75,9 @@ export function TestForm({
       each.attempt ? [[each.student_id, each.attempt] as const] : [],
     ),
   );
-  const started: ReadonlySet<number> = new Set(attempts.keys());
+  const joined = attempts.size > 0;
+  // On site every attempt runs from the one start, so it stays once joined.
+  const onSiteJoined = joined && test?.kind === TestKind.on_site;
   const change = (patch: Partial<TestDraft>) => (saving.reset(), setDraft({ ...draft, ...patch }));
   const exam = draft.examId === null ? undefined : exams[String(draft.examId)];
   const standard = examMinutes(exam, draft.papers);
@@ -96,11 +99,16 @@ export function TestForm({
         value={draft.title}
         onChange={(event) => change({ title: event.target.value })}
       />
-      <ExamFields draft={draft} exams={exams} locked={started.size > 0} onChange={change} />
+      <ExamFields draft={draft} exams={exams} locked={joined} onChange={change} />
       {exam === undefined ? null : (
-        <MinutesField draft={draft} standard={standard} onChange={change} />
+        <MinutesField draft={draft} standard={standard} locked={onSiteJoined} onChange={change} />
       )}
-      <WindowFields draft={draft} onChange={change} />
+      <KindField draft={draft} locked={joined} onChange={change} />
+      {draft.kind === TestKind.window ? (
+        <WindowFields draft={draft} onChange={change} />
+      ) : (
+        <StartField draft={draft} locked={onSiteJoined} onChange={change} />
+      )}
       <TestStudents
         draft={draft}
         students={students}
@@ -200,7 +208,7 @@ function SaveProblem({
   }
   if (status === 409) {
     return (
-      <Problem>{t`A student has started this test, so its exam, papers and started students stay. Reload the page.`}</Problem>
+      <Problem>{t`A student has started this test, so its exam, papers, kind and started students stay, and on site its start and minutes. Reload the page.`}</Problem>
     );
   }
   if (status === 422) {

@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server). Next: 5.1d (in the browser), 5.1e (checking together) | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests). Next: 5.1e (the teacher's side of the lesson), 5.1f (the student's side), 5.1g (checking together) | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -573,7 +573,7 @@ answer modes, as in step 5b of the trial: **each alone** and **together**.
   results (3.3).
 
 Sub-steps, one PR each, stacked: each branches from the one before. `main`
-keeps working between them: until 5.1d the lesson's start form offers only
+keeps working between them: until 5.1e the lesson's start form offers only
 "together".
 
 - **5.1a. On-site tests on the server** (done). The migration (the kind
@@ -590,7 +590,7 @@ keeps working between them: until 5.1d the lesson's start form offers only
     on-site test planned in Tests, or gives the open one.
   - The room keeps the pace and the part the teacher shows (`set_pace`,
     `go_to`); no answers of its own in "each alone" (`answer` and `check`
-    refused there until 5.1e).
+    refused there until 5.1g).
   - The teacher's snapshot carries a row per student: the attempt's time
     (`null` before joining), the part on screen, the questions answered
     per part. Students' snapshots do not.
@@ -613,13 +613,26 @@ keeps working between them: until 5.1d the lesson's start form offers only
   on-site test kept by the room and driven by the teacher's player by the
   rules of 3.2c; a student's track report refused on site; the students'
   snapshot shows which recording plays.
-- **5.1d. In the browser.** The test form's kind and start time; "My
-  tests" before the start; the lesson's start form; the student's runner
-  inside the lesson, following the teacher's part, with no player on site;
-  the teacher's live screen with the recordings, the pace switch, "Start
-  now", "Give time" and "Stop the exam". End-to-end tests and a UI review
-  at phone and desktop width.
-- **5.1e. Checking together.** The review part by part, on the teacher's
+- **5.1d. On-site tests in Tests** (in the browser, done). The test form takes
+  the kind ("in a window" or "on site") and, on site, the start time
+  (empty: the teacher starts it); once a student joined, the kind, the
+  start and the minutes stay. The tests' list has "Start now" for an
+  on-site test not started yet, after a confirmation. "My tests" shows an
+  on-site test before its start ("Starts at ..." or "Starts when the
+  teacher starts it") with no Start button, and after it the time that is
+  left for everyone. End-to-end test: an on-site test planned, the student
+  waiting, "Start now", the student joining with the time running from
+  the start.
+- **5.1e. The teacher's side of a mock exam lesson.** The lesson's start
+  form "each alone" (papers, minutes, pace); the live screen: a row per
+  student, the pace switch, the part shown, "Start now", "Give time",
+  "Stop the exam", and the teacher's Listening player sending `track`.
+  End-to-end test with one student through the API.
+- **5.1f. The student's side.** The runner inside the lesson, following
+  the teacher's part when teacher-paced, with no player on site and the
+  recording that plays shown. End-to-end test of the whole lesson with two
+  browsers, a UI review at phone and desktop width.
+- **5.1g. Checking together.** The review part by part, on the teacher's
   screen and the students'; its end-to-end test.
 
 ### Step 5.2. Together: answering in turn, two screens

@@ -1019,6 +1019,25 @@ for `npx`):
   discussion lesson's player) are refused in a mock exam, so only the
   exam's rules move a recording there.
 
+### On-site tests in Tests (step 5.1d, 2026-12-24)
+
+- The test form asks "How students sit it": in a window or on site. On
+  site it shows one "Starts" field instead of the window; left empty, the
+  test waits for "Start now" in the tests' menu, which asks first ("A
+  student who joins later has less time"). The menu offers it only while
+  the test has not started, read when the menu opens.
+- The form keeps the start as saved, to the second, and sends it back as
+  it is while the field still shows it: "Start now" is not on a whole
+  minute, and a start cut to the minute would look moved to the server
+  (`409` once a student joined).
+- Once a student joined, the kind is locked in the form, and on site the
+  start and the minutes too, as the server keeps them.
+- "My tests" says when everyone starts, or that the teacher starts the
+  test, with no "Start" before it. While an on-site test waits, the list
+  is read every 5 s instead of 30 s, so the class sees "Start" within
+  seconds of the teacher's start. Starting says when the student's time
+  ends (the start plus their minutes), since it does not start now.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says
