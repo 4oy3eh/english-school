@@ -23,7 +23,7 @@ import {
   useJoinAssignment,
   useMyAssignments,
 } from "../api/generated/api.ts";
-import { windowText } from "../assignments/times.ts";
+import { scheduleText } from "../assignments/times.ts";
 import { LEVEL_NAMES } from "../exam/levels.ts";
 import { PAPER_NAMES, minutesText } from "../exam/papers.ts";
 
@@ -70,7 +70,7 @@ function TestItem({ test }: { test: MyAssignment }) {
   const { i18n } = useLingui();
   const papers = test.papers.map((paper) => PAPER_NAMES[paper]).join(", ");
   const time = minutesText(test.minutes, i18n.locale);
-  const when = windowText(test.opens_at, test.closes_at, i18n.locale);
+  const when = scheduleText(test, i18n.locale);
   return (
     <li className="flex flex-col gap-2 p-4">
       <h2 className="font-semibold">{test.title}</h2>

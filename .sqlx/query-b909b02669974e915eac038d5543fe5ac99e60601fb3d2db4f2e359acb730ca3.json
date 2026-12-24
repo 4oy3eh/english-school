@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT exam_id, papers, kind, minutes,\n                  date_trunc('second', starts_at)\n                      IS NOT DISTINCT FROM date_trunc('second', $2::text::timestamptz)\n                      AS \"same_start!\",\n                  EXISTS (SELECT 1 FROM exam_attempts WHERE assignment_id = $1) AS \"joined!\"\n           FROM assignments WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "papers",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "papers"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "same_start!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "joined!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "b909b02669974e915eac038d5543fe5ac99e60601fb3d2db4f2e359acb730ca3"
+}

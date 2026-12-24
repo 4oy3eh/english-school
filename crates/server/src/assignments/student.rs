@@ -1,6 +1,7 @@
 //! Student routes: the student's tests and joining one. Joining makes the
 //! attempt on the exam's version published at that moment and starts its
-//! time; the attempt itself is in `crate::attempts`.
+//! time; on site its time runs from the test's start instead. The attempt
+//! itself is in `crate::attempts`.
 
 use std::collections::BTreeMap;
 
@@ -10,10 +11,11 @@ use axum::{
     http::StatusCode,
 };
 use serde::Serialize;
+use sqlx::{PgConnection, Postgres, Transaction};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::{TAG, internal_error, papers_minutes, read_papers};
+use super::{TAG, TestKind, internal_error, on_site_over, papers_minutes, read_papers};
 use crate::{
     AppState,
     attempts::{
@@ -41,7 +43,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 enum Standing {
-    /// It opens later.
+    /// It opens later; on site, it has not started.
     Upcoming,
     /// It is open and the student may start it.
     Open,
@@ -82,19 +84,26 @@ struct MyAssignment {
     /// The student's minutes: the test's (as they were at the start, once
     /// started) and the student's extra ones.
     minutes: u16,
-    /// It opens at this time, RFC 3339 in UTC.
+    /// In a window or on site.
+    kind: TestKind,
+    /// In a window: it opens at this time, RFC 3339 in UTC; `null` on site.
     #[schema(format = DateTime)]
-    opens_at: String,
-    /// It closes at this time.
+    opens_at: Option<String>,
+    /// In a window: it closes at this time; `null` on site.
     #[schema(format = DateTime)]
-    closes_at: String,
+    closes_at: Option<String>,
+    /// On site: everyone's time starts at this time; `null` until the
+    /// teacher starts it, and in a window.
+    #[schema(format = DateTime)]
+    starts_at: Option<String>,
     /// Where it stands.
     standing: Standing,
 }
 
 /// The logged-in student's tests that have not closed, and those closed
 /// whose attempt still runs or waits for "Start", the first to open
-/// first. A test whose exam is not published shows only once started.
+/// first. An on-site test closes when the student's time from its start
+/// is over. A test whose exam is not published shows only once started.
 #[utoipa::path(
     get,
     path = "/api/my/assignments",
@@ -116,6 +125,86 @@ async fn my_assignments(
         .map_err(|error| internal_error("list a student's tests", &*error))
 }
 
+/// A test of a student as it is read, before its minutes and standing.
+struct StudentRow {
+    id: i64,
+    title: String,
+    exam_id: i64,
+    papers: Vec<String>,
+    kind: String,
+    extra_minutes: i16,
+    attempt_id: Option<i64>,
+    /// The attempt's minutes once started; on site before that, those of
+    /// the test's first attempt, so a late student ends with the others;
+    /// else the test's own, when set.
+    fixed_minutes: Option<i16>,
+    opens_at: Option<String>,
+    closes_at: Option<String>,
+    starts_at: Option<String>,
+    starts_ms: Option<i64>,
+    window_open: bool,
+    window_closed: bool,
+    level: String,
+}
+
+/// The tests of `student` that may show: not closed, on site, or with an
+/// attempt; with a published version, or the one started.
+async fn student_rows(
+    connection: &mut PgConnection,
+    student: i64,
+) -> Result<Vec<StudentRow>, sqlx::Error> {
+    // The level of the version started, else of the published one.
+    sqlx::query_as!(
+        StudentRow,
+        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.kind, s.extra_minutes,
+                  t.id AS "attempt_id?",
+                  coalesce(t.minutes,
+                           CASE WHEN a.kind = 'on_site' THEN
+                               (SELECT o.minutes FROM exam_attempts o
+                                WHERE o.assignment_id = a.id ORDER BY o.id LIMIT 1)
+                           END,
+                           a.minutes) AS fixed_minutes,
+                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS opens_at,
+                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS closes_at,
+                  to_char(a.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS starts_at,
+                  (extract(epoch FROM a.starts_at) * 1000)::bigint AS starts_ms,
+                  coalesce(a.opens_at <= now(), false) AS "window_open!",
+                  coalesce(a.closes_at <= now(), false) AS "window_closed!",
+                  coalesce(j.level, p.level) AS "level!"
+           FROM assignment_students s
+           JOIN assignments a ON a.id = s.assignment_id
+           LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id
+           LEFT JOIN exam_versions j ON j.id = t.version_id
+           LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'
+           WHERE s.student_id = $1
+               AND (a.closes_at > now() OR a.kind = 'on_site' OR t.id IS NOT NULL)
+               AND coalesce(j.id, p.id) IS NOT NULL
+           ORDER BY coalesce(a.opens_at, a.starts_at) NULLS LAST, a.id"#,
+        student
+    )
+    .fetch_all(connection)
+    .await
+}
+
+/// Whether a test is open and whether it closed at `now_ms`: by its window,
+/// or on site by its start and the student's `minutes`. An on-site test
+/// with no start is neither.
+const fn open_and_closed(
+    row: &StudentRow,
+    kind: TestKind,
+    minutes: u16,
+    now_ms: i64,
+) -> (bool, bool) {
+    match (kind, row.starts_ms) {
+        (TestKind::Window, _) => (row.window_open, row.window_closed),
+        (TestKind::OnSite, Some(starts_ms)) => (
+            starts_ms <= now_ms,
+            on_site_over(starts_ms, minutes, now_ms),
+        ),
+        (TestKind::OnSite, None) => (false, false),
+    }
+}
+
 /// The tests of `student` that have not closed, or whose attempt runs or
 /// waits.
 async fn student_assignments(
@@ -123,49 +212,38 @@ async fn student_assignments(
     student: i64,
 ) -> Result<Vec<MyAssignment>, db::Error> {
     let mut connection = state.pool.acquire().await?;
-    // The level of the version started, else of the published one.
-    let rows = sqlx::query!(
-        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, s.extra_minutes,
-                  t.id AS "attempt_id?", t.minutes AS "attempt_minutes?",
-                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "opens_at!",
-                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "closes_at!",
-                  a.opens_at <= now() AS "open!", a.closes_at <= now() AS "closed!",
-                  coalesce(j.level, p.level) AS "level!"
-           FROM assignment_students s
-           JOIN assignments a ON a.id = s.assignment_id
-           LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id
-           LEFT JOIN exam_versions j ON j.id = t.version_id
-           LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'
-           WHERE s.student_id = $1 AND (a.closes_at > now() OR t.id IS NOT NULL)
-               AND coalesce(j.id, p.id) IS NOT NULL
-           ORDER BY a.opens_at, a.id"#,
-        student
-    )
-    .fetch_all(&mut *connection)
-    .await?;
+    let rows = student_rows(&mut connection, student).await?;
     let stored = stored_minutes(&mut connection, None).await?;
-    let (times, _) = times(&mut connection, Attempts::OfStudent(student)).await?;
+    let (times, now_ms) = times(&mut connection, Attempts::OfStudent(student)).await?;
     let no_minutes = BTreeMap::new();
     let mut assignments = Vec::with_capacity(rows.len());
     for row in rows {
-        let time = row.attempt_id.and_then(|attempt| times.get(&attempt));
-        let standing = Standing::of(time.copied(), row.open);
-        if row.closed && matches!(standing, Standing::Finished) {
-            continue;
-        }
+        let time = row
+            .attempt_id
+            .and_then(|attempt| times.get(&attempt))
+            .copied();
         let level = from_text(&row.level)?;
         let papers = read_papers(&row.papers)?;
+        let kind = from_text(&row.kind)?;
         let exam_stored = stored.get(&row.exam_id).unwrap_or(&no_minutes);
-        let fixed = row.attempt_minutes.or(row.minutes);
         let extra = u16::try_from(row.extra_minutes).unwrap_or_default();
+        let minutes =
+            test_minutes(row.fixed_minutes, level, &papers, exam_stored).saturating_add(extra);
+        let (open, closed) = open_and_closed(&row, kind, minutes, now_ms);
+        let standing = Standing::of(time, open);
+        if closed && matches!(standing, Standing::Open | Standing::Finished) {
+            continue;
+        }
         assignments.push(MyAssignment {
             id: row.id,
             title: row.title,
-            minutes: test_minutes(fixed, level, &papers, exam_stored).saturating_add(extra),
             level,
             papers,
+            minutes,
+            kind,
             opens_at: row.opens_at,
             closes_at: row.closes_at,
+            starts_at: row.starts_at,
             standing,
         });
     }
@@ -192,7 +270,7 @@ struct Attempt {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such test, or the student is not in it"),
-        (status = CONFLICT, description = "The test is not open now, or its exam is not published"),
+        (status = CONFLICT, description = "The test is not open now (on site: not started, or the student's time from its start is over), or its exam is not published"),
     ),
 )]
 async fn join_assignment(
@@ -248,26 +326,67 @@ async fn attempt_of(state: &AppState, id: i64, student: i64) -> Result<Option<i6
     .await?)
 }
 
-/// Makes the student's attempt at test `id` when the student is in it, it
-/// is open and its exam is published; `None` otherwise or when an attempt
-/// exists. The attempt keeps the test's minutes of now. The test's row is
-/// locked, so a teacher's change of its exam or minutes waits for the
-/// join, or the join sees the change.
-async fn start_attempt(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, db::Error> {
-    let mut transaction = state.pool.begin().await?;
-    let target = sqlx::query!(
-        "SELECT a.minutes, a.papers, a.exam_id, v.id AS version_id, v.level
-         FROM assignments a
-         JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2
-         JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'
-         WHERE a.id = $1 AND a.opens_at <= now() AND now() < a.closes_at
-         FOR SHARE OF a",
+/// What joining needs of a test the student may join now.
+struct JoinTarget {
+    /// The test's minutes when set; on site, those of its first attempt.
+    minutes: Option<i16>,
+    /// The papers sat.
+    papers: Vec<String>,
+    /// The exam.
+    exam_id: i64,
+    /// Its published version, which the attempt is sat on.
+    version_id: i64,
+    /// Its level.
+    level: String,
+    /// The student's extra minutes.
+    extra_minutes: i16,
+    /// On site: the start, in milliseconds since the epoch.
+    starts_ms: Option<i64>,
+    /// The transaction's moment, in milliseconds since the epoch.
+    now_ms: i64,
+}
+
+/// Test `id` when `student` is in it, it is open (its window, or on site
+/// its start passed) and its exam is published; its row stays locked for
+/// a share until the transaction ends.
+async fn join_target(
+    transaction: &mut Transaction<'_, Postgres>,
+    id: i64,
+    student: i64,
+) -> Result<Option<JoinTarget>, sqlx::Error> {
+    sqlx::query_as!(
+        JoinTarget,
+        r#"SELECT coalesce(CASE WHEN a.kind = 'on_site' THEN
+                               (SELECT o.minutes FROM exam_attempts o
+                                WHERE o.assignment_id = a.id ORDER BY o.id LIMIT 1)
+                           END,
+                           a.minutes) AS minutes,
+                  a.papers, a.exam_id, v.id AS version_id, v.level, s.extra_minutes,
+                  (extract(epoch FROM a.starts_at) * 1000)::bigint AS starts_ms,
+                  (extract(epoch FROM now()) * 1000)::bigint AS "now_ms!"
+           FROM assignments a
+           JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2
+           JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'
+           WHERE a.id = $1
+               AND ((a.kind = 'window' AND a.opens_at <= now() AND now() < a.closes_at)
+                    OR (a.kind = 'on_site' AND a.starts_at <= now()))
+           FOR SHARE OF a"#,
         id,
         student
     )
-    .fetch_optional(&mut *transaction)
-    .await?;
-    let Some(target) = target else {
+    .fetch_optional(&mut **transaction)
+    .await
+}
+
+/// Makes the student's attempt at test `id` when the student is in it, it
+/// is open and its exam is published; `None` otherwise, when an on-site
+/// test is over for the student, or when an attempt exists. The attempt
+/// keeps the test's minutes of now, and on site its time runs from the
+/// test's start. The test's row is locked, so a teacher's change of its
+/// exam or minutes waits for the join, or the join sees the change.
+async fn start_attempt(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, db::Error> {
+    let mut transaction = state.pool.begin().await?;
+    let Some(target) = join_target(&mut transaction, id, student).await? else {
         return Ok(None);
     };
     let level = from_text(&target.level)?;
@@ -275,10 +394,17 @@ async fn start_attempt(state: &AppState, id: i64, student: i64) -> Result<Option
     let stored = stored_minutes(&mut transaction, Some(target.exam_id)).await?;
     let exam_stored = stored.get(&target.exam_id).cloned().unwrap_or_default();
     let minutes = test_minutes(target.minutes, level, &papers, &exam_stored);
+    let extra = u16::try_from(target.extra_minutes).unwrap_or_default();
+    let over = (target.starts_ms).is_some_and(|starts_ms| {
+        on_site_over(starts_ms, minutes.saturating_add(extra), target.now_ms)
+    });
+    if over {
+        return Ok(None);
+    }
     let minutes = i16::try_from(minutes).unwrap_or(i16::MAX);
     let attempt = sqlx::query_scalar!(
-        "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes)
-         VALUES ($1, $2, $3, $4)
+        "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes, started_at)
+         SELECT $1, $2, $3, $4, coalesce(a.starts_at, now()) FROM assignments a WHERE a.id = $1
          ON CONFLICT (assignment_id, student_id) DO NOTHING
          RETURNING id",
         id,

@@ -948,6 +948,33 @@ for `npx`):
   window. The exam's "Students" tab of `docs/DESIGN.md` is dropped: tests
   have their own section.
 
+### On-site tests (step 5.1a, 2026-12-24)
+
+- Two kinds of test (owner, 2026-12-24). **In a window** is the test
+  above: open for a span, such as a whole day; each student starts when
+  they like and gets the full minutes, the official ones by default.
+  **On site** is sat by everyone at once: it has a start time, and every
+  attempt's time runs from it, not from the student's "Start". A student
+  who comes late has less time, as in a real exam; the teacher gives
+  minutes with "Give time". It is also the lesson's mock exam (step 5.1).
+- An on-site test has no window (`opens_at`, `closes_at` NULL; a check
+  ties them to the kind). Its start may be left empty: it then waits for
+  the teacher's "Start now" (`POST /api/assignments/{id}/start`), which
+  also moves a planned start earlier, so a teacher in the classroom starts
+  when everyone is in. The start is kept to the second, as the API gives
+  it back and the form sends it.
+- The attempt keeps `started_at` = the test's start, so the timer of
+  step 3.2 (`attempts::time::time_at`) works unchanged; the close time
+  that cuts a window test's minutes is absent (`i64::MAX`).
+- Joining waits for the start (`409`) and is refused once the student's
+  minutes from the start are over (`409`): such a test leaves "My tests",
+  as a closed window test does. A late student takes the minutes of the
+  test's first attempt, so a change of the exam's minutes in the bank
+  during the test cannot give them another end.
+- Once a student joined, the kind of any test stays, and an on-site test
+  also keeps its start and minutes (`409`), so everyone ends together.
+  Before that, both change freely.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says

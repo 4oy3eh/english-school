@@ -27,7 +27,7 @@ import {
   useDeleteAssignment,
 } from "../api/generated/api.ts";
 import { minutesText } from "../exam/papers.ts";
-import { windowText } from "./times.ts";
+import { scheduleText } from "./times.ts";
 
 /** The tests with their exam, window, minutes and students, and a menu each. */
 export function TestTable({ tests }: { tests: Assignment[] }) {
@@ -85,7 +85,7 @@ function TestRow({ test }: { test: Assignment }) {
         )}
       </TableCell>
       <TableCell className="whitespace-normal">
-        <div>{windowText(test.opens_at, test.closes_at, i18n.locale)}</div>
+        <div>{scheduleText(test, i18n.locale)}</div>
         <div className="text-muted-foreground">
           {minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}
         </div>

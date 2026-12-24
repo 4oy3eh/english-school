@@ -42,7 +42,7 @@ pub async fn times(
     let plans = sqlx::query!(
         r#"SELECT t.id, t.minutes, s.extra_minutes,
                   (extract(epoch FROM t.started_at) * 1000)::bigint AS "started_ms!",
-                  (extract(epoch FROM a.closes_at) * 1000)::bigint AS "closes_ms!"
+                  (extract(epoch FROM a.closes_at) * 1000)::bigint AS closes_ms
            FROM exam_attempts t
            JOIN assignments a ON a.id = t.assignment_id
            JOIN assignment_students s
@@ -61,7 +61,8 @@ pub async fn times(
                 started_ms: row.started_ms,
                 test_minutes: u16::try_from(row.minutes).unwrap_or_default(),
                 extra_minutes: u16::try_from(row.extra_minutes).unwrap_or_default(),
-                closes_ms: row.closes_ms,
+                // An on-site test has no close time.
+                closes_ms: row.closes_ms.unwrap_or(i64::MAX),
             };
             let events = events.remove(&row.id).unwrap_or_default();
             (row.id, time_at(&plan, &events, now_ms))

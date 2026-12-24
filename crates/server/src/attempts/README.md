@@ -34,6 +34,8 @@ How it is stored:
 - `exam_attempts.minutes` is the test's minutes at the start; the extra
   minutes stay in `assignment_students`, unchangeable once started. The
   close time is the test's, read live: it cuts the test's minutes only.
+  An on-site test has none, and its attempts' `started_at` is the test's
+  start (step 5.1a), so everyone's time runs from the same moment.
 - `attempt_time_events` is the ledger: grants, resumes and submits at
   `clock_timestamp()`, written with the attempt's row locked
   (`FOR UPDATE`), so their order is the order they happened. A save locks

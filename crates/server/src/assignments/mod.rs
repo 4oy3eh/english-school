@@ -1,23 +1,27 @@
-//! Tests (step 3.1b): an exam from the bank given to chosen students in a
-//! window of time, and the students joining it. The exam is the template
-//! ("A2 Key 2016"); a test is one sitting of it ("A2 Key for group 1"), so
-//! one exam may have many tests. The interface says "test"; the code says
+//! Tests (step 3.1b): an exam from the bank given to chosen students, in a
+//! window of time or on site (step 5.1a), and the students joining it. The
+//! exam is the template ("A2 Key 2016"); a test is one sitting of it ("A2
+//! Key for group 1"), so one exam may have many tests. The interface says "test"; the code says
 //! "assignment", apart from the tests of the code.
 //!
 //! - `teacher`: the tests as the teacher lists them, and the exams a test
 //!   may use (the published ones);
 //! - `save`: creating, changing and deleting a test;
+//! - `start`: the teacher's "Start now" of an on-site test;
 //! - `student`: the student's tests and joining one, which makes an attempt
 //!   on the exam's published version. The timer is step 3.2.
 
 mod save;
+mod start;
 mod student;
 mod teacher;
 
 use std::collections::BTreeMap;
 
 use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
@@ -37,7 +41,30 @@ const TAG: &str = "assignments";
 pub fn routes() -> OpenApiRouter<AppState> {
     teacher::routes()
         .merge(save::routes())
+        .merge(start::routes())
         .merge(student::routes())
+}
+
+/// How a test is sat (owner, 2026-12-24).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+enum TestKind {
+    /// Open for a span of time, such as a whole day: each student starts
+    /// when they like and gets the full minutes.
+    #[default]
+    Window,
+    /// Everyone at once: every attempt's time runs from the test's start,
+    /// so a student who comes late has less time.
+    OnSite,
+}
+
+/// A minute in milliseconds.
+const MINUTE_MS: i64 = 60_000;
+
+/// Whether an on-site test that started at `starts_ms` is over at `now_ms`
+/// for a student with `minutes` in all: no time is left to join it.
+const fn on_site_over(starts_ms: i64, minutes: u16, now_ms: i64) -> bool {
+    starts_ms.saturating_add((minutes as i64).saturating_mul(MINUTE_MS)) <= now_ms
 }
 
 /// The published version of an exam: what a test of it is sat on.

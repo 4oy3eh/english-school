@@ -42,10 +42,21 @@ export function fromLocalInput(value: string): string | null {
  * @param locale - The interface language (`i18n.locale`).
  * @returns The two moments as one range.
  */
-export function windowText(opensAt: string, closesAt: string, locale: string): string {
+function windowText(opensAt: string, closesAt: string, locale: string): string {
   const opens = new Date(opensAt);
-  const closes = new Date(closesAt);
-  const thisYear = opens.getFullYear() === new Date().getFullYear();
+  return momentFormat(opens, locale).formatRange(opens, new Date(closesAt));
+}
+
+/**
+ * The format of a test's moments in the interface language: day, month and
+ * time; the year only when `first` is not this year's.
+ *
+ * @param first - The first moment shown.
+ * @param locale - The interface language (`i18n.locale`).
+ * @returns The format.
+ */
+function momentFormat(first: Date, locale: string): Intl.DateTimeFormat {
+  const thisYear = first.getFullYear() === new Date().getFullYear();
   // English as in the Cambridge exams the school teaches: day first.
   return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
     day: "numeric",
@@ -53,5 +64,35 @@ export function windowText(opensAt: string, closesAt: string, locale: string): s
     hour: "2-digit",
     minute: "2-digit",
     ...(thisYear ? {} : { year: "numeric" }),
-  }).formatRange(opens, closes);
+  });
+}
+
+/** When a test is sat: its window, or on site its start. */
+export interface Schedule {
+  /** RFC 3339; set in a window. */
+  opens_at?: string | null;
+  /** RFC 3339; set in a window. */
+  closes_at?: string | null;
+  /** RFC 3339; on site, once a start is set. */
+  starts_at?: string | null;
+}
+
+/**
+ * When a test is sat, in the interface language: its window, the start of
+ * an on-site test, or "–" for one waiting for the teacher's start.
+ *
+ * @param schedule - The test's window or start.
+ * @param locale - The interface language (`i18n.locale`).
+ * @returns The text.
+ */
+export function scheduleText(schedule: Schedule, locale: string): string {
+  const { opens_at: opensAt, closes_at: closesAt, starts_at: startsAt } = schedule;
+  if (opensAt != null && closesAt != null) {
+    return windowText(opensAt, closesAt, locale);
+  }
+  if (startsAt == null) {
+    return "–";
+  }
+  const starts = new Date(startsAt);
+  return momentFormat(starts, locale).format(starts);
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.minutes, s.extra_minutes,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\",\n                  (extract(epoch FROM a.closes_at) * 1000)::bigint AS \"closes_ms!\"\n           FROM exam_attempts t\n           JOIN assignments a ON a.id = t.assignment_id\n           JOIN assignment_students s\n               ON s.assignment_id = t.assignment_id AND s.student_id = t.student_id\n           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)",
+  "query": "SELECT t.id, t.minutes, s.extra_minutes,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\",\n                  (extract(epoch FROM a.closes_at) * 1000)::bigint AS closes_ms\n           FROM exam_attempts t\n           JOIN assignments a ON a.id = t.assignment_id\n           JOIN assignment_students s\n               ON s.assignment_id = t.assignment_id AND s.student_id = t.student_id\n           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)",
   "describe": {
     "columns": [
       {
@@ -44,7 +44,7 @@
       },
       {
         "ordinal": 4,
-        "name": "closes_ms!",
+        "name": "closes_ms",
         "type_info": "Int8",
         "origin": "Expression"
       }
@@ -63,5 +63,5 @@
       null
     ]
   },
-  "hash": "869a4308e0683e17ddbd283ea1bc3ceb6a84f2b9baa335b60d1fdf973c38f07f"
+  "hash": "82921832adbd928a96ae4ae65cdd4eb09594a6bc5ffcd58965e1a535efc05927"
 }

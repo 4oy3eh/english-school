@@ -22,7 +22,8 @@ pub struct Plan {
     pub test_minutes: u16,
     /// The student's extra minutes.
     pub extra_minutes: u16,
-    /// The test's close time: it cuts the test's minutes only.
+    /// The test's close time: it cuts the test's minutes only. An on-site
+    /// test has none: `i64::MAX`.
     pub closes_ms: i64,
 }
 

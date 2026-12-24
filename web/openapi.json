@@ -262,7 +262,7 @@
     "/api/assignments": {
       "get": {
         "tags": ["assignments"],
-        "summary": "Every test, the latest to open first.",
+        "summary": "Every test, the latest to open or start first; on-site tests waiting\nfor \"Start now\" before them.",
         "operationId": "list_assignments",
         "responses": {
           "200": {
@@ -318,7 +318,7 @@
             "description": "Not a teacher"
           },
           "422": {
-            "description": "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window that closes before it opens, or an id that is not a student"
+            "description": "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, or an id that is not a student"
           }
         }
       }
@@ -354,7 +354,7 @@
     "/api/assignments/{id}": {
       "put": {
         "tags": ["assignments"],
-        "summary": "Changes a test. Once a student started, its exam and papers stay, and\nthat student stays with their extra minutes; the title, minutes (for\nstudents who have not started), window, other students and their extra\nminutes still change.",
+        "summary": "Changes a test. Once a student started, its exam, papers and kind stay,\nand that student stays with their extra minutes; the title, minutes\n(for students who have not started), window, other students and their\nextra minutes still change. An on-site test's start and minutes stay\ntoo, so everyone ends together.",
         "operationId": "update_assignment",
         "parameters": [
           {
@@ -392,7 +392,7 @@
             "description": "No such test"
           },
           "409": {
-            "description": "A student started: the exam, the papers, that student or their extra minutes would change"
+            "description": "A student started: the exam, the papers, the kind, that student or their extra minutes would change, or an on-site test's start or minutes"
           },
           "422": {
             "description": "A field is wrong, as for a new test"
@@ -513,6 +513,42 @@
           },
           "404": {
             "description": "No such test"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/start": {
+      "post": {
+        "tags": ["assignments"],
+        "summary": "Starts an on-site test now: its start moves to this moment when it had\nnone or a later one. No student can have joined before, since joining\nwaits for the start.",
+        "operationId": "start_assignment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The test started now"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test"
+          },
+          "409": {
+            "description": "A test in a window, or one that started already"
           }
         }
       }
@@ -3393,7 +3429,7 @@
     "/api/my/assignments": {
       "get": {
         "tags": ["assignments"],
-        "summary": "The logged-in student's tests that have not closed, and those closed\nwhose attempt still runs or waits for \"Start\", the first to open\nfirst. A test whose exam is not published shows only once started.",
+        "summary": "The logged-in student's tests that have not closed, and those closed\nwhose attempt still runs or waits for \"Start\", the first to open\nfirst. An on-site test closes when the student's time from its start\nis over. A test whose exam is not published shows only once started.",
         "operationId": "my_assignments",
         "responses": {
           "200": {
@@ -3466,7 +3502,7 @@
             "description": "No such test, or the student is not in it"
           },
           "409": {
-            "description": "The test is not open now, or its exam is not published"
+            "description": "The test is not open now (on site: not started, or the student's time from its start is over), or its exam is not published"
           }
         }
       }
@@ -4210,7 +4246,7 @@
       },
       "Assignment": {
         "type": "object",
-        "description": "A test: an exam given to students in a window of time.",
+        "description": "A test: an exam given to students in a window of time or on site.",
         "required": [
           "id",
           "title",
@@ -4220,15 +4256,14 @@
           "exam_published",
           "papers",
           "exam_minutes",
-          "opens_at",
-          "closes_at",
+          "kind",
           "students"
         ],
         "properties": {
           "closes_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "Until before this time, RFC 3339 in UTC."
+            "description": "In a window: until before this time, RFC 3339 in UTC; `null` on\nsite."
           },
           "exam_id": {
             "type": "integer",
@@ -4254,6 +4289,10 @@
             "format": "int64",
             "description": "Test id."
           },
+          "kind": {
+            "$ref": "#/components/schemas/TestKind",
+            "description": "In a window or on site."
+          },
           "level": {
             "$ref": "#/components/schemas/Level",
             "description": "The exam's level, from the same version."
@@ -4265,9 +4304,9 @@
             "minimum": 0
           },
           "opens_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "Students join from this time, RFC 3339 in UTC."
+            "description": "In a window: students join from this time, RFC 3339 in UTC; `null`\non site."
           },
           "papers": {
             "type": "array",
@@ -4275,6 +4314,11 @@
               "$ref": "#/components/schemas/Paper"
             },
             "description": "The papers sat, in Cambridge order."
+          },
+          "starts_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "On site: when everyone's time starts, RFC 3339 in UTC; `null` until\nthe teacher's \"Start now\", and in a window."
           },
           "students": {
             "type": "array",
@@ -4292,17 +4336,21 @@
       "AssignmentInput": {
         "type": "object",
         "description": "A test as the teacher saves it: every field at once.",
-        "required": ["title", "exam_id", "papers", "opens_at", "closes_at", "students"],
+        "required": ["title", "exam_id", "papers", "students"],
         "properties": {
           "closes_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "Until before this time, after `opens_at`."
+            "description": "In a window: until before this time, after `opens_at`. `null` on\nsite."
           },
           "exam_id": {
             "type": "integer",
             "format": "int64",
             "description": "The exam; it must be published."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TestKind",
+            "description": "In a window (when left out) or on site."
           },
           "minutes": {
             "type": ["integer", "null"],
@@ -4311,9 +4359,9 @@
             "minimum": 0
           },
           "opens_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "Students join from this time: RFC 3339, such as\n`2026-12-22T09:00:00Z`."
+            "description": "In a window: students join from this time, RFC 3339, such as\n`2026-12-22T09:00:00Z`. `null` on site."
           },
           "papers": {
             "type": "array",
@@ -4321,6 +4369,11 @@
               "$ref": "#/components/schemas/Paper"
             },
             "description": "The papers sat: at least one, each a paper of the exam's published\nversion."
+          },
+          "starts_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "On site: when everyone's time starts; `null` until the teacher's\n\"Start now\". Always `null` in a window."
           },
           "students": {
             "type": "array",
@@ -6467,26 +6520,21 @@
       "MyAssignment": {
         "type": "object",
         "description": "A test of the logged-in student.",
-        "required": [
-          "id",
-          "title",
-          "level",
-          "papers",
-          "minutes",
-          "opens_at",
-          "closes_at",
-          "standing"
-        ],
+        "required": ["id", "title", "level", "papers", "minutes", "kind", "standing"],
         "properties": {
           "closes_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "It closes at this time."
+            "description": "In a window: it closes at this time; `null` on site."
           },
           "id": {
             "type": "integer",
             "format": "int64",
             "description": "Test id, to join it."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TestKind",
+            "description": "In a window or on site."
           },
           "level": {
             "$ref": "#/components/schemas/Level",
@@ -6499,9 +6547,9 @@
             "minimum": 0
           },
           "opens_at": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "date-time",
-            "description": "It opens at this time, RFC 3339 in UTC."
+            "description": "In a window: it opens at this time, RFC 3339 in UTC; `null` on site."
           },
           "papers": {
             "type": "array",
@@ -6513,6 +6561,11 @@
           "standing": {
             "$ref": "#/components/schemas/Standing",
             "description": "Where it stands."
+          },
+          "starts_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "On site: everyone's time starts at this time; `null` until the\nteacher starts it, and in a window."
           },
           "title": {
             "type": "string",
@@ -8360,6 +8413,11 @@
             "description": "Why the AI gave it."
           }
         }
+      },
+      "TestKind": {
+        "type": "string",
+        "description": "How a test is sat (owner, 2026-12-24).",
+        "enum": ["window", "on_site"]
       },
       "Texts": {
         "type": "object",

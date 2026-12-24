@@ -51,8 +51,10 @@ export function draftOf(test: Assignment | undefined, now: Date): TestDraft {
     examId: test.exam_id,
     papers: test.papers,
     minutes: test.minutes == null ? null : String(test.minutes),
-    opensAt: toLocalInput(new Date(test.opens_at)),
-    closesAt: toLocalInput(new Date(test.closes_at)),
+    // An on-site test has no window; the form edits windows until it learns
+    // the kind (step 5.1c).
+    opensAt: toLocalInput(test.opens_at == null ? new Date() : new Date(test.opens_at)),
+    closesAt: toLocalInput(test.closes_at == null ? new Date() : new Date(test.closes_at)),
     students: new Map(
       test.students.map((student) => [student.student_id, String(student.extra_minutes)]),
     ),
