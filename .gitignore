@@ -35,3 +35,6 @@ Thumbs.db
 /web/e2e/.auth/
 /web/test-results/
 /web/playwright-report/
+
+# Python bytecode of the skills' scripts
+__pycache__/
