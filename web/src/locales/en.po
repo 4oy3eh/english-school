@@ -1217,10 +1217,6 @@ msgid "Give the minutes"
 msgstr "Give the minutes"
 
 #: src/students/NewStudentDialog.tsx
-#~ msgid "Give the student the username and the password."
-#~ msgstr "Give the student the username and the password."
-
-#: src/students/NewStudentDialog.tsx
 msgid "Give the student the username and the password. Without a password, the student makes it up when picking their name from the test's link."
 msgstr "Give the student the username and the password. Without a password, the student makes it up when picking their name from the test's link."
 
