@@ -1079,6 +1079,23 @@ for `npx`):
   the Listening of such a test runs only through a lesson started from the
   exam.
 
+### Checking a mock exam together (step 5.1g, 2026-12-24)
+
+- The teacher shows a part's answers only once every attempt is finished
+  (handed in, out of time or stopped, no minutes waiting); the server
+  checks it before taking the `check`. Students who never joined do not
+  hold it back, and after the first check nobody joins: the keys are out.
+- Nothing new is recorded: the answers are the attempts', already graded
+  in the test's results (3.3). The room only marks the parts shown.
+- A student's lesson exam of a mock exam carries no items of a part not
+  yet shown, so its keys never reach the student's browser before then.
+  (Before this step, `GET /api/lessons/{id}/exam` gave a mock exam's
+  student the whole keyed exam during the test.) A lesson answering
+  together still sends the keyed exam: nothing is at stake there.
+- The teacher sees, under each question, every answer with its student
+  and how many got it right; a student sees their own answers and the
+  right ones, on the part the teacher shows.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says

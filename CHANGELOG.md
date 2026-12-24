@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — Checking a mock exam together (step 5.1g)
+
+- Once everyone finished, the teacher shows a mock exam's answers part by
+  part: everyone's with names and "Right: N of M" for the teacher, their
+  own answers and the right ones for each student.
+- A student of a mock exam no longer gets the answer keys from the
+  lesson's exam during the test: only the parts already checked carry
+  their questions.
+- Nobody joins a mock exam's test after its first check.
+
 ## 2026-12-24 — The student's side of a mock exam lesson (step 5.1f)
 
 - A student in a mock exam room waits until "Start now", then sits the
