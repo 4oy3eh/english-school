@@ -20,7 +20,7 @@ start waits for the teacher's "Start now".
 | `Assignment`, `AssignedStudent`, `ExamOption` | `teacher.rs` | A test as the teacher lists it, a student of it (joined or not), an exam a test may use. |
 | `AssignmentInput`, `StudentInput` | `save.rs` | A test as it is saved: every field at once. |
 | "Start now" | `start.rs` | An on-site test's start moved to now. |
-| `Names`, `Name`, `Claim` | `pick.rs` | A test's list of names while its window is open, and a free name taken with a new password (step 5.1i). |
+| `Names`, `ListedStudent`, `Claim` | `pick.rs` | A test's list of names while its window is open, and a free name taken with a new password (step 5.1i). |
 | `MyAssignment`, `Standing`, `Attempt` | `student.rs` | A test as its student sees it (upcoming, open, running, waiting for "Start", finished), and the attempt starting makes. |
 
 Routes:

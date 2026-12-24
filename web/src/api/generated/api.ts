@@ -2491,6 +2491,21 @@ export interface LessonSummary {
 }
 
 /**
+ * A student on a test's list.
+ */
+export interface ListedStudent {
+  /** The student's user id. */
+  id: number;
+  /** Their username, as the teacher typed it. */
+  name: string;
+  /**
+   * Whether the name has a password: it was picked, so it logs in with
+   * the password instead.
+   */
+  taken: boolean;
+}
+
+/**
  * Marks the teacher gives.
  */
 export interface MarkInput {
@@ -2572,26 +2587,11 @@ export interface MyAssignment {
 }
 
 /**
- * A student on a test's list.
- */
-export interface Name {
-  /** The student's user id. */
-  id: number;
-  /** Their username, as the teacher typed it. */
-  name: string;
-  /**
-   * Whether the name has a password: it was picked, so it logs in with
-   * the password instead.
-   */
-  taken: boolean;
-}
-
-/**
  * A test's list of names.
  */
 export interface Names {
   /** Its students, by name. */
-  students: Name[];
+  students: ListedStudent[];
   /** The test's title. */
   title: string;
 }

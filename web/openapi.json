@@ -6788,6 +6788,26 @@
           "IQ"
         ]
       },
+      "ListedStudent": {
+        "type": "object",
+        "description": "A student on a test's list.",
+        "required": ["id", "name", "taken"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The student's user id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Their username, as the teacher typed it."
+          },
+          "taken": {
+            "type": "boolean",
+            "description": "Whether the name has a password: it was picked, so it logs in with\nthe password instead."
+          }
+        }
+      },
       "MarkInput": {
         "type": "object",
         "description": "Marks the teacher gives.",
@@ -6871,26 +6891,6 @@
           }
         }
       },
-      "Name": {
-        "type": "object",
-        "description": "A student on a test's list.",
-        "required": ["id", "name", "taken"],
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64",
-            "description": "The student's user id."
-          },
-          "name": {
-            "type": "string",
-            "description": "Their username, as the teacher typed it."
-          },
-          "taken": {
-            "type": "boolean",
-            "description": "Whether the name has a password: it was picked, so it logs in with\nthe password instead."
-          }
-        }
-      },
       "Names": {
         "type": "object",
         "description": "A test's list of names.",
@@ -6899,7 +6899,7 @@
           "students": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Name"
+              "$ref": "#/components/schemas/ListedStudent"
             },
             "description": "Its students, by name."
           },

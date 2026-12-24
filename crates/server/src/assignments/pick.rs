@@ -30,7 +30,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
 
 /// A student on a test's list.
 #[derive(Serialize, ToSchema)]
-struct Name {
+struct ListedStudent {
     /// The student's user id.
     id: i64,
     /// Their username, as the teacher typed it.
@@ -46,7 +46,7 @@ struct Names {
     /// The test's title.
     title: String,
     /// Its students, by name.
-    students: Vec<Name>,
+    students: Vec<ListedStudent>,
 }
 
 /// The test's title while its list is open: a test in a window, now inside
@@ -82,7 +82,7 @@ async fn names(
         .map_err(|error| internal_error("list the names", &error))?
         .ok_or(StatusCode::NOT_FOUND)?;
     let students = sqlx::query_as!(
-        Name,
+        ListedStudent,
         r#"SELECT u.id, u.username AS name, u.password_hash IS NOT NULL AS "taken!"
            FROM assignment_students s JOIN users u ON u.id = s.student_id
            WHERE s.assignment_id = $1

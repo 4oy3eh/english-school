@@ -8,7 +8,7 @@ import { Problem, Unreachable } from "@/components/states/Problem";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import {
-  type Name,
+  type ListedStudent,
   getMeQueryKey,
   getNamesQueryKey,
   useClaim,
@@ -30,7 +30,7 @@ function useToMyTests() {
 }
 
 /** A free name: the student makes up a password, which takes the name. */
-function TakeName({ testId, name }: { testId: number; name: Name }) {
+function TakeName({ testId, name }: { testId: number; name: ListedStudent }) {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const toMyTests = useToMyTests();
@@ -103,7 +103,7 @@ function TakeName({ testId, name }: { testId: number; name: Name }) {
 }
 
 /** A taken name: the student logs in with the password they made up. */
-function NameLogin({ name }: { name: Name }) {
+function NameLogin({ name }: { name: ListedStudent }) {
   const { t } = useLingui();
   const toMyTests = useToMyTests();
   const [password, setPassword] = useState("");
@@ -159,7 +159,7 @@ function NameLogin({ name }: { name: Name }) {
 }
 
 /** The chosen name with its form, and a way back to the list. */
-function Chosen({ testId, name, back }: { testId: number; name: Name; back: () => void }) {
+function Chosen({ testId, name, back }: { testId: number; name: ListedStudent; back: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={back}>
@@ -173,7 +173,13 @@ function Chosen({ testId, name, back }: { testId: number; name: Name; back: () =
 }
 
 /** The list of names: a free name takes a new password, a taken one logs in. */
-function NameList({ names, choose }: { names: Name[]; choose: (name: Name) => void }) {
+function NameList({
+  names,
+  choose,
+}: {
+  names: ListedStudent[];
+  choose: (name: ListedStudent) => void;
+}) {
   return (
     <ul className="flex flex-col gap-2">
       {names.map((name) => (
@@ -205,7 +211,7 @@ function NameList({ names, choose }: { names: Name[]; choose: (name: Name) => vo
 export function PickNamePage() {
   const testId = Number(useParams({ from: "/bare/pick/$testId" }).testId);
   const names = useNames(testId);
-  const [chosen, setChosen] = useState<Name | null>(null);
+  const [chosen, setChosen] = useState<ListedStudent | null>(null);
   if (names.isPending) {
     return <Loading />;
   }
