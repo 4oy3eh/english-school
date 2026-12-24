@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — The teacher's side of a mock exam lesson (step 5.1e)
+
+- The lesson form offers a mock exam again: papers, minutes and "You lead
+  the parts".
+- The teacher's screen of a mock exam: "Start now", "Stop the exam" with
+  how many were handed in, a row per student (time counting down, the part
+  on screen, answered questions, "Give time"), the pace switch, the part
+  shown and its recording played from the teacher's speaker by the exam's
+  rules.
+- The Listening player reports through a pluggable `Report`: over HTTP in
+  the runner, to the room in the lesson.
+
 ## 2026-12-24 — On-site tests in Tests (step 5.1d)
 
 - The test form takes the kind ("In a window" or "On site") and, on site,
