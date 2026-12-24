@@ -46,8 +46,8 @@ fn a_reading_choice_shows_its_text_question_and_key() {
             level: Level::B1Preliminary,
             item_type: "single_choice".to_owned(),
             stimulus: "Ann walks to school.".to_owned(),
-            question: "How does Ann go to school? [A: by bus; B: on foot]".to_owned(),
-            key: "B: on foot".to_owned(),
+            question: "How does Ann go to school? [by bus; on foot]".to_owned(),
+            key: "on foot".to_owned(),
         })
     );
 }
@@ -122,9 +122,10 @@ fn the_prompt_fences_the_item_and_asks_for_its_length_in_three_languages() {
     );
     assert!(text.contains("<<<ITEM_abc123>>>\nReading Part 1, question 2\nTEXT:\nAnn walks"));
     assert!(
-        text.contains("KEY: B: on foot\n<<<END_ITEM_abc123>>>"),
+        text.contains("KEY: on foot\n<<<END_ITEM_abc123>>>"),
         "{text}"
     );
+    assert!(text.contains("never by a letter or its place"));
     assert!(text.contains("At most 40 words in each language"));
     assert!(text.contains(r#"{"en": "...", "uk": "...", "ru": "..."}"#));
     let full = prompt(&shown, "Reading Part 1, question 2", Length::Full, "abc123");

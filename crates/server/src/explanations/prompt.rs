@@ -21,7 +21,7 @@ use crate::{
         item::{ChoiceOption, Item},
     },
     grading::writing::{fence, words},
-    results::feedback_prompt::{exam_name, key_words, question},
+    results::feedback_prompt::{OPTIONS_RULE, exam_name, key_words, question},
 };
 
 /// The kind of the jobs that draft an explanation.
@@ -222,6 +222,7 @@ pub fn prompt(basis: &Basis, place: &str, length: Length, nonce: &str) -> String
         "- When one other option is a likely trap, say in one short sentence why it does not \
          fit."
             .to_owned(),
+        OPTIONS_RULE.to_owned(),
         format!("- At most {limit} words in each language; fewer when they say enough."),
         format!("- Plain words a {exam} student understands."),
         "- Write about the question, never about the student; no praise.".to_owned(),

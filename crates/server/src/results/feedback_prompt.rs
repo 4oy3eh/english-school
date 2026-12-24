@@ -10,6 +10,11 @@
 //! since a part's few questions are not a reliable subscore (ETS); "no
 //! weakness" allowed, since a model told to list errors
 //! invents them. The student's answers are fenced as in `writing.grade`.
+//!
+//! A choice's options are shown by their words, never by their letters:
+//! each student sees the options in an order of their own, lettered from
+//! the top, so the key's letter may not be the one the student saw (owner,
+//! 2026-12-24).
 
 use std::{collections::HashMap, fmt::Write as _};
 
@@ -43,6 +48,13 @@ pub const SUMMARY_LIMIT: usize = 1000;
 
 /// Most characters of a question, an answer or a key shown to the AI.
 const SHOWN_LIMIT: usize = 300;
+
+/// The rule of a prompt on a choice's options: each student saw them in
+/// an order of their own, under other letters.
+pub(crate) const OPTIONS_RULE: &str = "- A choice's options are given by their words, \
+     without letters: each student sees them in an order of their own. Always name an option \
+     by its words, never by a letter or its place (\"the second option\"); for a picture \
+     without words say only that the picture chosen was right or wrong.";
 
 /// A subscale of a writing task with the mark that counts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -185,7 +197,7 @@ fn shown(text: &str) -> String {
     cut
 }
 
-/// The question of `item`, with the options of a choice.
+/// The question of `item`, with the options of a choice by their words.
 pub(crate) fn question(item: &Item) -> String {
     match item {
         Item::SingleChoice {
@@ -211,13 +223,15 @@ pub(crate) fn question(item: &Item) -> String {
     }
 }
 
-/// An option of a choice as words: "A: a text", or "A: a picture".
+/// An option of a choice as words, without its letter: its text, or "a
+/// picture" with what it shows when the picture has a text for screen
+/// readers.
 fn option_words(option: &ChoiceOption) -> String {
     match option {
-        ChoiceOption::Text { key, text } => format!("{key}: {text}"),
-        ChoiceOption::Image { key, alt, .. } => {
+        ChoiceOption::Text { text, .. } => text.clone(),
+        ChoiceOption::Image { alt, .. } => {
             format!(
-                "{key}: a picture{}",
+                "a picture{}",
                 alt.as_ref()
                     .map_or_else(String::new, |alt| format!(" of {alt}"))
             )
@@ -225,7 +239,16 @@ fn option_words(option: &ChoiceOption) -> String {
     }
 }
 
-/// The student's `answer` to `item` as words.
+/// The option of `options` with `key` as words; `key` itself when none
+/// has it.
+fn chosen_words(options: &[ChoiceOption], key: &str) -> String {
+    (options.iter())
+        .find(|option| option.key() == key)
+        .map_or_else(|| shown(key), option_words)
+}
+
+/// The student's `answer` to `item` as words; a choice's by its option's
+/// words.
 fn answer_words(item: &Item, answer: &str) -> String {
     if answer.trim().is_empty() {
         return "(blank)".to_owned();
@@ -235,21 +258,20 @@ fn answer_words(item: &Item, answer: &str) -> String {
         Item::ColourTask { .. } => "(a coloured picture)".to_owned(),
         Item::Drawing { .. } => "(a drawing)".to_owned(),
         Item::MarkToggle { .. } => "(marked)".to_owned(),
-        Item::SingleChoice { .. }
-        | Item::GapFill { .. }
-        | Item::Matching { .. }
-        | Item::KeyWordTransformation { .. } => shown(answer),
+        Item::SingleChoice { options, .. } => shown(&chosen_words(options, answer.trim())),
+        Item::GapFill { .. } | Item::Matching { .. } | Item::KeyWordTransformation { .. } => {
+            shown(answer)
+        }
     }
 }
 
-/// The key of `item` as words; empty for what a person marks.
+/// The key of `item` as words, a choice's by its option's words; empty for
+/// what a person marks.
 pub(crate) fn key_words(item: &Item) -> String {
     match item {
         Item::SingleChoice {
             options, correct, ..
-        } => (options.iter())
-            .find(|option| option.key() == correct)
-            .map_or_else(|| correct.clone(), option_words),
+        } => chosen_words(options, correct),
         Item::GapFill { accepted, .. } => shown(&accepted.join(" / ")),
         Item::Matching { correct, .. } => correct.clone(),
         Item::KeyWordTransformation { answers, .. } => {
@@ -349,6 +371,7 @@ pub fn prompt(basis: &Basis, language: FeedbackLanguage, nonce: &str) -> String 
             .to_owned(),
         "- When a skill shows no weakness, say so plainly; never invent one.".to_owned(),
         "- Do not repeat or recompute the marks: the report shows them.".to_owned(),
+        OPTIONS_RULE.to_owned(),
         String::new(),
         "RESULTS:".to_owned(),
         fence("RESULTS", nonce, &results_text(basis)),
