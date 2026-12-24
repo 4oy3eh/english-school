@@ -81,6 +81,7 @@ msgstr "{0}, {1}, question {2}"
 msgid "{0}: {1} ({level})"
 msgstr "{0}: {1} ({level})"
 
+#: src/lesson/StudentRows.tsx
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} of {total}"
@@ -197,6 +198,10 @@ msgstr "{title} is on."
 #: src/results/Behaviour.tsx
 msgid "{title}, question {number}"
 msgstr "{title}, question {number}"
+
+#: src/lesson/StudentRows.tsx
+msgid "{title}: {count} of {of}"
+msgstr "{title}: {count} of {of}"
 
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {} one {# question has no answer.} other {# questions have no answer.}}"
@@ -482,6 +487,10 @@ msgstr "Answer:"
 msgid "answered"
 msgstr "answered"
 
+#: src/lesson/StudentRows.tsx
+msgid "Answered"
+msgstr "Answered"
+
 #: src/results/BehaviourEvent.tsx
 msgid "Answered {question}"
 msgstr "Answered {question}"
@@ -491,6 +500,7 @@ msgid "Answering together."
 msgstr "Answering together."
 
 #: src/assignments/GiveTime.tsx
+#: src/lesson/StudentRows.tsx
 msgid "answering, {left} left"
 msgstr "answering, {left} left"
 
@@ -1004,11 +1014,11 @@ msgstr "Edit as a new draft"
 msgid "Edit the group"
 msgstr "Edit the group"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "End the lesson"
 msgstr "End the lesson"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "End the lesson for everyone?"
 msgstr "End the lesson for everyone?"
 
@@ -1024,6 +1034,10 @@ msgstr "Eraser"
 #: src/editor/VersionBar.tsx
 msgid "Every change in it is lost. The exam goes back to its last version."
 msgstr "Every change in it is lost. The exam goes back to its last version."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Every running test is handed in with the answers given so far."
+msgstr "Every running test is handed in with the answers given so far."
 
 #: src/pages/ExplanationsPage.tsx
 msgid "Every such question already has a draft. Publish more exams to get new ones."
@@ -1158,6 +1172,7 @@ msgid "Give the test a title."
 msgstr "Give the test a title."
 
 #: src/assignments/GiveTime.tsx
+#: src/lesson/StudentRows.tsx
 msgid "Give time"
 msgstr "Give time"
 
@@ -1203,6 +1218,10 @@ msgstr "Hand in the test?"
 msgid "handed in"
 msgstr "handed in"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Handed in: {handedIn}."
+msgstr "Handed in: {handedIn}."
+
 #: src/explanations/names.ts
 msgid "Hard to follow"
 msgstr "Hard to follow"
@@ -1230,6 +1249,10 @@ msgstr "How far the recording got"
 #: src/assignments/TestFields.tsx
 msgid "How students sit it"
 msgstr "How students sit it"
+
+#: src/lesson/StartLesson.tsx
+msgid "How the lesson runs"
+msgstr "How the lesson runs"
 
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
@@ -1353,6 +1376,10 @@ msgstr "Joining the lesson…"
 msgid "Keep drawing"
 msgstr "Keep drawing"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Keep going"
+msgstr "Keep going"
+
 #: src/bank/ExamDialogs.tsx
 msgid "Keep it published"
 msgstr "Keep it published"
@@ -1377,7 +1404,7 @@ msgstr "Keep the group"
 msgid "Keep the key as it is"
 msgstr "Keep the key as it is"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "Keep the lesson"
 msgstr "Keep the lesson"
 
@@ -1602,6 +1629,7 @@ msgid "Minutes (1–{MAX_MINUTES})"
 msgstr "Minutes (1–{MAX_MINUTES})"
 
 #: src/assignments/TestFields.tsx
+#: src/lesson/MockExamFields.tsx
 msgid "Minutes for the whole test"
 msgstr "Minutes for the whole test"
 
@@ -1616,6 +1644,14 @@ msgstr "Misspelling {number}"
 #: src/editor/ItemFields.tsx
 msgid "Misspellings also accepted"
 msgstr "Misspellings also accepted"
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Mock exam: each student answers alone, with the exam's time."
+msgstr "Mock exam: each student answers alone, with the exam's time."
+
+#: src/lesson/StartLesson.tsx
+msgid "Mock exam: each student sits the test alone, with the exam's time"
+msgstr "Mock exam: each student sits the test alone, with the exam's time"
 
 #: src/editor/ItemFields.tsx
 #: src/editor/TaskFields.tsx
@@ -1904,13 +1940,19 @@ msgstr "Of it, {other} in another window while the test stayed on screen."
 msgid "Off: it gets no tasks."
 msgstr "Off: it gets no tasks."
 
+#: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx
 msgid "offline"
 msgstr "offline"
 
+#: src/lesson/MockExamTeacher.tsx
 #: src/pages/LessonPage.tsx
 msgid "OK"
 msgstr "OK"
+
+#: src/lesson/StudentRows.tsx
+msgid "On screen"
+msgstr "On screen"
 
 #: src/assignments/TestTable.tsx
 msgid "On site, from {when}"
@@ -1928,6 +1970,7 @@ msgstr "On site: everyone starts at once and finishes at the same time."
 msgid "One of the tasks to choose from: left blank, it is not marked"
 msgstr "One of the tasks to choose from: left blank, it is not marked"
 
+#: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx
 msgid "online"
 msgstr "online"
@@ -1995,6 +2038,7 @@ msgid "Paper"
 msgstr "Paper"
 
 #: src/assignments/TestFields.tsx
+#: src/lesson/MockExamFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Papers"
 msgstr "Papers"
@@ -2006,6 +2050,10 @@ msgstr "Papers and minutes"
 #: src/pages/ReportPage.tsx
 msgid "Papers: {papers}"
 msgstr "Papers: {papers}"
+
+#: src/lesson/ShownPart.tsx
+msgid "Part shown"
+msgstr "Part shown"
 
 #: src/editor/ItemFields.tsx
 msgid "Partial answer {number}"
@@ -2180,6 +2228,7 @@ msgstr "Ready: the skill asked for work {ago}."
 msgid "Ready."
 msgstr "Ready."
 
+#: src/lesson/MockExamTeacher.tsx
 #: src/pages/LessonPage.tsx
 msgid "Reconnecting…"
 msgstr "Reconnecting…"
@@ -2429,6 +2478,7 @@ msgstr "Start a lesson on this exam"
 
 #: src/assignments/StartNow.tsx
 #: src/assignments/TestTable.tsx
+#: src/lesson/MockExamTeacher.tsx
 msgid "Start now"
 msgstr "Start now"
 
@@ -2461,6 +2511,14 @@ msgstr "Status"
 msgid "Stay in the editor"
 msgstr "Stay in the editor"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Stop the exam"
+msgstr "Stop the exam"
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Stop the exam for everyone?"
+msgstr "Stop the exam for everyone?"
+
 #: src/results/WritingMarks.tsx
 msgid "Story"
 msgstr "Story"
@@ -2470,6 +2528,7 @@ msgid "Strong signal"
 msgstr "Strong signal"
 
 #: src/assignments/ChosenStudents.tsx
+#: src/lesson/StudentRows.tsx
 #: src/results/ResultsTable.tsx
 msgid "Student"
 msgstr "Student"
@@ -2483,6 +2542,10 @@ msgstr "Student"
 #: src/students/GroupTable.tsx
 msgid "Students"
 msgstr "Students"
+
+#: src/lesson/ShownPart.tsx
+msgid "Students answer only in the part you show."
+msgstr "Students answer only in the part you show."
 
 #: src/network/NetworkPanel.tsx
 msgid "Students can connect from this network"
@@ -2499,6 +2562,10 @@ msgstr "Students have answered it, or a lesson on it is open. Unpublish it inste
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
 msgstr "Students may also switch sections, play and check"
+
+#: src/lesson/ShownPart.tsx
+msgid "Students move between the parts on their own."
+msgstr "Students move between the parts on their own."
 
 #: src/network/NetworkPanel.tsx
 msgid "Students on the same Wi-Fi or network as this computer open the app at its address."
@@ -2733,6 +2800,10 @@ msgstr "The exam is published again with this answer, so tests from now on count
 msgid "The exam needs a title."
 msgstr "The exam needs a title."
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "The exam was not stopped. Try again."
+msgstr "The exam was not stopped. Try again."
+
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
@@ -2878,7 +2949,7 @@ msgstr "The recording of {title} is playing."
 msgid "The recording stopped at {at}."
 msgstr "The recording stopped at {at}."
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "The room closes for every student. It cannot be opened again."
 
@@ -2972,9 +3043,21 @@ msgstr "The test has started already. Reload the page."
 msgid "The test must close after it opens."
 msgstr "The test must close after it opens."
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test started at {start}. Time: {minutes}."
+msgstr "The test started at {start}. Time: {minutes}."
+
 #: src/pages/MyTestsPage.tsx
 msgid "The test started for everyone. Your time ends at {end}."
 msgstr "The test started for everyone. Your time ends at {end}."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test starts at {start}."
+msgstr "The test starts at {start}."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test waits for you: the students see it once you start it."
+msgstr "The test waits for you: the students see it once you start it."
 
 #: src/assignments/TestTable.tsx
 msgid "The test was not deleted. Reload the page."
@@ -2995,6 +3078,10 @@ msgstr "The test was opened in {devices} different browsers."
 #: src/runner/Screens.tsx
 msgid "The time is up. Your answers are saved."
 msgstr "The time is up. Your answers are saved."
+
+#: src/lesson/MockExamFields.tsx
+msgid "The time starts when you press \"Start now\" in the lesson."
+msgstr "The time starts when you press \"Start now\" in the lesson."
 
 #: src/assignments/GiveTime.tsx
 msgid "The time was not given. Reload the page and try again."
@@ -3079,6 +3166,10 @@ msgstr "this task counts"
 msgid "This test is not open now. Ask your teacher."
 msgstr "This test is not open now. Ask your teacher."
 
+#: src/lesson/StudentRows.tsx
+msgid "Time"
+msgstr "Time"
+
 #: src/results/flags.tsx
 msgid "Time away from the test"
 msgstr "Time away from the test"
@@ -3116,6 +3207,10 @@ msgstr "to mark"
 #: src/runner/QuestionNav.tsx
 msgid "to review"
 msgstr "to review"
+
+#: src/lesson/StartLesson.tsx
+msgid "Together: the class discusses one set of answers, no timer"
+msgstr "Together: the class discusses one set of answers, no timer"
 
 #: src/explanations/names.ts
 msgid "Too long"
@@ -3443,6 +3538,14 @@ msgstr "You handed in the test. Your answers are saved."
 #: src/pages/MyTestsPage.tsx
 msgid "You have finished this test."
 msgstr "You have finished this test."
+
+#: src/lesson/ShownPart.tsx
+msgid "You lead the parts"
+msgstr "You lead the parts"
+
+#: src/lesson/MockExamFields.tsx
+msgid "You lead the parts: students answer only in the part you show"
+msgstr "You lead the parts: students answer only in the part you show"
 
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"

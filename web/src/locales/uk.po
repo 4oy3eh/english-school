@@ -81,6 +81,7 @@ msgstr "{0}, {1}, питання {2}"
 msgid "{0}: {1} ({level})"
 msgstr "{0}: {1} ({level})"
 
+#: src/lesson/StudentRows.tsx
 #: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} з {total}"
@@ -197,6 +198,10 @@ msgstr "{title} увімкнено."
 #: src/results/Behaviour.tsx
 msgid "{title}, question {number}"
 msgstr "{title}, питання {number}"
+
+#: src/lesson/StudentRows.tsx
+msgid "{title}: {count} of {of}"
+msgstr "{title}: {count} з {of}"
 
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {} one {# question has no answer.} other {# questions have no answer.}}"
@@ -482,6 +487,10 @@ msgstr "Відповідь:"
 msgid "answered"
 msgstr "є відповідь"
 
+#: src/lesson/StudentRows.tsx
+msgid "Answered"
+msgstr "Відповіли"
+
 #: src/results/BehaviourEvent.tsx
 msgid "Answered {question}"
 msgstr "Відповідь: {question}"
@@ -491,6 +500,7 @@ msgid "Answering together."
 msgstr "Відповідаємо разом."
 
 #: src/assignments/GiveTime.tsx
+#: src/lesson/StudentRows.tsx
 msgid "answering, {left} left"
 msgstr "відповідає, залишилося {left}"
 
@@ -1004,11 +1014,11 @@ msgstr "Редагувати як нову чернетку"
 msgid "Edit the group"
 msgstr "Змінити групу"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "End the lesson"
 msgstr "Завершити урок"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "End the lesson for everyone?"
 msgstr "Завершити урок для всіх?"
 
@@ -1024,6 +1034,10 @@ msgstr "Гумка"
 #: src/editor/VersionBar.tsx
 msgid "Every change in it is lost. The exam goes back to its last version."
 msgstr "Усі зміни в ній зникнуть. Іспит повернеться до останньої версії."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Every running test is handed in with the answers given so far."
+msgstr "Кожен тест, що йде, здається з відповідями, які вже дано."
 
 #: src/pages/ExplanationsPage.tsx
 msgid "Every such question already has a draft. Publish more exams to get new ones."
@@ -1158,6 +1172,7 @@ msgid "Give the test a title."
 msgstr "Дайте тесту назву."
 
 #: src/assignments/GiveTime.tsx
+#: src/lesson/StudentRows.tsx
 msgid "Give time"
 msgstr "Дати час"
 
@@ -1203,6 +1218,10 @@ msgstr "Здати тест?"
 msgid "handed in"
 msgstr "здано"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Handed in: {handedIn}."
+msgstr "Здано: {handedIn}."
+
 #: src/explanations/names.ts
 msgid "Hard to follow"
 msgstr "Важко зрозуміти"
@@ -1230,6 +1249,10 @@ msgstr "Скільки запису прозвучало"
 #: src/assignments/TestFields.tsx
 msgid "How students sit it"
 msgstr "Як учні пишуть тест"
+
+#: src/lesson/StartLesson.tsx
+msgid "How the lesson runs"
+msgstr "Як іде урок"
 
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
@@ -1353,6 +1376,10 @@ msgstr "Приєднуємося до уроку…"
 msgid "Keep drawing"
 msgstr "Малювати далі"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Keep going"
+msgstr "Продовжити"
+
 #: src/bank/ExamDialogs.tsx
 msgid "Keep it published"
 msgstr "Залишити опублікованим"
@@ -1377,7 +1404,7 @@ msgstr "Залишити групу"
 msgid "Keep the key as it is"
 msgstr "Залишити ключ як є"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "Keep the lesson"
 msgstr "Продовжити урок"
 
@@ -1602,6 +1629,7 @@ msgid "Minutes (1–{MAX_MINUTES})"
 msgstr "Хвилини (1–{MAX_MINUTES})"
 
 #: src/assignments/TestFields.tsx
+#: src/lesson/MockExamFields.tsx
 msgid "Minutes for the whole test"
 msgstr "Хвилини на весь тест"
 
@@ -1616,6 +1644,14 @@ msgstr "Варіант написання {number}"
 #: src/editor/ItemFields.tsx
 msgid "Misspellings also accepted"
 msgstr "Зараховані варіанти написання"
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Mock exam: each student answers alone, with the exam's time."
+msgstr "Пробний іспит: кожен відповідає сам, з часом іспиту."
+
+#: src/lesson/StartLesson.tsx
+msgid "Mock exam: each student sits the test alone, with the exam's time"
+msgstr "Пробний іспит: кожен пише тест сам, з часом іспиту"
 
 #: src/editor/ItemFields.tsx
 #: src/editor/TaskFields.tsx
@@ -1904,13 +1940,19 @@ msgstr "З них {other} — в іншому вікні, поки тест за
 msgid "Off: it gets no tasks."
 msgstr "Вимкнений: завдань не отримує."
 
+#: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx
 msgid "offline"
 msgstr "не в мережі"
 
+#: src/lesson/MockExamTeacher.tsx
 #: src/pages/LessonPage.tsx
 msgid "OK"
 msgstr "Зрозуміло"
+
+#: src/lesson/StudentRows.tsx
+msgid "On screen"
+msgstr "На екрані"
 
 #: src/assignments/TestTable.tsx
 msgid "On site, from {when}"
@@ -1928,6 +1970,7 @@ msgstr "У класі: усі починають одразу й закінчу�
 msgid "One of the tasks to choose from: left blank, it is not marked"
 msgstr "Завдання на вибір: якщо його не виконали, воно не оцінюється"
 
+#: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx
 msgid "online"
 msgstr "у мережі"
@@ -1995,6 +2038,7 @@ msgid "Paper"
 msgstr "Частина"
 
 #: src/assignments/TestFields.tsx
+#: src/lesson/MockExamFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Papers"
 msgstr "Частини"
@@ -2006,6 +2050,10 @@ msgstr "Частини та хвилини"
 #: src/pages/ReportPage.tsx
 msgid "Papers: {papers}"
 msgstr "Частини: {papers}"
+
+#: src/lesson/ShownPart.tsx
+msgid "Part shown"
+msgstr "Показана частина"
 
 #: src/editor/ItemFields.tsx
 msgid "Partial answer {number}"
@@ -2180,6 +2228,7 @@ msgstr "Готовий: навичка питала роботу {ago}."
 msgid "Ready."
 msgstr "Готовий."
 
+#: src/lesson/MockExamTeacher.tsx
 #: src/pages/LessonPage.tsx
 msgid "Reconnecting…"
 msgstr "Підключаємося знову…"
@@ -2429,6 +2478,7 @@ msgstr "Почати урок за цим іспитом"
 
 #: src/assignments/StartNow.tsx
 #: src/assignments/TestTable.tsx
+#: src/lesson/MockExamTeacher.tsx
 msgid "Start now"
 msgstr "Почати зараз"
 
@@ -2461,6 +2511,14 @@ msgstr "Стан"
 msgid "Stay in the editor"
 msgstr "Залишитися в редакторі"
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "Stop the exam"
+msgstr "Зупинити іспит"
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "Stop the exam for everyone?"
+msgstr "Зупинити іспит для всіх?"
+
 #: src/results/WritingMarks.tsx
 msgid "Story"
 msgstr "Історія"
@@ -2470,6 +2528,7 @@ msgid "Strong signal"
 msgstr "Сильний сигнал"
 
 #: src/assignments/ChosenStudents.tsx
+#: src/lesson/StudentRows.tsx
 #: src/results/ResultsTable.tsx
 msgid "Student"
 msgstr "Учень"
@@ -2483,6 +2542,10 @@ msgstr "Учень"
 #: src/students/GroupTable.tsx
 msgid "Students"
 msgstr "Учні"
+
+#: src/lesson/ShownPart.tsx
+msgid "Students answer only in the part you show."
+msgstr "Учні відповідають лише в тій частині, яку ви показуєте."
 
 #: src/network/NetworkPanel.tsx
 msgid "Students can connect from this network"
@@ -2499,6 +2562,10 @@ msgstr "Учні вже відповідали на нього або за ни�
 #: src/lesson/StartLesson.tsx
 msgid "Students may also switch sections, play and check"
 msgstr "Учні теж можуть перемикати розділи, вмикати запис і перевіряти"
+
+#: src/lesson/ShownPart.tsx
+msgid "Students move between the parts on their own."
+msgstr "Учні самі переходять між частинами."
 
 #: src/network/NetworkPanel.tsx
 msgid "Students on the same Wi-Fi or network as this computer open the app at its address."
@@ -2733,6 +2800,10 @@ msgstr "Іспит буде опубліковано знову з цією ві
 msgid "The exam needs a title."
 msgstr "Іспит повинен мати назву."
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "The exam was not stopped. Try again."
+msgstr "Іспит не зупинено. Спробуйте ще раз."
+
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "Іспит, його малюнки й записи буде видалено назавжди. Це не можна скасувати."
@@ -2878,7 +2949,7 @@ msgstr "Звучить запис: {title}."
 msgid "The recording stopped at {at}."
 msgstr "Запис зупинився на {at}."
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/EndLesson.tsx
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "Кімната закриється для всіх учнів. Відкрити її знову не можна."
 
@@ -2972,9 +3043,21 @@ msgstr "Тест уже почався. Оновіть сторінку."
 msgid "The test must close after it opens."
 msgstr "Тест має закриватися пізніше, ніж відкривається."
 
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test started at {start}. Time: {minutes}."
+msgstr "Тест почався о {start}. Час: {minutes}."
+
 #: src/pages/MyTestsPage.tsx
 msgid "The test started for everyone. Your time ends at {end}."
 msgstr "Тест уже йде в усіх. Ваш час закінчиться о {end}."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test starts at {start}."
+msgstr "Тест почнеться о {start}."
+
+#: src/lesson/MockExamTeacher.tsx
+msgid "The test waits for you: the students see it once you start it."
+msgstr "Тест чекає на вас: учні побачать його, коли ви його запустите."
 
 #: src/assignments/TestTable.tsx
 msgid "The test was not deleted. Reload the page."
@@ -2995,6 +3078,10 @@ msgstr "Тест відкривали в різних браузерах: {devic
 #: src/runner/Screens.tsx
 msgid "The time is up. Your answers are saved."
 msgstr "Час вийшов. Відповіді збережено."
+
+#: src/lesson/MockExamFields.tsx
+msgid "The time starts when you press \"Start now\" in the lesson."
+msgstr "Час піде, коли ви натиснете «Почати зараз» на уроці."
 
 #: src/assignments/GiveTime.tsx
 msgid "The time was not given. Reload the page and try again."
@@ -3079,6 +3166,10 @@ msgstr "зараховано це завдання"
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
 
+#: src/lesson/StudentRows.tsx
+msgid "Time"
+msgstr "Час"
+
 #: src/results/flags.tsx
 msgid "Time away from the test"
 msgstr "Час поза тестом"
@@ -3116,6 +3207,10 @@ msgstr "оцінити"
 #: src/runner/QuestionNav.tsx
 msgid "to review"
 msgstr "повернутися"
+
+#: src/lesson/StartLesson.tsx
+msgid "Together: the class discusses one set of answers, no timer"
+msgstr "Разом: клас обговорює одні спільні відповіді, без таймера"
 
 #: src/explanations/names.ts
 msgid "Too long"
@@ -3443,6 +3538,14 @@ msgstr "Ви здали тест. Відповіді збережено."
 #: src/pages/MyTestsPage.tsx
 msgid "You have finished this test."
 msgstr "Ви закінчили цей тест."
+
+#: src/lesson/ShownPart.tsx
+msgid "You lead the parts"
+msgstr "Частини ведете ви"
+
+#: src/lesson/MockExamFields.tsx
+msgid "You lead the parts: students answer only in the part you show"
+msgstr "Частини ведете ви: учні відповідають лише в показаній частині"
 
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"

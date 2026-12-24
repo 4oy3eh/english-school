@@ -28,6 +28,7 @@ import {
   useDeleteAssignment,
 } from "../api/generated/api.ts";
 import { minutesText } from "../exam/papers.ts";
+import { canStartNow } from "./onSite.ts";
 import { StartNowDialog } from "./StartNow.tsx";
 import { scheduleText } from "./times.ts";
 
@@ -162,21 +163,6 @@ function StartedCount({ test }: { test: Assignment }) {
   );
 }
 
-/**
- * Whether the teacher can still start an on-site test: it waits for
- * "Start now" or starts later.
- *
- * @param test - The test.
- * @param now - The moment it is asked.
- * @returns `true` for an on-site test not started yet.
- */
-function canStartNow(test: Assignment, now: Date): boolean {
-  return (
-    test.kind === TestKind.on_site &&
-    (test.starts_at == null || new Date(test.starts_at).getTime() > now.getTime())
-  );
-}
-
 /** The menu of one test: start it now on site, edit it, delete it (both ask first). */
 function TestActions({ test }: { test: Assignment }) {
   const { t, i18n } = useLingui();
@@ -196,7 +182,7 @@ function TestActions({ test }: { test: Assignment }) {
           <EllipsisVertical aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-48">
-          {openedAt !== null && canStartNow(test, openedAt) ? (
+          {openedAt !== null && canStartNow(test, openedAt.getTime()) ? (
             <DropdownMenuItem onClick={() => setStarting(true)}>
               <Play aria-hidden />
               <Trans>Start now</Trans>

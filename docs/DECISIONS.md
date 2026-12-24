@@ -1038,6 +1038,27 @@ for `npx`):
   seconds of the teacher's start. Starting says when the student's time
   ends (the start plus their minutes), since it does not start now.
 
+### The teacher's side of a mock exam lesson (step 5.1e, 2026-12-24)
+
+- The lesson form asks "How the lesson runs": together (as before) or a
+  mock exam. A mock exam takes the papers (all by default), the minutes
+  (the exam's unless typed) and "You lead the parts" (student-paced by
+  default); the test waits for "Start now" in the lesson.
+- The teacher of a room on a test gets a screen of its own, monitoring
+  first: when the test starts or started, "Start now" and "Stop the exam"
+  (both ask first), "End the lesson", then a row per student (online, the
+  time, the part on screen, questions answered of all and per part, "Give
+  time"), then the pace switch and the part shown.
+- The time in a row counts down on the page from the room's last snapshot,
+  as the student's timer does from its last answer; the device's clock is
+  read only to tell a planned start from a past one.
+- The teacher's Listening player is the runner's (`ListeningPlayer`), with
+  its reports sent to the room (`track`) instead of over HTTP; the room's
+  snapshots bring the tracks back. One speaker, the rules of 3.2c.
+- The start time comes from the tests' list (`GET /api/assignments`): the
+  room's snapshot does not carry it, and it changes only by "Start now",
+  which reads the list again.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says

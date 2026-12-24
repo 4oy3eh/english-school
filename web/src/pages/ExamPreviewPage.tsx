@@ -61,7 +61,7 @@ function Preview({ exam }: { exam: Exam }) {
       <ExamHeader exam={exam} current="preview" />
       {exam.status === "published" ? (
         <>
-          <StartLesson examId={exam.id} />
+          <StartLesson examId={exam.id} papers={exam.papers} />
           <UnpublishButton exam={exam} />
         </>
       ) : null}
