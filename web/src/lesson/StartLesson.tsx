@@ -33,7 +33,7 @@ function useOpenLessonAndJoin() {
 /**
  * The teacher opens a lesson on a published exam: the students who may
  * join and who has control; the room answers together. The mock exam, each
- * student alone with the server timer, comes back here in step 5.1d. Then
+ * student alone with the server timer, comes back here in step 5.1e. Then
  * the teacher goes to the room.
  */
 export function StartLesson({ examId }: { examId: number }) {
