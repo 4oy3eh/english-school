@@ -16,12 +16,16 @@ import {
 /**
  * A single-choice question: its prompt and picture, then one radio per
  * option in the order given. `keyed` (the question with its key) marks the key and adds the
- * marks and whether the options are shuffled for each student.
+ * marks and whether the options are shuffled for each student. With
+ * `ownOrder` (a student's test, options maybe shuffled) the letters follow
+ * the order shown, A first; otherwise each option shows its key, which a
+ * class and its teacher name. The answer is always the option's key.
  */
 export function ChoiceItem({
   examId,
   item,
   keyed,
+  ownOrder,
   name,
   value,
   onChange,
@@ -30,6 +34,7 @@ export function ChoiceItem({
   examId: number;
   item: PublicOf<"single_choice">;
   keyed: KeyedOf<"single_choice"> | undefined;
+  ownOrder: boolean;
 }) {
   const { t } = useLingui();
   const { prompt, image, options } = item;
@@ -48,11 +53,15 @@ export function ChoiceItem({
         value={value}
         onValueChange={(chosen) => onChange(String(chosen))}
       >
-        {options.map((option) => (
+        {options.map((option, place) => (
           <Label key={option.key} className="items-start leading-normal font-normal">
             <RadioGroupItem value={option.key} className="mt-1" />
             <span className="flex flex-wrap items-center gap-x-2">
-              <OptionContent examId={examId} option={option} />
+              <OptionContent
+                examId={examId}
+                option={option}
+                letter={ownOrder ? letterAt(place) : option.key}
+              />
               {option.key === correct ? <CorrectMark /> : null}
             </span>
           </Label>
@@ -68,11 +77,27 @@ export function ChoiceItem({
   );
 }
 
-/** The text or picture of a single-choice option, after its letter. */
-function OptionContent({ examId, option }: { examId: number; option: ChoiceOption }) {
+/** Code point of A, the letter of the first option shown. */
+const LETTER_A = 0x41;
+
+/** The letter of the option shown at `place` (0 is A). */
+function letterAt(place: number): string {
+  return String.fromCodePoint(LETTER_A + place);
+}
+
+/** The text or picture of a single-choice option, after the `letter` shown for it. */
+function OptionContent({
+  examId,
+  option,
+  letter,
+}: {
+  examId: number;
+  option: ChoiceOption;
+  letter: string;
+}) {
   return (
     <>
-      <strong className="font-semibold">{option.key}</strong>
+      <strong className="font-semibold">{letter}</strong>
       {option.kind === "text" ? (
         <span>{option.text}</span>
       ) : (

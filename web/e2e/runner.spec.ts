@@ -158,6 +158,48 @@ test("a student answers, reloads mid-test, reviews and hands in", async ({
   await expect(item.getByText("You have finished this test.")).toBeVisible();
 });
 
+/** An attempt as the runner reads it, only what the letters test touches. */
+interface AttemptJson {
+  sections: { items: { id: number; item: { item_type: string; options?: unknown[] } }[] }[];
+  answers: { item_id: number; answer: string }[];
+}
+
+test("a single choice's letters follow the order shown; the answer is the option's key", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("lina", testInfo);
+  const title = nameOf("Runner letters", testInfo);
+  await giveTest(page, title, await createStudent(page, username, PASSWORD), 3 * HOUR_MS);
+  const student = await logInStudent(browser, username);
+  // The made-up question keeps its printed order (A Open, B Closed); the
+  // attempt is served with its options reversed, as a shuffle may give them.
+  let attemptUrl = "";
+  await student.route(/\/api\/my\/attempts\/\d+$/, async (route) => {
+    attemptUrl = route.request().url();
+    const response = await route.fetch();
+    const attempt = (await response.json()) as AttemptJson;
+    for (const each of attempt.sections.flatMap((section) => section.items)) {
+      each.item.options?.reverse();
+    }
+    await route.fulfill({ response, json: attempt });
+  });
+  await startTest(student, title);
+
+  const radios = student
+    .getByRole("radiogroup", { name: "What does the sign say?" })
+    .getByRole("radio");
+  await expect(radios.nth(0)).toHaveAccessibleName(/^A Closed/);
+  await expect(radios.nth(1)).toHaveAccessibleName(/^B Open/);
+  const saved = answerSaved(student);
+  await radios.nth(0).click();
+  await saved;
+  // The server's own view (not the reordered one) holds the key, B.
+  const attempt = (await (await student.request.get(attemptUrl)).json()) as AttemptJson;
+  expect(attempt.answers.map((answer) => answer.answer)).toEqual(["B"]);
+});
+
 test("the time runs out, the teacher gives more and the student goes on", async ({
   page,
   browser,
