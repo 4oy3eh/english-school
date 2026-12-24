@@ -3,6 +3,17 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — Listening of a mock exam from the teacher's speaker (step 5.1c)
+
+- A mock exam's room keeps the recordings of its Listening paper; the
+  teacher's player reports to it with a `track` message and the exam's
+  rules decide (in order, a locked recording at most its plays, no
+  pause). Every snapshot carries the tracks, so students see which one
+  plays.
+- On site a student's own track report is refused (`409`) and the
+  attempt gives no tracks; the room's shared play, pause and seek are
+  refused in a mock exam.
+
 ## 2026-12-24 — The live screen of a mock exam on the server (step 5.1b)
 
 - A lesson "each alone" is now a mock exam: opening it makes an on-site

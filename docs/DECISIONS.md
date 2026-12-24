@@ -1001,6 +1001,24 @@ for `npx`):
   still join while their time from the start runs, as in an exam where a
   latecomer still sits what is left.
 
+### Listening on site (step 5.1c, 2026-12-24)
+
+- One speaker at the teacher (owner, 2026-12-24): everyone hears the
+  recording at the same moment, with the timings of a real exam. The
+  room of the test keeps the tracks and their progress in memory and
+  applies the teacher's player reports through the same pure rules as a
+  student's player (`attempts::listening::apply`): in order, a locked
+  recording at most its plays, no pause. One copy for the test, not one
+  per attempt: nobody but the teacher plays.
+- Kept in the room, not in `attempt_tracks`: a restart ends the room, and
+  with it the speaker; the teacher starts the next recording by the
+  rules again. Writing them per attempt would make 15 copies of one fact.
+- A student's own track report on site is `409`, and the attempt's view
+  gives no tracks, so an old or edited runner cannot play a second copy
+  over the speaker. The room's shared `play`/`pause`/`seek` (the
+  discussion lesson's player) are refused in a mock exam, so only the
+  exam's rules move a recording there.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says
