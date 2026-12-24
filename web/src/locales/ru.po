@@ -692,6 +692,10 @@ msgstr "Проверить этот раздел"
 msgid "checked"
 msgstr "проверено"
 
+#: src/lesson/StudentReview.tsx
+msgid "Checking together"
+msgstr "Проверяем вместе"
+
 #: src/editor/AssetField.tsx
 msgid "Choose a file"
 msgstr "Выберите файл"
@@ -841,7 +845,7 @@ msgid "Copy as a draft"
 msgstr "Копировать как черновик"
 
 #: src/exam/items/parts.tsx
-#: src/pages/LessonPage.tsx
+#: src/lesson/TheirAnswers.tsx
 msgid "correct"
 msgstr "правильно"
 
@@ -1050,6 +1054,10 @@ msgstr "Каждый отвечает за себя."
 #: src/pages/LessonPage.tsx
 msgid "Everyone has control."
 msgstr "Управляют все."
+
+#: src/lesson/ShownPart.tsx
+msgid "Everyone has finished. Go through the parts and show each part's answers."
+msgstr "Все закончили. Пройдите по частям и покажите ответы каждой части."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Everyone starts together at {when}. Time: {time}."
@@ -2310,6 +2318,10 @@ msgstr "Верно"
 msgid "Right halves: {right} of 2."
 msgstr "Верных половин: {right} из 2."
 
+#: src/lesson/TheirAnswers.tsx
+msgid "Right: {right} of {total}"
+msgstr "Верно: {right} из {total}"
+
 #: src/editor/ItemFields.tsx
 msgid "Row"
 msgstr "Строка"
@@ -2423,6 +2435,10 @@ msgstr "Покажите ученикам адрес сети класса; ос
 #: src/runner/RunnerBar.tsx
 msgid "Show the time"
 msgstr "Показать время"
+
+#: src/lesson/ShownPart.tsx
+msgid "Show this part's answers"
+msgstr "Показать ответы этой части"
 
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
@@ -3515,7 +3531,7 @@ msgstr "Написал ИИ ({model}). Проверьте, исправьте о
 msgid "written, not counted"
 msgstr "написано, не засчитано"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/TheirAnswers.tsx
 msgid "wrong"
 msgstr "неправильно"
 
@@ -3580,6 +3596,10 @@ msgstr "Учитель дал вам ещё время: {time}. Ваши отв�
 #: src/runner/Runner.tsx
 msgid "Your teacher is showing another part: answer there."
 msgstr "Учитель показывает другую часть: отвечайте там."
+
+#: src/lesson/StudentReview.tsx
+msgid "Your teacher shows the answers part by part. Wait for the next part."
+msgstr "Учитель показывает ответы по частям. Дождитесь следующей части."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Your time starts now: {time}."

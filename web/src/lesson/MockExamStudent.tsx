@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Problem } from "@/components/states/Problem";
 import { type Exam, Pace, type RoomView, useJoinAssignment } from "../api/generated/api.ts";
 import { AttemptScreen } from "../runner/AttemptScreen.tsx";
+import { StudentReview } from "./StudentReview.tsx";
 
 /**
  * A student's screen of a mock exam lesson (step 5.1f): until the teacher
  * starts the test, a wait; then the student's own test, which follows the
  * part the teacher shows when they lead the parts. On site the recordings
- * play from the teacher's speaker: the screen says which one plays.
+ * play from the teacher's speaker: the screen says which one plays. Once
+ * the teacher shows a part's answers, the class checks together.
  */
 export function MockExamStudent({
   exam,
@@ -36,12 +38,16 @@ export function MockExamStudent({
   // Each snapshot of the room (the teacher's "Start now" sends one) tries
   // once to join, until the test has started; joining again is harmless.
   const triedAt = useRef<number | null>(null);
+  const checking = room.checked_sections.length > 0;
   useEffect(() => {
-    if (attemptId === null && triedAt.current !== receivedAt) {
+    if (attemptId === null && !checking && triedAt.current !== receivedAt) {
       triedAt.current = receivedAt;
       mutate({ id: testId });
     }
-  }, [receivedAt, attemptId, testId, mutate]);
+  }, [receivedAt, attemptId, checking, testId, mutate]);
+  if (checking) {
+    return <StudentReview exam={exam} room={room} />;
+  }
   if (attemptId === null) {
     return <Waiting failed={join.isError} status={join.data?.status} />;
   }

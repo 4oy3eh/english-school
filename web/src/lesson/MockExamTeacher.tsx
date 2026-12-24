@@ -23,6 +23,16 @@ import { ShownPart } from "./ShownPart.tsx";
 import { StudentRows } from "./StudentRows.tsx";
 import type { LessonRoom } from "./useLessonRoom.ts";
 
+/**
+ * Whether the mock exam is over for everyone who sat it: someone finished
+ * and nobody answers or waits to start minutes given (the server checks
+ * the same before a part's answers are shown).
+ */
+function everyoneFinished(room: RoomView): boolean {
+  const times = room.progress.flatMap((row) => (row.time ? [row.time] : []));
+  return times.length > 0 && times.every((time) => time.state === "finished");
+}
+
 /** How often the start's "not yet" is read again against the clock. */
 const NOW_EVERY_MS = 1000;
 
@@ -80,7 +90,7 @@ export function MockExamTeacher({
         </Problem>
       ) : null}
       <StudentRows exam={exam} room={room} receivedAt={live.receivedAt} testId={testId} />
-      <ShownPart exam={exam} room={room} send={live.send} />
+      <ShownPart exam={exam} room={room} send={live.send} reviewing={everyoneFinished(room)} />
     </div>
   );
 }

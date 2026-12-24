@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link, useParams } from "@tanstack/react-router";
-import { Check, Circle, CircleDot, X } from "lucide-react";
+import { Circle, CircleDot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,7 @@ import {
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { EndLesson } from "../lesson/EndLesson.tsx";
+import { TheirAnswers } from "../lesson/TheirAnswers.tsx";
 import { MockExamStudent } from "../lesson/MockExamStudent.tsx";
 import { MockExamTeacher } from "../lesson/MockExamTeacher.tsx";
 import { SyncedAudio } from "../lesson/SyncedAudio.tsx";
@@ -283,37 +284,6 @@ function RoomSections({
       disabled={!canControl}
       onPick={(position) => send({ type: "go_to", section_index: position })}
     />
-  );
-}
-
-/** For the teacher: every answer given to an item, marked once checked. */
-function TheirAnswers({ room, itemId }: { room: RoomView; itemId: number }) {
-  const given = room.answers.filter((answer) => answer.item_id === itemId);
-  if (given.length === 0) {
-    return null;
-  }
-  return (
-    <ul className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-xs">
-      {given.map((answer) => (
-        <li key={answer.user_id} className="flex items-center gap-1">
-          <span>
-            {answer.username}: {answer.answer}
-          </span>
-          {answer.correct === true ? (
-            <span className="inline-flex items-center gap-1">
-              <Check aria-hidden className="size-4 text-success" />
-              <Trans>correct</Trans>
-            </span>
-          ) : null}
-          {answer.correct === false ? (
-            <span className="inline-flex items-center gap-1">
-              <X aria-hidden className="size-4 text-destructive" />
-              <Trans>wrong</Trans>
-            </span>
-          ) : null}
-        </li>
-      ))}
-    </ul>
   );
 }
 
