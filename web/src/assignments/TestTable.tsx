@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, PenLine, Pencil, Trash2 } from "lucide-react";
+import { EllipsisVertical, PenLine, Pencil, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -23,10 +23,12 @@ import {
 } from "@/components/ui/table";
 import {
   type Assignment,
+  TestKind,
   getListAssignmentsQueryKey,
   useDeleteAssignment,
 } from "../api/generated/api.ts";
 import { minutesText } from "../exam/papers.ts";
+import { StartNowDialog } from "./StartNow.tsx";
 import { scheduleText } from "./times.ts";
 
 /** The tests with their exam, window, minutes and students, and a menu each. */
@@ -58,8 +60,8 @@ export function TestTable({ tests }: { tests: Assignment[] }) {
 }
 
 /**
- * One test: its title (a link to its form) over its exam, its window over
- * its minutes, and how many started. On a phone the students go under the
+ * One test: its title (a link to its form) over its exam, its window or
+ * start over its minutes, and how many started. On a phone the students go under the
  * exam, so the table needs no sideways scroll.
  */
 function TestRow({ test }: { test: Assignment }) {
@@ -85,7 +87,7 @@ function TestRow({ test }: { test: Assignment }) {
         )}
       </TableCell>
       <TableCell className="whitespace-normal">
-        <div>{scheduleText(test, i18n.locale)}</div>
+        <ScheduleCell test={test} />
         <div className="text-muted-foreground">
           {minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}
         </div>
@@ -97,6 +99,24 @@ function TestRow({ test }: { test: Assignment }) {
         <TestActions test={test} />
       </TableCell>
     </TableRow>
+  );
+}
+
+/** When the test is sat: its window, or on site its start or that the teacher starts it. */
+function ScheduleCell({ test }: { test: Assignment }) {
+  const { i18n } = useLingui();
+  const when = scheduleText(test, i18n.locale);
+  if (test.kind === TestKind.window) {
+    return <div>{when}</div>;
+  }
+  return (
+    <div>
+      {when === null ? (
+        <Trans>On site, when you start it</Trans>
+      ) : (
+        <Trans>On site, from {when}</Trans>
+      )}
+    </div>
   );
 }
 
@@ -142,15 +162,33 @@ function StartedCount({ test }: { test: Assignment }) {
   );
 }
 
-/** The menu of one test: edit it, delete it (asks first). */
+/**
+ * Whether the teacher can still start an on-site test: it waits for
+ * "Start now" or starts later.
+ *
+ * @param test - The test.
+ * @param now - The moment it is asked.
+ * @returns `true` for an on-site test not started yet.
+ */
+function canStartNow(test: Assignment, now: Date): boolean {
+  return (
+    test.kind === TestKind.on_site &&
+    (test.starts_at == null || new Date(test.starts_at).getTime() > now.getTime())
+  );
+}
+
+/** The menu of one test: start it now on site, edit it, delete it (both ask first). */
 function TestActions({ test }: { test: Assignment }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
+  const [starting, setStarting] = useState(false);
+  // When the menu opened: whether the test may still start is read then.
+  const [openedAt, setOpenedAt] = useState<Date | null>(null);
   const title = test.title;
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => setOpenedAt(open ? new Date() : null)}>
         <DropdownMenuTrigger
           aria-label={t`Actions for ${title}`}
           className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
@@ -158,6 +196,12 @@ function TestActions({ test }: { test: Assignment }) {
           <EllipsisVertical aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-48">
+          {openedAt !== null && canStartNow(test, openedAt) ? (
+            <DropdownMenuItem onClick={() => setStarting(true)}>
+              <Play aria-hidden />
+              <Trans>Start now</Trans>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             onClick={() =>
               void navigate({ to: "/teacher/tests/$testId", params: { testId: String(test.id) } })
@@ -172,6 +216,12 @@ function TestActions({ test }: { test: Assignment }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <StartNowDialog
+        test={test}
+        minutes={minutesText(test.minutes ?? test.exam_minutes, i18n.locale)}
+        open={starting}
+        onOpenChange={setStarting}
+      />
       <DeleteTestDialog test={test} open={deleting} onOpenChange={setDeleting} />
     </>
   );

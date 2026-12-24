@@ -268,13 +268,17 @@ msgstr "A script put {chars} characters into {question}"
 msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
 msgstr "A signal is a reason to look at the events, not a proof. It never changes the marks."
 
+#: src/assignments/TestFields.tsx
+msgid "A student has joined, so the start and the minutes stay."
+msgstr "A student has joined, so the start and the minutes stay."
+
 #: src/assignments/TestTable.tsx
 msgid "A student has started this test, so it stays."
 msgstr "A student has started this test, so it stays."
 
 #: src/assignments/TestForm.tsx
-msgid "A student has started this test, so its exam, papers and started students stay. Reload the page."
-msgstr "A student has started this test, so its exam, papers and started students stay. Reload the page."
+msgid "A student has started this test, so its exam, papers, kind and started students stay, and on site its start and minutes. Reload the page."
+msgstr "A student has started this test, so its exam, papers, kind and started students stay, and on site its start and minutes. Reload the page."
 
 #: src/assignments/TestFields.tsx
 msgid "A student has started, so the exam and its papers stay."
@@ -1033,6 +1037,18 @@ msgstr "Everyone answers for themselves."
 msgid "Everyone has control."
 msgstr "Everyone has control."
 
+#: src/pages/MyTestsPage.tsx
+msgid "Everyone starts together at {when}. Time: {time}."
+msgstr "Everyone starts together at {when}. Time: {time}."
+
+#: src/pages/MyTestsPage.tsx
+msgid "Everyone starts together when the teacher starts the test. Time: {time}."
+msgstr "Everyone starts together when the teacher starts the test. Time: {time}."
+
+#: src/assignments/StartNow.tsx
+msgid "Everyone's time starts now: {minutes}. A student who joins later has less time."
+msgstr "Everyone's time starts now: {minutes}. A student who joins later has less time."
+
 #: src/assignments/TestFields.tsx
 #: src/pages/ExamsPage.tsx
 msgid "Exam"
@@ -1211,6 +1227,10 @@ msgstr "Home"
 msgid "How far the recording got"
 msgstr "How far the recording got"
 
+#: src/assignments/TestFields.tsx
+msgid "How students sit it"
+msgstr "How students sit it"
+
 #: src/editor/TaskFields.tsx
 msgid "How to mark it (students do not see this)"
 msgstr "How to mark it (students do not see this)"
@@ -1249,6 +1269,10 @@ msgstr "Importing failed. Reload the page and try again."
 msgid "Importing…"
 msgstr "Importing…"
 
+#: src/assignments/TestFields.tsx
+msgid "In a window: each student starts when they like and gets the full time."
+msgstr "In a window: each student starts when they like and gets the full time."
+
 #: src/ai/ProviderList.tsx
 msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
 msgstr "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
@@ -1280,6 +1304,10 @@ msgstr "It goes back to the drafts: no lesson can start on it until a teacher pu
 #: src/settings/ContentFolderForm.tsx
 msgid "It has no exams folder."
 msgstr "It has no exams folder."
+
+#: src/pages/MyTestsPage.tsx
+msgid "It has not started yet."
+msgstr "It has not started yet."
 
 #: src/pages/MyTestsPage.tsx
 msgid "It is not open yet."
@@ -1385,6 +1413,10 @@ msgstr "Language"
 #: src/ai/FeedbackLanguagePicker.tsx
 msgid "Language of the feedback"
 msgstr "Language of the feedback"
+
+#: src/assignments/TestFields.tsx
+msgid "Leave it empty to start the test with \"Start now\" in the tests' list."
+msgstr "Leave it empty to start the test with \"Start now\" in the tests' list."
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "leave it unmarked"
@@ -1847,6 +1879,7 @@ msgstr "Not worth explaining"
 msgid "Not written."
 msgstr "Not written."
 
+#: src/assignments/StartNow.tsx
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
 msgstr "Not yet"
@@ -1878,6 +1911,18 @@ msgstr "offline"
 #: src/pages/LessonPage.tsx
 msgid "OK"
 msgstr "OK"
+
+#: src/assignments/TestTable.tsx
+msgid "On site, from {when}"
+msgstr "On site, from {when}"
+
+#: src/assignments/TestTable.tsx
+msgid "On site, when you start it"
+msgstr "On site, when you start it"
+
+#: src/assignments/TestFields.tsx
+msgid "On site: everyone starts at once and finishes at the same time."
+msgstr "On site: everyone starts at once and finishes at the same time."
 
 #: src/editor/TaskFields.tsx
 msgid "One of the tasks to choose from: left blank, it is not marked"
@@ -2370,6 +2415,10 @@ msgstr "Start"
 msgid "Start ({time})"
 msgstr "Start ({time})"
 
+#: src/assignments/StartNow.tsx
+msgid "Start {title} now?"
+msgstr "Start {title} now?"
+
 #: src/pages/MyTestsPage.tsx
 msgid "Start {title}?"
 msgstr "Start {title}?"
@@ -2377,6 +2426,11 @@ msgstr "Start {title}?"
 #: src/lesson/StartLesson.tsx
 msgid "Start a lesson on this exam"
 msgstr "Start a lesson on this exam"
+
+#: src/assignments/StartNow.tsx
+#: src/assignments/TestTable.tsx
+msgid "Start now"
+msgstr "Start now"
 
 #: src/pages/LessonsPage.tsx
 msgid "Start one from an exam: open it in <0>Exams</0>."
@@ -2393,6 +2447,10 @@ msgstr "Start the test"
 #: src/assignments/TestTable.tsx
 msgid "Started: {started} of {total}"
 msgstr "Started: {started} of {total}"
+
+#: src/assignments/TestFields.tsx
+msgid "Starts"
+msgstr "Starts"
 
 #: src/bank/BankFilters.tsx
 #: src/pages/ExamsPage.tsx
@@ -2906,9 +2964,17 @@ msgstr "The teacher"
 msgid "The teacher has control."
 msgstr "The teacher has control."
 
+#: src/assignments/StartNow.tsx
+msgid "The test has started already. Reload the page."
+msgstr "The test has started already. Reload the page."
+
 #: src/assignments/TestForm.tsx
 msgid "The test must close after it opens."
 msgstr "The test must close after it opens."
+
+#: src/pages/MyTestsPage.tsx
+msgid "The test started for everyone. Your time ends at {end}."
+msgstr "The test started for everyone. Your time ends at {end}."
 
 #: src/assignments/TestTable.tsx
 msgid "The test was not deleted. Reload the page."
@@ -2917,6 +2983,10 @@ msgstr "The test was not deleted. Reload the page."
 #: src/assignments/TestForm.tsx
 msgid "The test was not saved. Reload the page and try again."
 msgstr "The test was not saved. Reload the page and try again."
+
+#: src/assignments/StartNow.tsx
+msgid "The test was not started. Reload the page and try again."
+msgstr "The test was not started. Reload the page and try again."
 
 #: src/results/flags.tsx
 msgid "The test was opened in {devices} different browsers."

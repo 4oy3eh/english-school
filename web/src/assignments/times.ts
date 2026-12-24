@@ -78,21 +78,29 @@ export interface Schedule {
 }
 
 /**
- * When a test is sat, in the interface language: its window, the start of
- * an on-site test, or "–" for one waiting for the teacher's start.
+ * When a test is sat, in the interface language: its window, or the start
+ * of an on-site test.
  *
  * @param schedule - The test's window or start.
  * @param locale - The interface language (`i18n.locale`).
- * @returns The text.
+ * @returns The text; `null` for an on-site test waiting for the teacher's start.
  */
-export function scheduleText(schedule: Schedule, locale: string): string {
+export function scheduleText(schedule: Schedule, locale: string): string | null {
   const { opens_at: opensAt, closes_at: closesAt, starts_at: startsAt } = schedule;
   if (opensAt != null && closesAt != null) {
     return windowText(opensAt, closesAt, locale);
   }
-  if (startsAt == null) {
-    return "–";
-  }
-  const starts = new Date(startsAt);
-  return momentFormat(starts, locale).format(starts);
+  return startsAt == null ? null : momentText(new Date(startsAt), locale);
+}
+
+/**
+ * A moment of a test in the interface language: "22 Dec, 09:00"; the year
+ * only when it is not this year's.
+ *
+ * @param moment - The moment.
+ * @param locale - The interface language (`i18n.locale`).
+ * @returns The text.
+ */
+export function momentText(moment: Date, locale: string): string {
+  return momentFormat(moment, locale).format(moment);
 }

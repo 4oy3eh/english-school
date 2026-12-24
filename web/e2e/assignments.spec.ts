@@ -1,8 +1,10 @@
 // Tests (step 3.1b), at each viewport of the config: a teacher gives the
 // seeded exam to two students found by group, both start it from their own
 // browsers, and a student not given it sees nothing and is refused. Once a
-// student started, the exam stays and the test is not deleted. Each test
-// uses names of its own viewport, so the viewports can run side by side.
+// student started, the exam stays and the test is not deleted. An on-site
+// test (step 5.1d) waits for the teacher's "Start now", and then its start
+// and minutes stay. Each test uses names of its own viewport, so the
+// viewports can run side by side.
 import { type Browser, type Page, expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent as createAccount, logInAs as logIn, nameOf } from "./accounts.ts";
@@ -40,13 +42,20 @@ async function pick(page: Page, label: string, option: string): Promise<void> {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-/** Fills in a test of the seeded exam for the group's students and saves it. */
-async function giveTest(page: Page, title: string, group: string): Promise<void> {
+/**
+ * Fills in a test of the seeded exam for the group's students and saves
+ * it: in a window, or on site waiting for "Start now".
+ */
+async function giveTest(page: Page, title: string, group: string, onSite = false): Promise<void> {
   await page.goto("/teacher/tests");
   await page.getByRole("link", { name: "New test" }).click();
   await page.getByLabel("Title").fill(title);
   await pick(page, "Exam", EXAM_TITLE);
   await page.getByRole("checkbox", { name: /^Reading & Writing/ }).click();
+  if (onSite) {
+    await page.getByRole("radio", { name: /^On site/ }).click();
+    await expect(page.getByLabel("Starts", { exact: true })).toHaveValue("");
+  }
   await pick(page, "Level", "A2 Key");
   await pick(page, "Group", `${group} · A2 Key`);
   await page.getByRole("button", { name: "Choose all shown" }).click();
@@ -134,4 +143,54 @@ test("a test a student started keeps its exam and is not deleted", async ({
   await expect(dialog).toContainText("A student has started this test, so it stays.");
   await dialog.getByRole("button", { name: "Keep the test" }).click();
   await expect(page.getByRole("link", { name: title })).toBeVisible();
+});
+
+test("an on-site test waits for Start now and then keeps its start", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const fedor = nameOf("fedor", testInfo);
+  const galina = nameOf("galina", testInfo);
+  const group = nameOf("Friday A2", testInfo);
+  const title = nameOf("A2 Key on site", testInfo);
+  await createGroup(page, group, [
+    await createStudent(page, fedor),
+    await createStudent(page, galina),
+  ]);
+  await giveTest(page, title, group, true);
+  const row = page.getByRole("row").filter({ hasText: title });
+  await expect(row).toContainText("On site, when you start it");
+
+  const student = await logInAs(browser, fedor);
+  await student.getByRole("link", { name: "My tests" }).click();
+  const item = student.getByRole("listitem").filter({ hasText: title });
+  await expect(item).toContainText("Everyone starts together when the teacher starts the test.");
+  await expect(item).toContainText("It has not started yet.");
+  await expect(item.getByRole("button", { name: "Start" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Start now" }).click();
+  const confirm = page.getByRole("alertdialog", { name: `Start ${title} now?` });
+  await confirm.getByRole("button", { name: "Start now" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(row).toContainText("On site, from");
+
+  // My tests reads the list every few seconds while a test waits for its start.
+  await item.getByRole("button", { name: "Start" }).click();
+  const dialog = student.getByRole("alertdialog", { name: `Start ${title}?` });
+  await expect(dialog).toContainText("The test started for everyone. Your time ends at");
+  await dialog.getByRole("button", { name: "Start the test" }).click();
+  await expect(student.getByRole("heading", { level: 1, name: title })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("link", { name: title }).click();
+  await expect(
+    page.getByText("A student has joined, so the start and the minutes stay."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Starts", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Minutes for the whole test")).toBeDisabled();
+  await expect(page.getByRole("radio", { name: /^In a window/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Save the test" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
 });
