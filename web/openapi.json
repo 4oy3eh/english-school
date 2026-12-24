@@ -434,6 +434,59 @@
         }
       }
     },
+    "/api/assignments/{id}/lesson": {
+      "post": {
+        "tags": ["lessons"],
+        "summary": "Opens the room of an on-site test planned in Tests: a mock exam of its\npapers for its students, student-paced, waiting for \"Start now\" unless\nit started. Gives the room already open on it instead of a second one.",
+        "operationId": "open_test_lesson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A room was open on the test already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedLesson"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The room is open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedLesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test"
+          },
+          "409": {
+            "description": "A test in a window, or its exam is not published"
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/results": {
       "get": {
         "tags": ["results"],
@@ -549,6 +602,49 @@
           },
           "409": {
             "description": "A test in a window, or one that started already"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/stop": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "Stops an on-site test: hands in every attempt whose time runs.\nStudents who have not joined can still join while their time from the\nstart runs.",
+        "operationId": "stop_test",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped: how many attempts were handed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stopped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test"
+          },
+          "409": {
+            "description": "A test in a window"
           }
         }
       }
@@ -3253,7 +3349,7 @@
       },
       "post": {
         "tags": ["lessons"],
-        "summary": "Opens a room on a published exam for the chosen students; the teacher\nthen joins it over the WebSocket like everyone else.",
+        "summary": "Opens a room on a published exam for the chosen students; the teacher\nthen joins it over the WebSocket like everyone else. A mock exam\n(\"each alone\") makes an on-site test of the chosen papers, waiting for\n\"Start now\", which the students sit as attempts.",
         "operationId": "open_lesson",
         "requestBody": {
           "content": {
@@ -3286,7 +3382,7 @@
             "description": "Nothing of the exam is published"
           },
           "422": {
-            "description": "No such exam, no students, or an id that is not a student"
+            "description": "No such exam, no students, an id that is not a student, or for a mock exam papers the exam does not have or minutes out of 1–600"
           }
         }
       }
@@ -3612,6 +3708,9 @@
           },
           "422": {
             "description": "The revision is not positive"
+          },
+          "423": {
+            "description": "A mock exam runs teacher-paced and the item is outside the part the teacher shows"
           }
         }
       }
@@ -4211,6 +4310,24 @@
           }
         }
       },
+      "AnsweredPart": {
+        "type": "object",
+        "description": "How many questions of a part a student answered.",
+        "required": ["section_id", "count"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Questions with an answer.",
+            "minimum": 0
+          },
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The part."
+          }
+        }
+      },
       "AssignedStudent": {
         "type": "object",
         "description": "A student of a test.",
@@ -4743,7 +4860,7 @@
           },
           {
             "type": "object",
-            "description": "Show another section to everyone.",
+            "description": "Show another section to everyone; in a mock exam, the part the\nteacher shows (teacher only).",
             "required": ["section_index", "type"],
             "properties": {
               "section_index": {
@@ -4801,6 +4918,21 @@
               "type": {
                 "type": "string",
                 "enum": ["set_control"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Teacher only, in a mock exam: change who moves through the parts.",
+            "required": ["pace", "type"],
+            "properties": {
+              "pace": {
+                "$ref": "#/components/schemas/Pace",
+                "description": "The new pace."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["set_pace"]
               }
             }
           },
@@ -6455,6 +6587,11 @@
             "$ref": "#/components/schemas/AnswerMode",
             "description": "How the room answers."
           },
+          "assignment_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The on-site test of a mock exam."
+          },
           "exam_id": {
             "type": "integer",
             "format": "int64",
@@ -6657,6 +6794,23 @@
             "format": "int64",
             "description": "A published exam."
           },
+          "minutes": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "A mock exam: the minutes, 1 to 600; `null` for the exam's minutes of\nthe papers.",
+            "minimum": 0
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace",
+            "description": "A mock exam: who moves through the parts at the start."
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Paper"
+            },
+            "description": "A mock exam: the papers sat, at least one of the exam's. Ignored\nwhen the room answers together."
+          },
           "student_ids": {
             "type": "array",
             "items": {
@@ -6820,6 +6974,11 @@
             "description": "The room's id."
           }
         }
+      },
+      "Pace": {
+        "type": "string",
+        "description": "Who moves through the parts of a mock exam.",
+        "enum": ["teacher", "student"]
       },
       "Paper": {
         "type": "string",
@@ -7480,11 +7639,13 @@
           "you",
           "control",
           "answer_mode",
+          "pace",
           "section_index",
           "audio",
           "checked_sections",
           "answers",
-          "people"
+          "people",
+          "progress"
         ],
         "properties": {
           "answer_mode": {
@@ -7496,7 +7657,12 @@
             "items": {
               "$ref": "#/components/schemas/AnswerView"
             },
-            "description": "The answers this user may see: all for the teacher and in shared\nmode, their own for a student in individual mode."
+            "description": "The room's shared answers; none in a mock exam, whose answers are\nin the students' attempts."
+          },
+          "assignment_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The on-site test the students sit in a mock exam; `null` when the\nroom answers together."
           },
           "audio": {
             "$ref": "#/components/schemas/AudioView",
@@ -7524,6 +7690,10 @@
             "format": "int64",
             "description": "Lesson (room) id."
           },
+          "pace": {
+            "$ref": "#/components/schemas/Pace",
+            "description": "Who moves through the parts of a mock exam."
+          },
           "people": {
             "type": "array",
             "items": {
@@ -7531,10 +7701,17 @@
             },
             "description": "The teacher and the students of the room."
           },
+          "progress": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentProgress"
+            },
+            "description": "The teacher's view of a mock exam: a row per student. Empty for\nstudents and when the room answers together."
+          },
           "section_index": {
             "type": "integer",
             "format": "int32",
-            "description": "Index of the section everyone sees.",
+            "description": "Index of the section everyone sees; in a mock exam, of the part the\nteacher shows. The sections of a mock exam are those of its papers.",
             "minimum": 0
           },
           "you": {
@@ -8200,6 +8377,19 @@
         ],
         "description": "What every item of a section refers to: a text, a recording, pictures or\na pool of options."
       },
+      "Stopped": {
+        "type": "object",
+        "description": "What stopping a test did.",
+        "required": ["handed_in"],
+        "properties": {
+          "handed_in": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Attempts handed in now; those already finished are left as they\nwere.",
+            "minimum": 0
+          }
+        }
+      },
       "Student": {
         "type": "object",
         "description": "A student account.",
@@ -8259,6 +8449,41 @@
           "item": {
             "$ref": "#/components/schemas/PublicItem",
             "description": "The question without its key."
+          }
+        }
+      },
+      "StudentProgress": {
+        "type": "object",
+        "description": "Where a student of a mock exam stands, for the teacher.",
+        "required": ["user_id", "answered"],
+        "properties": {
+          "answered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnsweredPart"
+            },
+            "description": "The questions answered, per part with at least one."
+          },
+          "section_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The part on the student's screen, once one was shown."
+          },
+          "time": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttemptTime",
+                "description": "The attempt's time; `null` until the student joined."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The student."
           }
         }
       },

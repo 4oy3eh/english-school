@@ -17,6 +17,8 @@ pub enum Attempts {
     OfStudent(i64),
     /// This attempt.
     One(i64),
+    /// The attempts at this test.
+    OfTest(i64),
 }
 
 /// The time of each attempt chosen, by attempt id, and the database's
@@ -29,10 +31,11 @@ pub async fn times(
     connection: &mut PgConnection,
     which: Attempts,
 ) -> Result<(HashMap<i64, Time>, i64), sqlx::Error> {
-    let (attempt, student) = match which {
-        Attempts::All => (None, None),
-        Attempts::OfStudent(student) => (None, Some(student)),
-        Attempts::One(attempt) => (Some(attempt), None),
+    let (attempt, student, test) = match which {
+        Attempts::All => (None, None, None),
+        Attempts::OfStudent(student) => (None, Some(student), None),
+        Attempts::One(attempt) => (Some(attempt), None, None),
+        Attempts::OfTest(test) => (None, None, Some(test)),
     };
     let now_ms = sqlx::query_scalar!(
         r#"SELECT (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS "now!""#
@@ -47,13 +50,15 @@ pub async fn times(
            JOIN assignments a ON a.id = t.assignment_id
            JOIN assignment_students s
                ON s.assignment_id = t.assignment_id AND s.student_id = t.student_id
-           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)"#,
+           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)
+               AND ($3::bigint IS NULL OR t.assignment_id = $3)"#,
         attempt,
-        student
+        student,
+        test
     )
     .fetch_all(&mut *connection)
     .await?;
-    let mut events = events(connection, attempt, student).await?;
+    let mut events = events(connection, attempt, student, test).await?;
     let times = plans
         .into_iter()
         .map(|row| {
@@ -78,6 +83,7 @@ async fn events(
     connection: &mut PgConnection,
     attempt: Option<i64>,
     student: Option<i64>,
+    test: Option<i64>,
 ) -> Result<HashMap<i64, Vec<Event>>, sqlx::Error> {
     let rows = sqlx::query!(
         r#"SELECT e.attempt_id, e.kind, e.minutes,
@@ -85,9 +91,11 @@ async fn events(
            FROM attempt_time_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
            WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)
+               AND ($3::bigint IS NULL OR t.assignment_id = $3)
            ORDER BY e.attempt_id, e.id"#,
         attempt,
-        student
+        student,
+        test
     )
     .fetch_all(connection)
     .await?;

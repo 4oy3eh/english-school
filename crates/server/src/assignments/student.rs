@@ -287,6 +287,7 @@ async fn join_assignment(
         .await
         .map_err(failed)?
     {
+        state.lessons.test_changed(id);
         tracing::info!(
             assignment = id,
             student = student.id,

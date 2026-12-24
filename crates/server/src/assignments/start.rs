@@ -52,6 +52,7 @@ async fn start_assignment(
     .await
     .map_err(failed)?;
     if started.rows_affected() == 1 {
+        state.lessons.test_changed(id);
         tracing::info!(assignment = id, teacher = teacher.id, "test started");
         return Ok(StatusCode::NO_CONTENT);
     }

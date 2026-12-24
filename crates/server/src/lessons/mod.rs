@@ -5,9 +5,12 @@
 //!
 //! - [`messages`]: the WebSocket messages and the HTTP bodies.
 //! - [`room`]: the rooms in memory and what each message may do.
+//! - `progress`: where each student of a mock exam stands, for the
+//!   teacher.
 //! - `routes` and `socket`: the `/api/lessons` routes and the WebSocket.
 
 pub mod messages;
+mod progress;
 pub mod room;
 mod routes;
 mod socket;

@@ -1,5 +1,8 @@
 //! Lesson rooms in memory: who is in a room, what everyone sees, which
-//! messages each member may send, and the answers recorded at a check.
+//! messages each member may send, and the answers recorded at a check. A
+//! mock exam's room (step 5.1) runs an on-site test: the answers are in
+//! the students' attempts, and the room keeps the pace and the part the
+//! teacher shows.
 //!
 //! A room's state sits behind a `std` mutex that is never held across an
 //! `.await`; a change is announced on a `broadcast` channel and every
@@ -17,7 +20,7 @@ use std::{
 use tokio::sync::broadcast;
 
 use super::messages::{
-    AnswerMode, AnswerView, AudioView, ClientMessage, Control, Person, RoomView,
+    AnswerMode, AnswerView, AudioView, ClientMessage, Control, Pace, Person, RoomView,
 };
 use crate::{
     auth::Role,
@@ -27,10 +30,6 @@ use crate::{
 
 /// Views a slow connection may fall behind before it skips to the newest.
 const CHANGES_CAPACITY: usize = 64;
-
-/// Answer slot of the shared answer of an item (individual answers use the
-/// student's id, which is never 0).
-const SHARED_SLOT: i64 = 0;
 
 /// Locks `mutex`, carrying on after a panic in another holder: a room's
 /// state is always left consistent between statements.
@@ -63,20 +62,74 @@ pub struct Rooms {
     rooms: Mutex<HashMap<i64, Arc<Room>>>,
 }
 
+/// What a room opens with.
+#[derive(Debug)]
+pub struct RoomSetup {
+    /// The teacher who opens it.
+    pub teacher: Member,
+    /// The students who may join.
+    pub students: Vec<Member>,
+    /// The exam, answer key included; for a mock exam, with the sections
+    /// of its papers only.
+    pub exam: Exam,
+    /// Who has control at the start.
+    pub control: Control,
+    /// How the room answers.
+    pub answer_mode: AnswerMode,
+    /// The on-site test of a mock exam.
+    pub assignment_id: Option<i64>,
+    /// Who moves through the parts of a mock exam at the start.
+    pub pace: Pace,
+}
+
 impl Rooms {
-    /// Opens a room for `exam` and returns it.
-    pub fn open(
-        &self,
-        teacher: Member,
-        students: Vec<Member>,
-        exam: Exam,
-        control: Control,
-        answer_mode: AnswerMode,
-    ) -> Arc<Room> {
+    /// Opens a room as `setup` says and returns it; a test has one room at
+    /// most, so the one open on the same test is returned instead.
+    pub fn open(&self, setup: RoomSetup) -> Arc<Room> {
+        let mut rooms = lock(&self.rooms);
+        let same_test = setup.assignment_id.and_then(|test| {
+            rooms
+                .values()
+                .find(|room| room.assignment_id == Some(test))
+                .cloned()
+        });
+        if let Some(room) = same_test {
+            return room;
+        }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
-        let room = Arc::new(Room::new(id, teacher, students, exam, control, answer_mode));
-        lock(&self.rooms).insert(id, Arc::clone(&room));
+        let room = Arc::new(Room::new(id, setup));
+        rooms.insert(id, Arc::clone(&room));
         room
+    }
+
+    /// The open room of on-site test `assignment_id`.
+    pub fn of_test(&self, assignment_id: i64) -> Option<Arc<Room>> {
+        lock(&self.rooms)
+            .values()
+            .find(|room| room.assignment_id == Some(assignment_id))
+            .cloned()
+    }
+
+    /// Tells the room of test `assignment_id`, if one is open, that an
+    /// attempt or the test changed: its teacher reads the progress again.
+    pub fn test_changed(&self, assignment_id: i64) {
+        if let Some(room) = self.of_test(assignment_id) {
+            room.announce(Change::Updated);
+        }
+    }
+
+    /// The only part where students of test `assignment_id` may answer:
+    /// the part the teacher shows, while a room runs it teacher-paced.
+    pub fn paced_section(&self, assignment_id: i64) -> Option<i64> {
+        let room = self.of_test(assignment_id)?;
+        let state = lock(&room.state);
+        if state.pace != Pace::Teacher {
+            return None;
+        }
+        room.exam
+            .sections
+            .get(state.section_index)
+            .map(|section| section.id)
     }
 
     /// The open room `id`.
@@ -175,8 +228,10 @@ struct State {
     /// When each section was first shown; response times count from it.
     first_shown: HashMap<i64, Instant>,
     audio: Audio,
-    /// By item and slot ([`SHARED_SLOT`] or the student's id).
-    answers: HashMap<(i64, i64), Given>,
+    /// Who moves through the parts of a mock exam.
+    pace: Pace,
+    /// The shared answer of each item, by item.
+    answers: HashMap<i64, Given>,
     checked: HashSet<i64>,
     /// Open connections per user.
     online: HashMap<i64, usize>,
@@ -229,20 +284,24 @@ pub struct Room {
     pub exam: Exam,
     /// How the room answers; fixed when it opens.
     pub answer_mode: AnswerMode,
+    /// The on-site test of a mock exam.
+    pub assignment_id: Option<i64>,
     state: Mutex<State>,
     changes: broadcast::Sender<Change>,
 }
 
 impl Room {
     /// A room showing the first section.
-    fn new(
-        id: i64,
-        teacher: Member,
-        students: Vec<Member>,
-        exam: Exam,
-        control: Control,
-        answer_mode: AnswerMode,
-    ) -> Self {
+    fn new(id: i64, setup: RoomSetup) -> Self {
+        let RoomSetup {
+            teacher,
+            students,
+            exam,
+            control,
+            answer_mode,
+            assignment_id,
+            pace,
+        } = setup;
         let mut first_shown = HashMap::new();
         if let Some(section) = exam.sections.first() {
             first_shown.insert(section.id, Instant::now());
@@ -253,6 +312,7 @@ impl Room {
             section_index: 0,
             first_shown,
             audio: Audio::stopped(track),
+            pace,
             answers: HashMap::new(),
             checked: HashSet::new(),
             online: HashMap::new(),
@@ -263,6 +323,7 @@ impl Room {
             students,
             exam,
             answer_mode,
+            assignment_id,
             state: Mutex::new(state),
             changes: broadcast::channel(CHANGES_CAPACITY).0,
         }
@@ -327,10 +388,22 @@ impl Room {
     ) -> Result<Applied, String> {
         let is_teacher = user_id == self.teacher.id;
         let has_control = is_teacher || state.control == Control::Everyone;
+        let mock_exam = self.answer_mode == AnswerMode::Individual;
         match message {
             ClientMessage::SetControl { control } if is_teacher => state.control = control,
+            ClientMessage::SetPace { pace } if is_teacher && mock_exam => state.pace = pace,
             ClientMessage::End if is_teacher => return Ok(Applied::End),
             ClientMessage::SetControl { .. } | ClientMessage::End => {
+                return Err("Only the teacher can do this.".into());
+            }
+            ClientMessage::SetPace { .. } if is_teacher => {
+                return Err("This lesson is not a mock exam.".into());
+            }
+            ClientMessage::SetPace { .. } => return Err("Only the teacher can do this.".into()),
+            ClientMessage::Answer { .. } | ClientMessage::Check if mock_exam => {
+                return Err("In a mock exam the students answer in the test.".into());
+            }
+            ClientMessage::GoTo { .. } if mock_exam && !is_teacher => {
                 return Err("Only the teacher can do this.".into());
             }
             ClientMessage::Answer { item_id, answer } => {
@@ -390,28 +463,19 @@ impl Room {
         if state.checked.contains(&section.id) {
             return Err("This section is checked already.".into());
         }
-        let slot = match self.answer_mode {
-            AnswerMode::Individual if self.is_student(user_id) => user_id,
-            AnswerMode::Individual => {
-                return Err("Students answer for themselves in this lesson.".into());
-            }
-            AnswerMode::Shared
-                if user_id == self.teacher.id || state.control == Control::Everyone =>
-            {
-                SHARED_SLOT
-            }
-            AnswerMode::Shared => return Err("The teacher has control in this lesson.".into()),
-        };
+        if user_id != self.teacher.id && state.control != Control::Everyone {
+            return Err("The teacher has control in this lesson.".into());
+        }
         let answer = answer.trim().to_owned();
         if answer.is_empty() {
-            state.answers.remove(&(item_id, slot));
+            state.answers.remove(&item_id);
         } else {
             let given = Given {
                 by: user_id,
                 answer,
                 at: Instant::now(),
             };
-            state.answers.insert((item_id, slot), given);
+            state.answers.insert(item_id, given);
         }
         Ok(())
     }
@@ -431,17 +495,18 @@ impl Room {
         let total_ms = millis(shown.elapsed());
         let mut answers = Vec::new();
         for exam_item in &section.items {
-            for ((item_id, _), given) in &state.answers {
-                if *item_id == exam_item.id && self.is_student(given.by) {
-                    answers.push(LessonAnswer {
-                        student_id: given.by,
-                        item_id: *item_id,
-                        answer: given.answer.clone(),
-                        correct: is_right(&exam_item.item, &given.answer, self.exam.level),
-                        response_ms: millis(given.at.saturating_duration_since(shown)),
-                        total_ms,
-                    });
-                }
+            let Some(given) = state.answers.get(&exam_item.id) else {
+                continue;
+            };
+            if self.is_student(given.by) {
+                answers.push(LessonAnswer {
+                    student_id: given.by,
+                    item_id: exam_item.id,
+                    answer: given.answer.clone(),
+                    correct: is_right(&exam_item.item, &given.answer, self.exam.level),
+                    response_ms: millis(given.at.saturating_duration_since(shown)),
+                    total_ms,
+                });
             }
         }
         Ok(Applied::Check {
@@ -472,12 +537,10 @@ impl Room {
     #[must_use]
     pub fn view(&self, user_id: i64) -> RoomView {
         let state = lock(&self.state);
-        let sees_all = user_id == self.teacher.id || self.answer_mode == AnswerMode::Shared;
         let mut answers: Vec<AnswerView> = state
             .answers
             .iter()
-            .filter(|(_, given)| sees_all || given.by == user_id)
-            .map(|((item_id, _), given)| self.answer_view(&state, *item_id, given))
+            .map(|(item_id, given)| self.answer_view(&state, *item_id, given))
             .collect();
         answers.sort_by_key(|answer| (answer.item_id, answer.user_id));
         let mut checked_sections: Vec<i64> = state.checked.iter().copied().collect();
@@ -488,6 +551,8 @@ impl Room {
             you: user_id,
             control: state.control,
             answer_mode: self.answer_mode,
+            assignment_id: self.assignment_id,
+            pace: state.pace,
             section_index: u32::try_from(state.section_index).unwrap_or(u32::MAX),
             audio: AudioView {
                 playing: state.audio.playing,
@@ -496,6 +561,7 @@ impl Room {
             checked_sections,
             answers,
             people: self.people(&state),
+            progress: Vec::new(),
         }
     }
 

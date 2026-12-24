@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind, exam_id, papers FROM assignments WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "papers",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "papers"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4befb470f68f6cedc3a7ab06f082abb16cce07e52a1804b4b1d6aeaefae1a6ff"
+}

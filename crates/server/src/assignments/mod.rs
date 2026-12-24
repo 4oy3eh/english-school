@@ -24,6 +24,8 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 
+pub use save::{OnSiteTest, create_on_site};
+
 use crate::{
     AppState, db,
     exams::{

@@ -190,6 +190,59 @@ async fn delete_assignment(
     }
 }
 
+/// The on-site test of a lesson's mock exam (step 5.1b).
+#[derive(Debug, Clone, Copy)]
+pub struct OnSiteTest<'fields> {
+    /// The teacher who opens the lesson.
+    pub teacher: i64,
+    /// The test's title.
+    pub title: &'fields str,
+    /// A published exam.
+    pub exam_id: i64,
+    /// The papers sat.
+    pub papers: &'fields [Paper],
+    /// The minutes; `None` for the exam's minutes of the papers.
+    pub minutes: Option<u16>,
+    /// The students, without extra minutes.
+    pub student_ids: &'fields [i64],
+}
+
+/// Creates the on-site test of a mock exam, waiting for "Start now"; its
+/// id, or `None` when a field is wrong as for a `422` of the test routes.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn create_on_site(pool: &PgPool, test: OnSiteTest<'_>) -> Result<Option<i64>, db::Error> {
+    let input = AssignmentInput {
+        title: test.title.to_owned(),
+        exam_id: test.exam_id,
+        papers: test.papers.to_vec(),
+        minutes: test.minutes,
+        kind: TestKind::OnSite,
+        opens_at: None,
+        closes_at: None,
+        starts_at: None,
+        students: (test.student_ids.iter())
+            .map(|&student_id| StudentInput {
+                student_id,
+                extra_minutes: 0,
+            })
+            .collect(),
+    };
+    match save(pool, Target::New(test.teacher), &input).await? {
+        Saved::Assignment(id) => {
+            tracing::info!(
+                assignment = id,
+                teacher = test.teacher,
+                "lesson test created"
+            );
+            Ok(Some(id))
+        }
+        Saved::NotFound | Saved::Invalid | Saved::Joined => Ok(None),
+    }
+}
+
 /// The status of a save that did not succeed, or the test's id.
 fn answer(saved: Result<Saved, db::Error>) -> Result<i64, StatusCode> {
     match saved {

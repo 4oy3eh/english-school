@@ -1,8 +1,10 @@
 //! The WebSocket of a lesson room: the upgrade checks the session cookie,
 //! the page's origin and the membership; the connection then sends the
 //! client its view after every change and applies the client's messages.
+//! The teacher of a mock exam also gets the students' progress, read at
+//! most twice a second and again at the earliest deadline.
 
-use std::sync::Arc;
+use std::{future, sync::Arc, time::Duration};
 
 use axum::{
     extract::{
@@ -13,11 +15,15 @@ use axum::{
     response::Response,
 };
 use sqlx::PgPool;
-use tokio::sync::broadcast::error::RecvError;
+use tokio::{
+    sync::broadcast::error::RecvError,
+    time::{Instant, sleep_until},
+};
 
 use super::{
     TAG,
     messages::{ClientMessage, ServerMessage},
+    progress::progress,
     room::{Applied, Change, LessonAnswer, Room},
     routes::any_user,
 };
@@ -75,11 +81,63 @@ fn same_origin(headers: &HeaderMap) -> bool {
     origin_host.is_some() && origin_host == host
 }
 
+/// Least time between two reads of the progress for one connection.
+const PROGRESS_EVERY: Duration = Duration::from_millis(500);
+
+/// Read the progress this long after a deadline, so the attempt reads as
+/// stopped.
+const AFTER_DEADLINE: Duration = Duration::from_millis(200);
+
+/// When a connection sends its next view: at once, or later when the
+/// progress was read a moment ago or a deadline comes.
+struct Pacer {
+    /// The on-site test, for the teacher of a mock exam; `None`: the view
+    /// carries no progress and goes at once.
+    test: Option<i64>,
+    /// When the progress was last read.
+    last_read: Option<Instant>,
+    /// When to send a view without a change.
+    wake_at: Option<Instant>,
+}
+
+impl Pacer {
+    /// The pacer of `user_id`'s connection to `room`.
+    fn new(room: &Room, user_id: i64) -> Self {
+        Self {
+            test: room.assignment_id.filter(|_| user_id == room.teacher.id),
+            last_read: None,
+            wake_at: None,
+        }
+    }
+
+    /// Whether a view may go now; if not, a wake-up is set for it.
+    fn may_send_now(&mut self) -> bool {
+        let Some(ready) = self.last_read.filter(|_| self.test.is_some()) else {
+            return true;
+        };
+        let ready = ready + PROGRESS_EVERY;
+        if Instant::now() >= ready {
+            return true;
+        }
+        self.wake_at = Some(self.wake_at.map_or(ready, |at| at.min(ready)));
+        false
+    }
+}
+
+/// Waits until `at`, or forever without it.
+async fn wake(at: Option<Instant>) {
+    match at {
+        Some(at) => sleep_until(at).await,
+        None => future::pending().await,
+    }
+}
+
 /// Serves one connection until the client leaves or the lesson ends.
 async fn run(mut socket: WebSocket, room: Arc<Room>, user_id: i64, state: AppState) {
     let mut changes = room.subscribe();
+    let mut pacer = Pacer::new(&room, user_id);
     room.set_online(user_id, true);
-    let mut open = send(&mut socket, &snapshot(&room, user_id)).await;
+    let mut open = send_view(&mut socket, &room, user_id, &state, &mut pacer).await;
     while open {
         open = tokio::select! {
             incoming = socket.recv() => match incoming {
@@ -92,21 +150,51 @@ async fn run(mut socket: WebSocket, room: Arc<Room>, user_id: i64, state: AppSta
                 }
             },
             change = changes.recv() => match change {
-                Ok(Change::Updated) | Err(RecvError::Lagged(_)) => send(&mut socket, &snapshot(&room, user_id)).await,
+                Ok(Change::Updated) | Err(RecvError::Lagged(_)) if pacer.may_send_now() => {
+                    send_view(&mut socket, &room, user_id, &state, &mut pacer).await
+                }
+                Ok(Change::Updated) | Err(RecvError::Lagged(_)) => true,
                 Ok(Change::Ended) | Err(RecvError::Closed) => {
                     send(&mut socket, &ServerMessage::Ended).await;
                     false
                 }
             },
+            () = wake(pacer.wake_at) => send_view(&mut socket, &room, user_id, &state, &mut pacer).await,
         };
     }
     room.set_online(user_id, false);
 }
 
-fn snapshot(room: &Room, user_id: i64) -> ServerMessage {
-    ServerMessage::Snapshot {
-        room: room.view(user_id),
+/// Sends `user_id` their view of the room, with the progress for the
+/// teacher of a mock exam; `false` when the connection is gone.
+async fn send_view(
+    socket: &mut WebSocket,
+    room: &Room,
+    user_id: i64,
+    state: &AppState,
+    pacer: &mut Pacer,
+) -> bool {
+    let mut view = room.view(user_id);
+    if let Some(test) = pacer.test {
+        let students: Vec<i64> = room.students.iter().map(|student| student.id).collect();
+        let read = match state.pool.acquire().await {
+            Ok(mut connection) => progress(&mut connection, test, &students).await,
+            Err(error) => Err(error.into()),
+        };
+        let now = Instant::now();
+        pacer.last_read = Some(now);
+        pacer.wake_at = match read {
+            Ok((rows, until_deadline)) => {
+                view.progress = rows;
+                until_deadline.map(|until| now + until + AFTER_DEADLINE)
+            }
+            Err(error) => {
+                tracing::error!(%error, lesson = room.id, "lesson: progress not read");
+                Some(now + PROGRESS_EVERY)
+            }
+        };
     }
+    send(socket, &ServerMessage::Snapshot { room: view }).await
 }
 
 /// Sends one message; `false` when the connection is gone.

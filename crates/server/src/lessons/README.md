@@ -3,14 +3,24 @@
 Live lesson rooms on Cambridge exams (trial step 5b). A teacher opens a
 room on a **published** exam for chosen students; everyone joins over a
 WebSocket and sees the same section, hears the recording at the same
-place and, after a check, sees the answers. A lesson has no timer.
+place and, after a check, sees the answers. A lesson answering together
+has no timer; a mock exam has the exam's server timer (step 5.1).
 
 Two settings, chosen by the teacher:
 
 - **Answer mode** (fixed when the room opens): `shared`, one answer per
   question for the whole room, set by whoever has control; or
-  `individual`, every student answers alone (a mock exam) and the room
-  checks together.
+  `individual`, a mock exam: every student sits an **on-site test** of
+  the chosen papers alone, as an attempt with the server timer
+  (`crate::assignments`, `crate::attempts`), and the room keeps no answers
+  of its own. Opening one makes the test, waiting for "Start now"; an
+  on-site test planned in Tests opens its room with
+  `POST /api/assignments/{id}/lesson`. The room's exam has the sections of
+  the test's papers only.
+- **Pace** of a mock exam (the teacher changes it at any time):
+  `student`, each student moves freely; `teacher`, every student answers
+  only in the part the teacher shows (`go_to`); the attempt routes refuse
+  other parts with `423`.
 - **Control** (the teacher changes it at any time): `teacher` only, or
   `everyone`: who may switch sections, play, pause, seek and check.
 
@@ -18,11 +28,12 @@ Two settings, chosen by the teacher:
 |---|---|---|
 | `routes()` | `mod.rs` | The lesson routes with their OpenAPI operations. |
 | `ClientMessage`, `ServerMessage` | `messages.rs` | The WebSocket messages (JSON text frames, tagged by `type`); OpenAPI components, so orval generates their TypeScript types. |
-| `RoomView` | `messages.rs` | The room as one user sees it: section, recording, checked sections, the answers this user may see, people online. |
-| `Rooms` | `room.rs` | The open rooms in memory (in `AppState`); lost on a restart, like the connections. |
+| `RoomView` | `messages.rs` | The room as one user sees it: section, recording, checked sections, the shared answers, people online; for a mock exam its test, its pace, and for the teacher a `StudentProgress` row per student. |
+| `progress()` | `progress.rs` | Where each student of a mock exam stands: the attempt's time, the part on screen, the questions answered per part; and how long until the earliest deadline. |
+| `Rooms` | `room.rs` | The open rooms in memory (in `AppState`); lost on a restart, like the connections. A test has one room at most: `of_test`, `test_changed` (the attempt routes tell the room), `paced_section` (where a teacher-paced mock exam takes answers). |
 | `Room::apply()` | `room.rs` | Applies one message of one user or refuses it with a reason; a check returns the answers to record. |
-| open, list, exam | `routes.rs` | `POST /api/lessons`, `GET /api/lessons`, `GET /api/lessons/{id}/exam`. |
-| WebSocket | `socket.rs` | `GET /api/lessons/{id}/ws`: checks the session, the `Origin` and the membership, then serves the connection. |
+| open, list, exam | `routes.rs` | `POST /api/lessons` (a mock exam also takes `papers`, `minutes`, `pace`), `POST /api/assignments/{id}/lesson`, `GET /api/lessons`, `GET /api/lessons/{id}/exam`. |
+| WebSocket | `socket.rs` | `GET /api/lessons/{id}/ws`: checks the session, the `Origin` and the membership, then serves the connection. The teacher of a mock exam gets the progress read at most twice a second (`Pacer`) and again just after the earliest deadline. |
 
 How a room works:
 
