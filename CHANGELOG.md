@@ -3,6 +3,19 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — AI feedback names a choice's options by their words
+
+- The feedback by skill (step 4.2b) and the explanations (step 4.3) show
+  the AI a single-choice question's options, the student's answer and the
+  key by their words, without letters, and the prompts tell it never to
+  name an option by a letter or its place: each student sees the options
+  in an order of their own (PR #57 letters them as shown).
+- Feedback written before this change shows as stale and the report
+  leaves it out until the teacher asks the AI again; an approved
+  explanation shows as stale in the preview.
+- The teacher's view of a work keeps the exam's order and keys (owner
+  decision, `docs/DECISIONS.md`).
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a

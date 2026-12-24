@@ -1760,6 +1760,27 @@ reviewing #47–#53.
   `<<<` cut), and the result is checked: every skill of the work once, in
   order, each text 1 to 1000 characters. A result that does not fit is
   refused as in 4.2a. The teacher's edit passes the same check.
+- **Options by their words, never by their letters** (owner, 2026-12-24).
+  A student sees a single-choice question's options in an order of their
+  own, and draft PR #57 letters them A, B, C from the top as shown, while
+  the answer saved stays the option's real key. The letter a student saw
+  can differ from the key's, so feedback that says "B was right" would
+  name an option the student may never have seen as B. The AI is shown a
+  choice's options, the student's answer and the key by their words (a
+  picture as "a picture", with its text for screen readers when it has
+  one), and the prompt tells it to name an option only by its words,
+  never by a letter or its place ("the second option"), and for a picture
+  without words to say only that the picture chosen was right or wrong.
+  The explanations' prompt (step 4.3) gets the same words and the same
+  rule. A job asked before this change was shown the letters: its basis
+  differs from the work's now, so its text shows as stale and the report
+  leaves it out until the teacher asks again; an approved explanation
+  shows as stale in the preview.
+- **The teacher's view of a work keeps the original order and keys** (owner,
+  2026-12-24). The work page shows each choice in the exam's order with
+  its own letters; the option the student chose is highlighted with its
+  text, so it is clear which one it was whatever letter the student saw.
+  No change.
 
 ## Explanations (step 4.3, 2026-12-23)
 

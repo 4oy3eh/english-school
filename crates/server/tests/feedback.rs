@@ -100,7 +100,7 @@ async fn a_marked_work_gets_feedback_the_teacher_approves_for_the_report() -> Re
     assert_eq!(input["language"], "en");
     let prompt = input["prompt"].as_str().unwrap_or_default();
     assert!(
-        prompt.contains("answer: B | key: B: Closed | 1 of 1"),
+        prompt.contains("answer: Closed | key: Closed | 1 of 1"),
         "{prompt}"
     );
     let block = feedback(&app, &started).await?;
@@ -194,7 +194,7 @@ async fn a_changed_mark_makes_the_feedback_stale_until_the_teacher_asks_again()
     assert!(queued[1].1, "asked by the teacher");
     let prompt = queued[1].0["prompt"].as_str().unwrap_or_default();
     assert!(
-        prompt.contains("answer: B | key: B: Closed | 0 of 1"),
+        prompt.contains("answer: Closed | key: Closed | 0 of 1"),
         "{prompt}"
     );
     run(&app, &openai).await?;
