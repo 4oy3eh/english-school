@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
+
+- "Stop the exam" closes an on-site test: nobody joins after it, and a
+  student's test ends on their screen at once. A test not started cannot
+  be stopped. Migration `0024` (`assignments.stopped_at`).
+- Checking together shows no names until the teacher turns them on; each
+  answer shows with how many gave it.
+- "Give time" is refused and hidden while the class checks together.
+- "Open the lesson" in an on-site test's menu in Tests.
+- The lesson form picks students by level and group, as the test form
+  does.
+
 ## 2026-12-24 — Checking a mock exam together (step 5.1g)
 
 - Once everyone finished, the teacher shows a mock exam's answers part by

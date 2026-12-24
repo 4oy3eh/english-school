@@ -485,3 +485,20 @@ the answers are saved, and "Review and hand in".
   is over…" for a track not in its turn; a skipped one is a destructive
   alert, "Tell your teacher". A recording plays on across parts; over
   another part a line says whose it is, with "Go to …".
+
+## A mock exam lesson
+
+The teacher's live screen of a mock exam (steps 5.1e–5.1h) may be on the
+projector, so it shows nothing about one student to the class unless the
+teacher asks:
+
+- **Checking together:** each question's answers show once each with how
+  many gave them ("B × 3"), most given first, under "Right: 3 of 5". A
+  switch "Show the students' names", off at first, turns them into
+  "olga: B"; a muted line under it says who sees what.
+- **"Give time"** leaves the student rows once the class checks together.
+- **A stopped test** ends on the student's screen at once ("You handed in
+  the test."); a student who never joined reads "Your teacher has stopped
+  the test." with an icon.
+- **From Tests:** an on-site test's menu has "Open the lesson", which goes
+  to its live screen; a refusal shows as an alert under the menu button.
