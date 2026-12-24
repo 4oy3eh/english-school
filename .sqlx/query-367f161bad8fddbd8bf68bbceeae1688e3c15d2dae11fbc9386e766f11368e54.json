@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT coalesce(CASE WHEN a.kind = 'on_site' THEN\n                               (SELECT o.minutes FROM exam_attempts o\n                                WHERE o.assignment_id = a.id ORDER BY o.id LIMIT 1)\n                           END,\n                           a.minutes) AS minutes,\n                  a.papers, a.exam_id, v.id AS version_id, v.level, s.extra_minutes,\n                  (extract(epoch FROM a.starts_at) * 1000)::bigint AS starts_ms,\n                  (extract(epoch FROM now()) * 1000)::bigint AS \"now_ms!\"\n           FROM assignments a\n           JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2\n           JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'\n           WHERE a.id = $1\n               AND ((a.kind = 'window' AND a.opens_at <= now() AND now() < a.closes_at)\n                    OR (a.kind = 'on_site' AND a.starts_at <= now()))\n           FOR SHARE OF a",
+  "query": "SELECT coalesce(CASE WHEN a.kind = 'on_site' THEN\n                               (SELECT o.minutes FROM exam_attempts o\n                                WHERE o.assignment_id = a.id ORDER BY o.id LIMIT 1)\n                           END,\n                           a.minutes) AS minutes,\n                  a.papers, a.exam_id, v.id AS version_id, v.level, s.extra_minutes,\n                  (extract(epoch FROM a.starts_at) * 1000)::bigint AS starts_ms,\n                  (extract(epoch FROM now()) * 1000)::bigint AS \"now_ms!\"\n           FROM assignments a\n           JOIN assignment_students s ON s.assignment_id = a.id AND s.student_id = $2\n           JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'\n           WHERE a.id = $1\n               AND ((a.kind = 'window' AND a.opens_at <= now() AND now() < a.closes_at)\n                    OR (a.kind = 'on_site' AND a.starts_at <= now() AND a.stopped_at IS NULL))\n           FOR SHARE OF a",
   "describe": {
     "columns": [
       {
@@ -94,5 +94,5 @@
       null
     ]
   },
-  "hash": "a24d83f55268851b4a9a5873aba2952857ef2feec17fb57c693f9ee5c3358419"
+  "hash": "367f161bad8fddbd8bf68bbceeae1688e3c15d2dae11fbc9386e766f11368e54"
 }

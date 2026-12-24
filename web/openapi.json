@@ -609,7 +609,7 @@
     "/api/assignments/{id}/stop": {
       "post": {
         "tags": ["attempts"],
-        "summary": "Stops an on-site test: hands in every attempt whose time runs.\nStudents who have not joined can still join while their time from the\nstart runs.",
+        "summary": "Stops an on-site test that started: hands in every attempt whose time\nruns and closes the test, so nobody joins after it (owner, 2026-12-24).",
         "operationId": "stop_test",
         "parameters": [
           {
@@ -644,7 +644,7 @@
             "description": "No such test"
           },
           "409": {
-            "description": "A test in a window"
+            "description": "A test in a window, or one not started"
           }
         }
       }
@@ -1380,6 +1380,9 @@
           },
           "404": {
             "description": "The student has not started the test"
+          },
+          "409": {
+            "description": "The test's mock exam is being checked together: its answers are shown"
           },
           "422": {
             "description": "Minutes out of 1–600"
@@ -3598,7 +3601,7 @@
             "description": "No such test, or the student is not in it"
           },
           "409": {
-            "description": "The test is not open now (on site: not started, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"
+            "description": "The test is not open now (on site: not started, stopped, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"
           }
         }
       }
@@ -7674,6 +7677,7 @@
           "control",
           "answer_mode",
           "pace",
+          "stopped",
           "section_index",
           "audio",
           "checked_sections",
@@ -7748,6 +7752,10 @@
             "format": "int32",
             "description": "Index of the section everyone sees; in a mock exam, of the part the\nteacher shows. The sections of a mock exam are those of its papers.",
             "minimum": 0
+          },
+          "stopped": {
+            "type": "boolean",
+            "description": "Whether the teacher stopped the mock exam's test: every attempt was\nhanded in, and nobody joins any more."
           },
           "tracks": {
             "type": "array",

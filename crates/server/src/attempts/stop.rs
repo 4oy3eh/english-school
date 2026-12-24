@@ -1,5 +1,6 @@
 //! "Stop the exam" of an on-site test (step 5.1b): every attempt whose
-//! time still runs is handed in and graded, as by its student.
+//! time still runs is handed in and graded, as by its student, and the
+//! test closes: nobody joins after it.
 
 use axum::{
     Json,
@@ -35,9 +36,8 @@ struct Stopped {
     handed_in: u32,
 }
 
-/// Stops an on-site test: hands in every attempt whose time runs.
-/// Students who have not joined can still join while their time from the
-/// start runs.
+/// Stops an on-site test that started: hands in every attempt whose time
+/// runs and closes the test, so nobody joins after it (owner, 2026-12-24).
 #[utoipa::path(
     post,
     path = "/api/assignments/{id}/stop",
@@ -48,7 +48,7 @@ struct Stopped {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "No such test"),
-        (status = CONFLICT, description = "A test in a window"),
+        (status = CONFLICT, description = "A test in a window, or one not started"),
     ),
 )]
 async fn stop_test(
@@ -58,14 +58,11 @@ async fn stop_test(
 ) -> Result<Json<Stopped>, StatusCode> {
     let teacher = login::require(&auth, Role::Teacher).await?;
     let failed = |error: db::Error| internal_error("stop a test", &*error);
-    let kind = sqlx::query_scalar!("SELECT kind FROM assignments WHERE id = $1", id)
-        .fetch_optional(&state.pool)
-        .await
-        .map_err(|error| failed(error.into()))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-    if kind != "on_site" {
+    if !close(&state.pool, id).await.map_err(failed)?? {
         return Err(StatusCode::CONFLICT);
     }
+    // Closed first: a join still running holds the test's row, so it ends
+    // before the close, and its attempt is among those read here.
     let attempts = sqlx::query_scalar!(
         "SELECT id FROM exam_attempts WHERE assignment_id = $1 ORDER BY id",
         id
@@ -79,7 +76,7 @@ async fn stop_test(
             handed_in += 1;
         }
     }
-    state.lessons.test_changed(id);
+    state.lessons.test_stopped(id);
     tracing::info!(
         assignment = id,
         teacher = teacher.id,
@@ -87,6 +84,31 @@ async fn stop_test(
         "test stopped"
     );
     Ok(Json(Stopped { handed_in }))
+}
+
+/// Marks test `id` stopped, keeping the first stop's moment: `Ok(true)`
+/// for an on-site test that started, `Ok(false)` for another test, `404`
+/// for no test.
+async fn close(pool: &PgPool, id: i64) -> Result<Result<bool, StatusCode>, db::Error> {
+    let closed = sqlx::query_scalar!(
+        r#"UPDATE assignments SET stopped_at = coalesce(stopped_at, now())
+           WHERE id = $1 AND kind = 'on_site' AND starts_at <= now()
+           RETURNING 1 AS "one!""#,
+        id
+    )
+    .fetch_optional(pool)
+    .await?;
+    if closed.is_some() {
+        return Ok(Ok(true));
+    }
+    let exists = sqlx::query_scalar!(r#"SELECT 1 AS "one!" FROM assignments WHERE id = $1"#, id)
+        .fetch_optional(pool)
+        .await?;
+    Ok(if exists.is_some() {
+        Ok(false)
+    } else {
+        Err(StatusCode::NOT_FOUND)
+    })
 }
 
 /// Hands attempt `id` in and grades it when its time runs; whether it did.

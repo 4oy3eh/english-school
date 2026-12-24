@@ -51,6 +51,7 @@ struct TimeInput {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "The student has not started the test"),
+        (status = CONFLICT, description = "The test's mock exam is being checked together: its answers are shown"),
         (status = UNPROCESSABLE_ENTITY, description = "Minutes out of 1–600"),
     ),
 )]
@@ -63,6 +64,11 @@ async fn give_time(
     let teacher = login::require(&auth, Role::Teacher).await?;
     if input.minutes == 0 || input.minutes > MAX_MINUTES {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    // More minutes would reopen the attempt while the right answers are
+    // on the class's screens.
+    if (state.lessons.of_test(id)).is_some_and(|room| room.has_checked()) {
+        return Err(StatusCode::CONFLICT);
     }
     let change = Change::Grant {
         by: teacher.id,

@@ -95,6 +95,7 @@ async fn open_lesson(
         answer_mode: new.answer_mode,
         assignment_id,
         pace,
+        stopped: false,
     });
     tracing::info!(lesson = room.id, exam = room.exam.id, "lesson opened");
     Ok((StatusCode::CREATED, Json(OpenedLesson { id: room.id })))
@@ -148,7 +149,8 @@ async fn open_test_lesson(
     }
     let failed = |error: &dyn std::fmt::Display| internal_error("open a test's lesson", error);
     let test = sqlx::query!(
-        "SELECT kind, exam_id, papers FROM assignments WHERE id = $1",
+        r#"SELECT kind, exam_id, papers, stopped_at IS NOT NULL AS "stopped!"
+           FROM assignments WHERE id = $1"#,
         id
     )
     .fetch_optional(&state.pool)
@@ -182,6 +184,7 @@ async fn open_test_lesson(
         answer_mode: AnswerMode::Individual,
         assignment_id: Some(id),
         pace: Pace::Student,
+        stopped: test.stopped,
     });
     tracing::info!(lesson = room.id, assignment = id, "test lesson opened");
     Ok((StatusCode::CREATED, Json(OpenedLesson { id: room.id })))

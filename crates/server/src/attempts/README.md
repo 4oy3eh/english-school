@@ -16,7 +16,7 @@ The rules are in `docs/DECISIONS.md`, "Exam runner".
 | `StudentSection`, `StudentItem`, `PublicItem`, `student_sections` | `view.rs` | The sections of the test's papers with every item without its key, rubric or marks; single-choice options shuffled per attempt. |
 | student routes | `student.rs` | Reading the attempt, saving an answer, the part on screen, submit, "Start" again. |
 | "Give time" | `teacher.rs` | Minutes for one student's attempt. |
-| "Stop the exam" | `stop.rs` | Every running attempt of an on-site test handed in and graded. |
+| "Stop the exam" | `stop.rs` | Every running attempt of an on-site test handed in and graded, and the test closed: nobody joins after it. |
 
 Routes:
 
@@ -28,8 +28,8 @@ Routes:
 | `POST /api/my/attempts/{id}/submit` | Its student | `200` with the time, once the attempt is graded (`../results/`); `409` when it is not running |
 | `POST /api/my/attempts/{id}/tracks/{section_id}` | Its student | The player's report on the track starting at that part: `{"action": "start"}`, `resume`, `ended`, or `progress`, `stopped`, `error` with `position_ms`; `200` with every track, also for a late report that changes nothing; `404` when no track starts there, `409` when the time stopped or the rules refuse it (not its turn, no plays left, a start during a play), `422` for a position outside 0–24 h. On site (step 5.1c) every report is `409`: the recordings play from the teacher's screen |
 | `POST /api/my/attempts/{id}/resume` | Its student | The minutes given after the time stopped run from now: `200` with the time; `409` when none wait |
-| `POST /api/assignments/{id}/stop` | Teacher | "Stop the exam" of an on-site test: `200 {"handed_in"}`, the attempts whose time ran, each handed in and graded as by its student; `404`, `409` for a test in a window |
-| `POST /api/assignments/{id}/students/{student_id}/time` | Teacher | `{"minutes"}` 1–600: while the attempt runs its end moves, after it stopped they wait for "Start"; `200` with the time, `404` when the student has not started, `422` |
+| `POST /api/assignments/{id}/stop` | Teacher | "Stop the exam" of an on-site test that started: `200 {"handed_in"}`, the attempts whose time ran, each handed in and graded as by its student; the test closes (`stopped_at`), so nobody joins after it, and the room's snapshots say `stopped`; `404`, `409` for a test in a window or one not started |
+| `POST /api/assignments/{id}/students/{student_id}/time` | Teacher | `{"minutes"}` 1–600: while the attempt runs its end moves, after it stopped they wait for "Start"; `200` with the time, `404` when the student has not started, `409` while the test's mock exam is checked together (its answers are on screen), `422` |
 
 A change of an attempt (a save, the part shown, a submit, a resume,
 "Give time", "Stop the exam") tells the room of its test, if one is open,
