@@ -168,7 +168,9 @@ export class AnswerSaver {
     } else if (status === 409) {
       this.stop();
       this.events.onStopped();
-    } else if (status === "network" || status >= 500) {
+    } else if (status === "network" || status >= 500 || status === 423) {
+      // `423`: the teacher leads the parts and shows another one; the answer
+      // is kept and tried again, so it saves once they come back to it.
       entry.failures += 1;
       const wait = Math.min(FIRST_RETRY_MS * 2 ** (entry.failures - 1), MAX_RETRY_MS);
       entry.retry = setTimeout(() => {

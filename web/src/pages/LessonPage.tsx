@@ -12,6 +12,7 @@ import {
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
 import { EndLesson } from "../lesson/EndLesson.tsx";
+import { MockExamStudent } from "../lesson/MockExamStudent.tsx";
 import { MockExamTeacher } from "../lesson/MockExamTeacher.tsx";
 import { SyncedAudio } from "../lesson/SyncedAudio.tsx";
 import { type LessonRoom, useLessonRoom } from "../lesson/useLessonRoom.ts";
@@ -116,8 +117,17 @@ function Room({ lessonId, exam }: { lessonId: number; exam: Exam }) {
   const isTeacher = room.people.some(
     (person) => person.user_id === room.you && person.role === "teacher",
   );
-  if (isTeacher && room.assignment_id != null) {
-    return <MockExamTeacher exam={exam} room={room} live={live} testId={room.assignment_id} />;
+  if (room.assignment_id != null) {
+    return isTeacher ? (
+      <MockExamTeacher exam={exam} room={room} live={live} testId={room.assignment_id} />
+    ) : (
+      <MockExamStudent
+        exam={exam}
+        room={room}
+        receivedAt={live.receivedAt}
+        testId={room.assignment_id}
+      />
+    );
   }
   const canControl = isTeacher || room.control === "everyone";
   return (

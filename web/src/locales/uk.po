@@ -2941,9 +2941,17 @@ msgstr "Запис закінчився."
 msgid "The recording is playing."
 msgstr "Звучить запис."
 
+#: src/lesson/MockExamStudent.tsx
+msgid "The recording of {title} is playing from your teacher's speaker."
+msgstr "Запис до частини {title} грає з колонки вчителя."
+
 #: src/runner/TrackPanel.tsx
 msgid "The recording of {title} is playing."
 msgstr "Звучить запис: {title}."
+
+#: src/runner/PartView.tsx
+msgid "The recording plays from your teacher's speaker."
+msgstr "Запис грає з колонки вчителя."
 
 #: src/runner/TrackPanel.tsx
 msgid "The recording stopped at {at}."
@@ -2975,6 +2983,7 @@ msgstr "Сервер недоступний. Відповідь не збере�
 
 #: src/assignments/GiveTime.tsx
 #: src/assignments/TestForm.tsx
+#: src/lesson/MockExamStudent.tsx
 #: src/pages/LoginPage.tsx
 #: src/pages/MyTestsPage.tsx
 #: src/runner/ReviewScreen.tsx
@@ -3034,6 +3043,10 @@ msgstr "Вчитель"
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "Керує вчитель."
+
+#: src/lesson/MockExamStudent.tsx
+msgid "The test has not started yet. It opens here when your teacher starts it."
+msgstr "Тест ще не почався. Він відкриється тут, коли вчитель його запустить."
 
 #: src/assignments/StartNow.tsx
 msgid "The test has started already. Reload the page."
@@ -3096,7 +3109,7 @@ msgstr "Їхні телефони мають бути в тій самій ме�
 msgid "There is no such exam."
 msgstr "Такого іспиту немає."
 
-#: src/pages/TestRunPage.tsx
+#: src/runner/AttemptScreen.tsx
 msgid "There is no such test of yours. Open it from My tests."
 msgstr "Такого вашого тесту немає. Відкрийте його з «Моїх тестів»."
 
@@ -3162,6 +3175,7 @@ msgstr "Цей учень ще не почав тест."
 msgid "this task counts"
 msgstr "зараховано це завдання"
 
+#: src/lesson/MockExamStudent.tsx
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
@@ -3562,6 +3576,10 @@ msgstr "Ваша оцінка: {name}"
 #: src/runner/Screens.tsx
 msgid "Your teacher gave you more time: {time}. Your answers are kept."
 msgstr "Учитель дав вам ще час: {time}. Ваші відповіді збережено."
+
+#: src/runner/Runner.tsx
+msgid "Your teacher is showing another part: answer there."
+msgstr "Учитель показує іншу частину: відповідайте там."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Your time starts now: {time}."

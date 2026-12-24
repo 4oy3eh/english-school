@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { LoaderCircle } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import type { AttemptView } from "../api/generated/api.ts";
 import type { Answering } from "../exam/ExamSection.tsx";
 import { useBehaviour } from "./behaviour.ts";
@@ -21,22 +21,30 @@ const TYPING_DELAY_MS = 1000;
  * answers saved as they change. When the time runs out the answers left
  * are sent (the server takes them for a few seconds more) and the attempt
  * is read again (`onEnded`), which ends the runner, or lets it go on if the
- * teacher gave time meanwhile.
+ * teacher gave time meanwhile. In a mock exam lesson the teacher may lead
+ * the parts: `lead` is the part they show, the runner goes there with them
+ * and takes answers only there; `notice` goes over the part.
  */
 export function Runner({
   attempt,
   server,
   onEnded,
+  lead = null,
+  notice = null,
 }: {
   attempt: AttemptView;
   server: ServerTime;
   onEnded: () => Promise<unknown>;
+  lead?: number | null;
+  notice?: ReactNode;
 }) {
   const time = useAttemptTime(attempt, server, onEnded);
   // Every change of the answers or of their saving renders the runner again.
   useSyncExternalStore(time.saver.subscribe, time.saver.snapshot);
   const { flags, toggle } = useFlags(attempt.id);
-  const place = usePlace(attempt);
+  const place = usePlace(attempt, lead);
+  const shown = attempt.sections[place.part.current]?.id;
+  const outsideLead = lead !== null && (place.reviewing || shown !== lead);
   const player = useListening(attempt);
   const behaviour = useBehaviour(attempt.id);
   const marks: QuestionMarks = {
@@ -49,7 +57,7 @@ export function Runner({
       behaviour.answered(itemId);
       time.saver.set(itemId, answer);
     },
-    disabled: time.ending,
+    disabled: time.ending || outsideLead,
     openTasks: true,
   };
   return (
@@ -62,6 +70,8 @@ export function Runner({
       />
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
         {time.ending ? <EndingNote /> : null}
+        {notice}
+        {outsideLead && !time.ending ? <LeadNote /> : null}
         <PasteNote shown={behaviour.pasteRefused} />
         {place.reviewing ? (
           <ReviewScreen
@@ -80,6 +90,7 @@ export function Runner({
             marks={marks}
             onFlag={toggle}
             player={player}
+            onSite={attempt.on_site}
           />
         )}
       </main>
@@ -96,6 +107,15 @@ function PasteNote({ shown }: { shown: boolean }) {
     <output aria-live="polite" className="font-medium empty:hidden">
       {shown ? <Trans>Only text from this test can be pasted.</Trans> : null}
     </output>
+  );
+}
+
+/** Why the answers are locked: the teacher leads the parts and shows another. */
+function LeadNote() {
+  return (
+    <p className="font-medium">
+      <Trans>Your teacher is showing another part: answer there.</Trans>
+    </p>
   );
 }
 
