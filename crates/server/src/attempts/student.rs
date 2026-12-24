@@ -121,8 +121,11 @@ struct AttemptView {
     /// The answers saved so far.
     answers: Vec<SavedAnswer>,
     /// The recordings of the Listening paper in play order, with the
-    /// student's progress.
+    /// student's progress; empty on site.
     tracks: Vec<TrackView>,
+    /// An on-site test: its recordings play from the teacher's speaker, so
+    /// the student's screen plays none.
+    on_site: bool,
 }
 
 /// An answer saved to an item.
@@ -206,6 +209,7 @@ async fn attempt_view(
         sections: student_sections(sections, &attempt.papers, id)?,
         answers,
         tracks,
+        on_site: attempt.on_site,
     }))
 }
 

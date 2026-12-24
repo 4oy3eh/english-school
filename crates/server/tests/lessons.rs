@@ -944,5 +944,6 @@ async fn on_site_the_students_own_player_plays_nothing() -> Result<(), db::Error
         )
         .await?;
     assert_eq!(view["tracks"], json!([]));
+    assert_eq!(view["on_site"], json!(true));
     served.app.stop().await
 }

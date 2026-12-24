@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, ArrowRight, Eraser, Flag, Highlighter } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, Eraser, Flag, Highlighter } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
@@ -25,6 +25,16 @@ function hasRecording(section: StudentSection): boolean {
   return (
     stimulus.kind === "audio_asset" ||
     (stimulus.kind === "matching_pool" && Boolean(stimulus.audio))
+  );
+}
+
+/** On site, in the place of a part's recording: it plays from the teacher's speaker. */
+function SpeakerLine() {
+  return (
+    <p className="flex items-center gap-2 rounded-md border bg-muted/40 px-4 py-2">
+      <AudioLines aria-hidden className="size-5 shrink-0" />
+      <Trans>The recording plays from your teacher's speaker.</Trans>
+    </p>
   );
 }
 
@@ -56,6 +66,7 @@ export function PartView({
   marks,
   onFlag,
   player,
+  onSite,
 }: {
   examId: number;
   attemptId: number;
@@ -64,6 +75,7 @@ export function PartView({
   marks: QuestionMarks;
   onFlag: (itemId: number) => void;
   player: ListeningPlayer;
+  onSite: boolean;
 }) {
   const section = place.sections[place.current];
   const stimulus = useRef<HTMLDivElement>(null);
@@ -85,7 +97,13 @@ export function PartView({
           showAnswers={false}
           answering={answering}
           stimulusRef={stimulus}
-          renderAudio={ownPanel ? () => panel : undefined}
+          renderAudio={
+            onSite && hasRecording(section)
+              ? () => <SpeakerLine />
+              : ownPanel
+                ? () => panel
+                : undefined
+          }
           beforeStimulus={
             <>
               {ownPanel ? null : panel}

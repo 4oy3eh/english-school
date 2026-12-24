@@ -22,7 +22,7 @@ Routes:
 
 | Route | Who | Answer |
 |---|---|---|
-| `GET /api/my/attempts/{id}` | Its student | Title, `exam_id`, level, `time`, `section_id` (the part last on screen), `sections` without keys, `answers` with their `revision`, `tracks` (the Listening paper's recordings with the student's progress); `404` for another's attempt |
+| `GET /api/my/attempts/{id}` | Its student | Title, `exam_id`, level, `time`, `section_id` (the part last on screen), `sections` without keys, `answers` with their `revision`, `tracks` (the Listening paper's recordings with the student's progress; empty on site), `on_site` (its recordings play from the teacher's speaker); `404` for another's attempt |
 | `PUT /api/my/attempts/{id}/answers/{item_id}` | Its student | `{"answer", "revision"}`; `200` with the time, also when a newer revision was saved before (the older one is ignored); `404` for an item outside the test's papers, `423` for an item outside the part a teacher-paced mock exam shows (step 5.1b), `409` once the time stopped (10 s of grace after it ran out, none after a submit), `413` over 256 KiB, `422` for a revision below 1 |
 | `PUT /api/my/attempts/{id}/section` | Its student | `{"section_id"}`: the part on screen, and the first time each part was shown; `200` with the time, `404`, `409` as above |
 | `POST /api/my/attempts/{id}/submit` | Its student | `200` with the time, once the attempt is graded (`../results/`); `409` when it is not running |

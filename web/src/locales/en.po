@@ -2941,9 +2941,17 @@ msgstr "The recording has ended."
 msgid "The recording is playing."
 msgstr "The recording is playing."
 
+#: src/lesson/MockExamStudent.tsx
+msgid "The recording of {title} is playing from your teacher's speaker."
+msgstr "The recording of {title} is playing from your teacher's speaker."
+
 #: src/runner/TrackPanel.tsx
 msgid "The recording of {title} is playing."
 msgstr "The recording of {title} is playing."
+
+#: src/runner/PartView.tsx
+msgid "The recording plays from your teacher's speaker."
+msgstr "The recording plays from your teacher's speaker."
 
 #: src/runner/TrackPanel.tsx
 msgid "The recording stopped at {at}."
@@ -2975,6 +2983,7 @@ msgstr "The server cannot be reached. The answer was not saved."
 
 #: src/assignments/GiveTime.tsx
 #: src/assignments/TestForm.tsx
+#: src/lesson/MockExamStudent.tsx
 #: src/pages/LoginPage.tsx
 #: src/pages/MyTestsPage.tsx
 #: src/runner/ReviewScreen.tsx
@@ -3034,6 +3043,10 @@ msgstr "The teacher"
 #: src/pages/LessonPage.tsx
 msgid "The teacher has control."
 msgstr "The teacher has control."
+
+#: src/lesson/MockExamStudent.tsx
+msgid "The test has not started yet. It opens here when your teacher starts it."
+msgstr "The test has not started yet. It opens here when your teacher starts it."
 
 #: src/assignments/StartNow.tsx
 msgid "The test has started already. Reload the page."
@@ -3096,7 +3109,7 @@ msgstr "Their phones must be on the same Wi-Fi as this computer."
 msgid "There is no such exam."
 msgstr "There is no such exam."
 
-#: src/pages/TestRunPage.tsx
+#: src/runner/AttemptScreen.tsx
 msgid "There is no such test of yours. Open it from My tests."
 msgstr "There is no such test of yours. Open it from My tests."
 
@@ -3162,6 +3175,7 @@ msgstr "This student has not started the test."
 msgid "this task counts"
 msgstr "this task counts"
 
+#: src/lesson/MockExamStudent.tsx
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "This test is not open now. Ask your teacher."
@@ -3562,6 +3576,10 @@ msgstr "Your mark for {name}"
 #: src/runner/Screens.tsx
 msgid "Your teacher gave you more time: {time}. Your answers are kept."
 msgstr "Your teacher gave you more time: {time}. Your answers are kept."
+
+#: src/runner/Runner.tsx
+msgid "Your teacher is showing another part: answer there."
+msgstr "Your teacher is showing another part: answer there."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Your time starts now: {time}."

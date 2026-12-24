@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson). Next: 5.1f (the student's side), 5.1g (checking together) | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side). Next: 5.1g (checking together) | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -573,7 +573,7 @@ answer modes, as in step 5b of the trial: **each alone** and **together**.
   results (3.3).
 
 Sub-steps, one PR each, stacked: each branches from the one before. `main`
-keeps working between them: until 5.1f a student in a mock exam room sees the room's page, not the runner; until 5.1e the lesson's start form offered only
+keeps working between them: until 5.1e the lesson's start form offered only
 "together".
 
 - **5.1a. On-site tests on the server** (done). The migration (the kind
@@ -628,7 +628,7 @@ keeps working between them: until 5.1f a student in a mock exam room sees the ro
   student, the pace switch, the part shown, "Start now", "Give time",
   "Stop the exam", and the teacher's Listening player sending `track`.
   End-to-end test with one student through the API.
-- **5.1f. The student's side.** The runner inside the lesson, following
+- **5.1f. The student's side** (done). The runner inside the lesson, following
   the teacher's part when teacher-paced, with no player on site and the
   recording that plays shown. End-to-end test of the whole lesson with two
   browsers, a UI review at phone and desktop width.

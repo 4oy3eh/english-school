@@ -3,6 +3,15 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — The student's side of a mock exam lesson (step 5.1f)
+
+- A student in a mock exam room waits until "Start now", then sits the
+  test inside the lesson, following the part the teacher shows when they
+  lead (answers elsewhere locked; a `423` save is kept and retried).
+- On site the runner plays no recording: "The recording plays from your
+  teacher's speaker", and the lesson says which recording plays.
+- `GET /api/my/attempts/{id}` gives `on_site`.
+
 ## 2026-12-24 — The teacher's side of a mock exam lesson (step 5.1e)
 
 - The lesson form offers a mock exam again: papers, minutes and "You lead

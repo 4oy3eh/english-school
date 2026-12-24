@@ -1059,6 +1059,26 @@ for `npx`):
   room's snapshot does not carry it, and it changes only by "Start now",
   which reads the list again.
 
+### The student's side of a mock exam lesson (step 5.1f, 2026-12-24)
+
+- A student in a mock exam room sees "The test has not started yet" and
+  tries to join on each snapshot of the room; the teacher's "Start now"
+  sends one, so the test opens within a moment. Then the student's own
+  test runs inside the lesson: the same runner as `/tests/{id}`.
+- Teacher-led, the runner goes to the part the teacher shows and locks the
+  answers in any other part (the student may still read them). A save the
+  server locks (`423`, the teacher moved on while the student typed) is
+  kept and tried again like a network error, so it saves once the part is
+  shown again or the pace changes; it is not taken for the end of the time.
+- On site the attempt says so (`on_site` in `GET /api/my/attempts/{id}`):
+  a part's recording becomes the line "The recording plays from your
+  teacher's speaker", with no player, also outside a lesson; while one
+  plays, the lesson shows which.
+- Known gap: the server opens a room for an on-site test planned in Tests
+  (`POST /api/assignments/{id}/lesson`), but no screen offers it yet, so
+  the Listening of such a test runs only through a lesson started from the
+  exam.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says

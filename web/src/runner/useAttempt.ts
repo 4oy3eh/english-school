@@ -126,13 +126,28 @@ function startPart(attempt: AttemptView): number {
 /**
  * The part shown, the review, and the question to scroll to; the server
  * hears of each part shown (where a reload resumes, and when the part was
- * first seen).
+ * first seen). When the teacher leads the parts, a new `lead` (the part
+ * they show) shows that part.
  */
-export function usePlace(attempt: AttemptView) {
+export function usePlace(attempt: AttemptView, lead: number | null = null) {
   const { id, sections } = attempt;
-  const [current, setCurrent] = useState(() => startPart(attempt));
+  const [current, setCurrent] = useState(() => {
+    const led = sections.findIndex((section) => section.id === lead);
+    return led >= 0 ? led : startPart(attempt);
+  });
   const [reviewing, setReviewing] = useState(false);
   const [target, setTarget] = useState<number | null>(null);
+  const [followed, setFollowed] = useState(lead);
+  if (followed !== lead) {
+    // The teacher moved on (or took the lead): their part, as they show it.
+    setFollowed(lead);
+    const led = sections.findIndex((section) => section.id === lead);
+    if (led >= 0) {
+      setCurrent(led);
+      setReviewing(false);
+      setTarget(null);
+    }
+  }
   const sectionId = sections[current]?.id;
   useEffect(() => {
     if (sectionId !== undefined) {
