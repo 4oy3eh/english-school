@@ -193,4 +193,10 @@ test("an on-site test waits for Start now and then keeps its start", async ({
   await expect(page.getByRole("radio", { name: /^In a window/ })).toBeDisabled();
   await page.getByRole("button", { name: "Save the test" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
+
+  // The test's lesson opens from the list, with the student who joined.
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Open the lesson" }).click();
+  await expect(page.getByText("Mock exam: each student answers alone")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: fedor })).toContainText("answering");
 });

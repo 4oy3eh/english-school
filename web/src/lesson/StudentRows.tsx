@@ -58,6 +58,7 @@ export function StudentRows({
             progress={room.progress.find((each) => each.user_id === person.user_id)}
             receivedAt={receivedAt}
             testId={testId}
+            checking={room.checked_sections.length > 0}
           />
         ))}
       </TableBody>
@@ -65,24 +66,30 @@ export function StudentRows({
   );
 }
 
-/** One student's row; on a phone "Give time" goes under the name. */
+/**
+ * One student's row; on a phone "Give time" goes under the name. Once the
+ * class checks together (`checking`) there is no "Give time": the answers
+ * are on screen, and the server refuses it.
+ */
 function StudentRow({
   exam,
   person,
   progress,
   receivedAt,
   testId,
+  checking,
 }: {
   exam: Exam;
   person: Person;
   progress: StudentProgress | undefined;
   receivedAt: number;
   testId: number;
+  checking: boolean;
 }) {
   const time = progress?.time ?? undefined;
   const onScreen = exam.sections.find((section) => section.id === progress?.section_id)?.title;
   const giveTime =
-    time === undefined ? null : (
+    time === undefined || checking ? null : (
       <GiveTimeButton testId={testId} studentId={person.user_id} username={person.username} />
     );
   return (

@@ -997,9 +997,7 @@ for `npx`):
   stopped" and would end the test on the student's screen. Only answers
   are refused; the part on screen is the client's to follow.
 - "Stop the exam" hands every running attempt in through the same ledger
-  and grading as a student's submit; students who have not joined can
-  still join while their time from the start runs, as in an exam where a
-  latecomer still sits what is left.
+  and grading as a student's submit, and closes the test (step 5.1h).
 
 ### Listening on site (step 5.1c, 2026-12-24)
 
@@ -1074,10 +1072,6 @@ for `npx`):
   a part's recording becomes the line "The recording plays from your
   teacher's speaker", with no player, also outside a lesson; while one
   plays, the lesson shows which.
-- Known gap: the server opens a room for an on-site test planned in Tests
-  (`POST /api/assignments/{id}/lesson`), but no screen offers it yet, so
-  the Listening of such a test runs only through a lesson started from the
-  exam.
 
 ### Checking a mock exam together (step 5.1g, 2026-12-24)
 
@@ -1092,9 +1086,46 @@ for `npx`):
   (Before this step, `GET /api/lessons/{id}/exam` gave a mock exam's
   student the whole keyed exam during the test.) A lesson answering
   together still sends the keyed exam: nothing is at stake there.
-- The teacher sees, under each question, every answer with its student
-  and how many got it right; a student sees their own answers and the
+- The teacher sees, under each question, every answer and how many got
+  it right (names: step 5.1h); a student sees their own answers and the
   right ones, on the part the teacher shows.
+
+### The gaps of 5.1 (step 5.1h, 2026-12-24)
+
+The autonomous run of 5.1 left these open; the owner decided them after
+reviewing #47–#53.
+
+- **"Stop the exam" closes the test** (owner). In a lesson Stop means
+  "everyone stops, we check now"; a latecomer who could still join would
+  hold the check back or see the keys. So `assignments.stopped_at` is
+  set first, then the running attempts are handed in: a join still
+  running holds the test's row (`FOR SHARE`), so it ends before the close
+  and its attempt is handed in with the rest. A join after it is `409`,
+  and the test leaves "My tests" of a student who never joined. A test
+  that has not started cannot be stopped (`409`): the teacher deletes or
+  edits it instead.
+- **A stopped test reaches the student at once.** The room's snapshots
+  carry `stopped`; the student's runner reads its attempt again when it
+  turns true, so the test ends on the screen, and a student who never
+  joined reads "Your teacher has stopped the test". A student sitting the
+  test outside a lesson has no live connection and still learns it at the
+  next save or when the time ends; "Give time" after a stop also reaches
+  the student only at the next read.
+- **No names while checking together, until the teacher turns them on**
+  (owner): the teacher's screen may be on the projector. Without names
+  each answer shows once with how many gave it, most given first, so the
+  order of the list does not point at anyone. The switch lives on the
+  teacher's page only: the server still sends the names to the teacher.
+- **"Give time" is refused while a mock exam is checked together** (`409`,
+  and the button goes): the minutes would reopen an attempt while the
+  right answers are on every screen.
+- **"Open the lesson"** sits in an on-site test's menu in Tests, for a
+  test whose exam is published: it opens the test's room, or the one
+  open, and goes to the live screen.
+- **The lesson form picks students as the test form does**
+  (`StudentPicker`: level, then group, then students).
+- **The pace a mock exam starts with** stays student-paced (owner): as
+  in a real exam, the teacher switches when they want to lead.
 
 ## Classroom network (step 3.1c, 2026-12-21)
 

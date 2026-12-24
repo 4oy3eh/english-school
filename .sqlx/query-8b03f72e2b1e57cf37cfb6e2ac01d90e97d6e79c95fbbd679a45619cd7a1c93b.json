@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT kind, exam_id, papers FROM assignments WHERE id = $1",
+  "query": "SELECT kind, exam_id, papers, stopped_at IS NOT NULL AS \"stopped!\"\n           FROM assignments WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,12 @@
             "name": "papers"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "stopped!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -45,8 +51,9 @@
     "nullable": [
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "4befb470f68f6cedc3a7ab06f082abb16cce07e52a1804b4b1d6aeaefae1a6ff"
+  "hash": "8b03f72e2b1e57cf37cfb6e2ac01d90e97d6e79c95fbbd679a45619cd7a1c93b"
 }

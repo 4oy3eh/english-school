@@ -85,6 +85,8 @@ pub struct RoomSetup {
     pub assignment_id: Option<i64>,
     /// Who moves through the parts of a mock exam at the start.
     pub pace: Pace,
+    /// Whether the teacher already stopped the mock exam's test.
+    pub stopped: bool,
 }
 
 impl Rooms {
@@ -119,6 +121,16 @@ impl Rooms {
     /// attempt or the test changed: its teacher reads the progress again.
     pub fn test_changed(&self, assignment_id: i64) {
         if let Some(room) = self.of_test(assignment_id) {
+            room.announce(Change::Updated);
+        }
+    }
+
+    /// Tells the room of test `assignment_id`, if one is open, that the
+    /// teacher stopped the test: every snapshot says so from now on, so a
+    /// student's screen ends the test at once.
+    pub fn test_stopped(&self, assignment_id: i64) {
+        if let Some(room) = self.of_test(assignment_id) {
+            lock(&room.state).stopped = true;
             room.announce(Change::Updated);
         }
     }
@@ -235,6 +247,8 @@ struct State {
     audio: Audio,
     /// Who moves through the parts of a mock exam.
     pace: Pace,
+    /// Whether the teacher stopped the mock exam's test.
+    stopped: bool,
     /// Where each of the room's tracks stands, in their order.
     track_progress: Vec<Progress>,
     /// The shared answer of each item, by item.
@@ -311,6 +325,7 @@ impl Room {
             answer_mode,
             assignment_id,
             pace,
+            stopped,
         } = setup;
         let mut first_shown = HashMap::new();
         if let Some(section) = exam.sections.first() {
@@ -328,6 +343,7 @@ impl Room {
             first_shown,
             audio: Audio::stopped(track),
             pace,
+            stopped,
             track_progress: vec![Progress::default(); tracks.len()],
             answers: HashMap::new(),
             checked: HashSet::new(),
@@ -657,6 +673,7 @@ impl Room {
             answer_mode: self.answer_mode,
             assignment_id: self.assignment_id,
             pace: state.pace,
+            stopped: state.stopped,
             section_index: u32::try_from(state.section_index).unwrap_or(u32::MAX),
             audio: AudioView {
                 playing: state.audio.playing,

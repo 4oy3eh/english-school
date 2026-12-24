@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -23,8 +23,9 @@ const READ_ONLY: Answering = {
  * students answer only there), and that part with its recording, played
  * from the teacher's speaker by the exam's rules: the room keeps them.
  * Once everyone finished (`reviewing`), the class checks the parts
- * together: the teacher shows a part's answers, everyone's with names and
- * how many got each question right (step 5.1g).
+ * together: the teacher shows a part's answers and how many got each
+ * question right (step 5.1g); students' names only when the teacher turns
+ * them on, since the screen may be on the projector.
  */
 export function ShownPart({
   exam,
@@ -38,6 +39,7 @@ export function ShownPart({
   reviewing: boolean;
 }) {
   const { t } = useLingui();
+  const [names, setNames] = useState(false);
   const report: Report = (sectionId, event) => {
     send({ type: "track", section_id: sectionId, event });
     return Promise.resolve(SENT);
@@ -49,9 +51,12 @@ export function ShownPart({
   return (
     <div className="flex flex-col gap-6">
       {reviewing ? (
-        <p className="font-medium">
-          <Trans>Everyone has finished. Go through the parts and show each part's answers.</Trans>
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="font-medium">
+            <Trans>Everyone has finished. Go through the parts and show each part's answers.</Trans>
+          </p>
+          <NamesSwitch names={names} onNames={setNames} />
+        </div>
       ) : (
         <PaceSwitch pace={room.pace} send={send} />
       )}
@@ -73,7 +78,9 @@ export function ShownPart({
               showAnswers={checked}
               answering={READ_ONLY}
               itemExtra={
-                checked ? (itemId) => <TheirAnswers room={room} itemId={itemId} count /> : undefined
+                checked
+                  ? (itemId) => <TheirAnswers room={room} itemId={itemId} count names={names} />
+                  : undefined
               }
               renderAudio={track ? () => null : undefined}
               beforeStimulus={
@@ -90,6 +97,26 @@ export function ShownPart({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Whether the answers show who gave them: off until the teacher turns it on. */
+function NamesSwitch({ names, onNames }: { names: boolean; onNames: (names: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} className="gap-3">
+        <Switch id={id} checked={names} onCheckedChange={onNames} />
+        <Trans>Show the students' names</Trans>
+      </Label>
+      <p className="text-muted-foreground">
+        {names ? (
+          <Trans>Everyone who sees this screen sees whose answer is whose.</Trans>
+        ) : (
+          <Trans>Each answer shows with how many gave it, without names.</Trans>
+        )}
+      </p>
     </div>
   );
 }

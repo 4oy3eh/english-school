@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together). Step 5.1 is built; open PRs #47–#53 wait for review | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together), 5.1h done (the gaps the owner decided on 2026-12-24). Done | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -564,12 +564,15 @@ answer modes, as in step 5b of the trial: **each alone** and **together**.
   one). Pushes are coalesced to at most two a second; no polling.
 - **Who joins**: the lesson's start form and the test form share the
   level, group and students picker (`StudentPicker`, step 3.1).
-- **Stop early**: "Stop the exam" hands in every attempt still running.
+- **Stop early**: "Stop the exam" hands in every attempt still running
+  and closes the test: nobody joins after it, latecomers included (owner,
+  2026-12-24).
 - **Checking together** once every attempt is finished (handed in, time
   up or stopped): the room goes part by part, and the teacher reveals a
   part's answers. A student sees their own answers and the right ones;
-  the teacher sees everyone's answers with names, and how many got each
-  question right. It records nothing more; the scores are in the test's
+  the teacher sees everyone's answers, and how many got each question
+  right; names only when the teacher turns them on, since the teacher's
+  screen may be on the projector (owner, 2026-12-24). It records nothing more; the scores are in the test's
   results (3.3).
 
 Sub-steps, one PR each, stacked: each branches from the one before. `main`
@@ -634,6 +637,22 @@ keeps working between them: until 5.1e the lesson's start form offered only
   browsers, a UI review at phone and desktop width.
 - **5.1g. Checking together** (done). The review part by part, on the teacher's
   screen and the students'; its end-to-end test.
+- **5.1h. The gaps of 5.1** (done; the owner decided them on 2026-12-24
+  after reviewing #47–#53):
+  - "Open the lesson" in an on-site test's menu in Tests opens its room
+    (`POST /api/assignments/{id}/lesson`), so a test planned there runs
+    its Listening from the teacher's speaker too.
+  - The lesson's start form uses `StudentPicker` (level, group,
+    students), as the test form does.
+  - "Stop the exam" closes the test (`stopped_at`): no join after it, the
+    test leaves the "My tests" of whoever never joined, and a test not
+    started cannot be stopped. The room's snapshots say `stopped`, so a
+    student's test ends on the screen at once, not at the next save.
+  - Checking together hides the students' names until the teacher turns
+    them on; each answer shows with how many gave it.
+  - "Give time" is refused (`409`) and hidden once the class checks
+    together: it would reopen an attempt while the answers are shown.
+  - The pace a mock exam starts with stays student-paced (owner).
 
 ### Step 5.2. Together: answering in turn, two screens
 

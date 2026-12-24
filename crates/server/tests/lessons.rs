@@ -742,30 +742,69 @@ async fn a_teacher_paced_mock_exam_takes_answers_only_in_the_part_shown() -> Res
 }
 
 #[tokio::test]
-async fn stop_the_exam_hands_in_every_running_attempt() -> Result<(), db::Error> {
+async fn stop_the_exam_hands_in_every_running_attempt_and_closes_the_test() -> Result<(), db::Error>
+{
     let served = Served::start().await?;
     let (student_id, other_id) = (served.app.student_id, served.app.student_id + 1);
-    let exam = start_mock_exam(&served, &[student_id, other_id], "student").await?;
-    let mine = (sit(&served, exam.test, "student").await?, "student");
-    sit(&served, exam.test, "other").await?;
+    let (lesson, test) = open_mock_exam(
+        &served,
+        &[student_id, other_id],
+        "student",
+        "reading_writing",
+    )
+    .await?;
     let teacher = served.app.login("teacher").await?;
-    let stop = format!("/api/assignments/{}/stop", exam.test);
+    let stop = format!("/api/assignments/{test}/stop");
+    // Not started yet: nothing to stop.
+    let (status, _, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let start = format!("/api/assignments/{test}/start");
+    served
+        .app
+        .call("POST", &start, Some(&teacher), None)
+        .await?;
+    let mine = (sit(&served, test, "student").await?, "student");
+    let mut student = served.join(lesson, "student").await?;
 
     let (status, stopped, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
     assert_eq!(
         (status, stopped),
-        (StatusCode::OK, json!({ "handed_in": 2 }))
+        (StatusCode::OK, json!({ "handed_in": 1 }))
     );
+    room_where(&mut student, |room| room["stopped"] == true).await?;
     let (_, again, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
     assert_eq!(again, json!({ "handed_in": 0 }));
+    let first_item = first_item_as_teacher(&served, lesson).await?;
     assert_eq!(
-        save(&served, mine, exam.parts[0].1, "B", 1).await?,
+        save(&served, mine, first_item, "B", 1).await?,
         StatusCode::CONFLICT
     );
-    let student = served.app.login("student").await?;
-    let (status, _, _) = served.app.call("POST", &stop, Some(&student), None).await?;
+    // `other` never joined: the stop shut the test for them too.
+    let other = served.app.login("other").await?;
+    let join = format!("/api/my/assignments/{test}/join");
+    let (status, _, _) = served.app.call("POST", &join, Some(&other), None).await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (_, mine_listed, _) = (served.app)
+        .call("GET", "/api/my/assignments", Some(&other), None)
+        .await?;
+    assert_eq!(mine_listed, json!([]));
+    let student_cookie = served.app.login("student").await?;
+    let (status, _, _) = (served.app)
+        .call("POST", &stop, Some(&student_cookie), None)
+        .await?;
     assert_eq!(status, StatusCode::FORBIDDEN);
     served.app.stop().await
+}
+
+/// The first item of the first part of lesson `lesson`, as its teacher
+/// gets the exam.
+async fn first_item_as_teacher(served: &Served, lesson: i64) -> Result<i64, db::Error> {
+    let teacher = served.app.login("teacher").await?;
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = served.app.call("GET", &uri, Some(&teacher), None).await?;
+    Ok(exam["sections"][0]["items"][0]["id"]
+        .as_i64()
+        .ok_or("no item")?)
 }
 
 /// As the teacher: creates a test of Reading & Writing of `kind` for the
@@ -986,13 +1025,32 @@ async fn a_mock_exam_is_checked_once_everyone_finished_and_no_one_joins_after()
         refusal(&mut teacher).await?,
         "Check the answers once every student has finished."
     );
-    stop_test(&served, exam.test).await?;
+    // Handed in by the student, not stopped: the test itself stays open.
+    let cookie = served.app.login("student").await?;
+    let submit = format!("/api/my/attempts/{}/submit", mine.0);
+    let (status, _, _) = served
+        .app
+        .call("POST", &submit, Some(&cookie), None)
+        .await?;
+    assert!(status.is_success(), "{status}");
     send(&mut teacher, json!({ "type": "check" })).await?;
     let part = exam.parts[0].0;
     room_where(&mut teacher, |room| {
         room["checked_sections"] == json!([part])
     })
     .await?;
+    // More minutes would reopen the attempt while the keys are shown.
+    let teacher_cookie = served.app.login("teacher").await?;
+    let give = format!("/api/assignments/{}/students/{student_id}/time", exam.test);
+    let (status, _, _) = (served.app)
+        .call(
+            "POST",
+            &give,
+            Some(&teacher_cookie),
+            Some(json!({ "minutes": 5 })),
+        )
+        .await?;
+    assert_eq!(status, StatusCode::CONFLICT);
     // `other` never joined: after the keys were shown, the test stays shut.
     let cookie = served.app.login("other").await?;
     let join = format!("/api/my/assignments/{}/join", exam.test);

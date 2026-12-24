@@ -139,6 +139,9 @@ pub struct RoomView {
     pub assignment_id: Option<i64>,
     /// Who moves through the parts of a mock exam.
     pub pace: Pace,
+    /// Whether the teacher stopped the mock exam's test: every attempt was
+    /// handed in, and nobody joins any more.
+    pub stopped: bool,
     /// Index of the section everyone sees; in a mock exam, of the part the
     /// teacher shows. The sections of a mock exam are those of its papers.
     pub section_index: u32,

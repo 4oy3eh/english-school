@@ -12,6 +12,9 @@ import { GROUP_LEVELS } from "../students/levels.ts";
 /** The filters' value for "no filter". */
 const ALL = "all";
 
+/** The students already chosen: a test's (with their extra minutes) or a lesson's. */
+type Chosen = ReadonlyMap<number, string> | ReadonlySet<number>;
+
 /**
  * The students the filters leave: every student without a filter, else the
  * students of the groups at the level, or of the one group.
@@ -47,9 +50,9 @@ function useFilterItems(groups: Group[], level: string) {
 }
 
 /**
- * The students of a test, found by level, then group: a checkbox per
- * student the filters leave, and "Choose all shown". A student who
- * started stays chosen.
+ * The students of a test or a lesson, found by level, then group: a
+ * checkbox per student the filters leave, and "Choose all shown". A
+ * student who started a test stays chosen.
  */
 export function StudentPicker({
   students,
@@ -60,7 +63,7 @@ export function StudentPicker({
 }: {
   students: Student[];
   groups: Group[];
-  chosen: ReadonlyMap<number, string>;
+  chosen: Chosen;
   started: ReadonlySet<number>;
   onChoose: (ids: number[], chosen: boolean) => void;
 }) {
@@ -116,7 +119,7 @@ function StudentChecks({
   onChoose,
 }: {
   shown: Student[];
-  chosen: ReadonlyMap<number, string>;
+  chosen: Chosen;
   started: ReadonlySet<number>;
   onChoose: (ids: number[], chosen: boolean) => void;
 }) {

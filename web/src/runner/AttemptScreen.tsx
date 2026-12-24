@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 import { useGetAttempt } from "../api/generated/api.ts";
@@ -11,23 +11,31 @@ import { inPaperOrder } from "./useAttempt.ts";
  * A student's attempt: the runner while its time runs, "Start" when the
  * teacher gave more minutes after it stopped, and how it ended once
  * finished. In a mock exam lesson (step 5.1f) `lead` is the part the
- * teacher shows when they lead the parts, and `notice` says which
- * recording plays from the teacher's speaker.
+ * teacher shows when they lead the parts, `notice` says which recording
+ * plays from the teacher's speaker, and `stopped` turns true when the
+ * teacher stops the test: the attempt is read again at once, so it ends.
  */
 export function AttemptScreen({
   attemptId,
   lead = null,
   notice = null,
+  stopped = false,
 }: {
   attemptId: number;
   lead?: number | null;
   notice?: ReactNode;
+  stopped?: boolean;
 }) {
   // Read again only when the runner asks (time up, handed in, "Start"):
   // a read on window focus would reset the clock in the middle of a hand-in.
   // The time stays in step through the answers to the saves.
   const attempt = useGetAttempt(attemptId, { query: { refetchOnWindowFocus: false } });
   const { refetch } = attempt;
+  useEffect(() => {
+    if (stopped) {
+      void refetch();
+    }
+  }, [stopped, refetch]);
   if (attempt.isPending) {
     return <Loading />;
   }

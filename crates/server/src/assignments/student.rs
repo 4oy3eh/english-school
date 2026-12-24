@@ -147,8 +147,8 @@ struct StudentRow {
     level: String,
 }
 
-/// The tests of `student` that may show: not closed, on site, or with an
-/// attempt; with a published version, or the one started.
+/// The tests of `student` that may show: not closed, on site and not
+/// stopped, or with an attempt; with a published version, or the one started.
 async fn student_rows(
     connection: &mut PgConnection,
     student: i64,
@@ -178,6 +178,7 @@ async fn student_rows(
            LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'
            WHERE s.student_id = $1
                AND (a.closes_at > now() OR a.kind = 'on_site' OR t.id IS NOT NULL)
+               AND (a.stopped_at IS NULL OR t.id IS NOT NULL)
                AND coalesce(j.id, p.id) IS NOT NULL
            ORDER BY coalesce(a.opens_at, a.starts_at) NULLS LAST, a.id"#,
         student
@@ -270,7 +271,7 @@ struct Attempt {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such test, or the student is not in it"),
-        (status = CONFLICT, description = "The test is not open now (on site: not started, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"),
+        (status = CONFLICT, description = "The test is not open now (on site: not started, stopped, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"),
     ),
 )]
 async fn join_assignment(
@@ -352,7 +353,7 @@ struct JoinTarget {
 }
 
 /// Test `id` when `student` is in it, it is open (its window, or on site
-/// its start passed) and its exam is published; its row stays locked for
+/// its start passed and the teacher has not stopped it) and its exam is published; its row stays locked for
 /// a share until the transaction ends.
 async fn join_target(
     transaction: &mut Transaction<'_, Postgres>,
@@ -374,7 +375,7 @@ async fn join_target(
            JOIN exam_versions v ON v.exam_id = a.exam_id AND v.state = 'published'
            WHERE a.id = $1
                AND ((a.kind = 'window' AND a.opens_at <= now() AND now() < a.closes_at)
-                    OR (a.kind = 'on_site' AND a.starts_at <= now()))
+                    OR (a.kind = 'on_site' AND a.starts_at <= now() AND a.stopped_at IS NULL))
            FOR SHARE OF a"#,
         id,
         student

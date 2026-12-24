@@ -2809,6 +2809,11 @@ export interface RoomView {
    */
   section_index: number;
   /**
+   * Whether the teacher stopped the mock exam's test: every attempt was
+   * handed in, and nobody joins any more.
+   */
+  stopped: boolean;
+  /**
    * The recordings of a mock exam's Listening paper, played from the
    * teacher's screen through one speaker; empty otherwise.
    */
@@ -5287,9 +5292,8 @@ export const getStopTestUrl = (id: number) => {
 };
 
 /**
- * @summary Stops an on-site test: hands in every attempt whose time runs.
-Students who have not joined can still join while their time from the
-start runs.
+ * @summary Stops an on-site test that started: hands in every attempt whose time
+runs and closes the test, so nobody joins after it (owner, 2026-12-24).
  */
 export const stopTest = async (id: number, options?: RequestInit): Promise<stopTestResponse> => {
   const res = await fetch(getStopTestUrl(id), {
@@ -5344,9 +5348,8 @@ export type StopTestMutationError = void;
 export type StopTestMutationVariables = { id: number };
 
 /**
- * @summary Stops an on-site test: hands in every attempt whose time runs.
-Students who have not joined can still join while their time from the
-start runs.
+ * @summary Stops an on-site test that started: hands in every attempt whose time
+runs and closes the test, so nobody joins after it (owner, 2026-12-24).
  */
 export const useStopTest = <TError = void, TContext = unknown>(
   options?: {
@@ -6791,6 +6794,11 @@ export type giveTimeResponse404 = {
   status: 404;
 };
 
+export type giveTimeResponse409 = {
+  data: void;
+  status: 409;
+};
+
 export type giveTimeResponse422 = {
   data: void;
   status: 422;
@@ -6803,6 +6811,7 @@ export type giveTimeResponseError = (
   | giveTimeResponse401
   | giveTimeResponse403
   | giveTimeResponse404
+  | giveTimeResponse409
   | giveTimeResponse422
 ) & {
   headers: Headers;

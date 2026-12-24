@@ -225,6 +225,10 @@ msgstr "{waiting, plural, one {Результаты: # к оценке} few {Р�
 msgid "{words, plural, one {# word} other {# words}}"
 msgstr "{words, plural, one {# слово} few {# слова} many {# слов} other {# слова}}"
 
+#: src/lesson/TheirAnswers.tsx
+msgid "× {times}"
+msgstr "× {times}"
+
 #: src/cards/CardImport.tsx
 msgid "A .txt, .tsv or .csv file, one card per line: the word, a tab, the translation. Quizlet exports this."
 msgstr "Файл .txt, .tsv или .csv, одна карточка в строке: слово, табуляция, перевод. Так экспортирует Quizlet."
@@ -992,6 +996,10 @@ msgstr "Черновики на проверку"
 msgid "Draw on the picture"
 msgstr "Рисовать на картинке"
 
+#: src/lesson/ShownPart.tsx
+msgid "Each answer shows with how many gave it, without names."
+msgstr "Каждый ответ показан с числом давших его, без имён."
+
 #: src/cards/CardImport.tsx
 msgid "Each line needs the word, a tab and the translation. These are left out."
 msgstr "В каждой строке нужны слово, табуляция и перевод. Эти строки пропущены."
@@ -1066,6 +1074,10 @@ msgstr "Все начинают вместе в {when}. Время: {time}."
 #: src/pages/MyTestsPage.tsx
 msgid "Everyone starts together when the teacher starts the test. Time: {time}."
 msgstr "Все начинают вместе, когда учитель запустит тест. Время: {time}."
+
+#: src/lesson/ShownPart.tsx
+msgid "Everyone who sees this screen sees whose answer is whose."
+msgstr "Все, кто видит этот экран, видят, чей это ответ."
 
 #: src/assignments/StartNow.tsx
 msgid "Everyone's time starts now: {minutes}. A student who joins later has less time."
@@ -1991,6 +2003,10 @@ msgstr "Вставить можно только текст из этого те
 msgid "Open the editor"
 msgstr "Открыть редактор"
 
+#: src/assignments/TestTable.tsx
+msgid "Open the lesson"
+msgstr "Открыть урок"
+
 #: src/bank/ImportDialog.tsx
 msgid "Open the preview"
 msgstr "Открыть экзамен"
@@ -2432,6 +2448,10 @@ msgstr "Короткое, до 40 слов"
 msgid "Show students the address of the classroom network; the others belong to a VPN or a virtual adapter."
 msgstr "Покажите ученикам адрес сети класса; остальные относятся к VPN или виртуальному адаптеру."
 
+#: src/lesson/ShownPart.tsx
+msgid "Show the students' names"
+msgstr "Показывать имена учеников"
+
 #: src/runner/RunnerBar.tsx
 msgid "Show the time"
 msgstr "Показать время"
@@ -2550,7 +2570,6 @@ msgid "Student"
 msgstr "Ученик"
 
 #: src/assignments/TestTable.tsx
-#: src/lesson/StartLesson.tsx
 #: src/pages/StudentsPage.tsx
 #: src/pages/TeacherCardsPage.tsx
 #: src/shell/sections.tsx
@@ -2895,6 +2914,10 @@ msgstr "Самая большая — символов: {largest}."
 #: src/lesson/StartLesson.tsx
 msgid "The lesson could not be started."
 msgstr "Не удалось начать урок."
+
+#: src/assignments/TestTable.tsx
+msgid "The lesson did not open. Reload the page and try again."
+msgstr "Урок не открылся. Обновите страницу и попробуйте снова."
 
 #: src/pages/LessonPage.tsx
 msgid "The lesson has ended."
@@ -3592,6 +3615,10 @@ msgstr "Ваша оценка: {name}"
 #: src/runner/Screens.tsx
 msgid "Your teacher gave you more time: {time}. Your answers are kept."
 msgstr "Учитель дал вам ещё время: {time}. Ваши ответы сохранены."
+
+#: src/lesson/MockExamStudent.tsx
+msgid "Your teacher has stopped the test. Wait for the class to check it together."
+msgstr "Учитель остановил тест. Подождите, пока класс будет проверять его вместе."
 
 #: src/runner/Runner.tsx
 msgid "Your teacher is showing another part: answer there."
