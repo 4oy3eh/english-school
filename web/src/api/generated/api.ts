@@ -97,6 +97,19 @@ export interface AnswerView {
 }
 
 /**
+ * How many questions of a part a student answered.
+ */
+export interface AnsweredPart {
+  /**
+   * Questions with an answer.
+   * @minimum 0
+   */
+  count: number;
+  /** The part. */
+  section_id: number;
+}
+
+/**
  * Why the time stopped.
  */
 export type Ending = (typeof Ending)[keyof typeof Ending];
@@ -1048,6 +1061,16 @@ export const Control = {
 } as const;
 
 /**
+ * Who moves through the parts of a mock exam.
+ */
+export type Pace = (typeof Pace)[keyof typeof Pace];
+
+export const Pace = {
+  teacher: "teacher",
+  student: "student",
+} as const;
+
+/**
  * A message from a client to the room.
  */
 export type ClientMessage =
@@ -1100,6 +1123,11 @@ export type ClientMessage =
       /** The new control mode. */
       control: Control;
       type: "set_control";
+    }
+  | {
+      /** The new pace. */
+      pace: Pace;
+      type: "set_pace";
     }
   | {
       type: "end";
@@ -2395,6 +2423,11 @@ export interface LanguageSetting {
 export interface LessonSummary {
   /** How the room answers. */
   answer_mode: AnswerMode;
+  /**
+   * The on-site test of a mock exam.
+   * @nullable
+   */
+  assignment_id?: number | null;
   /** The exam it runs. */
   exam_id: number;
   /** The exam's title. */
@@ -2537,6 +2570,20 @@ export interface NewLesson {
   control: Control;
   /** A published exam. */
   exam_id: number;
+  /**
+   * A mock exam: the minutes, 1 to 600; `null` for the exam's minutes of
+   * the papers.
+   * @minimum 0
+   * @nullable
+   */
+  minutes?: number | null;
+  /** A mock exam: who moves through the parts at the start. */
+  pace?: Pace;
+  /**
+   * A mock exam: the papers sat, at least one of the exam's. Ignored
+   * when the room answers together.
+   */
+  papers?: Paper[];
   /** Students who may join; every id must be a student. */
   student_ids: number[];
 }
@@ -2688,16 +2735,38 @@ export interface ReviewResult {
 }
 
 /**
+ * Where a student of a mock exam stands, for the teacher.
+ */
+export interface StudentProgress {
+  /** The questions answered, per part with at least one. */
+  answered: AnsweredPart[];
+  /**
+   * The part on the student's screen, once one was shown.
+   * @nullable
+   */
+  section_id?: number | null;
+  time?: AttemptTime | null;
+  /** The student. */
+  user_id: number;
+}
+
+/**
  * The room's state as one user sees it.
  */
 export interface RoomView {
   /** How the room answers. */
   answer_mode: AnswerMode;
   /**
-   * The answers this user may see: all for the teacher and in shared
-   * mode, their own for a student in individual mode.
+   * The room's shared answers; none in a mock exam, whose answers are
+   * in the students' attempts.
    */
   answers: AnswerView[];
+  /**
+   * The on-site test the students sit in a mock exam; `null` when the
+   * room answers together.
+   * @nullable
+   */
+  assignment_id?: number | null;
   /** The recording of the current section. */
   audio: AudioView;
   /**
@@ -2711,10 +2780,18 @@ export interface RoomView {
   exam_id: number;
   /** Lesson (room) id. */
   lesson_id: number;
+  /** Who moves through the parts of a mock exam. */
+  pace: Pace;
   /** The teacher and the students of the room. */
   people: Person[];
   /**
-   * Index of the section everyone sees.
+   * The teacher's view of a mock exam: a row per student. Empty for
+   * students and when the room answers together.
+   */
+  progress: StudentProgress[];
+  /**
+   * Index of the section everyone sees; in a mock exam, of the part the
+   * teacher shows. The sections of a mock exam are those of its papers.
    * @minimum 0
    */
   section_index: number;
@@ -2787,6 +2864,18 @@ export interface SkillResult {
   model_id: string;
   /** The result, in the shape the job's kind defines. */
   result: SkillResultResult;
+}
+
+/**
+ * What stopping a test did.
+ */
+export interface Stopped {
+  /**
+   * Attempts handed in now; those already finished are left as they
+   * were.
+   * @minimum 0
+   */
+  handed_in: number;
 }
 
 /**
@@ -4532,6 +4621,142 @@ export const useDeleteAssignment = <TError = void, TContext = unknown>(
   return useMutation(getDeleteAssignmentMutationOptions(options), queryClient);
 };
 
+export type openTestLessonResponse200 = {
+  data: OpenedLesson;
+  status: 200;
+};
+
+export type openTestLessonResponse201 = {
+  data: OpenedLesson;
+  status: 201;
+};
+
+export type openTestLessonResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type openTestLessonResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type openTestLessonResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type openTestLessonResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type openTestLessonResponseSuccess = (
+  | openTestLessonResponse200
+  | openTestLessonResponse201
+) & {
+  headers: Headers;
+};
+export type openTestLessonResponseError = (
+  | openTestLessonResponse401
+  | openTestLessonResponse403
+  | openTestLessonResponse404
+  | openTestLessonResponse409
+) & {
+  headers: Headers;
+};
+
+export type openTestLessonResponse = openTestLessonResponseSuccess | openTestLessonResponseError;
+
+export const getOpenTestLessonUrl = (id: number) => {
+  return `/api/assignments/${id}/lesson`;
+};
+
+/**
+ * @summary Opens the room of an on-site test planned in Tests: a mock exam of its
+papers for its students, student-paced, waiting for "Start now" unless
+it started. Gives the room already open on it instead of a second one.
+ */
+export const openTestLesson = async (
+  id: number,
+  options?: RequestInit,
+): Promise<openTestLessonResponse> => {
+  const res = await fetch(getOpenTestLessonUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: openTestLessonResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as openTestLessonResponse;
+};
+
+export const getOpenTestLessonMutationKey = () => ["openTestLesson"] as const;
+
+export const getOpenTestLessonMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof openTestLesson>>,
+    TError,
+    OpenTestLessonMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof openTestLesson>>,
+  TError,
+  OpenTestLessonMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOpenTestLessonMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof openTestLesson>>,
+    OpenTestLessonMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return openTestLesson(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OpenTestLessonMutationResult = NonNullable<Awaited<ReturnType<typeof openTestLesson>>>;
+
+export type OpenTestLessonMutationError = void;
+export type OpenTestLessonMutationVariables = { id: number };
+
+/**
+ * @summary Opens the room of an on-site test planned in Tests: a mock exam of its
+papers for its students, student-paced, waiting for "Start now" unless
+it started. Gives the room already open on it instead of a second one.
+ */
+export const useOpenTestLesson = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof openTestLesson>>,
+      TError,
+      OpenTestLessonMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof openTestLesson>>,
+  TError,
+  OpenTestLessonMutationVariables,
+  TContext
+> => {
+  return useMutation(getOpenTestLessonMutationOptions(options), queryClient);
+};
+
 export type listResultsResponse200 = {
   data: StudentResult[];
   status: 200;
@@ -4998,6 +5223,131 @@ export const useStartAssignment = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getStartAssignmentMutationOptions(options), queryClient);
+};
+
+export type stopTestResponse200 = {
+  data: Stopped;
+  status: 200;
+};
+
+export type stopTestResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type stopTestResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type stopTestResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type stopTestResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type stopTestResponseSuccess = stopTestResponse200 & {
+  headers: Headers;
+};
+export type stopTestResponseError = (
+  | stopTestResponse401
+  | stopTestResponse403
+  | stopTestResponse404
+  | stopTestResponse409
+) & {
+  headers: Headers;
+};
+
+export type stopTestResponse = stopTestResponseSuccess | stopTestResponseError;
+
+export const getStopTestUrl = (id: number) => {
+  return `/api/assignments/${id}/stop`;
+};
+
+/**
+ * @summary Stops an on-site test: hands in every attempt whose time runs.
+Students who have not joined can still join while their time from the
+start runs.
+ */
+export const stopTest = async (id: number, options?: RequestInit): Promise<stopTestResponse> => {
+  const res = await fetch(getStopTestUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: stopTestResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as stopTestResponse;
+};
+
+export const getStopTestMutationKey = () => ["stopTest"] as const;
+
+export const getStopTestMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stopTest>>,
+    TError,
+    StopTestMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof stopTest>>,
+  TError,
+  StopTestMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStopTestMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof stopTest>>,
+    StopTestMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return stopTest(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StopTestMutationResult = NonNullable<Awaited<ReturnType<typeof stopTest>>>;
+
+export type StopTestMutationError = void;
+export type StopTestMutationVariables = { id: number };
+
+/**
+ * @summary Stops an on-site test: hands in every attempt whose time runs.
+Students who have not joined can still join while their time from the
+start runs.
+ */
+export const useStopTest = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof stopTest>>,
+      TError,
+      StopTestMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof stopTest>>,
+  TError,
+  StopTestMutationVariables,
+  TContext
+> => {
+  return useMutation(getStopTestMutationOptions(options), queryClient);
 };
 
 export type getBehaviourResponse200 = {
@@ -12680,7 +13030,9 @@ export const getOpenLessonUrl = () => {
 
 /**
  * @summary Opens a room on a published exam for the chosen students; the teacher
-then joins it over the WebSocket like everyone else.
+then joins it over the WebSocket like everyone else. A mock exam
+("each alone") makes an on-site test of the chosen papers, waiting for
+"Start now", which the students sit as attempts.
  */
 export const openLesson = async (
   newLesson: NewLesson,
@@ -12741,7 +13093,9 @@ export type OpenLessonMutationVariables = { data: NewLesson };
 
 /**
  * @summary Opens a room on a published exam for the chosen students; the teacher
-then joins it over the WebSocket like everyone else.
+then joins it over the WebSocket like everyone else. A mock exam
+("each alone") makes an on-site test of the chosen papers, waiting for
+"Start now", which the students sit as attempts.
  */
 export const useOpenLesson = <TError = void, TContext = unknown>(
   options?: {
@@ -13912,6 +14266,11 @@ export type saveAnswerResponse422 = {
   status: 422;
 };
 
+export type saveAnswerResponse423 = {
+  data: void;
+  status: 423;
+};
+
 export type saveAnswerResponseSuccess = saveAnswerResponse200 & {
   headers: Headers;
 };
@@ -13922,6 +14281,7 @@ export type saveAnswerResponseError = (
   | saveAnswerResponse409
   | saveAnswerResponse413
   | saveAnswerResponse422
+  | saveAnswerResponse423
 ) & {
   headers: Headers;
 };

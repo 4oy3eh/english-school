@@ -1,10 +1,21 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
+  "query": "SELECT t.assignment_id, t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "assignment_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "assignment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "version_id",
         "type_info": "Int8",
         "origin": {
@@ -15,7 +26,7 @@
         }
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "section_id",
         "type_info": "Int8",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "exam_id",
         "type_info": "Int8",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "level",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "title",
         "type_info": "Text",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "papers",
         "type_info": "TextArray",
         "origin": {
@@ -78,6 +89,7 @@
     },
     "nullable": [
       false,
+      false,
       true,
       false,
       false,
@@ -85,5 +97,5 @@
       false
     ]
   },
-  "hash": "7f191894131bbd4fb21a6ba4f93d49c336fdbdd4ea40497aa4f1903eeea9f950"
+  "hash": "c558dc68d5c7b58d816decf622269a4ebec6c66f181b23c9519288463c324c27"
 }

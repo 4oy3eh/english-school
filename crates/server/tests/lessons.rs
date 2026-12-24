@@ -150,7 +150,7 @@ async fn refusal(socket: &mut Socket) -> Result<String, db::Error> {
 async fn the_teachers_pause_reaches_the_student() -> Result<(), db::Error> {
     let served = Served::start().await?;
     let lesson = served
-        .open(&[served.app.student_id], "teacher", "individual")
+        .open(&[served.app.student_id], "teacher", "shared")
         .await?;
     let mut teacher = served.join(lesson, "teacher").await?;
     let mut student = served.join(lesson, "student").await?;
@@ -207,7 +207,7 @@ async fn a_student_controls_only_when_the_teacher_allows_it() -> Result<(), db::
 async fn a_reconnecting_student_gets_the_current_state() -> Result<(), db::Error> {
     let served = Served::start().await?;
     let lesson = served
-        .open(&[served.app.student_id], "teacher", "individual")
+        .open(&[served.app.student_id], "teacher", "shared")
         .await?;
     let mut teacher = served.join(lesson, "teacher").await?;
     let student = served.join(lesson, "student").await?;
@@ -230,7 +230,7 @@ async fn a_reconnecting_student_gets_the_current_state() -> Result<(), db::Error
 async fn strangers_cannot_join() -> Result<(), db::Error> {
     let served = Served::start().await?;
     let lesson = served
-        .open(&[served.app.student_id], "teacher", "individual")
+        .open(&[served.app.student_id], "teacher", "shared")
         .await?;
     let addr = served.addr;
 
@@ -297,56 +297,37 @@ async fn lesson_events(app: &App, item: i64) -> Result<Vec<(i64, String, bool)>,
 }
 
 #[tokio::test]
-async fn a_check_records_each_students_answer() -> Result<(), db::Error> {
+async fn a_check_records_a_students_shared_answer() -> Result<(), db::Error> {
     let served = Served::start().await?;
-    let (student_id, teacher_id) = (served.app.student_id, served.app.teacher_id);
-    // `App::start` creates teacher, student and other in this order.
-    let other_id = student_id + 1;
-    let lesson = served
-        .open(&[student_id, other_id], "teacher", "individual")
-        .await?;
+    let student_id = served.app.student_id;
+    let lesson = served.open(&[student_id], "everyone", "shared").await?;
     let item = first_item(&served, lesson).await?;
     let mut teacher = served.join(lesson, "teacher").await?;
     let mut student = served.join(lesson, "student").await?;
-    let mut other = served.join(lesson, "other").await?;
 
-    answer(&mut teacher, item, "B").await?;
-    assert_eq!(
-        refusal(&mut teacher).await?,
-        "Students answer for themselves in this lesson."
-    );
     answer(&mut student, item, "B").await?;
-    answer(&mut other, item, "A").await?;
-    let room = room_where(&mut teacher, |room| {
-        room["answers"].as_array().map(Vec::len) == Some(2)
+    room_where(&mut teacher, |room| {
+        room["answers"].as_array().map(Vec::len) == Some(1)
     })
     .await?;
-    assert_eq!(room["people"][0]["user_id"], teacher_id);
-
     send(&mut teacher, json!({ "type": "check" })).await?;
-    let checked = |room: &Value| {
+    let room = room_where(&mut student, |room| {
         room["checked_sections"]
             .as_array()
             .is_some_and(|ids| !ids.is_empty())
-    };
-    let room = room_where(&mut student, checked).await?;
-    // A student sees only their own answer, now marked.
-    let own = json!([{ "item_id": item, "user_id": student_id, "username": "student",
-                       "answer": "B", "correct": true }]);
-    assert_eq!(room["answers"], own);
-    answer(&mut other, item, "B").await?;
+    })
+    .await?;
+    let shared = json!([{ "item_id": item, "user_id": student_id, "username": "student",
+                          "answer": "B", "correct": true }]);
+    assert_eq!(room["answers"], shared);
+    answer(&mut student, item, "A").await?;
     assert_eq!(
-        refusal(&mut other).await?,
+        refusal(&mut student).await?,
         "This section is checked already."
     );
-
-    let saved = lesson_events(&served.app, item).await?;
     assert_eq!(
-        saved,
-        [
-            (student_id, "B".to_owned(), true),
-            (other_id, "A".to_owned(), false)
-        ]
+        lesson_events(&served.app, item).await?,
+        [(student_id, "B".to_owned(), true)]
     );
     served.app.stop().await
 }
@@ -384,7 +365,7 @@ async fn a_shared_answer_is_the_rooms() -> Result<(), db::Error> {
 async fn a_lesson_takes_no_answer_to_writing() -> Result<(), db::Error> {
     let served = Served::start().await?;
     let lesson = served
-        .open(&[served.app.student_id], "teacher", "individual")
+        .open(&[served.app.student_id], "teacher", "shared")
         .await?;
     let student_cookie = served.app.login("student").await?;
     let uri = format!("/api/lessons/{lesson}/exam");
@@ -473,9 +454,7 @@ async fn room_students_get_the_exam_and_its_files() -> Result<(), db::Error> {
         StatusCode::FORBIDDEN
     );
 
-    let lesson = served
-        .open(&[app.student_id], "teacher", "individual")
-        .await?;
+    let lesson = served.open(&[app.student_id], "teacher", "shared").await?;
     let student = app.login("student").await?;
     let (_, lessons, _) = app
         .call("GET", "/api/lessons", Some(&student), None)
@@ -514,5 +493,337 @@ async fn room_students_get_the_exam_and_its_files() -> Result<(), db::Error> {
         get_status(app, &exam, "student").await?,
         StatusCode::NOT_FOUND
     );
+    served.app.stop().await
+}
+
+/// A mock exam of Reading & Writing, 30 minutes, started: its room, its
+/// on-site test, and the first two parts with their first items.
+struct MockExam {
+    lesson: i64,
+    test: i64,
+    parts: [(i64, i64); 2],
+}
+
+/// As the teacher: opens a mock exam for `students` at `pace` and presses
+/// "Start now".
+async fn start_mock_exam(
+    served: &Served,
+    students: &[i64],
+    pace: &str,
+) -> Result<MockExam, db::Error> {
+    let app = &served.app;
+    let teacher = app.login("teacher").await?;
+    let body = json!({ "exam_id": served.exam_id, "student_ids": students, "control": "teacher",
+                       "answer_mode": "individual", "papers": ["reading_writing"],
+                       "minutes": 30, "pace": pace });
+    let (status, opened, _) = app
+        .call("POST", "/api/lessons", Some(&teacher), Some(body))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED, "{opened}");
+    let lesson = opened["id"].as_i64().ok_or("no lesson id")?;
+    let (_, lessons, _) = app
+        .call("GET", "/api/lessons", Some(&teacher), None)
+        .await?;
+    let test = lessons[0]["assignment_id"].as_i64().ok_or("no test")?;
+    let start = format!("/api/assignments/{test}/start");
+    let (status, _, _) = app.call("POST", &start, Some(&teacher), None).await?;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = app.call("GET", &uri, Some(&teacher), None).await?;
+    let part = |index: usize| -> Result<(i64, i64), db::Error> {
+        let section = &exam["sections"][index];
+        let ids = (section["id"].as_i64(), section["items"][0]["id"].as_i64());
+        Ok((ids.0.ok_or("no section")?, ids.1.ok_or("no item")?))
+    };
+    Ok(MockExam {
+        lesson,
+        test,
+        parts: [part(0)?, part(1)?],
+    })
+}
+
+/// Joins test `test` as `username`; the attempt id.
+async fn sit(served: &Served, test: i64, username: &str) -> Result<i64, db::Error> {
+    let cookie = served.app.login(username).await?;
+    let uri = format!("/api/my/assignments/{test}/join");
+    let (status, joined, _) = served.app.call("POST", &uri, Some(&cookie), None).await?;
+    assert_eq!(status, StatusCode::CREATED, "{joined}");
+    Ok(joined["attempt_id"].as_i64().ok_or("no attempt")?)
+}
+
+/// Saves `value` as revision `revision` of the answer to `item` in
+/// `username`'s attempt; the status.
+async fn save(
+    served: &Served,
+    (attempt, username): (i64, &str),
+    item: i64,
+    value: &str,
+    revision: i32,
+) -> Result<StatusCode, db::Error> {
+    let cookie = served.app.login(username).await?;
+    let uri = format!("/api/my/attempts/{attempt}/answers/{item}");
+    let body = json!({ "answer": value, "revision": revision });
+    Ok(served
+        .app
+        .call("PUT", &uri, Some(&cookie), Some(body))
+        .await?
+        .0)
+}
+
+/// Shows part `section` in `username`'s attempt; the status.
+async fn show(
+    served: &Served,
+    (attempt, username): (i64, &str),
+    section: i64,
+) -> Result<StatusCode, db::Error> {
+    let cookie = served.app.login(username).await?;
+    let uri = format!("/api/my/attempts/{attempt}/section");
+    let body = json!({ "section_id": section });
+    Ok(served
+        .app
+        .call("PUT", &uri, Some(&cookie), Some(body))
+        .await?
+        .0)
+}
+
+/// Moves the start of test `test` and of its attempts back by `interval`.
+async fn age_test(app: &App, test: i64, interval: &str) -> Result<(), db::Error> {
+    let pool = app.database.pool();
+    sqlx::query("UPDATE assignments SET starts_at = starts_at - $2::interval WHERE id = $1")
+        .bind(test)
+        .bind(interval)
+        .execute(pool)
+        .await?;
+    sqlx::query(
+        "UPDATE exam_attempts SET started_at = started_at - $2::interval WHERE assignment_id = $1",
+    )
+    .bind(test)
+    .bind(interval)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// The progress row of student `user_id` in `room`.
+fn progress_of(room: &Value, user_id: i64) -> Value {
+    (room["progress"].as_array().into_iter().flatten())
+        .find(|row| row["user_id"] == user_id)
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+#[tokio::test]
+async fn a_mock_exam_shows_two_students_until_the_time_runs_out_for_both() -> Result<(), db::Error>
+{
+    let served = Served::start().await?;
+    let (student_id, other_id) = (served.app.student_id, served.app.student_id + 1);
+    let exam = start_mock_exam(&served, &[student_id, other_id], "student").await?;
+    let mut teacher = served.join(exam.lesson, "teacher").await?;
+    let mine = (sit(&served, exam.test, "student").await?, "student");
+    let theirs = (sit(&served, exam.test, "other").await?, "other");
+    let [(first, first_item), (second, second_item)] = exam.parts;
+
+    assert_eq!(show(&served, mine, first).await?, StatusCode::OK);
+    assert_eq!(
+        save(&served, mine, first_item, "B", 1).await?,
+        StatusCode::OK
+    );
+    assert_eq!(show(&served, theirs, second).await?, StatusCode::OK);
+    assert_eq!(
+        save(&served, theirs, second_item, "A", 1).await?,
+        StatusCode::OK
+    );
+    let room = room_where(&mut teacher, |room| {
+        progress_of(room, other_id)["answered"] == json!([{ "section_id": second, "count": 1 }])
+    })
+    .await?;
+    let (row, other_row) = (progress_of(&room, student_id), progress_of(&room, other_id));
+    assert_eq!(
+        (&row["section_id"], &other_row["section_id"]),
+        (&json!(first), &json!(second))
+    );
+    assert_eq!(
+        row["answered"],
+        json!([{ "section_id": first, "count": 1 }])
+    );
+    assert!(row["time"]["state"] == "running" && other_row["time"]["state"] == "running");
+
+    // Three seconds before the end: the teacher's screen wakes at it.
+    age_test(&served.app, exam.test, "29 minutes 57 seconds").await?;
+    send(
+        &mut teacher,
+        json!({ "type": "set_pace", "pace": "student" }),
+    )
+    .await?;
+    let time_up = json!({ "state": "finished", "ending": "time_up" });
+    room_where(&mut teacher, |room| {
+        progress_of(room, student_id)["time"] == time_up
+            && progress_of(room, other_id)["time"] == time_up
+    })
+    .await?;
+    // Past the seconds of grace for saves on the way.
+    age_test(&served.app, exam.test, "1 minute").await?;
+    assert_eq!(
+        save(&served, mine, first_item, "A", 2).await?,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(server::results::sweep(served.app.database.pool()).await?, 2);
+    served.app.stop().await
+}
+
+#[tokio::test]
+async fn a_teacher_paced_mock_exam_takes_answers_only_in_the_part_shown() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let exam = start_mock_exam(&served, &[served.app.student_id], "teacher").await?;
+    let mut teacher = served.join(exam.lesson, "teacher").await?;
+    let mut student = served.join(exam.lesson, "student").await?;
+    let mine = (sit(&served, exam.test, "student").await?, "student");
+    let [(_, first_item), (_, second_item)] = exam.parts;
+
+    assert_eq!(
+        save(&served, mine, second_item, "A", 1).await?,
+        StatusCode::LOCKED
+    );
+    assert_eq!(
+        save(&served, mine, first_item, "B", 1).await?,
+        StatusCode::OK
+    );
+    send(&mut student, json!({ "type": "go_to", "section_index": 1 })).await?;
+    assert_eq!(
+        refusal(&mut student).await?,
+        "Only the teacher can do this."
+    );
+    answer(&mut student, first_item, "B").await?;
+    assert_eq!(
+        refusal(&mut student).await?,
+        "In a mock exam the students answer in the test."
+    );
+
+    send(&mut teacher, json!({ "type": "go_to", "section_index": 1 })).await?;
+    room_where(&mut student, |room| room["section_index"] == 1).await?;
+    assert_eq!(
+        save(&served, mine, second_item, "A", 1).await?,
+        StatusCode::OK
+    );
+    assert_eq!(
+        save(&served, mine, first_item, "A", 2).await?,
+        StatusCode::LOCKED
+    );
+    send(
+        &mut teacher,
+        json!({ "type": "set_pace", "pace": "student" }),
+    )
+    .await?;
+    let room = room_where(&mut student, |room| room["pace"] == "student").await?;
+    // The students' view carries no progress.
+    assert_eq!(room["progress"], json!([]));
+    assert_eq!(
+        save(&served, mine, first_item, "A", 2).await?,
+        StatusCode::OK
+    );
+    served.app.stop().await
+}
+
+#[tokio::test]
+async fn stop_the_exam_hands_in_every_running_attempt() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let (student_id, other_id) = (served.app.student_id, served.app.student_id + 1);
+    let exam = start_mock_exam(&served, &[student_id, other_id], "student").await?;
+    let mine = (sit(&served, exam.test, "student").await?, "student");
+    sit(&served, exam.test, "other").await?;
+    let teacher = served.app.login("teacher").await?;
+    let stop = format!("/api/assignments/{}/stop", exam.test);
+
+    let (status, stopped, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
+    assert_eq!(
+        (status, stopped),
+        (StatusCode::OK, json!({ "handed_in": 2 }))
+    );
+    let (_, again, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
+    assert_eq!(again, json!({ "handed_in": 0 }));
+    assert_eq!(
+        save(&served, mine, exam.parts[0].1, "B", 1).await?,
+        StatusCode::CONFLICT
+    );
+    let student = served.app.login("student").await?;
+    let (status, _, _) = served.app.call("POST", &stop, Some(&student), None).await?;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    served.app.stop().await
+}
+
+/// As the teacher: creates a test of Reading & Writing of `kind` for the
+/// student, an on-site one waiting for "Start now"; its id.
+async fn planned_test(served: &Served, kind: &str) -> Result<i64, db::Error> {
+    let app = &served.app;
+    let teacher = app.login("teacher").await?;
+    let window = |at: &str| {
+        if kind == "window" {
+            json!(at)
+        } else {
+            Value::Null
+        }
+    };
+    let body = json!({ "title": "A2 Key on Friday", "exam_id": served.exam_id,
+                       "papers": ["reading_writing"], "minutes": null, "kind": kind,
+                       "opens_at": window("2026-01-01T09:00:00Z"),
+                       "closes_at": window("2026-01-01T10:00:00Z"), "starts_at": null,
+                       "students": [{ "student_id": app.student_id, "extra_minutes": 0 }] });
+    let (status, created, _) = app
+        .call("POST", "/api/assignments", Some(&teacher), Some(body))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    Ok(created["id"].as_i64().ok_or("no test")?)
+}
+
+#[tokio::test]
+async fn an_on_site_test_from_tests_opens_one_room() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let app = &served.app;
+    let teacher = app.login("teacher").await?;
+    let test = planned_test(&served, "on_site").await?;
+    let open = format!("/api/assignments/{test}/lesson");
+
+    let (status, opened, _) = app.call("POST", &open, Some(&teacher), None).await?;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, again, _) = app.call("POST", &open, Some(&teacher), None).await?;
+    assert_eq!((status, &again), (StatusCode::OK, &opened));
+    let lesson = opened["id"].as_i64().ok_or("no lesson")?;
+    let mut student = served.join(lesson, "student").await?;
+    let room = room_where(&mut student, |_| true).await?;
+    assert_eq!(
+        (&room["assignment_id"], &room["answer_mode"]),
+        (&json!(test), &json!("individual"))
+    );
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = app.call("GET", &uri, Some(&teacher), None).await?;
+    let skills: Vec<Value> = (exam["sections"].as_array().into_iter().flatten())
+        .map(|section| section["skill"].clone())
+        .collect();
+    assert!(
+        !skills.is_empty() && skills.iter().all(|skill| skill != "listening"),
+        "{skills:?}"
+    );
+    served.app.stop().await
+}
+
+#[tokio::test]
+async fn only_an_on_site_test_opens_a_room() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let teacher = served.app.login("teacher").await?;
+    let window = planned_test(&served, "window").await?;
+    for (test, status) in [
+        (window, StatusCode::CONFLICT),
+        (window + 100, StatusCode::NOT_FOUND),
+    ] {
+        let open = format!("/api/assignments/{test}/lesson");
+        assert_eq!(
+            served
+                .app
+                .call("POST", &open, Some(&teacher), None)
+                .await?
+                .0,
+            status
+        );
+    }
     served.app.stop().await
 }

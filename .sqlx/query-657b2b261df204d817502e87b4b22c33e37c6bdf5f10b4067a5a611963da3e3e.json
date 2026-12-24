@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.attempt_id, e.kind, e.minutes,\n                  (extract(epoch FROM e.at) * 1000)::bigint AS \"at_ms!\"\n           FROM attempt_time_events e\n           JOIN exam_attempts t ON t.id = e.attempt_id\n           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)\n           ORDER BY e.attempt_id, e.id",
+  "query": "SELECT e.attempt_id, e.kind, e.minutes,\n                  (extract(epoch FROM e.at) * 1000)::bigint AS \"at_ms!\"\n           FROM attempt_time_events e\n           JOIN exam_attempts t ON t.id = e.attempt_id\n           WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)\n               AND ($3::bigint IS NULL OR t.assignment_id = $3)\n           ORDER BY e.attempt_id, e.id",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,7 @@
     "parameters": {
       "Left": [
         "Int8",
+        "Int8",
         "Int8"
       ]
     },
@@ -56,5 +57,5 @@
       null
     ]
   },
-  "hash": "f0255310363d64bd1e147689dd6de2b063cfcd648258bf4fcae42607ec471458"
+  "hash": "657b2b261df204d817502e87b4b22c33e37c6bdf5f10b4067a5a611963da3e3e"
 }

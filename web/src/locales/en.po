@@ -470,10 +470,6 @@ msgstr "Answer {number}: second half"
 msgid "Answer key"
 msgstr "Answer key"
 
-#: src/lesson/StartLesson.tsx
-msgid "Answer together"
-msgstr "Answer together"
-
 #: src/exam/items/parts.tsx
 msgid "Answer:"
 msgstr "Answer:"
@@ -493,10 +489,6 @@ msgstr "Answering together."
 #: src/assignments/GiveTime.tsx
 msgid "answering, {left} left"
 msgstr "answering, {left} left"
-
-#: src/lesson/StartLesson.tsx
-msgid "Answers"
-msgstr "Answers"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
@@ -993,10 +985,6 @@ msgstr "Each option fits one question at most"
 #: src/exam/PaperMinutesForm.tsx
 msgid "Each paper takes 1 to 600 minutes."
 msgstr "Each paper takes 1 to 600 minutes."
-
-#: src/lesson/StartLesson.tsx
-msgid "Each student answers alone, then check together"
-msgstr "Each student answers alone, then check together"
 
 #: src/assignments/TestTable.tsx
 #: src/exam/ExamHeader.tsx

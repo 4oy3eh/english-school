@@ -13,6 +13,7 @@
 
 pub mod ledger;
 pub mod listening;
+mod stop;
 mod student;
 mod teacher;
 pub mod time;
@@ -42,6 +43,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
     (student::routes())
         .merge(tracks::routes())
         .merge(teacher::routes())
+        .merge(stop::routes())
 }
 
 /// Logs a failed call of `operation` and answers `500`.

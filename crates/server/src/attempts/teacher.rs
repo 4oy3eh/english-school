@@ -72,6 +72,7 @@ async fn give_time(
         .await
         .map_err(|error| internal_error("give time", &*error))?
         .ok_or(StatusCode::NOT_FOUND)?;
+    state.lessons.test_changed(id);
     tracing::info!(
         assignment = id,
         student = student_id,

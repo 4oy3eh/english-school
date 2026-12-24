@@ -46,6 +46,8 @@ pub fn routes() -> OpenApiRouter<AppState> {
 
 /// An attempt of the logged-in student, with what it is sat on.
 pub(super) struct Owned {
+    /// The test.
+    pub(super) assignment_id: i64,
     /// The exam version it is sat on.
     pub(super) version_id: i64,
     /// The exam.
@@ -67,7 +69,7 @@ pub(super) async fn owned(
     student: i64,
 ) -> Result<Option<Owned>, db::Error> {
     let Some(row) = sqlx::query!(
-        "SELECT t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers
+        "SELECT t.assignment_id, t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers
          FROM exam_attempts t
          JOIN exam_versions v ON v.id = t.version_id
          JOIN assignments a ON a.id = t.assignment_id
@@ -81,6 +83,7 @@ pub(super) async fn owned(
         return Ok(None);
     };
     Ok(Some(Owned {
+        assignment_id: row.assignment_id,
         version_id: row.version_id,
         exam_id: row.exam_id,
         level: from_text(&row.level)?,
@@ -213,6 +216,8 @@ enum Outcome {
     NotFound,
     /// The time does not allow it (`409`).
     Refused,
+    /// The teacher of a mock exam shows another part (`423`).
+    Locked,
 }
 
 /// The response of an outcome.
@@ -224,6 +229,7 @@ fn respond(
         Ok(Outcome::Done(time)) => Ok(Json(time)),
         Ok(Outcome::NotFound) => Err(StatusCode::NOT_FOUND),
         Ok(Outcome::Refused) => Err(StatusCode::CONFLICT),
+        Ok(Outcome::Locked) => Err(StatusCode::LOCKED),
         Err(error) => Err(internal_error(operation, &*error)),
     }
 }
@@ -245,6 +251,7 @@ fn respond(
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or the item is not in its papers"),
         (status = CONFLICT, description = "The time ran out or the student submitted"),
+        (status = LOCKED, description = "A mock exam runs teacher-paced and the item is outside the part the teacher shows"),
         (status = PAYLOAD_TOO_LARGE, description = "The answer is over 256 KiB"),
         (status = UNPROCESSABLE_ENTITY, description = "The revision is not positive"),
     ),
@@ -327,7 +334,9 @@ enum Target<'input> {
 }
 
 /// Writes `target` of attempt `id` when it is `student`'s, the item or
-/// part is in its papers, and its time takes answers.
+/// part is in its papers, and its time takes answers; an answer also only
+/// in the part a teacher-paced mock exam shows. The test's room hears of
+/// it.
 async fn change(
     state: &AppState,
     id: i64,
@@ -340,6 +349,14 @@ async fn change(
     };
     if !is_sat(&mut transaction, &attempt, target).await? {
         return Ok(Outcome::NotFound);
+    }
+    if let (Target::Answer { item, .. }, Some(shown)) =
+        (target, state.lessons.paced_section(attempt.assignment_id))
+    {
+        let section = section_of_item(&mut transaction, attempt.version_id, item).await?;
+        if section != Some(shown) {
+            return Ok(Outcome::Locked);
+        }
     }
     // A save shares the row with other saves; moving the screen updates it.
     let exclusive = matches!(target, Target::Section(_));
@@ -358,6 +375,7 @@ async fn change(
         Target::Section(section) => store_section(&mut transaction, id, section).await?,
     }
     transaction.commit().await?;
+    state.lessons.test_changed(attempt.assignment_id);
     Ok(Outcome::Done(AttemptTime::new(time, now_ms)))
 }
 
@@ -522,9 +540,9 @@ async fn stop_or_start(
     change: Change,
 ) -> Result<Outcome, db::Error> {
     let mut transaction = state.pool.begin().await?;
-    if owned(&mut transaction, id, student).await?.is_none() {
+    let Some(attempt) = owned(&mut transaction, id, student).await? else {
         return Ok(Outcome::NotFound);
-    }
+    };
     let Some((time, _)) = locked_time(&mut transaction, id, true).await? else {
         return Ok(Outcome::NotFound);
     };
@@ -544,6 +562,7 @@ async fn stop_or_start(
     // attempt waiting for a job.
     results::grade_if_due(&mut transaction, id, after, now_ms).await?;
     transaction.commit().await?;
+    state.lessons.test_changed(attempt.assignment_id);
     tracing::info!(attempt = id, student, ?change, "attempt time changed");
     Ok(Outcome::Done(AttemptTime::new(after, now_ms)))
 }

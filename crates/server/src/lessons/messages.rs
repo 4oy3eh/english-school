@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::auth::Role;
+use crate::{attempts::time::AttemptTime, auth::Role, exams::papers::Paper};
 
 /// Who may switch sections, play, pause, seek and check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -24,9 +24,20 @@ pub enum AnswerMode {
     /// One answer per question for the whole room, set by whoever has
     /// control.
     Shared,
-    /// Every student answers for themselves (a mock exam), then the room
-    /// checks together.
+    /// Every student sits the exam alone as an on-site test with its
+    /// server timer (a mock exam, step 5.1), then the room checks together.
     Individual,
+}
+
+/// Who moves through the parts of a mock exam.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Pace {
+    /// Every student sees the part the teacher shows and answers only
+    /// there.
+    Teacher,
+    /// Each student moves through the parts freely, as in a test.
+    Student,
 }
 
 /// A message from a client to the room.
@@ -48,7 +59,8 @@ pub enum ClientMessage {
         /// Position in the recording, in milliseconds.
         position_ms: u64,
     },
-    /// Show another section to everyone.
+    /// Show another section to everyone; in a mock exam, the part the
+    /// teacher shows (teacher only).
     GoTo {
         /// Index of the section in the exam, from 0.
         section_index: u32,
@@ -69,12 +81,17 @@ pub enum ClientMessage {
         /// The new control mode.
         control: Control,
     },
+    /// Teacher only, in a mock exam: change who moves through the parts.
+    SetPace {
+        /// The new pace.
+        pace: Pace,
+    },
     /// Teacher only: close the room for everyone.
     End,
 }
 
 /// A message from the room to a client.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ServerMessage {
     /// The whole room as this client may see it; sent on connecting and
@@ -93,7 +110,7 @@ pub enum ServerMessage {
 }
 
 /// The room's state as one user sees it.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct RoomView {
     /// Lesson (room) id.
     pub lesson_id: i64,
@@ -105,22 +122,53 @@ pub struct RoomView {
     pub control: Control,
     /// How the room answers.
     pub answer_mode: AnswerMode,
-    /// Index of the section everyone sees.
+    /// The on-site test the students sit in a mock exam; `null` when the
+    /// room answers together.
+    pub assignment_id: Option<i64>,
+    /// Who moves through the parts of a mock exam.
+    pub pace: Pace,
+    /// Index of the section everyone sees; in a mock exam, of the part the
+    /// teacher shows. The sections of a mock exam are those of its papers.
     pub section_index: u32,
     /// The recording of the current section.
     pub audio: AudioView,
     /// Ids of the sections already checked: their answers are revealed and
     /// can no longer change.
     pub checked_sections: Vec<i64>,
-    /// The answers this user may see: all for the teacher and in shared
-    /// mode, their own for a student in individual mode.
+    /// The room's shared answers; none in a mock exam, whose answers are
+    /// in the students' attempts.
     pub answers: Vec<AnswerView>,
     /// The teacher and the students of the room.
     pub people: Vec<Person>,
+    /// The teacher's view of a mock exam: a row per student. Empty for
+    /// students and when the room answers together.
+    pub progress: Vec<StudentProgress>,
+}
+
+/// Where a student of a mock exam stands, for the teacher.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct StudentProgress {
+    /// The student.
+    pub user_id: i64,
+    /// The attempt's time; `null` until the student joined.
+    pub time: Option<AttemptTime>,
+    /// The part on the student's screen, once one was shown.
+    pub section_id: Option<i64>,
+    /// The questions answered, per part with at least one.
+    pub answered: Vec<AnsweredPart>,
+}
+
+/// How many questions of a part a student answered.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct AnsweredPart {
+    /// The part.
+    pub section_id: i64,
+    /// Questions with an answer.
+    pub count: u32,
 }
 
 /// Where the recording is.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct AudioView {
     /// Whether it is playing.
     pub playing: bool,
@@ -129,7 +177,7 @@ pub struct AudioView {
 }
 
 /// One answer to one item.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct AnswerView {
     /// The exam item.
     pub item_id: i64,
@@ -144,7 +192,7 @@ pub struct AnswerView {
 }
 
 /// A member of the room.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct Person {
     /// User id.
     pub user_id: i64,
@@ -167,6 +215,22 @@ pub struct NewLesson {
     pub control: Control,
     /// How the room answers.
     pub answer_mode: AnswerMode,
+    /// A mock exam: the papers sat, at least one of the exam's. Ignored
+    /// when the room answers together.
+    #[serde(default)]
+    pub papers: Vec<Paper>,
+    /// A mock exam: the minutes, 1 to 600; `null` for the exam's minutes of
+    /// the papers.
+    #[serde(default)]
+    pub minutes: Option<u16>,
+    /// A mock exam: who moves through the parts at the start.
+    #[serde(default = "student_pace")]
+    pub pace: Pace,
+}
+
+/// The pace a mock exam starts with when none is given.
+const fn student_pace() -> Pace {
+    Pace::Student
 }
 
 /// Id of an opened lesson room.
@@ -189,4 +253,6 @@ pub struct LessonSummary {
     pub teacher: String,
     /// How the room answers.
     pub answer_mode: AnswerMode,
+    /// The on-site test of a mock exam.
+    pub assignment_id: Option<i64>,
 }

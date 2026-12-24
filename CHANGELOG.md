@@ -3,6 +3,25 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — The live screen of a mock exam on the server (step 5.1b)
+
+- A lesson "each alone" is now a mock exam: opening it makes an on-site
+  test of the chosen papers and minutes, waiting for "Start now", and the
+  students sit it as attempts with the server timer. The room keeps no
+  answers of its own; its exam has the test's papers only.
+- `POST /api/assignments/{id}/lesson` opens the room of an on-site test
+  planned in Tests (one room per test).
+- The teacher's view of the room carries a row per student: the time, the
+  part on screen, the questions answered per part; it follows every save,
+  part shown, submit, join, "Give time" and "Start now", at most twice a
+  second, and the deadlines.
+- Pace: teacher-paced lets students answer only in the part the teacher
+  shows (`423` otherwise); `set_pace` switches it during the lesson.
+- `POST /api/assignments/{id}/stop` ("Stop the exam") hands in and grades
+  every running attempt of an on-site test.
+- The lesson's start form offers only "together" until the mock exam's
+  form (step 5.1d).
+
 ## 2026-12-24 — On-site tests on the server (step 5.1a)
 
 - A test is now of one of two kinds: in a window (as before: each student

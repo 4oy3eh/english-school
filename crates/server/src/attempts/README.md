@@ -16,18 +16,24 @@ The rules are in `docs/DECISIONS.md`, "Exam runner".
 | `StudentSection`, `StudentItem`, `PublicItem`, `student_sections` | `view.rs` | The sections of the test's papers with every item without its key, rubric or marks; single-choice options shuffled per attempt. |
 | student routes | `student.rs` | Reading the attempt, saving an answer, the part on screen, submit, "Start" again. |
 | "Give time" | `teacher.rs` | Minutes for one student's attempt. |
+| "Stop the exam" | `stop.rs` | Every running attempt of an on-site test handed in and graded. |
 
 Routes:
 
 | Route | Who | Answer |
 |---|---|---|
 | `GET /api/my/attempts/{id}` | Its student | Title, `exam_id`, level, `time`, `section_id` (the part last on screen), `sections` without keys, `answers` with their `revision`, `tracks` (the Listening paper's recordings with the student's progress); `404` for another's attempt |
-| `PUT /api/my/attempts/{id}/answers/{item_id}` | Its student | `{"answer", "revision"}`; `200` with the time, also when a newer revision was saved before (the older one is ignored); `404` for an item outside the test's papers, `409` once the time stopped (10 s of grace after it ran out, none after a submit), `413` over 256 KiB, `422` for a revision below 1 |
+| `PUT /api/my/attempts/{id}/answers/{item_id}` | Its student | `{"answer", "revision"}`; `200` with the time, also when a newer revision was saved before (the older one is ignored); `404` for an item outside the test's papers, `423` for an item outside the part a teacher-paced mock exam shows (step 5.1b), `409` once the time stopped (10 s of grace after it ran out, none after a submit), `413` over 256 KiB, `422` for a revision below 1 |
 | `PUT /api/my/attempts/{id}/section` | Its student | `{"section_id"}`: the part on screen, and the first time each part was shown; `200` with the time, `404`, `409` as above |
 | `POST /api/my/attempts/{id}/submit` | Its student | `200` with the time, once the attempt is graded (`../results/`); `409` when it is not running |
 | `POST /api/my/attempts/{id}/tracks/{section_id}` | Its student | The player's report on the track starting at that part: `{"action": "start"}`, `resume`, `ended`, or `progress`, `stopped`, `error` with `position_ms`; `200` with every track, also for a late report that changes nothing; `404` when no track starts there, `409` when the time stopped or the rules refuse it (not its turn, no plays left, a start during a play), `422` for a position outside 0–24 h |
 | `POST /api/my/attempts/{id}/resume` | Its student | The minutes given after the time stopped run from now: `200` with the time; `409` when none wait |
+| `POST /api/assignments/{id}/stop` | Teacher | "Stop the exam" of an on-site test: `200 {"handed_in"}`, the attempts whose time ran, each handed in and graded as by its student; `404`, `409` for a test in a window |
 | `POST /api/assignments/{id}/students/{student_id}/time` | Teacher | `{"minutes"}` 1–600: while the attempt runs its end moves, after it stopped they wait for "Start"; `200` with the time, `404` when the student has not started, `422` |
+
+A change of an attempt (a save, the part shown, a submit, a resume,
+"Give time", "Stop the exam") tells the room of its test, if one is open,
+so the teacher's live screen reads the progress again (`crate::lessons`).
 
 How it is stored:
 

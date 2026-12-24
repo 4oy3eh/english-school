@@ -470,10 +470,6 @@ msgstr "Відповідь {number}: друга половина"
 msgid "Answer key"
 msgstr "Ключ"
 
-#: src/lesson/StartLesson.tsx
-msgid "Answer together"
-msgstr "Відповідати разом"
-
 #: src/exam/items/parts.tsx
 msgid "Answer:"
 msgstr "Відповідь:"
@@ -493,10 +489,6 @@ msgstr "Відповідаємо разом."
 #: src/assignments/GiveTime.tsx
 msgid "answering, {left} left"
 msgstr "відповідає, залишилося {left}"
-
-#: src/lesson/StartLesson.tsx
-msgid "Answers"
-msgstr "Відповіді"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
@@ -993,10 +985,6 @@ msgstr "Кожен варіант підходить щонайбільше до
 #: src/exam/PaperMinutesForm.tsx
 msgid "Each paper takes 1 to 600 minutes."
 msgstr "Кожна частина триває від 1 до 600 хвилин."
-
-#: src/lesson/StartLesson.tsx
-msgid "Each student answers alone, then check together"
-msgstr "Кожен учень відповідає сам, потім перевіряємо разом"
 
 #: src/assignments/TestTable.tsx
 #: src/exam/ExamHeader.tsx
