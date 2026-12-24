@@ -29,6 +29,17 @@ followed by bullet points.
   whoever used it; the answers stay.
 - `docs/PLAN.md` lists the steps of the exam day, 2026-12-25.
 
+## 2026-12-24 — The class-test skill
+
+- `.claude/skills/class-test/`: a test for one class from the teacher's
+  ChatGPT answer about it. The answer is saved verbatim; real Cambridge
+  long texts and writing tasks at the level come from the books of the
+  private content repository (the skill asks for books when a level has
+  too few); Claude writes the short word-and-grammar parts on the class's
+  words and draws notices as pictures; the exam is checked by importing
+  it into a throwaway database and documented task by task. The teacher
+  approves every test in the preview.
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a
