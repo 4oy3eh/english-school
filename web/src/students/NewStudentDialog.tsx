@@ -49,7 +49,11 @@ function useRefusal(status: number | undefined, failed: boolean): string | null 
   return t`The account was not created. Try again.`;
 }
 
-/** Username and password of a new student; the teacher gives both to the student. */
+/**
+ * Username and password of a new student; the teacher gives both to the
+ * student, or leaves the password out and the student makes it up on a
+ * test's list of names (step 5.1i).
+ */
 function NewStudentForm({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -65,10 +69,11 @@ function NewStudentForm({ onDone }: { onDone: () => void }) {
     },
   });
   const refusal = useRefusal(create.data?.status, create.isError);
-  const ready = username.trim() !== "" && password.length >= MIN_PASSWORD_LENGTH;
+  const ready =
+    username.trim() !== "" && (password === "" || password.length >= MIN_PASSWORD_LENGTH);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    create.mutate({ data: { username, password } });
+    create.mutate({ data: password === "" ? { username } : { username, password } });
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -77,7 +82,10 @@ function NewStudentForm({ onDone }: { onDone: () => void }) {
           <Trans>New student</Trans>
         </DialogTitle>
         <DialogDescription>
-          <Trans>Give the student the username and the password.</Trans>
+          <Trans>
+            Give the student the username and the password. Without a password, the student makes it
+            up when picking their name from the test's link.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       <TextField
@@ -88,7 +96,11 @@ function NewStudentForm({ onDone }: { onDone: () => void }) {
         autoComplete="off"
         required
       />
-      <PasswordField value={password} onChange={(next) => (create.reset(), setPassword(next))} />
+      <PasswordField
+        value={password}
+        onChange={(next) => (create.reset(), setPassword(next))}
+        optional
+      />
       {refusal === null ? null : <Problem>{refusal}</Problem>}
       <DialogFooter>
         <DialogClose className={cn(buttonVariants({ variant: "outline" }))}>
@@ -109,9 +121,11 @@ function NewStudentForm({ onDone }: { onDone: () => void }) {
 export function PasswordField({
   value,
   onChange,
+  optional = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  optional?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -122,10 +136,17 @@ export function PasswordField({
         onChange={(event) => onChange(event.target.value)}
         autoComplete="new-password"
         aria-describedby="student-password-hint"
-        required
+        required={!optional}
       />
       <p id="student-password-hint" className="text-sm text-muted-foreground">
-        <Trans>At least 8 characters. It is shown so you can give it to the student.</Trans>
+        {optional ? (
+          <Trans>
+            At least 8 characters, or empty: the student makes it up on the test's link. It is shown
+            so you can give it to the student.
+          </Trans>
+        ) : (
+          <Trans>At least 8 characters. It is shown so you can give it to the student.</Trans>
+        )}
       </p>
     </div>
   );

@@ -17,6 +17,18 @@ followed by bullet points.
   published automatically. Replaces "real Cambridge exams only"
   (`DECISIONS.md`, `PLAN.md`, `IDEAS.md`).
 
+## 2026-12-24 — Picking one's name from a test's link (step 5.1i)
+
+- A teacher may create a student without a password. "Students' link" in a
+  test's menu gives `/pick/<test>`: while the window is open it lists the
+  test's students; a student picks a free name and makes up a password,
+  which takes the name. A taken name shows "In progress" and asks for the
+  password. Migration `0025` (`users.password_hash` may be NULL for a
+  student).
+- "Free the name" in Students clears a taken name's password and logs out
+  whoever used it; the answers stay.
+- `docs/PLAN.md` lists the steps of the exam day, 2026-12-25.
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a

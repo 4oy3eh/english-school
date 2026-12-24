@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together), 5.1h done (the gaps the owner decided on 2026-12-24). Done | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together), 5.1h done (the gaps the owner decided on 2026-12-24), 5.1i done (picking one's name from a test's link). Done | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -653,6 +653,41 @@ keeps working between them: until 5.1e the lesson's start form offered only
   - "Give time" is refused (`409`) and hidden once the class checks
     together: it would reopen an attempt while the answers are shown.
   - The pace a mock exam starts with stays student-paced (owner).
+- **5.1i. Picking one's name from a test's link** (done; owner, 2026-12-24,
+  for the tests of 2026-12-25):
+  - A teacher may create a student without a password. A test in a window
+    has a link (`/pick/<test>`, "Students' link" in its menu) that lists
+    its students while the window is open.
+  - A student picks a free name and makes up a password, which takes the
+    name and logs them in; a taken name shows "In progress" and logs in
+    only with that password. One statement takes the name, so two
+    students picking it at once cannot both get it.
+  - A teacher frees a name taken by mistake (Students, "Free the name"):
+    the password goes, whoever is logged in under it is logged out, the
+    answers stay.
+
+### Exam day, 2026-12-25 (owner, 2026-12-24)
+
+Every group sits its own test in a window for the whole of 2026-12-25,
+one attempt, from a link with the list of its names (5.1i). In order:
+
+1. [ ] The owner opens a cloud account (DigitalOcean, a 2 vCPU / 4 GB
+   droplet in Frankfurt, billed by the second, about $2 for two days;
+   research in `DECISIONS.md`, "Exam day on a rented server").
+2. [x] Picking one's name from a test's link (5.1i).
+3. [ ] The owner tries a test from the link on the PC, as a student.
+4. [ ] The server on the droplet: the release build with the web inside
+   (`bundle`), PostgreSQL on the same machine, HTTPS by Caddy, the
+   certificate taken the day before; a load test of 100 students.
+5. [ ] A test for each group, from the teacher's ChatGPT answer about it,
+   by the Claude Code skill that makes such tests (Cambridge texts and
+   writing tasks plus Claude's short tasks on the class's words, the
+   teacher approves each, `DECISIONS.md`, "Mixed tests"); the skill asks
+   for books when a level has too few.
+6. [ ] The groups' students as accounts without a password, a test per
+   group open 2026-12-25 00:00–23:59, the links to the teacher.
+7. [ ] 2026-12-26: a dump of the database copied to the PC and restored
+   there before the droplet is destroyed.
 
 ### Step 5.2. Together: answering in turn, two screens
 

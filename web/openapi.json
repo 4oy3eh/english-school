@@ -4075,6 +4075,83 @@
         }
       }
     },
+    "/api/pick/{id}": {
+      "get": {
+        "tags": ["assignments"],
+        "summary": "The names on a test while its window is open: `404` before and after,\nand for an on-site test.",
+        "operationId": "names",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The test's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The test's students",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Names"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No test with this id is open now"
+          }
+        }
+      }
+    },
+    "/api/pick/{id}/claim": {
+      "post": {
+        "tags": ["assignments"],
+        "summary": "Takes a free name on an open test with a new password and logs the\nstudent in: `204`, `409` when the name is taken already.",
+        "operationId": "claim",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The test's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Claim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The name is taken; the response sets the session cookie"
+          },
+          "404": {
+            "description": "No test with this id is open now, or the student is not on it"
+          },
+          "409": {
+            "description": "The name is taken already: log in with its password"
+          },
+          "422": {
+            "description": "A password under 8 characters"
+          }
+        }
+      }
+    },
     "/api/students": {
       "get": {
         "tags": ["students"],
@@ -4217,6 +4294,37 @@
           },
           "422": {
             "description": "A password under 8 characters"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["students"],
+        "summary": "Frees a student's name: the password goes, their sessions end, and the\nname may be picked again from a test's list. For a name taken by mistake;\nthe answers given under it stay.",
+        "operationId": "free_name",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The student's user id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The name is free"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No student has this id"
           }
         }
       }
@@ -4795,6 +4903,22 @@
           }
         ],
         "description": "One option of a single-choice item."
+      },
+      "Claim": {
+        "type": "object",
+        "description": "A name picked and the password that takes it.",
+        "required": ["student_id", "password"],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "At least 8 characters; the student logs in with it afterwards."
+          },
+          "student_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The student's user id, from the list."
+          }
+        }
       },
       "ClaimedJob": {
         "type": "object",
@@ -6664,6 +6788,26 @@
           "IQ"
         ]
       },
+      "ListedStudent": {
+        "type": "object",
+        "description": "A student on a test's list.",
+        "required": ["id", "name", "taken"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The student's user id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Their username, as the teacher typed it."
+          },
+          "taken": {
+            "type": "boolean",
+            "description": "Whether the name has a password: it was picked, so it logs in with\nthe password instead."
+          }
+        }
+      },
       "MarkInput": {
         "type": "object",
         "description": "Marks the teacher gives.",
@@ -6744,6 +6888,24 @@
           "title": {
             "type": "string",
             "description": "Its title."
+          }
+        }
+      },
+      "Names": {
+        "type": "object",
+        "description": "A test's list of names.",
+        "required": ["title", "students"],
+        "properties": {
+          "students": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedStudent"
+            },
+            "description": "Its students, by name."
+          },
+          "title": {
+            "type": "string",
+            "description": "The test's title."
           }
         }
       },
@@ -6872,11 +7034,11 @@
       "NewStudent": {
         "type": "object",
         "description": "A new student account.",
-        "required": ["username", "password"],
+        "required": ["username"],
         "properties": {
           "password": {
-            "type": "string",
-            "description": "At least 8 characters; the teacher gives it to the student."
+            "type": ["string", "null"],
+            "description": "At least 8 characters; the teacher gives it to the student. Left\nout, the student sets it when picking their name from a test's list."
           },
           "username": {
             "type": "string",
@@ -8443,7 +8605,7 @@
       "Student": {
         "type": "object",
         "description": "A student account.",
-        "required": ["id", "username", "group_ids", "locked"],
+        "required": ["id", "username", "group_ids", "locked", "has_password"],
         "properties": {
           "group_ids": {
             "type": "array",
@@ -8452,6 +8614,10 @@
               "format": "int64"
             },
             "description": "The groups the student is in."
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "Whether the account has a password: given by the teacher, or set by\nthe student who picked the name from a test's list."
           },
           "id": {
             "type": "integer",

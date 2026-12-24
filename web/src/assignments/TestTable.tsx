@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, MonitorPlay, PenLine, Pencil, Play, Trash2 } from "lucide-react";
+import { EllipsisVertical, Link2, MonitorPlay, PenLine, Pencil, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -30,6 +30,7 @@ import {
 } from "../api/generated/api.ts";
 import { minutesText } from "../exam/papers.ts";
 import { canStartNow } from "./onSite.ts";
+import { PickLinkDialog } from "./PickLink.tsx";
 import { StartNowDialog } from "./StartNow.tsx";
 import { scheduleText } from "./times.ts";
 
@@ -185,8 +186,8 @@ function useOpenTestLessonAndGo() {
 }
 
 /**
- * The menu of one test: on site its lesson and "Start now", edit it,
- * delete it (starting and deleting ask first).
+ * The menu of one test: on site its lesson and "Start now", in a window the
+ * students' link, edit it, delete it (starting and deleting ask first).
  */
 function TestActions({ test }: { test: Assignment }) {
   const { t, i18n } = useLingui();
@@ -199,6 +200,7 @@ function TestActions({ test }: { test: Assignment }) {
       openLesson.data.status !== 201);
   const [deleting, setDeleting] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [linking, setLinking] = useState(false);
   // When the menu opened: whether the test may still start is read then.
   const [openedAt, setOpenedAt] = useState<Date | null>(null);
   const title = test.title;
@@ -216,6 +218,12 @@ function TestActions({ test }: { test: Assignment }) {
             <DropdownMenuItem onClick={() => openLesson.mutate({ id: test.id })}>
               <MonitorPlay aria-hidden />
               <Trans>Open the lesson</Trans>
+            </DropdownMenuItem>
+          ) : null}
+          {test.kind === TestKind.window ? (
+            <DropdownMenuItem onClick={() => setLinking(true)}>
+              <Link2 aria-hidden />
+              <Trans>Students' link</Trans>
             </DropdownMenuItem>
           ) : null}
           {openedAt !== null && canStartNow(test, openedAt.getTime()) ? (
@@ -245,6 +253,7 @@ function TestActions({ test }: { test: Assignment }) {
         onOpenChange={setStarting}
       />
       <DeleteTestDialog test={test} open={deleting} onOpenChange={setDeleting} />
+      <PickLinkDialog test={test} open={linking} onOpenChange={setLinking} />
       {lessonFailed ? (
         <p role="alert" className="text-destructive">
           <Trans>The lesson did not open. Reload the page and try again.</Trans>
