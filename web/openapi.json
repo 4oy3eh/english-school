@@ -4578,7 +4578,17 @@
       "AttemptView": {
         "type": "object",
         "description": "An attempt as its student sees it.",
-        "required": ["id", "title", "exam_id", "level", "time", "sections", "answers", "tracks"],
+        "required": [
+          "id",
+          "title",
+          "exam_id",
+          "level",
+          "time",
+          "sections",
+          "answers",
+          "tracks",
+          "on_site"
+        ],
         "properties": {
           "answers": {
             "type": "array",
@@ -4600,6 +4610,10 @@
           "level": {
             "$ref": "#/components/schemas/Level",
             "description": "The exam's level."
+          },
+          "on_site": {
+            "type": "boolean",
+            "description": "An on-site test: its recordings play from the teacher's speaker, so\nthe student's screen plays none."
           },
           "section_id": {
             "type": ["integer", "null"],
@@ -4626,7 +4640,7 @@
             "items": {
               "$ref": "#/components/schemas/TrackView"
             },
-            "description": "The recordings of the Listening paper in play order, with the\nstudent's progress."
+            "description": "The recordings of the Listening paper in play order, with the\nstudent's progress; empty on site."
           }
         }
       },

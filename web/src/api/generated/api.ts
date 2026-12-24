@@ -710,6 +710,11 @@ export interface AttemptView {
   /** The exam's level. */
   level: Level;
   /**
+   * An on-site test: its recordings play from the teacher's speaker, so
+   * the student's screen plays none.
+   */
+  on_site: boolean;
+  /**
    * The part last on the screen: a reload resumes there.
    * @nullable
    */
@@ -722,7 +727,7 @@ export interface AttemptView {
   title: string;
   /**
    * The recordings of the Listening paper in play order, with the
-   * student's progress.
+   * student's progress; empty on site.
    */
   tracks: TrackView[];
 }
