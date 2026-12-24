@@ -10,7 +10,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use sqlx::PgConnection;
 
-use super::{TAG, internal_error, papers_minutes, published_exams, read_papers};
+use super::{TAG, TestKind, internal_error, papers_minutes, published_exams, read_papers};
 use crate::{
     AppState,
     attempts::{
@@ -34,7 +34,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(list_exam_options))
 }
 
-/// A test: an exam given to students in a window of time.
+/// A test: an exam given to students in a window of time or on site.
 #[derive(Serialize, ToSchema)]
 struct Assignment {
     /// Test id.
@@ -56,12 +56,20 @@ struct Assignment {
     minutes: Option<u16>,
     /// The exam's minutes of the papers together.
     exam_minutes: u16,
-    /// Students join from this time, RFC 3339 in UTC.
+    /// In a window or on site.
+    kind: TestKind,
+    /// In a window: students join from this time, RFC 3339 in UTC; `null`
+    /// on site.
     #[schema(format = DateTime)]
-    opens_at: String,
-    /// Until before this time, RFC 3339 in UTC.
+    opens_at: Option<String>,
+    /// In a window: until before this time, RFC 3339 in UTC; `null` on
+    /// site.
     #[schema(format = DateTime)]
-    closes_at: String,
+    closes_at: Option<String>,
+    /// On site: when everyone's time starts, RFC 3339 in UTC; `null` until
+    /// the teacher's "Start now", and in a window.
+    #[schema(format = DateTime)]
+    starts_at: Option<String>,
     /// Its students, by username.
     students: Vec<AssignedStudent>,
 }
@@ -81,7 +89,8 @@ struct AssignedStudent {
     waits_for_marks: bool,
 }
 
-/// Every test, the latest to open first.
+/// Every test, the latest to open or start first; on-site tests waiting
+/// for "Start now" before them.
 #[utoipa::path(
     get,
     path = "/api/assignments",
@@ -107,9 +116,10 @@ async fn list_assignments(
 async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error> {
     let mut connection = state.pool.acquire().await?;
     let rows = sqlx::query!(
-        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes,
-                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "opens_at!",
-                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "closes_at!",
+        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, a.kind,
+                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS opens_at,
+                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS closes_at,
+                  to_char(a.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS starts_at,
                   v.title AS "exam_title!", v.level AS "level!",
                   EXISTS (SELECT 1 FROM exam_versions p
                           WHERE p.exam_id = a.exam_id AND p.state = 'published') AS "exam_published!"
@@ -117,7 +127,7 @@ async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error>
            CROSS JOIN LATERAL (
                SELECT title, level FROM exam_versions WHERE exam_id = a.exam_id
                ORDER BY state = 'published' DESC, number DESC LIMIT 1) v
-           ORDER BY a.opens_at DESC, a.id DESC"#
+           ORDER BY coalesce(a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC"#
     )
     .fetch_all(&mut *connection)
     .await?;
@@ -139,8 +149,10 @@ async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error>
             exam_minutes: papers_minutes(level, &papers, exam_stored),
             papers,
             minutes: row.minutes.and_then(|minutes| u16::try_from(minutes).ok()),
+            kind: from_text(&row.kind)?,
             opens_at: row.opens_at,
             closes_at: row.closes_at,
+            starts_at: row.starts_at,
             students: students.remove(&row.id).unwrap_or_default(),
         });
     }

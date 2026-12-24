@@ -154,6 +154,16 @@ export interface AssignedStudent {
 }
 
 /**
+ * How a test is sat (owner, 2026-12-24).
+ */
+export type TestKind = (typeof TestKind)[keyof typeof TestKind];
+
+export const TestKind = {
+  window: "window",
+  on_site: "on_site",
+} as const;
+
+/**
  * Cambridge level of an exam (`IQ` is the old version's reasoning test).
  */
 export type Level = (typeof Level)[keyof typeof Level];
@@ -185,11 +195,15 @@ export const Paper = {
 } as const;
 
 /**
- * A test: an exam given to students in a window of time.
+ * A test: an exam given to students in a window of time or on site.
  */
 export interface Assignment {
-  /** Until before this time, RFC 3339 in UTC. */
-  closes_at: string;
+  /**
+   * In a window: until before this time, RFC 3339 in UTC; `null` on
+   * site.
+   * @nullable
+   */
+  closes_at?: string | null;
   /** The exam it uses. */
   exam_id: number;
   /**
@@ -203,6 +217,8 @@ export interface Assignment {
   exam_title: string;
   /** Test id. */
   id: number;
+  /** In a window or on site. */
+  kind: TestKind;
   /** The exam's level, from the same version. */
   level: Level;
   /**
@@ -212,10 +228,20 @@ export interface Assignment {
    * @nullable
    */
   minutes?: number | null;
-  /** Students join from this time, RFC 3339 in UTC. */
-  opens_at: string;
+  /**
+   * In a window: students join from this time, RFC 3339 in UTC; `null`
+   * on site.
+   * @nullable
+   */
+  opens_at?: string | null;
   /** The papers sat, in Cambridge order. */
   papers: Paper[];
+  /**
+   * On site: when everyone's time starts, RFC 3339 in UTC; `null` until
+   * the teacher's "Start now", and in a window.
+   * @nullable
+   */
+  starts_at?: string | null;
   /** Its students, by username. */
   students: AssignedStudent[];
   /** Its title, such as "A2 Key for group 1". */
@@ -239,10 +265,16 @@ export interface StudentInput {
  * A test as the teacher saves it: every field at once.
  */
 export interface AssignmentInput {
-  /** Until before this time, after `opens_at`. */
-  closes_at: string;
+  /**
+   * In a window: until before this time, after `opens_at`. `null` on
+   * site.
+   * @nullable
+   */
+  closes_at?: string | null;
   /** The exam; it must be published. */
   exam_id: number;
+  /** In a window (when left out) or on site. */
+  kind?: TestKind;
   /**
    * The whole test's minutes, 1 to 600; `null` for the exam's minutes of
    * the papers.
@@ -251,15 +283,22 @@ export interface AssignmentInput {
    */
   minutes?: number | null;
   /**
-   * Students join from this time: RFC 3339, such as
-   * `2026-12-22T09:00:00Z`.
+   * In a window: students join from this time, RFC 3339, such as
+   * `2026-12-22T09:00:00Z`. `null` on site.
+   * @nullable
    */
-  opens_at: string;
+  opens_at?: string | null;
   /**
    * The papers sat: at least one, each a paper of the exam's published
    * version.
    */
   papers: Paper[];
+  /**
+   * On site: when everyone's time starts; `null` until the teacher's
+   * "Start now". Always `null` in a window.
+   * @nullable
+   */
+  starts_at?: string | null;
   /** The students, each once. */
   students: StudentInput[];
   /** Title, not empty, such as "A2 Key for group 1". */
@@ -2411,10 +2450,15 @@ export const Standing = {
  * A test of the logged-in student.
  */
 export interface MyAssignment {
-  /** It closes at this time. */
-  closes_at: string;
+  /**
+   * In a window: it closes at this time; `null` on site.
+   * @nullable
+   */
+  closes_at?: string | null;
   /** Test id, to join it. */
   id: number;
+  /** In a window or on site. */
+  kind: TestKind;
   /** The exam's level. */
   level: Level;
   /**
@@ -2423,12 +2467,21 @@ export interface MyAssignment {
    * @minimum 0
    */
   minutes: number;
-  /** It opens at this time, RFC 3339 in UTC. */
-  opens_at: string;
+  /**
+   * In a window: it opens at this time, RFC 3339 in UTC; `null` on site.
+   * @nullable
+   */
+  opens_at?: string | null;
   /** The papers sat, in Cambridge order. */
   papers: Paper[];
   /** Where it stands. */
   standing: Standing;
+  /**
+   * On site: everyone's time starts at this time; `null` until the
+   * teacher starts it, and in a window.
+   * @nullable
+   */
+  starts_at?: string | null;
   /** Its title. */
   title: string;
 }
@@ -3801,7 +3854,8 @@ export const getListAssignmentsUrl = () => {
 };
 
 /**
- * @summary Every test, the latest to open first.
+ * @summary Every test, the latest to open or start first; on-site tests waiting
+for "Start now" before them.
  */
 export const listAssignments = async (options?: RequestInit): Promise<listAssignmentsResponse> => {
   const res = await fetch(getListAssignmentsUrl(), {
@@ -3844,7 +3898,10 @@ export const getListAssignmentsQueryOptions = <
 export type ListAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAssignments>>>;
 export type ListAssignmentsQueryError = void;
 
-/** @summary Every test, the latest to open first. */
+/**
+ * @summary Every test, the latest to open or start first; on-site tests waiting
+for "Start now" before them.
+ */
 export function useListAssignments<
   TData = Awaited<ReturnType<typeof listAssignments>>,
   TError = void,
@@ -3865,7 +3922,10 @@ export function useListAssignments<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
 };
-/** @summary Every test, the latest to open first. */
+/**
+ * @summary Every test, the latest to open or start first; on-site tests waiting
+for "Start now" before them.
+ */
 export function useListAssignments<
   TData = Awaited<ReturnType<typeof listAssignments>>,
   TError = void,
@@ -3886,7 +3946,10 @@ export function useListAssignments<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
 };
-/** @summary Every test, the latest to open first. */
+/**
+ * @summary Every test, the latest to open or start first; on-site tests waiting
+for "Start now" before them.
+ */
 export function useListAssignments<
   TData = Awaited<ReturnType<typeof listAssignments>>,
   TError = void,
@@ -3899,7 +3962,10 @@ export function useListAssignments<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAssignments>>, TError>;
 };
-/** @summary Every test, the latest to open first. */
+/**
+ * @summary Every test, the latest to open or start first; on-site tests waiting
+for "Start now" before them.
+ */
 export function useListAssignments<
   TData = Awaited<ReturnType<typeof listAssignments>>,
   TError = void,
@@ -4247,10 +4313,11 @@ export const getUpdateAssignmentUrl = (id: number) => {
 };
 
 /**
- * @summary Changes a test. Once a student started, its exam and papers stay, and
-that student stays with their extra minutes; the title, minutes (for
-students who have not started), window, other students and their extra
-minutes still change.
+ * @summary Changes a test. Once a student started, its exam, papers and kind stay,
+and that student stays with their extra minutes; the title, minutes
+(for students who have not started), window, other students and their
+extra minutes still change. An on-site test's start and minutes stay
+too, so everyone ends together.
  */
 export const updateAssignment = async (
   id: number,
@@ -4313,10 +4380,11 @@ export type UpdateAssignmentMutationError = void;
 export type UpdateAssignmentMutationVariables = { id: number; data: AssignmentInput };
 
 /**
- * @summary Changes a test. Once a student started, its exam and papers stay, and
-that student stays with their extra minutes; the title, minutes (for
-students who have not started), window, other students and their extra
-minutes still change.
+ * @summary Changes a test. Once a student started, its exam, papers and kind stay,
+and that student stays with their extra minutes; the title, minutes
+(for students who have not started), window, other students and their
+extra minutes still change. An on-site test's start and minutes stay
+too, so everyone ends together.
  */
 export const useUpdateAssignment = <TError = void, TContext = unknown>(
   options?: {
@@ -4801,6 +4869,136 @@ export function useResultsCsv<TData = Awaited<ReturnType<typeof resultsCsv>>, TE
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export type startAssignmentResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type startAssignmentResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type startAssignmentResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type startAssignmentResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type startAssignmentResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type startAssignmentResponseSuccess = startAssignmentResponse204 & {
+  headers: Headers;
+};
+export type startAssignmentResponseError = (
+  | startAssignmentResponse401
+  | startAssignmentResponse403
+  | startAssignmentResponse404
+  | startAssignmentResponse409
+) & {
+  headers: Headers;
+};
+
+export type startAssignmentResponse = startAssignmentResponseSuccess | startAssignmentResponseError;
+
+export const getStartAssignmentUrl = (id: number) => {
+  return `/api/assignments/${id}/start`;
+};
+
+/**
+ * @summary Starts an on-site test now: its start moves to this moment when it had
+none or a later one. No student can have joined before, since joining
+waits for the start.
+ */
+export const startAssignment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<startAssignmentResponse> => {
+  const res = await fetch(getStartAssignmentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: startAssignmentResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as startAssignmentResponse;
+};
+
+export const getStartAssignmentMutationKey = () => ["startAssignment"] as const;
+
+export const getStartAssignmentMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startAssignment>>,
+    TError,
+    StartAssignmentMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startAssignment>>,
+  TError,
+  StartAssignmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartAssignmentMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startAssignment>>,
+    StartAssignmentMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return startAssignment(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartAssignmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startAssignment>>
+>;
+
+export type StartAssignmentMutationError = void;
+export type StartAssignmentMutationVariables = { id: number };
+
+/**
+ * @summary Starts an on-site test now: its start moves to this moment when it had
+none or a later one. No student can have joined before, since joining
+waits for the start.
+ */
+export const useStartAssignment = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startAssignment>>,
+      TError,
+      StartAssignmentMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startAssignment>>,
+  TError,
+  StartAssignmentMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartAssignmentMutationOptions(options), queryClient);
+};
 
 export type getBehaviourResponse200 = {
   data: Behaviour;
@@ -13244,7 +13442,8 @@ export const getMyAssignmentsUrl = () => {
 /**
  * @summary The logged-in student's tests that have not closed, and those closed
 whose attempt still runs or waits for "Start", the first to open
-first. A test whose exam is not published shows only once started.
+first. An on-site test closes when the student's time from its start
+is over. A test whose exam is not published shows only once started.
  */
 export const myAssignments = async (options?: RequestInit): Promise<myAssignmentsResponse> => {
   const res = await fetch(getMyAssignmentsUrl(), {
@@ -13290,7 +13489,8 @@ export type MyAssignmentsQueryError = void;
 /**
  * @summary The logged-in student's tests that have not closed, and those closed
 whose attempt still runs or waits for "Start", the first to open
-first. A test whose exam is not published shows only once started.
+first. An on-site test closes when the student's time from its start
+is over. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options: {
@@ -13312,7 +13512,8 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
 /**
  * @summary The logged-in student's tests that have not closed, and those closed
 whose attempt still runs or waits for "Start", the first to open
-first. A test whose exam is not published shows only once started.
+first. An on-site test closes when the student's time from its start
+is over. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {
@@ -13334,7 +13535,8 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
 /**
  * @summary The logged-in student's tests that have not closed, and those closed
 whose attempt still runs or waits for "Start", the first to open
-first. A test whose exam is not published shows only once started.
+first. An on-site test closes when the student's time from its start
+is over. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {
@@ -13348,7 +13550,8 @@ export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments
 /**
  * @summary The logged-in student's tests that have not closed, and those closed
 whose attempt still runs or waits for "Start", the first to open
-first. A test whose exam is not published shows only once started.
+first. An on-site test closes when the student's time from its start
+is over. A test whose exam is not published shows only once started.
  */
 export function useMyAssignments<TData = Awaited<ReturnType<typeof myAssignments>>, TError = void>(
   options?: {

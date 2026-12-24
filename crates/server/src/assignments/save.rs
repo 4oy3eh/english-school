@@ -1,8 +1,9 @@
 //! Creating, changing and deleting a test. A test is saved whole: its
-//! title, exam, papers, minutes, window and students with their extra
-//! minutes. Once a student started, the exam and the papers stay, that
-//! student stays with their extra minutes, and the test is not deleted:
-//! the attempt is on them.
+//! title, exam, papers, minutes, kind with its window or start, and
+//! students with their extra minutes. Once a student started, the exam,
+//! the papers and the kind stay, that student stays with their extra
+//! minutes, and the test is not deleted: the attempt is on them. An on-site
+//! test also keeps its start and minutes, so everyone ends together.
 
 use axum::{
     Json,
@@ -14,7 +15,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::{TAG, internal_error, published_exams};
+use super::{TAG, TestKind, internal_error, published_exams};
 use crate::{
     AppState,
     auth::{AuthSession, Role},
@@ -46,13 +47,21 @@ struct AssignmentInput {
     /// The whole test's minutes, 1 to 600; `null` for the exam's minutes of
     /// the papers.
     minutes: Option<u16>,
-    /// Students join from this time: RFC 3339, such as
-    /// `2026-12-22T09:00:00Z`.
+    /// In a window (when left out) or on site.
+    #[serde(default)]
+    kind: TestKind,
+    /// In a window: students join from this time, RFC 3339, such as
+    /// `2026-12-22T09:00:00Z`. `null` on site.
     #[schema(format = DateTime)]
-    opens_at: String,
-    /// Until before this time, after `opens_at`.
+    opens_at: Option<String>,
+    /// In a window: until before this time, after `opens_at`. `null` on
+    /// site.
     #[schema(format = DateTime)]
-    closes_at: String,
+    closes_at: Option<String>,
+    /// On site: when everyone's time starts; `null` until the teacher's
+    /// "Start now". Always `null` in a window.
+    #[schema(format = DateTime)]
+    starts_at: Option<String>,
     /// The students, each once.
     students: Vec<StudentInput>,
 }
@@ -82,7 +91,8 @@ enum Saved {
     /// A field is wrong (`422`): nothing was written.
     Invalid,
     /// A student started, and the change would take the attempt's exam,
-    /// papers or student away, or change that student's extra minutes
+    /// papers or student away, change the kind, change that student's
+    /// extra minutes, or change an on-site test's start or minutes
     /// (`409`).
     Joined,
 }
@@ -97,7 +107,7 @@ enum Saved {
         (status = CREATED, description = "The test is created", body = Created),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
-        (status = UNPROCESSABLE_ENTITY, description = "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window that closes before it opens, or an id that is not a student"),
+        (status = UNPROCESSABLE_ENTITY, description = "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, or an id that is not a student"),
     ),
 )]
 async fn create_assignment(
@@ -111,10 +121,11 @@ async fn create_assignment(
     Ok((StatusCode::CREATED, Json(Created { id })))
 }
 
-/// Changes a test. Once a student started, its exam and papers stay, and
-/// that student stays with their extra minutes; the title, minutes (for
-/// students who have not started), window, other students and their extra
-/// minutes still change.
+/// Changes a test. Once a student started, its exam, papers and kind stay,
+/// and that student stays with their extra minutes; the title, minutes
+/// (for students who have not started), window, other students and their
+/// extra minutes still change. An on-site test's start and minutes stay
+/// too, so everyone ends together.
 #[utoipa::path(
     put,
     path = "/api/assignments/{id}",
@@ -126,7 +137,7 @@ async fn create_assignment(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
         (status = NOT_FOUND, description = "No such test"),
-        (status = CONFLICT, description = "A student started: the exam, the papers, that student or their extra minutes would change"),
+        (status = CONFLICT, description = "A student started: the exam, the papers, the kind, that student or their extra minutes would change, or an on-site test's start or minutes"),
         (status = UNPROCESSABLE_ENTITY, description = "A field is wrong, as for a new test"),
     ),
 )]
@@ -203,6 +214,8 @@ enum Target {
 struct Row<'input> {
     /// The trimmed title.
     title: &'input str,
+    /// The kind's serde name.
+    kind: String,
     /// The papers' serde names, in Cambridge order, each once.
     papers: Vec<String>,
     /// The minutes, when set.
@@ -246,8 +259,20 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
     Ok(Saved::Assignment(id))
 }
 
+/// Whether the window and the start fit the kind: a window test has both
+/// ends of its window and no start, an on-site test no window.
+const fn fits_kind(input: &AssignmentInput) -> bool {
+    match input.kind {
+        TestKind::Window => {
+            input.opens_at.is_some() && input.closes_at.is_some() && input.starts_at.is_none()
+        }
+        TestKind::OnSite => input.opens_at.is_none() && input.closes_at.is_none(),
+    }
+}
+
 /// The fields of `input` as they are stored; `None` for an empty title,
-/// no papers, minutes out of range or a student listed twice.
+/// no papers, minutes out of range, a window or start that does not fit
+/// the kind, or a student listed twice.
 fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error> {
     let title = input.title.trim();
     let in_range = |minutes: u16| minutes <= MAX_MINUTES;
@@ -255,6 +280,7 @@ fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error
     student_ids.sort_unstable();
     student_ids.dedup();
     if title.is_empty()
+        || !fits_kind(input)
         || input.papers.is_empty()
         || input
             .minutes
@@ -269,6 +295,7 @@ fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error
     papers.dedup();
     Ok(Some(Row {
         title,
+        kind: to_text(&input.kind)?,
         papers: papers.iter().map(to_text).collect::<Result<_, _>>()?,
         minutes: input
             .minutes
@@ -305,15 +332,19 @@ async fn insert(
     row: &Row<'_>,
 ) -> Result<Saved, sqlx::Error> {
     sqlx::query_scalar!(
-        "INSERT INTO assignments (title, exam_id, papers, minutes, opens_at, closes_at, created_by)
-         VALUES ($1, $2, $3, $4, $5::text::timestamptz, $6::text::timestamptz, $7)
+        "INSERT INTO assignments
+             (title, exam_id, papers, minutes, kind, opens_at, closes_at, starts_at, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6::text::timestamptz, $7::text::timestamptz,
+                 $8::text::timestamptz, $9)
          RETURNING id",
         row.title,
         input.exam_id,
         &row.papers,
         row.minutes,
+        row.kind,
         input.opens_at,
         input.closes_at,
+        input.starts_at,
         teacher
     )
     .fetch_one(&mut **transaction)
@@ -321,8 +352,9 @@ async fn insert(
     .map(Saved::Assignment)
 }
 
-/// Changes test `id` without its students; the exam and the papers only
-/// while no student joined.
+/// Changes test `id` without its students; the exam, the papers and the
+/// kind only while no student joined, nor an on-site test's start and
+/// minutes.
 async fn update(
     transaction: &mut Transaction<'_, Postgres>,
     id: i64,
@@ -330,31 +362,44 @@ async fn update(
     row: &Row<'_>,
 ) -> Result<Saved, sqlx::Error> {
     let current = sqlx::query!(
-        r#"SELECT exam_id, papers,
+        r#"SELECT exam_id, papers, kind, minutes,
+                  date_trunc('second', starts_at)
+                      IS NOT DISTINCT FROM date_trunc('second', $2::text::timestamptz)
+                      AS "same_start!",
                   EXISTS (SELECT 1 FROM exam_attempts WHERE assignment_id = $1) AS "joined!"
            FROM assignments WHERE id = $1 FOR UPDATE"#,
-        id
+        id,
+        input.starts_at
     )
     .fetch_optional(&mut **transaction)
     .await?;
     let Some(current) = current else {
         return Ok(Saved::NotFound);
     };
-    if current.joined && (current.exam_id != input.exam_id || current.papers != row.papers) {
+    let on_site_changed =
+        current.kind == "on_site" && (!current.same_start || current.minutes != row.minutes);
+    let sat_changed = current.exam_id != input.exam_id
+        || current.papers != row.papers
+        || current.kind != row.kind
+        || on_site_changed;
+    if current.joined && sat_changed {
         return Ok(Saved::Joined);
     }
     sqlx::query!(
         "UPDATE assignments
-         SET title = $2, exam_id = $3, papers = $4, minutes = $5,
-             opens_at = $6::text::timestamptz, closes_at = $7::text::timestamptz
+         SET title = $2, exam_id = $3, papers = $4, minutes = $5, kind = $6,
+             opens_at = $7::text::timestamptz, closes_at = $8::text::timestamptz,
+             starts_at = $9::text::timestamptz
          WHERE id = $1",
         id,
         row.title,
         input.exam_id,
         &row.papers,
         row.minutes,
+        row.kind,
         input.opens_at,
-        input.closes_at
+        input.closes_at,
+        input.starts_at
     )
     .execute(&mut **transaction)
     .await?;

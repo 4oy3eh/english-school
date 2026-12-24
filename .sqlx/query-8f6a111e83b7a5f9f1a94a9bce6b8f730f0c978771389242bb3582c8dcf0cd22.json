@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE assignments SET starts_at = date_trunc('second', now())\n         WHERE id = $1 AND kind = 'on_site' AND (starts_at IS NULL OR starts_at > now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8f6a111e83b7a5f9f1a94a9bce6b8f730f0c978771389242bb3582c8dcf0cd22"
+}

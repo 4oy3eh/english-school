@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO assignments (title, exam_id, papers, minutes, opens_at, closes_at, created_by)\n         VALUES ($1, $2, $3, $4, $5::text::timestamptz, $6::text::timestamptz, $7)\n         RETURNING id",
+  "query": "INSERT INTO assignments\n             (title, exam_id, papers, minutes, kind, opens_at, closes_at, starts_at, created_by)\n         VALUES ($1, $2, $3, $4, $5, $6::text::timestamptz, $7::text::timestamptz,\n                 $8::text::timestamptz, $9)\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -23,6 +23,8 @@
         "Int2",
         "Text",
         "Text",
+        "Text",
+        "Text",
         "Int8"
       ]
     },
@@ -30,5 +32,5 @@
       false
     ]
   },
-  "hash": "697a28f8ee8c57941bdc4ab7149418940e261f31d84818050b5af419e7d356a3"
+  "hash": "2d76016f03b6d59f39945867560703d1d636f6a066bcfc11e333871e3d87fdd2"
 }

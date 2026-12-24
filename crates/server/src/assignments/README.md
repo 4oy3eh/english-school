@@ -2,16 +2,24 @@
 
 Tests (step 3.1b). The exam in the bank is the template ("A2 Key 2016"); a
 **test** is one sitting of it: a title ("A2 Key for group 1"), the exam,
-the papers sat, the minutes, a window of time and the students, each with
+the papers sat, the minutes, when it is sat and the students, each with
 extra minutes of their own. One exam may have many tests. The interface says
 "test"; the code says "assignment", apart from the tests of the code.
+
+Two kinds (step 5.1a): **in a window** (`opens_at` to `closes_at`, each
+student starts when they like and gets the full minutes) and **on site**
+(everyone at once: every attempt's time runs from `starts_at`, so a
+student who comes late has less time; no window). An on-site test with no
+start waits for the teacher's "Start now".
 
 | Item | Where | What it does |
 |---|---|---|
 | `routes()` | `mod.rs` | The routes below with their OpenAPI operations. |
+| `TestKind`, `on_site_over()` | `mod.rs` | In a window or on site; whether an on-site test is over for a student's minutes. |
 | `PublishedExam`, `published_exams()`, `papers_minutes()` | `mod.rs` | The published version of an exam with its papers; the minutes of chosen papers together (the exam's, else the official ones). |
 | `Assignment`, `AssignedStudent`, `ExamOption` | `teacher.rs` | A test as the teacher lists it, a student of it (joined or not), an exam a test may use. |
 | `AssignmentInput`, `StudentInput` | `save.rs` | A test as it is saved: every field at once. |
+| "Start now" | `start.rs` | An on-site test's start moved to now. |
 | `MyAssignment`, `Standing`, `Attempt` | `student.rs` | A test as its student sees it (upcoming, open, running, waiting for "Start", finished), and the attempt starting makes. |
 
 Routes:
@@ -20,11 +28,12 @@ Routes:
 |---|---|---|
 | `GET /api/assignments` | Teacher | Every test, the latest to open first: title, exam (its title, level, whether it is published), papers, `minutes` (`null`: the exam's), `exam_minutes`, window, students with `extra_minutes` and `attempt` (its time once started, else `null`) |
 | `GET /api/assignments/exams` | Teacher | The published exams by title, with the papers and minutes of the published version |
-| `POST /api/assignments` | Teacher | `{"title", "exam_id", "papers", "minutes", "opens_at", "closes_at", "students": [{"student_id", "extra_minutes"}]}`; `201 {"id"}`, `422` for an empty title, an exam that is not published, papers it does not have, minutes out of 1–600 (extra 0–600), a time that is not one, a window closing before it opens, an id that is not a student or one listed twice |
-| `PUT /api/assignments/{id}` | Teacher | The same body; `204`, `404`, `422`, and `409` when a student started and the exam, the papers, that student or their extra minutes would change |
+| `POST /api/assignments` | Teacher | `{"title", "exam_id", "papers", "minutes", "kind", "opens_at", "closes_at", "starts_at", "students": [{"student_id", "extra_minutes"}]}` (`kind` `window` when left out, with both ends of the window and no start; `on_site` with no window and a start or `null`); `201 {"id"}`, `422` for an empty title, a window or start that does not fit the kind, an exam that is not published, papers it does not have, minutes out of 1–600 (extra 0–600), a time that is not one, a window closing before it opens, an id that is not a student or one listed twice |
+| `PUT /api/assignments/{id}` | Teacher | The same body; `204`, `404`, `422`, and `409` when a student started and the exam, the papers, the kind, that student or their extra minutes would change, or an on-site test's start or minutes |
 | `DELETE /api/assignments/{id}` | Teacher | `204`, `404`, `409` when a student joined |
-| `GET /api/my/assignments` | Student | Their tests that have not closed, and closed ones whose attempt runs or waits for "Start", the first to open first: title, level, papers, `minutes` (the test's, as at their start once started, plus their extra ones), window, `standing` |
-| `POST /api/my/assignments/{id}/join` | Student | Starts the test: `201 {"attempt_id"}`, or `200` with the same attempt when started before; `404` when the student is not in the test, `409` outside the window or when the exam is not published |
+| `POST /api/assignments/{id}/start` | Teacher | "Start now" of an on-site test: `204`, `404`, `409` for a test in a window or one that started |
+| `GET /api/my/assignments` | Student | Their tests that have not closed, and closed ones whose attempt runs or waits for "Start", the first to open first: title, level, papers, `minutes` (the test's, as at their start once started, plus their extra ones), `kind`, window or start, `standing`; an on-site test closes when the student's minutes from its start are over |
+| `POST /api/my/assignments/{id}/join` | Student | Starts the test: `201 {"attempt_id"}`, or `200` with the same attempt when started before; `404` when the student is not in the test, `409` outside the window (on site: before the start, or once the student's minutes from it are over) or when the exam is not published; on site the attempt's time runs from the test's start |
 
 - Groups are not stored in a test (owner, 2026-12-21): the teacher finds
   the students by level and group, and the test keeps the students chosen.
