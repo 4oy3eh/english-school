@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | 5.1a done (on-site tests on the server). Next: 5.1b (the live screen on the server), 5.1c (Listening on site), 5.1d (in the browser), 5.1e (checking together) | 3.2 | 4.x |
+| 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server). Next: 5.1c (Listening on site), 5.1d (in the browser), 5.1e (checking together) | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -582,7 +582,7 @@ keeps working between them: until 5.1d the lesson's start form offers only
   start is refused (`409`); "Start now". Tests: two students joining at
   different moments end at the same moment; a late one has less time; a
   window test is unchanged.
-- **5.1b. The live screen on the server** (plan of 2026-12-24):
+- **5.1b. The live screen on the server** (done):
   - Opening: `POST /api/lessons` "each alone" also takes the papers, the
     minutes (`null`: the exam's) and the pace, and makes an on-site test
     of the exam (titled as the exam) waiting for "Start now", with the
@@ -595,8 +595,8 @@ keeps working between them: until 5.1d the lesson's start form offers only
     (`null` before joining), the part on screen, the questions answered
     per part. Students' snapshots do not.
   - Every route that changes an attempt or the test (save, part shown,
-    submit, resume, track report, join, "Give time", "Start now") tells
-    the test's room. The teacher's connection reads the progress at most
+    submit, resume, join, "Give time", "Start now", "Stop the exam") tells
+    the test's room; a track report changes nothing the teacher sees. The teacher's connection reads the progress at most
     twice a second, and wakes at the earliest deadline of a running
     attempt.
   - Teacher-paced: saving an answer to an item outside the part the

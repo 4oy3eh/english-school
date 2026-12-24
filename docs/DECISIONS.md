@@ -975,6 +975,32 @@ for `npx`):
   also keeps its start and minutes (`409`), so everyone ends together.
   Before that, both change freely.
 
+### The live screen of a mock exam (step 5.1b, 2026-12-24)
+
+- A mock exam's room runs an on-site test: the answers live in the
+  attempts, so the timer, saving, grading and results are those of a test,
+  and a server restart loses only the room. The room keeps what is live
+  only: the pace and the part the teacher shows. Its exam has the sections
+  of the test's papers only, so `go_to` indexes the parts sat.
+- A test has one room at most (`Rooms::open` gives the open one), so
+  "which part may students answer" has one answer.
+- The teacher's progress is read from the database on a change, not kept
+  in the room: the attempt routes already write it, and a room that does
+  not hold it cannot drift from it. The attempt routes only announce
+  "changed" on the room's channel; the teacher's connection reads at most
+  twice a second (a class of 15 typing would otherwise read on every
+  keystroke's save) and again 200 ms after the earliest deadline, since a
+  time running out writes nothing anyone could announce. Students'
+  connections never read it.
+- Teacher-paced refuses an answer outside the part shown with `423
+  Locked`, not `409`: the runner already reads `409` as "the time
+  stopped" and would end the test on the student's screen. Only answers
+  are refused; the part on screen is the client's to follow.
+- "Stop the exam" hands every running attempt in through the same ledger
+  and grading as a student's submit; students who have not joined can
+  still join while their time from the start runs, as in an exam where a
+  latecomer still sits what is left.
+
 ## Classroom network (step 3.1c, 2026-12-21)
 
 - The server listens on `127.0.0.1` only unless `SERVER_ADDR` says
