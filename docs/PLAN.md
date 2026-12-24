@@ -35,7 +35,7 @@ Update this table in the PR that finishes a step.
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
-| 5.1 | Not started | 3.2 | 4.x |
+| 5.1 | Planned: 5.1a (on-site tests), 5.1b (the live screen on the server), 5.1c (in the browser), 5.1d (checking together); approved 2026-12-24 | 3.2 | 4.x |
 | 5.2 | Not started | 5.1 | — |
 | 6.1 | Not started | — | any step |
 | 7.1 | Not started | 3.3 | 5.x |
@@ -514,6 +514,89 @@ answer modes, as in step 5b of the trial: **each alone** and **together**.
   lesson.
 - Done when an integration test shows two students on different parts and
   the timer running out for both.
+
+**How it is built** (plan approved by the owner on 2026-12-24):
+
+- **Two kinds of test** (owner, 2026-12-24), chosen in the test form:
+  - **In a window** (today's tests, step 3.1b): the test is open for a
+    span, say a whole day; each student starts when they like and gets the
+    full minutes (the official ones unless the teacher changed them).
+  - **On site**: everyone at once, with a start time. Every attempt's time
+    runs from the test's start, not from the student's "Start": a student
+    who comes late has less time, as in a real exam, and the teacher gives
+    minutes with "Give time" (3.2a). Before the start the test shows in
+    "My tests" with its start time; from the start a student goes straight
+    into the runner. The start time is set in the form, or left for the
+    teacher's "Start now" on the live screen, which also moves a planned
+    start earlier.
+- **The lesson's mock exam is an on-site test.** "Each alone" no longer
+  keeps answers in the room's memory: the lesson's start form makes an
+  on-site test of the chosen papers and minutes for the chosen students,
+  and each student sits it as an attempt (step 3.2). The server timer,
+  saving with revisions, Listening by the exam's rules (3.2c), the
+  integrity events (3.4), grading, results and the report then come as
+  they are, and the answer events are those of a test (`mode = 'exam'`).
+  An on-site test planned in Tests opens the same live screen. A server
+  restart ends the live screen but not the work: the attempts go on, and
+  the test's results page shows where everyone got to. The untimed "each
+  alone" of trial step 5b goes (domain rule 2). "Together" stays as it is
+  until 5.2.
+- **Pace**, switched by the teacher at any time (Pear Deck, Nearpod;
+  sources under "What good products do"):
+  - student-paced: each student moves through the parts freely, as in a
+    test;
+  - teacher-paced: every student sees the part the teacher shows, and the
+    server refuses an answer to another part (`409`), so the rule holds
+    for an old or edited client.
+  - The timer runs in both.
+- **Listening on site** (owner, 2026-12-24): one speaker at the teacher,
+  as in a paper exam; everyone hears it at the same moment. The recordings
+  play from the teacher's live screen by the exam's rules (3.2c: in order,
+  a locked one at most its plays, no pause), and the server keeps the
+  tracks for the whole test instead of per attempt. A student's runner
+  shows which recording is playing and plays nothing. A test in a window
+  keeps each student's own player.
+- **The teacher's live screen**: a row per student with online or not,
+  the part on screen, answered out of total per paper, time left, and the
+  state (not started, working, handed in, time up). It is pushed over a
+  WebSocket when a student saves, changes part, hands in or is given
+  time, and at each student's deadline (the server wakes at the earliest
+  one). Pushes are coalesced to at most two a second; no polling.
+- **Who joins**: the lesson's start form and the test form share the
+  level, group and students picker (`StudentPicker`, step 3.1).
+- **Stop early**: "Stop the exam" hands in every attempt still running.
+- **Checking together** once every attempt is finished (handed in, time
+  up or stopped): the room goes part by part, and the teacher reveals a
+  part's answers. A student sees their own answers and the right ones;
+  the teacher sees everyone's answers with names, and how many got each
+  question right. It records nothing more; the scores are in the test's
+  results (3.3).
+
+Sub-steps, one PR each. `main` keeps working between them: until 5.1c the
+lesson's start form offers only "together".
+
+- **5.1a. On-site tests on the server.** The migration (the kind and the
+  start time of a test). The test API takes and returns them; an on-site
+  attempt's time runs from the test's start; joining before the start is
+  refused (`409`); "Start now". Tests: two students joining at different
+  moments end at the same moment; a late one has less time; a window test
+  is unchanged.
+- **5.1b. The live screen on the server.** The room of an on-site test:
+  the progress in the teacher's snapshot, the wake-up at deadlines, pace
+  with the attempt routes refusing other parts, "Stop the exam", the
+  tracks of the test reported by the teacher's player (a student's track
+  report refused on site). The room's own answer slots for "each alone" removed. The "Done when" test,
+  extended: an answer after the deadline is refused, both attempts are
+  graded, the teacher's snapshot shows both as time up; in teacher-paced
+  an answer to another part is refused, and allowed again after the
+  switch to student-paced.
+- **5.1c. In the browser.** The test form's kind and start time; "My
+  tests" before the start; the lesson's start form; the student's runner
+  following the teacher's part, with no player on site; the teacher's
+  live screen with the recordings, the pace switch, "Start now", "Give time" and "Stop the exam". End-to-end tests
+  and a UI review at phone and desktop width.
+- **5.1d. Checking together.** The review part by part, on the teacher's
+  screen and the students'; its end-to-end test.
 
 ### Step 5.2. Together: answering in turn, two screens
 
