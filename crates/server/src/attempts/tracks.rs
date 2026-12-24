@@ -37,8 +37,9 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().routes(routes!(play_track))
 }
 
-/// A recording of the Listening paper as its student sees it.
-#[derive(Debug, Serialize, ToSchema)]
+/// A recording of the Listening paper as its student sees it, or on site
+/// the room of the test.
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct TrackView {
     /// The part that starts it: the id its route takes.
     section_id: i64,
@@ -84,11 +85,12 @@ pub async fn attempt_tracks(
     tracks: Vec<Track>,
 ) -> Result<Vec<TrackView>, db::Error> {
     let progress = stored(connection, attempt, &tracks).await?;
-    Ok(views(tracks, &progress))
+    Ok(track_views(tracks, &progress))
 }
 
 /// The views of `tracks` with their `progress` (same order).
-fn views(tracks: Vec<Track>, progress: &[Progress]) -> Vec<TrackView> {
+#[must_use]
+pub fn track_views(tracks: Vec<Track>, progress: &[Progress]) -> Vec<TrackView> {
     let turns: Vec<Turn> = (0..tracks.len())
         .map(|index| turn(&tracks, progress, index))
         .collect();
@@ -180,7 +182,7 @@ async fn store(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or no track starts at the part"),
-        (status = CONFLICT, description = "Refused: the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"),
+        (status = CONFLICT, description = "Refused: the test is on site (the teacher's player plays), the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"),
         (status = UNPROCESSABLE_ENTITY, description = "The position is outside 0 to 24 hours"),
     ),
 )]
@@ -225,6 +227,10 @@ async fn moved(
     let Some(attempt) = owned(&mut transaction, id, student).await? else {
         return Ok(Moved::NotFound);
     };
+    // On site the recordings play from the teacher's screen (step 5.1c).
+    if attempt.on_site {
+        return Ok(Moved::Refused);
+    }
     let Some((time, now_ms)) = locked_time(&mut transaction, id, true).await? else {
         return Ok(Moved::NotFound);
     };
@@ -249,7 +255,7 @@ async fn moved(
         transaction.commit().await?;
         log_change(id, section, event, next);
     }
-    Ok(Moved::Done(views(tracks, &progress)))
+    Ok(Moved::Done(track_views(tracks, &progress)))
 }
 
 /// The tracks of `attempt`, read from its version's sections without their

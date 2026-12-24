@@ -496,6 +496,34 @@ async fn room_students_get_the_exam_and_its_files() -> Result<(), db::Error> {
     served.app.stop().await
 }
 
+/// As the teacher: opens a mock exam of `paper`, 30 minutes, for
+/// `students` at `pace`; its room and its on-site test.
+async fn open_mock_exam(
+    served: &Served,
+    students: &[i64],
+    pace: &str,
+    paper: &str,
+) -> Result<(i64, i64), db::Error> {
+    let app = &served.app;
+    let teacher = app.login("teacher").await?;
+    let body = json!({ "exam_id": served.exam_id, "student_ids": students, "control": "teacher",
+                       "answer_mode": "individual", "papers": [paper],
+                       "minutes": 30, "pace": pace });
+    let (status, opened, _) = app
+        .call("POST", "/api/lessons", Some(&teacher), Some(body))
+        .await?;
+    assert_eq!(status, StatusCode::CREATED, "{opened}");
+    let lesson = opened["id"].as_i64().ok_or("no lesson id")?;
+    let (_, lessons, _) = app
+        .call("GET", "/api/lessons", Some(&teacher), None)
+        .await?;
+    let test = (lessons.as_array().into_iter().flatten())
+        .find(|each| each["id"] == lesson)
+        .and_then(|each| each["assignment_id"].as_i64())
+        .ok_or("no test")?;
+    Ok((lesson, test))
+}
+
 /// A mock exam of Reading & Writing, 30 minutes, started: its room, its
 /// on-site test, and the first two parts with their first items.
 struct MockExam {
@@ -513,18 +541,7 @@ async fn start_mock_exam(
 ) -> Result<MockExam, db::Error> {
     let app = &served.app;
     let teacher = app.login("teacher").await?;
-    let body = json!({ "exam_id": served.exam_id, "student_ids": students, "control": "teacher",
-                       "answer_mode": "individual", "papers": ["reading_writing"],
-                       "minutes": 30, "pace": pace });
-    let (status, opened, _) = app
-        .call("POST", "/api/lessons", Some(&teacher), Some(body))
-        .await?;
-    assert_eq!(status, StatusCode::CREATED, "{opened}");
-    let lesson = opened["id"].as_i64().ok_or("no lesson id")?;
-    let (_, lessons, _) = app
-        .call("GET", "/api/lessons", Some(&teacher), None)
-        .await?;
-    let test = lessons[0]["assignment_id"].as_i64().ok_or("no test")?;
+    let (lesson, test) = open_mock_exam(served, students, pace, "reading_writing").await?;
     let start = format!("/api/assignments/{test}/start");
     let (status, _, _) = app.call("POST", &start, Some(&teacher), None).await?;
     assert_eq!(status, StatusCode::NO_CONTENT);
@@ -825,5 +842,107 @@ async fn only_an_on_site_test_opens_a_room() -> Result<(), db::Error> {
             status
         );
     }
+    served.app.stop().await
+}
+
+/// Sends the teacher's player event `event` for the track at `section`.
+async fn track(socket: &mut Socket, section: i64, event: Value) -> Result<(), db::Error> {
+    send(
+        socket,
+        json!({ "type": "track", "section_id": section, "event": event }),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn the_teachers_player_plays_a_mock_exams_recording_by_the_rules() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let (lesson, _) =
+        open_mock_exam(&served, &[served.app.student_id], "student", "listening").await?;
+    let teacher_cookie = served.app.login("teacher").await?;
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = served
+        .app
+        .call("GET", &uri, Some(&teacher_cookie), None)
+        .await?;
+    let part = exam["sections"][0]["id"].as_i64().ok_or("no section")?;
+    let mut teacher = served.join(lesson, "teacher").await?;
+    let mut student = served.join(lesson, "student").await?;
+    let room = room_where(&mut student, |_| true).await?;
+    assert_eq!(
+        (
+            &room["tracks"][0]["section_id"],
+            &room["tracks"][0]["phase"],
+            &room["tracks"][0]["turn"]
+        ),
+        (&json!(part), &json!("ready"), &json!("open"))
+    );
+
+    track(&mut teacher, part, json!({ "action": "start" })).await?;
+    room_where(&mut student, |room| {
+        room["tracks"][0]["phase"] == "playing" && room["tracks"][0]["plays_started"] == 1
+    })
+    .await?;
+    track(&mut teacher, part, json!({ "action": "ended" })).await?;
+    room_where(&mut student, |room| room["tracks"][0]["phase"] == "ended").await?;
+    track(&mut teacher, part, json!({ "action": "start" })).await?;
+    assert_eq!(
+        refusal(&mut teacher).await?,
+        "This recording has no plays left."
+    );
+    send(&mut teacher, json!({ "type": "play", "position_ms": 0 })).await?;
+    assert_eq!(
+        refusal(&mut teacher).await?,
+        "In a mock exam the recordings follow the exam's rules."
+    );
+    track(&mut student, part, json!({ "action": "start" })).await?;
+    assert_eq!(
+        refusal(&mut student).await?,
+        "Only the teacher can do this."
+    );
+
+    served.app.stop().await
+}
+
+#[tokio::test]
+async fn on_site_the_students_own_player_plays_nothing() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let app = &served.app;
+    let (lesson, test) = open_mock_exam(&served, &[app.student_id], "student", "listening").await?;
+    let teacher = app.login("teacher").await?;
+    let (_, exam, _) = app
+        .call(
+            "GET",
+            &format!("/api/lessons/{lesson}/exam"),
+            Some(&teacher),
+            None,
+        )
+        .await?;
+    let part = exam["sections"][0]["id"].as_i64().ok_or("no section")?;
+    let start = format!("/api/assignments/{test}/start");
+    assert_eq!(
+        app.call("POST", &start, Some(&teacher), None).await?.0,
+        StatusCode::NO_CONTENT
+    );
+    let attempt = sit(&served, test, "student").await?;
+    let student = app.login("student").await?;
+
+    let report = format!("/api/my/attempts/{attempt}/tracks/{part}");
+    let start_play = Some(json!({ "action": "start" }));
+    assert_eq!(
+        app.call("POST", &report, Some(&student), start_play)
+            .await?
+            .0,
+        StatusCode::CONFLICT
+    );
+    let (_, view, _) = app
+        .call(
+            "GET",
+            &format!("/api/my/attempts/{attempt}"),
+            Some(&student),
+            None,
+        )
+        .await?;
+    assert_eq!(view["tracks"], json!([]));
     served.app.stop().await
 }

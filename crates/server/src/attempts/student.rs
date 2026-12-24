@@ -48,6 +48,9 @@ pub fn routes() -> OpenApiRouter<AppState> {
 pub(super) struct Owned {
     /// The test.
     pub(super) assignment_id: i64,
+    /// Whether the test is on site: its recordings play from the teacher's
+    /// screen, not the student's.
+    pub(super) on_site: bool,
     /// The exam version it is sat on.
     pub(super) version_id: i64,
     /// The exam.
@@ -69,11 +72,12 @@ pub(super) async fn owned(
     student: i64,
 ) -> Result<Option<Owned>, db::Error> {
     let Some(row) = sqlx::query!(
-        "SELECT t.assignment_id, t.version_id, t.section_id, v.exam_id, v.level, a.title, a.papers
+        r#"SELECT t.assignment_id, a.kind = 'on_site' AS "on_site!", t.version_id, t.section_id,
+                v.exam_id, v.level, a.title, a.papers
          FROM exam_attempts t
          JOIN exam_versions v ON v.id = t.version_id
          JOIN assignments a ON a.id = t.assignment_id
-         WHERE t.id = $1 AND t.student_id = $2",
+         WHERE t.id = $1 AND t.student_id = $2"#,
         id,
         student
     )
@@ -84,6 +88,7 @@ pub(super) async fn owned(
     };
     Ok(Some(Owned {
         assignment_id: row.assignment_id,
+        on_site: row.on_site,
         version_id: row.version_id,
         exam_id: row.exam_id,
         level: from_text(&row.level)?,
@@ -176,7 +181,13 @@ async fn attempt_view(
     let parts = sections
         .iter()
         .map(|section| (section.id, section.paper, &section.stimulus));
-    let tracks = attempt_tracks(&mut connection, id, sat_tracks(&attempt.papers, parts)).await?;
+    // On site the recordings play from the teacher's screen: the room of
+    // the test shows them (step 5.1c).
+    let tracks = if attempt.on_site {
+        Vec::new()
+    } else {
+        attempt_tracks(&mut connection, id, sat_tracks(&attempt.papers, parts)).await?
+    };
     let answers = sqlx::query_as!(
         SavedAnswer,
         "SELECT item_id, answer, revision FROM attempt_answers

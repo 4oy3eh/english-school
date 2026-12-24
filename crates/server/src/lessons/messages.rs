@@ -5,7 +5,11 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::{attempts::time::AttemptTime, auth::Role, exams::papers::Paper};
+use crate::{
+    attempts::{TrackView, listening::PlayerEvent, time::AttemptTime},
+    auth::Role,
+    exams::papers::Paper,
+};
 
 /// Who may switch sections, play, pause, seek and check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -81,6 +85,14 @@ pub enum ClientMessage {
         /// The new control mode.
         control: Control,
     },
+    /// Teacher only, in a mock exam: what the teacher's player did with
+    /// the recording that starts at a part, by the exam's rules.
+    Track {
+        /// The part that starts the recording.
+        section_id: i64,
+        /// What the player did.
+        event: PlayerEvent,
+    },
     /// Teacher only, in a mock exam: change who moves through the parts.
     SetPace {
         /// The new pace.
@@ -143,6 +155,9 @@ pub struct RoomView {
     /// The teacher's view of a mock exam: a row per student. Empty for
     /// students and when the room answers together.
     pub progress: Vec<StudentProgress>,
+    /// The recordings of a mock exam's Listening paper, played from the
+    /// teacher's screen through one speaker; empty otherwise.
+    pub tracks: Vec<TrackView>,
 }
 
 /// Where a student of a mock exam stands, for the teacher.
