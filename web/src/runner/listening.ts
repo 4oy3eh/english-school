@@ -5,7 +5,9 @@
  * player reports each start, resume, end, stop and load error, and how far
  * a play got every few seconds; the tracks it gets back say what may play.
  * Unlocked tracks play in the page's own player; only their first start is
- * reported, which opens the next track.
+ * reported, which opens the next track. A student's player reports over
+ * HTTP; the teacher's in a mock exam lesson reports to the room (step
+ * 5.1e), whose snapshots bring the tracks back.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -42,12 +44,25 @@ export type Look =
 /** How a report to the server came back. */
 type Reply = "ok" | "refused" | "unreachable";
 
-/** The player of one attempt's recordings. */
+/**
+ * Sends one player event of a part's recording: the tracks the server
+ * gives back, `"sent"` when they come later (a room's snapshot), or why it
+ * failed. It throws when the server cannot be reached.
+ */
+export type Report = (
+  sectionId: number,
+  event: PlayerEvent,
+) => Promise<TrackView[] | typeof SENT | "refused">;
+
+/** A report's reply when the tracks come later, in the room's snapshot. */
+export const SENT = "sent";
+
+/** The player of one attempt's recordings, or of a mock exam's. */
 export class ListeningPlayer {
   private readonly audio = new Audio();
   private readonly listeners = new Set<() => void>();
   private readonly notices = new Map<number, Notice>();
-  private readonly attemptId: number;
+  private readonly reportTo: Report;
   private readonly examId: number;
   private tracks: TrackView[];
   /** The track in the audio element and whether it plays now. */
@@ -61,9 +76,9 @@ export class ListeningPlayer {
   private second = -1;
   private volumeLevel = 1;
 
-  /** Starts from the tracks the server gave with the attempt. */
-  constructor(attemptId: number, examId: number, tracks: TrackView[]) {
-    this.attemptId = attemptId;
+  /** Starts from the tracks the server gave; `reportTo` sends the events. */
+  constructor(reportTo: Report, examId: number, tracks: TrackView[]) {
+    this.reportTo = reportTo;
     this.examId = examId;
     this.tracks = tracks;
     this.audio.preload = "none";
@@ -294,13 +309,15 @@ export class ListeningPlayer {
 
   private async send(sectionId: number, event: PlayerEvent): Promise<Reply> {
     try {
-      const response = await playTrack(this.attemptId, sectionId, event);
-      if (response.status !== 200) {
-        console.warn("The server refused a report of the recording", event, response.status);
+      const reply = await this.reportTo(sectionId, event);
+      if (reply === "refused") {
+        console.warn("The server refused a report of the recording", event);
         return "refused";
       }
-      this.tracks = response.data;
-      this.changed();
+      if (reply !== SENT) {
+        this.tracks = reply;
+        this.changed();
+      }
       return "ok";
     } catch (error) {
       console.warn("Could not report the recording", event, error);
@@ -324,17 +341,35 @@ function pauseThePagesPlayers() {
 }
 
 /**
- * The player of a running attempt, kept for the runner's life and in step
- * with the attempt when it is read again; the runner renders again on each
- * of its changes.
+ * A player kept for the component's life and in step with `tracks` as the
+ * server sends them again; the component renders again on each change.
+ *
+ * @param create - Makes the player, once.
+ * @param tracks - The tracks as the server sent them last.
+ * @returns The player.
  */
-export function useListening(attempt: AttemptView): ListeningPlayer {
-  const [player] = useState(() => new ListeningPlayer(attempt.id, attempt.exam_id, attempt.tracks));
+export function usePlayer(create: () => ListeningPlayer, tracks: TrackView[]): ListeningPlayer {
+  const [player] = useState(create);
   useEffect(() => {
     player.attach();
     return () => player.detach();
   }, [player]);
-  useEffect(() => player.sync(attempt.tracks), [player, attempt.tracks]);
+  useEffect(() => player.sync(tracks), [player, tracks]);
   useSyncExternalStore(player.subscribe, player.snapshot);
   return player;
+}
+
+/**
+ * The player of a running attempt, kept for the runner's life and in step
+ * with the attempt when it is read again; it reports over HTTP.
+ */
+export function useListening(attempt: AttemptView): ListeningPlayer {
+  const report: Report = async (sectionId, event) => {
+    const response = await playTrack(attempt.id, sectionId, event);
+    return response.status === 200 ? response.data : "refused";
+  };
+  return usePlayer(
+    () => new ListeningPlayer(report, attempt.exam_id, attempt.tracks),
+    attempt.tracks,
+  );
 }

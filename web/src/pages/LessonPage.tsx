@@ -1,19 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link, useParams } from "@tanstack/react-router";
 import { Check, Circle, CircleDot, X } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   type ClientMessage,
   type Exam,
@@ -22,6 +11,8 @@ import {
 } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { SectionNav } from "../exam/SectionNav.tsx";
+import { EndLesson } from "../lesson/EndLesson.tsx";
+import { MockExamTeacher } from "../lesson/MockExamTeacher.tsx";
 import { SyncedAudio } from "../lesson/SyncedAudio.tsx";
 import { type LessonRoom, useLessonRoom } from "../lesson/useLessonRoom.ts";
 import { Loading } from "@/components/states/Loading";
@@ -125,6 +116,9 @@ function Room({ lessonId, exam }: { lessonId: number; exam: Exam }) {
   const isTeacher = room.people.some(
     (person) => person.user_id === room.you && person.role === "teacher",
   );
+  if (isTeacher && room.assignment_id != null) {
+    return <MockExamTeacher exam={exam} room={room} live={live} testId={room.assignment_id} />;
+  }
   const canControl = isTeacher || room.control === "everyone";
   return (
     <div className="flex flex-col gap-6">
@@ -251,38 +245,6 @@ function TeacherControls({
       </Button>
       <EndLesson onEnd={() => send({ type: "end" })} />
     </div>
-  );
-}
-
-/**
- * "End the lesson", asked again in a dialog first: ending closes the room
- * for everyone and cannot be undone.
- */
-function EndLesson({ onEnd }: { onEnd: () => void }) {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger className={buttonVariants({ variant: "destructive" })}>
-        <Trans>End the lesson</Trans>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <Trans>End the lesson for everyone?</Trans>
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <Trans>The room closes for every student. It cannot be opened again.</Trans>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Trans>Keep the lesson</Trans>
-          </AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onEnd}>
-            <Trans>End the lesson</Trans>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }
 

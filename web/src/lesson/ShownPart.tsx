@@ -1,0 +1,98 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useId } from "react";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { type ClientMessage, type Exam, Pace, type RoomView } from "../api/generated/api.ts";
+import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
+import { SectionNav } from "../exam/SectionNav.tsx";
+import { ListeningPlayer, type Report, SENT, usePlayer } from "../runner/listening.ts";
+import { TrackPanel } from "../runner/TrackPanel.tsx";
+
+/** The teacher answers nothing in a mock exam: the part is shown to be read. */
+const READ_ONLY: Answering = {
+  valueOf: () => "",
+  onAnswer: () => undefined,
+  disabled: true,
+  openTasks: false,
+};
+
+/**
+ * Who leads the parts, the part the teacher shows (in teacher-paced the
+ * students answer only there), and that part with its recording, played
+ * from the teacher's speaker by the exam's rules: the room keeps them.
+ */
+export function ShownPart({
+  exam,
+  room,
+  send,
+}: {
+  exam: Exam;
+  room: RoomView;
+  send: (message: ClientMessage) => void;
+}) {
+  const { t } = useLingui();
+  const report: Report = (sectionId, event) => {
+    send({ type: "track", section_id: sectionId, event });
+    return Promise.resolve(SENT);
+  };
+  const player = usePlayer(() => new ListeningPlayer(report, exam.id, room.tracks), room.tracks);
+  const section = exam.sections[room.section_index];
+  const track = section === undefined ? undefined : player.trackOf(section.id);
+  return (
+    <div className="flex flex-col gap-6">
+      <PaceSwitch pace={room.pace} send={send} />
+      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+        <div className="md:w-56 md:shrink-0">
+          <SectionNav
+            label={t`Part shown`}
+            titles={exam.sections.map((each) => ({ id: each.id, title: each.title }))}
+            current={room.section_index}
+            onPick={(position) => send({ type: "go_to", section_index: position })}
+          />
+        </div>
+        {section === undefined ? null : (
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <ExamSection
+              key={section.id}
+              examId={exam.id}
+              section={section}
+              showAnswers={false}
+              answering={READ_ONLY}
+              renderAudio={track ? () => null : undefined}
+              beforeStimulus={
+                track ? <TrackPanel examId={exam.id} player={player} track={track} /> : null
+              }
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Whether the teacher leads the parts or the students move on their own. */
+function PaceSwitch({ pace, send }: { pace: Pace; send: (message: ClientMessage) => void }) {
+  const id = useId();
+  const led = pace === Pace.teacher;
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} className="gap-3">
+        <Switch
+          id={id}
+          checked={led}
+          onCheckedChange={(checked) =>
+            send({ type: "set_pace", pace: checked ? Pace.teacher : Pace.student })
+          }
+        />
+        <Trans>You lead the parts</Trans>
+      </Label>
+      <p className="text-muted-foreground">
+        {led ? (
+          <Trans>Students answer only in the part you show.</Trans>
+        ) : (
+          <Trans>Students move between the parts on their own.</Trans>
+        )}
+      </p>
+    </div>
+  );
+}
