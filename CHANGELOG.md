@@ -3,6 +3,21 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — On-site tests on the server (step 5.1a)
+
+- A test is now of one of two kinds: in a window (as before: each student
+  starts when they like and gets the full minutes) or on site (everyone at
+  once: every attempt's time runs from the test's start, so a student who
+  comes late has less time). Migration `0023` adds `assignments.kind` and
+  `starts_at`; an on-site test has no window.
+- New route `POST /api/assignments/{id}/start`, the teacher's "Start now"
+  of an on-site test; joining waits for the start and is refused once the
+  student's time from the start is over.
+- Once a student joined, a test keeps its kind, and an on-site test its
+  start and minutes.
+- The test lists and "My tests" show an on-site test's start; the form
+  that chooses the kind comes in step 5.1c.
+
 ## 2026-12-24 — The bank imports from the content folder (step 2.2a)
 
 - The bank page lists the exams of the school's content folder, the private
