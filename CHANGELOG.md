@@ -10,6 +10,49 @@ followed by bullet points.
   "A, C, B". The answer saved, the marks and the teacher's views still use
   the option's own key.
 
+## 2026-12-24 — Mixed tests (owner's decision)
+
+- Tests may mix real Cambridge tasks with short tasks Claude writes on the
+  class's words and grammar; the teacher approves every test, nothing is
+  published automatically. Replaces "real Cambridge exams only"
+  (`DECISIONS.md`, `PLAN.md`, `IDEAS.md`).
+
+## 2026-12-24 — Picking one's name from a test's link (step 5.1i)
+
+- A teacher may create a student without a password. "Students' link" in a
+  test's menu gives `/pick/<test>`: while the window is open it lists the
+  test's students; a student picks a free name and makes up a password,
+  which takes the name. A taken name shows "In progress" and asks for the
+  password. Migration `0025` (`users.password_hash` may be NULL for a
+  student).
+- "Free the name" in Students clears a taken name's password and logs out
+  whoever used it; the answers stay.
+- `docs/PLAN.md` lists the steps of the exam day, 2026-12-25.
+
+## 2026-12-24 — The class-test skill
+
+- `.claude/skills/class-test/`: a test for one class from the teacher's
+  ChatGPT answer about it. The answer is saved verbatim; real Cambridge
+  long texts and writing tasks at the level come from the books of the
+  private content repository (the skill asks for books when a level has
+  too few); Claude writes the short word-and-grammar parts on the class's
+  words and draws notices as pictures; the exam is checked by importing
+  it into a throwaway database and documented task by task. The teacher
+  approves every test in the preview.
+
+## 2026-12-24 — AI feedback names a choice's options by their words
+
+- The feedback by skill (step 4.2b) and the explanations (step 4.3) show
+  the AI a single-choice question's options, the student's answer and the
+  key by their words, without letters, and the prompts tell it never to
+  name an option by a letter or its place: each student sees the options
+  in an order of their own (PR #57 letters them as shown).
+- Feedback written before this change shows as stale and the report
+  leaves it out until the teacher asks the AI again; an approved
+  explanation shows as stale in the preview.
+- The teacher's view of a work keeps the exam's order and keys (owner
+  decision, `docs/DECISIONS.md`).
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a

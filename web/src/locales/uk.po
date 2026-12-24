@@ -463,6 +463,10 @@ msgstr "Інший браузер"
 msgid "Another group has this name. Choose another one."
 msgstr "Група з такою назвою вже є. Виберіть іншу."
 
+#: src/pages/PickNamePage.tsx
+msgid "Another name"
+msgstr "Інше ім'я"
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Відповідь {number}, перша половина {entry}"
@@ -562,6 +566,10 @@ msgstr "замовлено: {0}"
 #: src/results/WritingReport.tsx
 msgid "at least {0} asked"
 msgstr "потрібно щонайменше {0}"
+
+#: src/students/NewStudentDialog.tsx
+msgid "At least 8 characters, or empty: the student makes it up on the test's link. It is shown so you can give it to the student."
+msgstr "Щонайменше 8 символів або порожньо: учень вигадає його за посиланням тесту. Пароль видно, щоб ви могли передати його учневі."
 
 #: src/students/NewStudentDialog.tsx
 msgid "At least 8 characters. It is shown so you can give it to the student."
@@ -777,6 +785,7 @@ msgid "Clear the highlights"
 msgstr "Прибрати виділення"
 
 #: src/assignments/GiveTime.tsx
+#: src/assignments/PickLink.tsx
 #: src/bank/CopyFailedDialog.tsx
 #: src/bank/ImportDialog.tsx
 #: src/exam/items/DrawDialog.tsx
@@ -840,13 +849,25 @@ msgstr "Матеріали"
 msgid "Content folder"
 msgstr "Тека з матеріалами"
 
+#: src/pages/PickNamePage.tsx
+msgid "Continue"
+msgstr "Продовжити"
+
 #: src/pages/MyTestsPage.tsx
 msgid "Continue the test"
 msgstr "Продовжити тест"
 
+#: src/assignments/PickLink.tsx
+msgid "Copied"
+msgstr "Скопійовано"
+
 #: src/bank/ExamActions.tsx
 msgid "Copy as a draft"
 msgstr "Копіювати як чернетку"
+
+#: src/assignments/PickLink.tsx
+msgid "Copy the link"
+msgstr "Скопіювати посилання"
 
 #: src/exam/items/parts.tsx
 #: src/lesson/TheirAnswers.tsx
@@ -1149,6 +1170,10 @@ msgstr "Вкажіть, коли тест відкривається і коли
 msgid "Fill the gap"
 msgstr "Заповнити пропуск"
 
+#: src/pages/PickNamePage.tsx
+msgid "Find your name."
+msgstr "Знайдіть своє ім'я."
+
 #: src/pages/ReportPage.tsx
 msgid "Finished {date} · Papers: {papers}"
 msgstr "Завершено {date} · Частини: {papers}"
@@ -1162,6 +1187,14 @@ msgstr "Картки"
 #: src/settings/ContentFolderForm.tsx
 msgid "Folder"
 msgstr "Тека"
+
+#: src/students/StudentTable.tsx
+msgid "Free the name"
+msgstr "Звільнити ім'я"
+
+#: src/students/StudentTable.tsx
+msgid "Free the name {username}?"
+msgstr "Звільнити ім'я {username}?"
 
 #: src/bank/ContentFolderExams.tsx
 msgid "From the content folder"
@@ -1184,8 +1217,8 @@ msgid "Give the minutes"
 msgstr "Дати хвилини"
 
 #: src/students/NewStudentDialog.tsx
-msgid "Give the student the username and the password."
-msgstr "Передайте учневі ім’я користувача і пароль."
+msgid "Give the student the username and the password. Without a password, the student makes it up when picking their name from the test's link."
+msgstr "Передайте учневі ім'я користувача й пароль. Без пароля учень вигадає його сам, коли вибере своє ім'я за посиланням тесту."
 
 #: src/assignments/TestForm.tsx
 msgid "Give the test a title."
@@ -1320,6 +1353,10 @@ msgstr "У вікні часу: кожен починає, коли хоче, і
 msgid "In Claude Code, open this project's folder and run <0>/ai-worker</0>."
 msgstr "Відкрийте в Claude Code теку цього проєкту й запустіть <0>/ai-worker</0>."
 
+#: src/pages/PickNamePage.tsx
+msgid "In progress"
+msgstr "Зайнято"
+
 #: src/bank/ContentFolderExams.tsx
 msgid "In the bank"
 msgstr "Уже в банку"
@@ -1399,6 +1436,10 @@ msgstr "Малювати далі"
 #: src/lesson/MockExamTeacher.tsx
 msgid "Keep going"
 msgstr "Продовжити"
+
+#: src/students/StudentTable.tsx
+msgid "Keep it"
+msgstr "Залишити"
 
 #: src/bank/ExamDialogs.tsx
 msgid "Keep it published"
@@ -1519,6 +1560,10 @@ msgstr "Непрочитані рядки"
 msgid "Lines to draw: {lines}"
 msgstr "Ліній намалювати: {lines}"
 
+#: src/assignments/PickLink.tsx
+msgid "Link"
+msgstr "Посилання"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Listening"
@@ -1559,6 +1604,10 @@ msgstr "Створіть її кнопкою «Нова група»: назва
 #: src/pages/TestsPage.tsx
 msgid "Make one with “New test”: choose a published exam, the time and the students."
 msgstr "Створіть його кнопкою «Новий тест»: виберіть опублікований іспит, час і учнів."
+
+#: src/pages/PickNamePage.tsx
+msgid "Make up a password and remember it: with it you come back to the test if the page closes. Nobody else can take your name then."
+msgstr "Вигадайте пароль і запам'ятайте його: з ним ви повернетеся до тесту, якщо сторінка закриється. Тоді ніхто інший не зможе зайняти ваше ім'я."
 
 #: src/exam/items/MarkRowItem.tsx
 msgid "mark it"
@@ -1741,6 +1790,10 @@ msgstr "Нова група"
 msgid "New password"
 msgstr "Новий пароль"
 
+#: src/pages/PickNamePage.tsx
+msgid "New password (at least 8 characters)"
+msgstr "Новий пароль (щонайменше 8 символів)"
+
 #: src/editor/ExamEditor.tsx
 msgid "New section"
 msgstr "Новий розділ"
@@ -1809,6 +1862,10 @@ msgstr "Груп поки немає."
 #: src/pages/LessonsPage.tsx
 msgid "No lesson is open for you now."
 msgstr "Зараз для вас немає відкритих уроків."
+
+#: src/students/StudentTable.tsx
+msgid "no password yet"
+msgstr "пароля ще немає"
 
 #: src/ai/ProviderList.tsx
 msgid "No provider is on and ready. Tasks wait until one is."
@@ -2092,6 +2149,7 @@ msgid "Parts and questions"
 msgstr "Частини й питання"
 
 #: src/pages/LoginPage.tsx
+#: src/pages/PickNamePage.tsx
 #: src/students/NewStudentDialog.tsx
 msgid "Password"
 msgstr "Пароль"
@@ -2418,6 +2476,10 @@ msgstr "Назва розділу"
 msgid "Sections"
 msgstr "Розділи"
 
+#: src/assignments/PickLink.tsx
+msgid "Send it to the test's students. Each picks their name and makes up a password; the link works while the test is open."
+msgstr "Надішліть його учням тесту. Кожен вибере своє ім'я й вигадає пароль; посилання працює, поки тест відкритий."
+
 #: src/editor/ItemFields.tsx
 msgid "Sentence to transform"
 msgstr "Речення для трансформації"
@@ -2487,6 +2549,10 @@ msgstr "Частина відповідей ще не збережена. Пер
 #: src/editor/UnsavedGuard.tsx
 msgid "Some changes did not reach the server. If you leave now, they are lost; if you stay, press “Retry” next to them."
 msgstr "Частина змін не дійшла до сервера. Якщо вийти зараз, вони зникнуть; якщо залишитися, натисніть «Повторити» поруч із ними."
+
+#: src/pages/PickNamePage.tsx
+msgid "Someone has just taken this name. If it is yours, tell your teacher."
+msgstr "Це ім'я щойно зайняли. Якщо це ваше ім'я, скажіть учителю."
 
 #: src/bank/BankFilters.tsx
 msgid "Sort by"
@@ -2609,6 +2675,11 @@ msgstr "Учні в тій самій мережі Wi-Fi, що й цей ком�
 #: src/cards/DeckCards.tsx
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Учні більше її не побачать. Їхні відповіді на неї збережуться."
+
+#: src/assignments/PickLink.tsx
+#: src/assignments/TestTable.tsx
+msgid "Students' link"
+msgstr "Посилання для учнів"
 
 #: src/results/FeedbackBlock.tsx
 msgid "Summary"
@@ -2944,6 +3015,10 @@ msgstr "Хвилини — ціле число від 1 до 600."
 msgid "The new section shows"
 msgstr "Новий розділ показує"
 
+#: src/pages/PickNamePage.tsx
+msgid "The password needs at least {MIN_PASSWORD} characters."
+msgstr "Пароль має бути щонайменше {MIN_PASSWORD} символів."
+
 #: src/students/PasswordDialog.tsx
 msgid "The password was not changed. Try again."
 msgstr "Пароль не змінено. Спробуйте ще раз."
@@ -3000,6 +3075,10 @@ msgstr "Запис зупинився на {at}."
 msgid "The room closes for every student. It cannot be opened again."
 msgstr "Кімната закриється для всіх учнів. Відкрити її знову не можна."
 
+#: src/pages/PickNamePage.tsx
+msgid "The same password again"
+msgstr "Той самий пароль ще раз"
+
 #: src/editor/SectionEditor.tsx
 msgid "The section and all its questions leave this draft."
 msgstr "Розділ і всі його запитання буде видалено з цієї чернетки."
@@ -3025,6 +3104,7 @@ msgstr "Сервер недоступний. Відповідь не збере�
 #: src/lesson/MockExamStudent.tsx
 #: src/pages/LoginPage.tsx
 #: src/pages/MyTestsPage.tsx
+#: src/pages/PickNamePage.tsx
 #: src/runner/ReviewScreen.tsx
 #: src/runner/Screens.tsx
 #: src/students/GroupDialog.tsx
@@ -3033,6 +3113,7 @@ msgid "The server cannot be reached. Try again."
 msgstr "Сервер недоступний. Спробуйте ще раз."
 
 #: src/components/states/Problem.tsx
+#: src/pages/PickNamePage.tsx
 msgid "The server failed. Reload the page."
 msgstr "Помилка сервера. Оновіть сторінку."
 
@@ -3041,6 +3122,7 @@ msgid "The server failed. The answer was not saved."
 msgstr "Помилка сервера. Відповідь не збережено."
 
 #: src/pages/LoginPage.tsx
+#: src/pages/PickNamePage.tsx
 msgid "The server failed. Try again."
 msgstr "Помилка сервера. Спробуйте ще раз."
 
@@ -3139,6 +3221,10 @@ msgstr "Час піде, коли ви натиснете «Почати зар�
 msgid "The time was not given. Reload the page and try again."
 msgstr "Час не додано. Оновіть сторінку і спробуйте знову."
 
+#: src/pages/PickNamePage.tsx
+msgid "The two passwords are different."
+msgstr "Паролі не збігаються."
+
 #: src/network/NetworkPanel.tsx
 msgid "Their phones must be on the same Wi-Fi as this computer."
 msgstr "Їхні телефони мають бути в тій самій мережі Wi-Fi, що й цей комп'ютер."
@@ -3169,9 +3255,17 @@ msgstr "У цій теці немає теки exams. Виберіть теку 
 msgid "This is a .zip. Unpack it first, then choose the .json file inside and its assets folder."
 msgstr "Це архів .zip. Спершу розпакуйте його, потім виберіть файл .json з нього й теку assets."
 
+#: src/pages/PickNamePage.tsx
+msgid "This is me: continue"
+msgstr "Це я, продовжити"
+
 #: src/pages/LessonPage.tsx
 msgid "This lesson is over or does not exist."
 msgstr "Цей урок завершено або його не існує."
+
+#: src/pages/PickNamePage.tsx
+msgid "This name is taken. Type the password you made up to continue."
+msgstr "Це ім'я зайняте. Введіть пароль, який ви вигадали, щоб продовжити."
 
 #: src/components/states/Problem.tsx
 msgid "This page is for members of this lesson."
@@ -3218,6 +3312,10 @@ msgstr "зараховано це завдання"
 #: src/pages/MyTestsPage.tsx
 msgid "This test is not open now. Ask your teacher."
 msgstr "Цей тест зараз закритий. Запитайте вчителя."
+
+#: src/pages/PickNamePage.tsx
+msgid "This test is not open now. Check the link or the time with your teacher."
+msgstr "Цей тест зараз закритий. Уточніть посилання або час в учителя."
 
 #: src/lesson/StudentRows.tsx
 msgid "Time"
@@ -3274,6 +3372,7 @@ msgid "Too many lines. Undo some or clear the picture."
 msgstr "Забагато ліній. Скасуйте частину або очистьте малюнок."
 
 #: src/pages/LoginPage.tsx
+#: src/pages/PickNamePage.tsx
 msgid "Too many wrong passwords. Wait a minute, or ask your teacher to let you in."
 msgstr "Забагато неправильних паролів. Зачекайте хвилину або попросіть учителя впустити вас."
 
@@ -3500,6 +3599,10 @@ msgstr "Стан"
 msgid "Who marks it"
 msgstr "Хто оцінює"
 
+#: src/students/StudentTable.tsx
+msgid "Whoever is logged in under it is logged out, and the student picks the name again from the test's link with a new password. Answers given under the name stay."
+msgstr "Той, хто увійшов під цим ім'ям, вийде, а учень знову вибере ім'я за посиланням тесту з новим паролем. Відповіді, дані під цим ім'ям, збережуться."
+
 #: src/exam/PaperMinutesForm.tsx
 msgid "Whole test: {wholeTest}."
 msgstr "Увесь тест: {wholeTest}."
@@ -3565,6 +3668,10 @@ msgstr "Неправильно"
 #: src/editor/ItemFields.tsx
 msgid "Wrong answer {number}"
 msgstr "Неправильна відповідь {number}"
+
+#: src/pages/PickNamePage.tsx
+msgid "Wrong password. If you forgot it, ask your teacher to free your name."
+msgstr "Неправильний пароль. Якщо ви його забули, попросіть учителя звільнити ваше ім'я."
 
 #: src/pages/LoginPage.tsx
 msgid "Wrong username or password."

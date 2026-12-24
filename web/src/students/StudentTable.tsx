@@ -1,7 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { EllipsisVertical, KeyRound, LockOpen } from "lucide-react";
+import { EllipsisVertical, KeyRound, LockOpen, UserX } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -18,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { type Group, type Student, useLiftWait } from "../api/generated/api.ts";
+import { type Group, type Student, useFreeName, useLiftWait } from "../api/generated/api.ts";
 import { PasswordDialog } from "./PasswordDialog.tsx";
 import { useRefreshStudents } from "./refresh.ts";
 
@@ -61,6 +62,11 @@ function StudentRow({ student, groups }: { student: Student; groups: string[] })
     <TableRow>
       <TableCell className="whitespace-normal">
         <span className="font-medium">{student.username}</span>
+        {student.has_password ? null : (
+          <Badge variant="outline" className="ml-2">
+            <Trans>no password yet</Trans>
+          </Badge>
+        )}
         {student.locked ? <LoginWaits student={student} /> : null}
       </TableCell>
       <TableCell className="whitespace-normal">
@@ -112,10 +118,11 @@ function LoginWaits({ student }: { student: Student }) {
   );
 }
 
-/** The menu of one student: a new password. */
+/** The menu of one student: a new password, and freeing a taken name. */
 function StudentActions({ student }: { student: Student }) {
   const { t } = useLingui();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [freeing, setFreeing] = useState(false);
   const username = student.username;
   return (
     <>
@@ -131,9 +138,63 @@ function StudentActions({ student }: { student: Student }) {
             <KeyRound aria-hidden />
             <Trans>New password</Trans>
           </DropdownMenuItem>
+          {student.has_password ? (
+            <DropdownMenuItem variant="destructive" onClick={() => setFreeing(true)}>
+              <UserX aria-hidden />
+              <Trans>Free the name</Trans>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       <PasswordDialog student={student} open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <FreeNameDialog student={student} open={freeing} onOpenChange={setFreeing} />
     </>
+  );
+}
+
+/**
+ * Asks before freeing a name taken by mistake: the password goes, whoever
+ * is logged in under it is logged out, and the name may be picked again
+ * from a test's list. The answers given under it stay.
+ */
+function FreeNameDialog({
+  student,
+  open,
+  onOpenChange,
+}: {
+  student: Student;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const refresh = useRefreshStudents();
+  const free = useFreeName({
+    mutation: {
+      onSuccess: async (response) => {
+        if (response.status === 204) {
+          await refresh();
+          onOpenChange(false);
+        }
+      },
+    },
+  });
+  const failed = free.isError || (free.data !== undefined && free.data.status !== 204);
+  const username = student.username;
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => (free.reset(), onOpenChange(next))}
+      title={<Trans>Free the name {username}?</Trans>}
+      text={
+        <Trans>
+          Whoever is logged in under it is logged out, and the student picks the name again from the
+          test's link with a new password. Answers given under the name stay.
+        </Trans>
+      }
+      keep={<Trans>Keep it</Trans>}
+      act={<Trans>Free the name</Trans>}
+      pending={free.isPending}
+      problem={failed ? <Trans>Not done. Try again.</Trans> : null}
+      onAct={() => free.mutate({ id: student.id })}
+    />
   );
 }

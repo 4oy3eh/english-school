@@ -355,9 +355,9 @@ The plan and its sources are in `PLAN.md`; the owner's decisions:
 - In "together" the teacher's screen shows names, the correct answer and
   the explanation; the class screen shows answers without names and never
   the answer or the explanation. Students may pick an answer to discuss.
-- Content is real Cambridge exams only. Generated tasks wait for an eval
-  with a golden set and a quick satisfied / unsatisfied review; the teacher
-  prefers real texts written by people.
+- Content was real Cambridge exams only, generated tasks waiting for an
+  eval. Replaced on 2026-12-24: tests may mix real tasks with tasks Claude
+  writes, each approved by the teacher ("Mixed tests" below).
 - Explanations are drafted by a Claude Code skill and approved by the
   teacher; first on random items, to learn their useful length and
   accuracy, then at the students' breakpoints, then live.
@@ -858,7 +858,9 @@ for `npx`):
   CHANGELOG 599–605).
 - Students join with their accounts only (owner, 2026-12-21): an assigned
   exam appears in the student's "My tests", so a join code would add
-  nothing. The QR the teacher shows (3.1c) holds the address of the login
+  nothing. Since step 5.1i the student may set the account's password
+  themselves, picking their name from a test's link ("Picking one's name"
+  below). The QR the teacher shows (3.1c) holds the address of the login
   page. A new student, for a placement test too, gets an account from the
   teacher in seconds.
 - A teacher creates student accounts in the Students section and gives the
@@ -1126,6 +1128,72 @@ reviewing #47–#53.
   (`StudentPicker`: level, then group, then students).
 - **The pace a mock exam starts with** stays student-paced (owner): as
   in a real exam, the teacher switches when they want to lead.
+
+### Picking one's name (step 5.1i, 2026-12-24)
+
+- For the tests of 2026-12-25 the owner wants the old version's flow back
+  in part: a list of names, a student clicks theirs and goes on. Unlike
+  the old printed PIN, the student makes up the password on the first
+  click, which takes the name; "In progress" shows on it from then on, and
+  the name logs in only with that password, also to come back after a
+  closed page (owner, 2026-12-24).
+- The list is a test's own link, `/pick/<test id>` (owner: a link per test,
+  not one list of the school): it shows that test's students only, while
+  the window of a test in a window is open; before and after, and for an
+  on-site test, it answers `404`. A student not on the test is never taken
+  through it, nor a teacher's account.
+- An account without a password is a student's only (a check in the
+  table), and no password logs it in; the dummy hash keeps the timing of
+  an unknown name. Taking a name is one `UPDATE … WHERE password_hash IS
+  NULL`, so of two students picking it at once one gets `409`.
+- Anyone with the link can take a classmate's name before them (the old
+  version's lock problem in another form). The owner chose the teacher's
+  "Free the name" in Students: the password goes, the session of whoever
+  took it ends (the hash is the session's auth hash), the name is free on
+  the link again, and the answers given under it stay for the teacher to
+  look at.
+- The password keeps the rule of every account: at least 8 characters
+  (NIST SP 800-63B), typed twice; the wait after 10 wrong passwords in a
+  row applies as to any login.
+- The link's dialog shows the address in a field to copy by hand, and a
+  "Copy" button only on a secure page: the clipboard API needs one, and
+  the classroom address is plain HTTP
+  (<https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API>).
+
+### Exam day on a rented server (2026-12-24)
+
+- The owner: the tests of 2026-12-25 run on a rented server for about 100
+  students at once, at most $10, taken down on 2026-12-26 after the
+  database is copied to the PC.
+- Researched on 2026-12-24:
+  - DigitalOcean: a 2 vCPU / 4 GB droplet costs $0.03571 an hour, billed
+    by the second since 2026-01-01, about $1.75 for 48 hours; new
+    accounts get $200 of credit for 60 days. The card gets a hold; some
+    accounts are asked for a $5 PayPal payment
+    (<https://www.digitalocean.com/pricing/droplets>,
+    <https://try.digitalocean.com/freetrialoffer>).
+  - Hetzner is cheaper (CX23 €5.99 a month, billed hourly), but a new
+    account may wait for an ID check "usually within a business day", and
+    2026-12-24 to 26 are holidays in Germany
+    (<https://docs.hetzner.com/general/security-and-identify/fraud-prevention-faq/>).
+    Vultr (about $0.030 an hour) is the fallback
+    (<https://www.vultr.com/pricing/>).
+  - HTTPS without a domain: sslip.io and nip.io are not on the Public
+    Suffix List, so all their users share Let's Encrypt's 50 certificates
+    per domain per week (<https://letsencrypt.org/docs/rate-limits/>);
+    the certificate is taken the day before. Let's Encrypt also issues
+    6-day certificates for an IP address since 2026-01-15
+    (<https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability>).
+    A Cloudflare quick tunnel caps 200 requests in flight and has no SLA
+    (<https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/>):
+    the last resort only.
+  - Load: 100 students saving every few seconds are 20–50 requests a
+    second; Axum and Postgres handle thousands on one core
+    (<https://blog.vonng.com/en/pg/pg-performence/>), so 2 vCPU leave a
+    wide margin. A load test on the droplet confirms it the day before.
+- The exams on that server are the school's private content on a rented
+  machine for two days; the owner accepted it for the exam day. The
+  steps are in `PLAN.md`, "Exam day, 2026-12-25".
 
 ## Classroom network (step 3.1c, 2026-12-21)
 
@@ -1765,6 +1833,27 @@ reviewing #47–#53.
   `<<<` cut), and the result is checked: every skill of the work once, in
   order, each text 1 to 1000 characters. A result that does not fit is
   refused as in 4.2a. The teacher's edit passes the same check.
+- **Options by their words, never by their letters** (owner, 2026-12-24).
+  A student sees a single-choice question's options in an order of their
+  own, and draft PR #57 letters them A, B, C from the top as shown, while
+  the answer saved stays the option's real key. The letter a student saw
+  can differ from the key's, so feedback that says "B was right" would
+  name an option the student may never have seen as B. The AI is shown a
+  choice's options, the student's answer and the key by their words (a
+  picture as "a picture", with its text for screen readers when it has
+  one), and the prompt tells it to name an option only by its words,
+  never by a letter or its place ("the second option"), and for a picture
+  without words to say only that the picture chosen was right or wrong.
+  The explanations' prompt (step 4.3) gets the same words and the same
+  rule. A job asked before this change was shown the letters: its basis
+  differs from the work's now, so its text shows as stale and the report
+  leaves it out until the teacher asks again; an approved explanation
+  shows as stale in the preview.
+- **The teacher's view of a work keeps the original order and keys** (owner,
+  2026-12-24). The work page shows each choice in the exam's order with
+  its own letters; the option the student chose is highlighted with its
+  text, so it is clear which one it was whatever letter the student saw.
+  No change.
 
 ## Explanations (step 4.3, 2026-12-23)
 
@@ -1858,6 +1947,24 @@ reviewing #47–#53.
   forbids a derivative product, so it may be converted only for the
   school's own use and kept in the private content repository, never in
   this public one (`IDEAS.md`).
+
+## Mixed tests (2026-12-24)
+
+The owner's decision, after a pilot test for one class (in the private
+content repository):
+
+- A test may mix real Cambridge tasks with tasks Claude writes on the
+  words and grammar the class learnt, in the same exam format. Claude
+  writes where a task checks a word or a grammar form in a short context
+  (A2 Key Reading Part 1, Parts 4 and 5); the longer reading texts
+  (Parts 2 and 3) and the writing tasks (Parts 6 and 7) stay real
+  Cambridge tasks at the students' level.
+- Nothing goes out automatically: the teacher approves every test as now
+  (draft → preview → published), and that approval is the check instead
+  of the eval that was required first. A golden-set eval comes back when
+  generation runs inside the app.
+- The exam's README in the content repository marks which tasks and keys
+  Claude wrote and which come from a book, with the page.
 
 ## Domain rules
 

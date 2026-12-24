@@ -1034,6 +1034,16 @@ export const Choice = {
 } as const;
 
 /**
+ * A name picked and the password that takes it.
+ */
+export interface Claim {
+  /** At least 8 characters; the student logs in with it afterwards. */
+  password: string;
+  /** The student's user id, from the list. */
+  student_id: number;
+}
+
+/**
  * The input, in the shape its kind defines.
  */
 export type ClaimedJobInput = { [key: string]: unknown };
@@ -2481,6 +2491,21 @@ export interface LessonSummary {
 }
 
 /**
+ * A student on a test's list.
+ */
+export interface ListedStudent {
+  /** The student's user id. */
+  id: number;
+  /** Their username, as the teacher typed it. */
+  name: string;
+  /**
+   * Whether the name has a password: it was picked, so it logs in with
+   * the password instead.
+   */
+  taken: boolean;
+}
+
+/**
  * Marks the teacher gives.
  */
 export interface MarkInput {
@@ -2558,6 +2583,16 @@ export interface MyAssignment {
    */
   starts_at?: string | null;
   /** Its title. */
+  title: string;
+}
+
+/**
+ * A test's list of names.
+ */
+export interface Names {
+  /** Its students, by name. */
+  students: ListedStudent[];
+  /** The test's title. */
   title: string;
 }
 
@@ -2642,8 +2677,12 @@ export interface NewPassword {
  * A new student account.
  */
 export interface NewStudent {
-  /** At least 8 characters; the teacher gives it to the student. */
-  password: string;
+  /**
+   * At least 8 characters; the teacher gives it to the student. Left
+   * out, the student sets it when picking their name from a test's list.
+   * @nullable
+   */
+  password?: string | null;
   /** Login name; unique regardless of case. */
   username: string;
 }
@@ -2907,6 +2946,11 @@ export interface Stopped {
 export interface Student {
   /** The groups the student is in. */
   group_ids: number[];
+  /**
+   * Whether the account has a password: given by the teacher, or set by
+   * the student who picked the name from a test's list.
+   */
+  has_password: boolean;
   /** User id. */
   id: number;
   /**
@@ -15491,6 +15535,276 @@ export function useQrCode<TData = Awaited<ReturnType<typeof qrCode>>, TError = v
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type namesResponse200 = {
+  data: Names;
+  status: 200;
+};
+
+export type namesResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type namesResponseSuccess = namesResponse200 & {
+  headers: Headers;
+};
+export type namesResponseError = namesResponse404 & {
+  headers: Headers;
+};
+
+export type namesResponse = namesResponseSuccess | namesResponseError;
+
+export const getNamesUrl = (id: number) => {
+  return `/api/pick/${id}`;
+};
+
+/**
+ * @summary The names on a test while its window is open: `404` before and after,
+and for an on-site test.
+ */
+export const names = async (id: number, options?: RequestInit): Promise<namesResponse> => {
+  const res = await fetch(getNamesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: namesResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as namesResponse;
+};
+
+export const getNamesQueryKey = (id: number) => {
+  const queryKey = [`/api/pick/${id}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof names>>, void>;
+};
+
+export const getNamesQueryOptions = <TData = Awaited<ReturnType<typeof names>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getNamesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof names>>> = ({ signal }) =>
+    names(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+  };
+};
+
+export type NamesQueryResult = NonNullable<Awaited<ReturnType<typeof names>>>;
+export type NamesQueryError = void;
+
+/**
+ * @summary The names on a test while its window is open: `404` before and after,
+and for an on-site test.
+ */
+export function useNames<TData = Awaited<ReturnType<typeof names>>, TError = void>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof names>>,
+          TError,
+          Awaited<ReturnType<typeof names>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+};
+/**
+ * @summary The names on a test while its window is open: `404` before and after,
+and for an on-site test.
+ */
+export function useNames<TData = Awaited<ReturnType<typeof names>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof names>>,
+          TError,
+          Awaited<ReturnType<typeof names>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+};
+/**
+ * @summary The names on a test while its window is open: `404` before and after,
+and for an on-site test.
+ */
+export function useNames<TData = Awaited<ReturnType<typeof names>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+};
+/**
+ * @summary The names on a test while its window is open: `404` before and after,
+and for an on-site test.
+ */
+export function useNames<TData = Awaited<ReturnType<typeof names>>, TError = void>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof names>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+} {
+  const queryOptions = getNamesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof names>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type claimResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type claimResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type claimResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type claimResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type claimResponseSuccess = claimResponse204 & {
+  headers: Headers;
+};
+export type claimResponseError = (claimResponse404 | claimResponse409 | claimResponse422) & {
+  headers: Headers;
+};
+
+export type claimResponse = claimResponseSuccess | claimResponseError;
+
+export const getClaimUrl = (id: number) => {
+  return `/api/pick/${id}/claim`;
+};
+
+/**
+ * @summary Takes a free name on an open test with a new password and logs the
+student in: `204`, `409` when the name is taken already.
+ */
+export const claim = async (
+  id: number,
+  claimBody: Claim,
+  options?: RequestInit,
+): Promise<claimResponse> => {
+  const res = await fetch(getClaimUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(claimBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: claimResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as claimResponse;
+};
+
+export const getClaimMutationKey = () => ["claim"] as const;
+
+export const getClaimMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claim>>,
+    TError,
+    ClaimMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof claim>>,
+  TError,
+  ClaimMutationVariables,
+  TContext
+> => {
+  const mutationKey = getClaimMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof claim>>, ClaimMutationVariables> = (
+    props,
+  ) => {
+    const { id, data } = props ?? {};
+
+    return claim(id, data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClaimMutationResult = NonNullable<Awaited<ReturnType<typeof claim>>>;
+export type ClaimMutationBody = Claim;
+export type ClaimMutationError = void;
+export type ClaimMutationVariables = { id: number; data: Claim };
+
+/**
+ * @summary Takes a free name on an open test with a new password and logs the
+student in: `204`, `409` when the name is taken already.
+ */
+export const useClaim = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof claim>>,
+      TError,
+      ClaimMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof claim>>,
+  TError,
+  ClaimMutationVariables,
+  TContext
+> => {
+  return useMutation(getClaimMutationOptions(options), queryClient);
+};
+
 export type listStudentsResponse200 = {
   data: Student[];
   status: 200;
@@ -15992,4 +16306,123 @@ export const useSetPassword = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSetPasswordMutationOptions(options), queryClient);
+};
+
+export type freeNameResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type freeNameResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type freeNameResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type freeNameResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type freeNameResponseSuccess = freeNameResponse204 & {
+  headers: Headers;
+};
+export type freeNameResponseError = (
+  | freeNameResponse401
+  | freeNameResponse403
+  | freeNameResponse404
+) & {
+  headers: Headers;
+};
+
+export type freeNameResponse = freeNameResponseSuccess | freeNameResponseError;
+
+export const getFreeNameUrl = (id: number) => {
+  return `/api/students/${id}/password`;
+};
+
+/**
+ * @summary Frees a student's name: the password goes, their sessions end, and the
+name may be picked again from a test's list. For a name taken by mistake;
+the answers given under it stay.
+ */
+export const freeName = async (id: number, options?: RequestInit): Promise<freeNameResponse> => {
+  const res = await fetch(getFreeNameUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: freeNameResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as freeNameResponse;
+};
+
+export const getFreeNameMutationKey = () => ["freeName"] as const;
+
+export const getFreeNameMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof freeName>>,
+    TError,
+    FreeNameMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof freeName>>,
+  TError,
+  FreeNameMutationVariables,
+  TContext
+> => {
+  const mutationKey = getFreeNameMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof freeName>>,
+    FreeNameMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return freeName(id, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FreeNameMutationResult = NonNullable<Awaited<ReturnType<typeof freeName>>>;
+
+export type FreeNameMutationError = void;
+export type FreeNameMutationVariables = { id: number };
+
+/**
+ * @summary Frees a student's name: the password goes, their sessions end, and the
+name may be picked again from a test's list. For a name taken by mistake;
+the answers given under it stay.
+ */
+export const useFreeName = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof freeName>>,
+      TError,
+      FreeNameMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof freeName>>,
+  TError,
+  FreeNameMutationVariables,
+  TContext
+> => {
+  return useMutation(getFreeNameMutationOptions(options), queryClient);
 };
