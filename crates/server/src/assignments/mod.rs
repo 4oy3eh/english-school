@@ -8,9 +8,12 @@
 //!   may use (the published ones);
 //! - `save`: creating, changing and deleting a test;
 //! - `start`: the teacher's "Start now" of an on-site test;
+//! - `pick`: a test's list of names, where a student takes their name with a
+//!   new password (step 5.1i);
 //! - `student`: the student's tests and joining one, which makes an attempt
 //!   on the exam's published version. The timer is step 3.2.
 
+mod pick;
 mod save;
 mod start;
 mod student;
@@ -45,6 +48,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(save::routes())
         .merge(start::routes())
         .merge(student::routes())
+        .merge(pick::routes())
 }
 
 /// How a test is sat (owner, 2026-12-24).

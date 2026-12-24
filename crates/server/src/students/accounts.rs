@@ -1,6 +1,8 @@
-//! Student accounts: the list, a new account, a new password and lifting
-//! the wait after failed logins. There is no sign-up: a teacher creates the
-//! account and gives the student the password.
+//! Student accounts: the list, a new account, a new password, freeing a
+//! name and lifting the wait after failed logins. There is no sign-up: a
+//! teacher creates the account and gives the student the password, or
+//! leaves it out and the student sets it when picking their name from a
+//! test's list (step 5.1i).
 
 use std::time::Instant;
 
@@ -24,7 +26,7 @@ use crate::{
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_students, create_student))
-        .routes(routes!(set_password))
+        .routes(routes!(set_password, free_name))
         .routes(routes!(lift_wait))
 }
 
@@ -40,6 +42,9 @@ struct Student {
     /// Logins of this username wait after too many failures in a row; a
     /// teacher lifts the wait.
     locked: bool,
+    /// Whether the account has a password: given by the teacher, or set by
+    /// the student who picked the name from a test's list.
+    has_password: bool,
 }
 
 /// Every student, by username.
@@ -59,7 +64,7 @@ async fn list_students(
 ) -> Result<Json<Vec<Student>>, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
     let rows = sqlx::query!(
-        r#"SELECT u.id, u.username,
+        r#"SELECT u.id, u.username, u.password_hash IS NOT NULL AS "has_password!",
                coalesce(array_agg(m.group_id ORDER BY m.group_id)
                    FILTER (WHERE m.group_id IS NOT NULL), '{}') AS "group_ids!"
            FROM users u
@@ -79,6 +84,7 @@ async fn list_students(
             id: row.id,
             username: row.username,
             group_ids: row.group_ids,
+            has_password: row.has_password,
         })
         .collect();
     Ok(Json(students))
@@ -89,8 +95,9 @@ async fn list_students(
 struct NewStudent {
     /// Login name; unique regardless of case.
     username: String,
-    /// At least 8 characters; the teacher gives it to the student.
-    password: String,
+    /// At least 8 characters; the teacher gives it to the student. Left
+    /// out, the student sets it when picking their name from a test's list.
+    password: Option<String>,
 }
 
 /// Creates a student account.
@@ -113,14 +120,13 @@ async fn create_student(
     Json(student): Json<NewStudent>,
 ) -> Result<(StatusCode, Json<Created>), StatusCode> {
     login::require(&auth, Role::Teacher).await?;
-    match auth::create_user(
-        &state.pool,
-        &student.username,
-        student.password,
-        Role::Student,
-    )
-    .await
-    {
+    let created = match student.password {
+        Some(password) => {
+            auth::create_user(&state.pool, &student.username, password, Role::Student).await
+        }
+        None => auth::create_unclaimed_student(&state.pool, &student.username).await,
+    };
+    match created {
         Ok(id) => Ok((StatusCode::CREATED, Json(Created { id }))),
         Err(CreateUserError::UsernameTaken) => Err(StatusCode::CONFLICT),
         Err(CreateUserError::EmptyUsername | CreateUserError::PasswordTooShort) => {
@@ -169,6 +175,35 @@ async fn set_password(
         Err(CreateUserError::PasswordTooShort) => Err(StatusCode::UNPROCESSABLE_ENTITY),
         Err(error) => Err(internal_error("set a password", &error)),
     }
+}
+
+/// Frees a student's name: the password goes, their sessions end, and the
+/// name may be picked again from a test's list. For a name taken by mistake;
+/// the answers given under it stay.
+#[utoipa::path(
+    delete,
+    path = "/api/students/{id}/password",
+    tag = TAG,
+    params(("id" = i64, Path, description = "The student's user id")),
+    responses(
+        (status = NO_CONTENT, description = "The name is free"),
+        (status = UNAUTHORIZED, description = "No session"),
+        (status = FORBIDDEN, description = "Not a teacher"),
+        (status = NOT_FOUND, description = "No student has this id"),
+    ),
+)]
+async fn free_name(
+    auth: AuthSession,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, StatusCode> {
+    login::require(&auth, Role::Teacher).await?;
+    let username = auth::free_student_name(&state.pool, id)
+        .await
+        .map_err(|error| internal_error("free a name", &error))?
+        .ok_or(StatusCode::NOT_FOUND)?;
+    state.login_throttle.clear(&username);
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Lifts the wait of a student's logins after failures in a row.

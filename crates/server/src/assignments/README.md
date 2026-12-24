@@ -20,6 +20,7 @@ start waits for the teacher's "Start now".
 | `Assignment`, `AssignedStudent`, `ExamOption` | `teacher.rs` | A test as the teacher lists it, a student of it (joined or not), an exam a test may use. |
 | `AssignmentInput`, `StudentInput` | `save.rs` | A test as it is saved: every field at once. |
 | "Start now" | `start.rs` | An on-site test's start moved to now. |
+| `Names`, `Name`, `Claim` | `pick.rs` | A test's list of names while its window is open, and a free name taken with a new password (step 5.1i). |
 | `MyAssignment`, `Standing`, `Attempt` | `student.rs` | A test as its student sees it (upcoming, open, running, waiting for "Start", finished), and the attempt starting makes. |
 
 Routes:
@@ -32,6 +33,8 @@ Routes:
 | `PUT /api/assignments/{id}` | Teacher | The same body; `204`, `404`, `422`, and `409` when a student started and the exam, the papers, the kind, that student or their extra minutes would change, or an on-site test's start or minutes |
 | `DELETE /api/assignments/{id}` | Teacher | `204`, `404`, `409` when a student joined |
 | `POST /api/assignments/{id}/start` | Teacher | "Start now" of an on-site test: `204`, `404`, `409` for a test in a window or one that started |
+| `GET /api/pick/{id}` | Anyone | While the window of test `id` (in a window) is open: `{"title", "students": [{"id", "name", "taken"}]}`, by name; `404` before, after and for an on-site test |
+| `POST /api/pick/{id}/claim` | Anyone | `{"student_id", "password"}`: takes a free name of the open test and logs the student in, `204` with the session cookie; `404` when the test is not open or the student is not on it, `409` when the name is taken, `422` for a password under 8 characters |
 | `GET /api/my/assignments` | Student | Their tests that have not closed, and closed ones whose attempt runs or waits for "Start", the first to open first: title, level, papers, `minutes` (the test's, as at their start once started, plus their extra ones), `kind`, window or start, `standing`; an on-site test closes when the student's minutes from its start are over |
 | `POST /api/my/assignments/{id}/join` | Student | Starts the test: `201 {"attempt_id"}`, or `200` with the same attempt when started before; `404` when the student is not in the test, `409` outside the window (on site: before the start, or once the student's minutes from it are over) or when the exam is not published; on site the attempt's time runs from the test's start |
 

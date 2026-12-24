@@ -1,7 +1,9 @@
 //! Login: accounts in the `users` table, Argon2id password hashes, sessions in
 //! Postgres (`tower-sessions`), and the login state per request (`axum-login`).
 //!
-//! There is no sign-up: [`create_user`] backs `server create-user`.
+//! There is no sign-up: [`create_user`] backs `server create-user`. A
+//! student may be created without a password and pick their name from a
+//! test's list, setting the password then ([`claim_student`], step 5.1i).
 
 use std::{fmt, sync::LazyLock};
 
@@ -161,9 +163,12 @@ impl AuthnBackend for Backend {
         )
         .fetch_optional(&self.pool)
         .await?;
+        // A student who has not picked their name yet has no password: no
+        // password logs them in, and the dummy hash keeps the timing.
         let user = row
             .map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
-            .transpose()?;
+            .transpose()?
+            .flatten();
         let hash = user
             .as_ref()
             .map_or_else(|| DUMMY_HASH.clone(), |user| user.password_hash.clone());
@@ -183,25 +188,29 @@ impl AuthnBackend for Backend {
         )
         .fetch_optional(&self.pool)
         .await?;
-        row.map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
-            .transpose()
+        // A freed name has no password, so its sessions end.
+        Ok(row
+            .map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
+            .transpose()?
+            .flatten())
     }
 }
 
-/// Builds a [`User`] from the columns of `users`.
+/// Builds a [`User`] from the columns of `users`; `None` for an account
+/// without a password, which cannot be logged in.
 fn user_from_row(
     id: i64,
     username: String,
-    password_hash: String,
+    password_hash: Option<String>,
     role: &str,
-) -> Result<User, Error> {
+) -> Result<Option<User>, Error> {
     let role = Role::parse(role).ok_or_else(|| Error::UnknownRole(role.to_owned()))?;
-    Ok(User {
+    Ok(password_hash.map(|password_hash| User {
         id,
         username,
         role,
         password_hash,
-    })
+    }))
 }
 
 /// Why [`create_user`] refused or failed.
@@ -252,10 +261,34 @@ pub async fn create_user(
     password: String,
     role: Role,
 ) -> Result<i64, CreateUserError> {
+    let hash = hash_password(password).await?;
+    insert_user(pool, username, Some(hash), role).await
+}
+
+/// Creates a student account without a password, to be claimed from a
+/// test's list of names ([`claim_student`]), and returns its id.
+///
+/// # Errors
+///
+/// Refuses an empty username and one that exists already; fails when the
+/// database does.
+pub async fn create_unclaimed_student(
+    pool: &PgPool,
+    username: &str,
+) -> Result<i64, CreateUserError> {
+    insert_user(pool, username, None, Role::Student).await
+}
+
+/// Inserts an account with the given hash, or none, and returns its id.
+async fn insert_user(
+    pool: &PgPool,
+    username: &str,
+    hash: Option<String>,
+    role: Role,
+) -> Result<i64, CreateUserError> {
     if username.trim().is_empty() {
         return Err(CreateUserError::EmptyUsername);
     }
-    let hash = hash_password(password).await?;
     let inserted = sqlx::query_scalar!(
         "INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id",
         username.trim(),
@@ -295,6 +328,55 @@ pub async fn set_student_password(
     .fetch_optional(pool)
     .await
     .map_err(|error| CreateUserError::Backend(Error::Database(error)))
+}
+
+/// Sets the first password of the student `student_id`, who picked their
+/// name from a test's list, and returns them logged-in-ready; `None` when no
+/// student has this id or the name is taken (has a password) already. The
+/// check and the update are one statement, so two students picking the
+/// same name at once cannot both get it.
+///
+/// # Errors
+///
+/// Refuses a password shorter than [`MIN_PASSWORD_LEN`]; fails when the
+/// database does.
+pub async fn claim_student(
+    pool: &PgPool,
+    student_id: i64,
+    password: String,
+) -> Result<Option<User>, CreateUserError> {
+    let hash = hash_password(password).await?;
+    let row = sqlx::query!(
+        "UPDATE users SET password_hash = $2
+         WHERE id = $1 AND role = 'student' AND password_hash IS NULL
+         RETURNING id, username, password_hash, role",
+        student_id,
+        hash
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| CreateUserError::Backend(Error::Database(error)))?;
+    let user = row
+        .map(|row| user_from_row(row.id, row.username, row.password_hash, &row.role))
+        .transpose()
+        .map_err(CreateUserError::Backend)?;
+    Ok(user.flatten())
+}
+
+/// Frees the name of the student `student_id`: the password goes, their
+/// sessions end and the name may be picked again from a test's list.
+/// Returns their username; `None` when no student has this id.
+///
+/// # Errors
+///
+/// Fails when the database does.
+pub async fn free_student_name(pool: &PgPool, student_id: i64) -> Result<Option<String>, Error> {
+    Ok(sqlx::query_scalar!(
+        "UPDATE users SET password_hash = NULL WHERE id = $1 AND role = 'student' RETURNING username",
+        student_id
+    )
+    .fetch_optional(pool)
+    .await?)
 }
 
 /// The Argon2id hash of a new password, computed off the async workers.
