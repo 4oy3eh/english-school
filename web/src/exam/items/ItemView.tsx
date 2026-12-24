@@ -19,6 +19,12 @@ export interface ItemContext {
   poolKeys: string[];
   /** Pool letters other items took, when each fits only once. */
   usedKeys: string[];
+  /**
+   * Whether a single choice's options come in the student's own order (a
+   * student's test, where they may be shuffled): their letters then follow
+   * the order shown, A first, whatever key each option has.
+   */
+  ownOrder: boolean;
 }
 
 /** Whether a question with its key is of the given type. */
@@ -53,7 +59,13 @@ export function ItemView({
   switch (item.item_type) {
     case "single_choice":
       return (
-        <ChoiceItem examId={examId} item={item} keyed={keyOf(keyed, item.item_type)} {...field} />
+        <ChoiceItem
+          examId={examId}
+          item={item}
+          keyed={keyOf(keyed, item.item_type)}
+          ownOrder={context.ownOrder}
+          {...field}
+        />
       );
     case "gap_fill":
       return (

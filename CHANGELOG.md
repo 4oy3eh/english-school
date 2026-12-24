@@ -3,6 +3,13 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-24 — Option letters follow the order a student sees
+
+- A student's test (and a mock exam's runner) letters a single choice's
+  options A, B, C in the order shown, so shuffled options no longer read
+  "A, C, B". The answer saved, the marks and the teacher's views still use
+  the option's own key.
+
 ## 2026-12-24 — The gaps of the mock exam lesson (step 5.1h)
 
 - "Stop the exam" closes an on-site test: nobody joins after it, and a

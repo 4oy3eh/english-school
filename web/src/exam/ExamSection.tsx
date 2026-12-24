@@ -76,6 +76,8 @@ export function ExamSection({
     usedKeys: pool?.each_option_once
       ? items.filter((other) => other.id !== itemId).map((other) => answers.valueOf(other.id))
       : [],
+    // A student's test has the options in the attempt's own order.
+    ownOrder: !hasKeys(section),
   });
   return (
     <article className="flex min-w-0 flex-col gap-4">

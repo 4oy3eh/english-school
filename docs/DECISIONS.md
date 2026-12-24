@@ -1210,7 +1210,12 @@ reviewing #47–#53.
   2026-12-21): the domain rule below dropping the old "keys never reach
   the client" stays for the lesson room, where the check reveals them.
   Single-choice options with `shuffle_options` come in an order of the
-  attempt's own, the same after a reload.
+  attempt's own, the same after a reload. Their letters follow the order
+  shown (A, B, C from the top), not the option's key, which a shuffle
+  would show as "A, C, B" (owner, 2026-12-24); the answer saved is still
+  the key. Only a student's test letters by place: the preview, a lesson
+  (printed order), checking together ("B × 3") and the teacher's view of a
+  work show each option's key, the letter the class and the teacher name.
 - Attempts made before step 3.2 have no stored minutes: they count as
   over, and the teacher gives time.
 - The runner screen (step 3.2b, owner 2026-12-21): "Review later" flags
