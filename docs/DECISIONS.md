@@ -355,9 +355,9 @@ The plan and its sources are in `PLAN.md`; the owner's decisions:
 - In "together" the teacher's screen shows names, the correct answer and
   the explanation; the class screen shows answers without names and never
   the answer or the explanation. Students may pick an answer to discuss.
-- Content is real Cambridge exams only. Generated tasks wait for an eval
-  with a golden set and a quick satisfied / unsatisfied review; the teacher
-  prefers real texts written by people.
+- Content was real Cambridge exams only, generated tasks waiting for an
+  eval. Replaced on 2026-12-24: tests may mix real tasks with tasks Claude
+  writes, each approved by the teacher ("Mixed tests" below).
 - Explanations are drafted by a Claude Code skill and approved by the
   teacher; first on random items, to learn their useful length and
   accuracy, then at the students' breakpoints, then live.
@@ -1853,6 +1853,24 @@ reviewing #47–#53.
   forbids a derivative product, so it may be converted only for the
   school's own use and kept in the private content repository, never in
   this public one (`IDEAS.md`).
+
+## Mixed tests (2026-12-24)
+
+The owner's decision, after a pilot test for one class (in the private
+content repository):
+
+- A test may mix real Cambridge tasks with tasks Claude writes on the
+  words and grammar the class learnt, in the same exam format. Claude
+  writes where a task checks a word or a grammar form in a short context
+  (A2 Key Reading Part 1, Parts 4 and 5); the longer reading texts
+  (Parts 2 and 3) and the writing tasks (Parts 6 and 7) stay real
+  Cambridge tasks at the students' level.
+- Nothing goes out automatically: the teacher approves every test as now
+  (draft → preview → published), and that approval is the check instead
+  of the eval that was required first. A golden-set eval comes back when
+  generation runs inside the app.
+- The exam's README in the content repository marks which tasks and keys
+  Claude wrote and which come from a book, with the page.
 
 ## Domain rules
 
