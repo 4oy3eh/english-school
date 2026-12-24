@@ -18,6 +18,7 @@ import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MyTestsPage } from "./pages/MyTestsPage.tsx";
+import { PickNamePage } from "./pages/PickNamePage.tsx";
 import { ReportPage } from "./pages/ReportPage.tsx";
 import { StudentsPage } from "./pages/StudentsPage.tsx";
 import { StudyPage } from "./pages/StudyPage.tsx";
@@ -51,6 +52,13 @@ const loginRoute = createRoute({
   getParentRoute: () => bareRoute,
   path: "/login",
   component: LoginPage,
+});
+
+/** A test's list of names, where a student takes theirs (step 5.1i). */
+const pickRoute = createRoute({
+  getParentRoute: () => bareRoute,
+  path: "/pick/$testId",
+  component: PickNamePage,
 });
 
 /** Pages of a logged-in user, inside the shell; without a session, the login page. */
@@ -271,7 +279,7 @@ const reportRoute = createRoute({
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
     routeTree: rootRoute.addChildren([
-      bareRoute.addChildren([loginRoute]),
+      bareRoute.addChildren([loginRoute, pickRoute]),
       appRoute.addChildren([
         homeRoute,
         teacherRoute.addChildren([
