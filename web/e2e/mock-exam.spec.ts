@@ -6,7 +6,10 @@
 // changes who leads the parts, and "Stop the exam" hands the test in.
 // The whole lesson (step 5.1f), in two browsers: the student waits, gets
 // the test at "Start now", follows the part the teacher shows, and sees
-// which recording plays from the teacher's speaker.
+// which recording plays from the teacher's speaker. Checking together
+// (step 5.1g): after "Stop the exam" the teacher shows a part's answers,
+// with names and how many got each right; the student sees their own
+// answer and the right one.
 import { type Page, expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -157,4 +160,34 @@ test("a student sits a teacher-led mock exam in the lesson", async ({
   // On site the student's screen has no player of its own.
   await expect(student.getByText("The recording plays from your teacher's speaker.")).toBeVisible();
   await expect(student.locator("audio")).toHaveCount(0);
+});
+
+test("the class checks a mock exam together after it ends", async ({ page, browser }, testInfo) => {
+  test.setTimeout(60_000);
+  const password = randomUUID();
+  const username = nameOf("olga", testInfo);
+  await createStudent(page, username, password);
+  const student = await logInAs(browser, username, password);
+
+  await page.goto(`/teacher/exams/${readSeed().examId}`);
+  await page.getByRole("checkbox", { name: username, exact: true }).click();
+  await page.getByRole("radio", { name: /^Mock exam/ }).click();
+  await page.getByRole("checkbox", { name: /^Listening/ }).click();
+  await page.getByRole("button", { name: "Start the lesson" }).click();
+  await page.getByRole("button", { name: "Start now" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Start now" }).click();
+  await student.goto(new URL(page.url()).pathname);
+  await student.getByRole("radio", { name: /^B Closed/ }).click();
+  await expect(student.getByText("Saved", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop the exam" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop the exam" }).click();
+  await expect(page.getByText("Everyone has finished.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Show this part's answers" }).click();
+  await expect(page.getByText("Right: 1 of 1")).toBeVisible();
+  await expect(page.getByText(`${username}: B`)).toBeVisible();
+
+  await expect(student.getByRole("heading", { level: 1, name: "Checking together" })).toBeVisible();
+  await expect(student.getByRole("radio", { name: /^B Closed/ })).toBeChecked();
+  await expect(student.getByText("correct", { exact: true })).toBeVisible();
 });

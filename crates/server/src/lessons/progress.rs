@@ -84,3 +84,58 @@ async fn answered_parts(
     }
     Ok(by_student)
 }
+
+/// Whether test `assignment_id` has attempts and every one is finished
+/// (handed in, out of time or stopped, no minutes waiting): a mock exam is
+/// checked together only then (step 5.1g).
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn all_finished(
+    connection: &mut PgConnection,
+    assignment_id: i64,
+) -> Result<bool, db::Error> {
+    let (times, _) = times(connection, Attempts::OfTest(assignment_id)).await?;
+    Ok(!times.is_empty()
+        && times.values().all(|time| {
+            matches!(
+                time,
+                Time::Stopped {
+                    waiting_minutes: 0,
+                    ..
+                }
+            )
+        }))
+}
+
+/// The answers of test `assignment_id`'s attempts to `items`, as
+/// `(student, item, answer)`: every student's, or only `student`'s.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn review_answers(
+    connection: &mut PgConnection,
+    assignment_id: i64,
+    items: &[i64],
+    student: Option<i64>,
+) -> Result<Vec<(i64, i64, String)>, db::Error> {
+    let rows = sqlx::query!(
+        r#"SELECT t.student_id, a.item_id, a.answer
+           FROM attempt_answers a
+           JOIN exam_attempts t ON t.id = a.attempt_id
+           WHERE t.assignment_id = $1 AND a.item_id = ANY($2) AND a.answer <> ''
+             AND ($3::bigint IS NULL OR t.student_id = $3)
+           ORDER BY a.item_id, t.student_id"#,
+        assignment_id,
+        items,
+        student
+    )
+    .fetch_all(connection)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.student_id, row.item_id, row.answer))
+        .collect())
+}

@@ -270,7 +270,7 @@ struct Attempt {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such test, or the student is not in it"),
-        (status = CONFLICT, description = "The test is not open now (on site: not started, or the student's time from its start is over), or its exam is not published"),
+        (status = CONFLICT, description = "The test is not open now (on site: not started, or the student's time from its start is over; or its mock exam is being checked together), or its exam is not published"),
     ),
 )]
 async fn join_assignment(
@@ -282,6 +282,10 @@ async fn join_assignment(
     let failed = |error: db::Error| internal_error("join a test", &*error);
     if let Some(attempt_id) = attempt_of(&state, id, student.id).await.map_err(failed)? {
         return Ok((StatusCode::OK, Json(Attempt { attempt_id })));
+    }
+    // A mock exam checked together showed its keys: no new attempt after.
+    if (state.lessons.of_test(id)).is_some_and(|room| room.has_checked()) {
+        return Err(StatusCode::CONFLICT);
     }
     if let Some(attempt_id) = start_attempt(&state, id, student.id)
         .await

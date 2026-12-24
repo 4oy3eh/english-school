@@ -62,6 +62,15 @@ How a room works:
   and the client is told. A checked section's answers cannot change. In a
   shared room an answer set by the teacher is not a student's answer and
   is not recorded.
+- A mock exam is checked together (step 5.1g): the teacher's check is
+  taken once every attempt of the test is finished (`all_finished` in
+  `progress.rs`) and records nothing more, since the answers are the
+  attempts'. Each view then carries the attempts' answers to the checked
+  parts (`review_answers`, marked by `Room::reviewed`): everyone's for the
+  teacher, a student's own for the student. A student of a mock exam gets
+  the lesson's exam with the items of checked parts only
+  (`Room::exam_for`), so no key reaches them during the test, and nobody
+  joins the test after a check.
 - Browsers send cookies with a WebSocket opened by any site, so the
   upgrade also checks that `Origin`, when present, is the server's own
   host (cross-site WebSocket hijacking).

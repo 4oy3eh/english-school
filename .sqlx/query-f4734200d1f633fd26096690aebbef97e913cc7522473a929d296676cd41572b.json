@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.student_id, a.item_id, a.answer\n           FROM attempt_answers a\n           JOIN exam_attempts t ON t.id = a.attempt_id\n           WHERE t.assignment_id = $1 AND a.item_id = ANY($2) AND a.answer <> ''\n             AND ($3::bigint IS NULL OR t.student_id = $3)\n           ORDER BY a.item_id, t.student_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_answers",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "answer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "attempt_answers",
+            "name": "answer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f4734200d1f633fd26096690aebbef97e913cc7522473a929d296676cd41572b"
+}

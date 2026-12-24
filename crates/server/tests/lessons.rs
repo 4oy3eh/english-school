@@ -947,3 +947,104 @@ async fn on_site_the_students_own_player_plays_nothing() -> Result<(), db::Error
     assert_eq!(view["on_site"], json!(true));
     served.app.stop().await
 }
+
+/// The item counts of the parts of room `lesson`'s exam as `username`
+/// gets it.
+async fn items_seen(served: &Served, lesson: i64, username: &str) -> Result<Vec<usize>, db::Error> {
+    let cookie = served.app.login(username).await?;
+    let uri = format!("/api/lessons/{lesson}/exam");
+    let (_, exam, _) = served.app.call("GET", &uri, Some(&cookie), None).await?;
+    Ok((exam["sections"].as_array().into_iter().flatten())
+        .map(|section| section["items"].as_array().map_or(0, Vec::len))
+        .collect())
+}
+
+/// Stops test `test` as the teacher.
+async fn stop_test(served: &Served, test: i64) -> Result<(), db::Error> {
+    let teacher = served.app.login("teacher").await?;
+    let stop = format!("/api/assignments/{test}/stop");
+    let (status, _, _) = served.app.call("POST", &stop, Some(&teacher), None).await?;
+    assert_eq!(status, StatusCode::OK);
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_mock_exam_is_checked_once_everyone_finished_and_no_one_joins_after()
+-> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let (student_id, other_id) = (served.app.student_id, served.app.student_id + 1);
+    let exam = start_mock_exam(&served, &[student_id, other_id], "student").await?;
+    let mine = (sit(&served, exam.test, "student").await?, "student");
+    assert_eq!(
+        save(&served, mine, exam.parts[0].1, "B", 1).await?,
+        StatusCode::OK
+    );
+    let mut teacher = served.join(exam.lesson, "teacher").await?;
+
+    send(&mut teacher, json!({ "type": "check" })).await?;
+    assert_eq!(
+        refusal(&mut teacher).await?,
+        "Check the answers once every student has finished."
+    );
+    stop_test(&served, exam.test).await?;
+    send(&mut teacher, json!({ "type": "check" })).await?;
+    let part = exam.parts[0].0;
+    room_where(&mut teacher, |room| {
+        room["checked_sections"] == json!([part])
+    })
+    .await?;
+    // `other` never joined: after the keys were shown, the test stays shut.
+    let cookie = served.app.login("other").await?;
+    let join = format!("/api/my/assignments/{}/join", exam.test);
+    let (status, _, _) = served.app.call("POST", &join, Some(&cookie), None).await?;
+    assert_eq!(status, StatusCode::CONFLICT);
+    served.app.stop().await
+}
+
+#[tokio::test]
+async fn a_check_shows_the_teacher_every_answer_and_a_student_their_own() -> Result<(), db::Error> {
+    let served = Served::start().await?;
+    let (student_id, other_id) = (served.app.student_id, served.app.student_id + 1);
+    let exam = start_mock_exam(&served, &[student_id, other_id], "student").await?;
+    let (part, item) = exam.parts[0];
+    let mine = (sit(&served, exam.test, "student").await?, "student");
+    let theirs = (sit(&served, exam.test, "other").await?, "other");
+    save(&served, mine, item, "B", 1).await?;
+    save(&served, theirs, item, "A", 1).await?;
+    // No key reaches a student before its part is checked.
+    assert!(
+        items_seen(&served, exam.lesson, "student")
+            .await?
+            .iter()
+            .all(|count| *count == 0)
+    );
+    stop_test(&served, exam.test).await?;
+    let mut teacher = served.join(exam.lesson, "teacher").await?;
+    send(&mut teacher, json!({ "type": "check" })).await?;
+
+    let seen = room_where(&mut teacher, |room| {
+        room["answers"].as_array().is_some_and(|all| all.len() == 2)
+    })
+    .await?;
+    let marks: Vec<(Value, Value)> = (seen["answers"].as_array().into_iter().flatten())
+        .map(|answer| (answer["user_id"].clone(), answer["correct"].clone()))
+        .collect();
+    assert_eq!(
+        marks,
+        [
+            (json!(student_id), json!(true)),
+            (json!(other_id), json!(false))
+        ]
+    );
+    let mut student = served.join(exam.lesson, "student").await?;
+    let own = room_where(&mut student, |room| {
+        room["checked_sections"] == json!([part])
+    })
+    .await?;
+    assert_eq!(own["answers"].as_array().map(Vec::len), Some(1));
+    assert_eq!(own["answers"][0]["user_id"], json!(student_id));
+    let counts = items_seen(&served, exam.lesson, "student").await?;
+    assert!(counts.first().is_some_and(|count| *count > 0));
+    assert!(counts.iter().skip(1).all(|count| *count == 0));
+    served.app.stop().await
+}

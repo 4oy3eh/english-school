@@ -692,6 +692,10 @@ msgstr "Перевірити цей розділ"
 msgid "checked"
 msgstr "перевірено"
 
+#: src/lesson/StudentReview.tsx
+msgid "Checking together"
+msgstr "Перевіряємо разом"
+
 #: src/editor/AssetField.tsx
 msgid "Choose a file"
 msgstr "Виберіть файл"
@@ -841,7 +845,7 @@ msgid "Copy as a draft"
 msgstr "Копіювати як чернетку"
 
 #: src/exam/items/parts.tsx
-#: src/pages/LessonPage.tsx
+#: src/lesson/TheirAnswers.tsx
 msgid "correct"
 msgstr "правильно"
 
@@ -1050,6 +1054,10 @@ msgstr "Кожен відповідає за себе."
 #: src/pages/LessonPage.tsx
 msgid "Everyone has control."
 msgstr "Керують усі."
+
+#: src/lesson/ShownPart.tsx
+msgid "Everyone has finished. Go through the parts and show each part's answers."
+msgstr "Усі закінчили. Пройдіть частинами й покажіть відповіді кожної частини."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Everyone starts together at {when}. Time: {time}."
@@ -2310,6 +2318,10 @@ msgstr "Правильно"
 msgid "Right halves: {right} of 2."
 msgstr "Правильних половин: {right} з 2."
 
+#: src/lesson/TheirAnswers.tsx
+msgid "Right: {right} of {total}"
+msgstr "Правильно: {right} з {total}"
+
 #: src/editor/ItemFields.tsx
 msgid "Row"
 msgstr "Рядок"
@@ -2423,6 +2435,10 @@ msgstr "Покажіть учням адресу мережі класу; реш
 #: src/runner/RunnerBar.tsx
 msgid "Show the time"
 msgstr "Показати час"
+
+#: src/lesson/ShownPart.tsx
+msgid "Show this part's answers"
+msgstr "Показати відповіді цієї частини"
 
 #: src/pages/ExamsPage.tsx
 msgid "Shown: {shownCount} of {totalCount}. Open a draft to preview it and publish it."
@@ -3515,7 +3531,7 @@ msgstr "Написав ШІ ({model}). Перевірте, виправте по
 msgid "written, not counted"
 msgstr "написано, не зараховано"
 
-#: src/pages/LessonPage.tsx
+#: src/lesson/TheirAnswers.tsx
 msgid "wrong"
 msgstr "неправильно"
 
@@ -3580,6 +3596,10 @@ msgstr "Учитель дав вам ще час: {time}. Ваші відпов�
 #: src/runner/Runner.tsx
 msgid "Your teacher is showing another part: answer there."
 msgstr "Учитель показує іншу частину: відповідайте там."
+
+#: src/lesson/StudentReview.tsx
+msgid "Your teacher shows the answers part by part. Wait for the next part."
+msgstr "Учитель показує відповіді частинами. Дочекайтеся наступної частини."
 
 #: src/pages/MyTestsPage.tsx
 msgid "Your time starts now: {time}."
