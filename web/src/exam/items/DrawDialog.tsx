@@ -55,7 +55,7 @@ export function DrawDialog({
       <DialogContent
         data-theme={STUDENT_THEME}
         showCloseButton={false}
-        className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-3 rounded-none p-3 text-base sm:max-w-none"
+        className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-2 rounded-none p-2 text-base sm:max-w-none sm:gap-3 sm:p-3"
       >
         <DialogTitle className="text-base leading-normal font-normal whitespace-pre-wrap">
           {title}
@@ -155,7 +155,17 @@ function DrawingArea({
   );
 }
 
-/** The colours with the eraser (colouring only), then "Undo" and "Clear". */
+/**
+ * A tool's name: in words from `sm` up; on a phone only for screen readers
+ * (and in the button's tooltip), so the tools take little room and the
+ * picture gets the window's width.
+ */
+const NAME_ON_WIDE = "sr-only sm:not-sr-only";
+
+/**
+ * The colours with the eraser (colouring only), then "Undo" and "Clear";
+ * on a phone the colours are one row that scrolls sideways.
+ */
 function Tools({
   palette,
   colour,
@@ -171,16 +181,21 @@ function Tools({
   onUndo: () => void;
   onClear: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <div className="flex flex-wrap gap-2">
       {palette ? <Brushes palette={palette} colour={colour} onColour={onColour} /> : null}
-      <Button variant="outline" disabled={!canUndo} onClick={onUndo}>
+      <Button variant="outline" disabled={!canUndo} onClick={onUndo} title={t`Undo`}>
         <Undo2 aria-hidden />
-        <Trans>Undo</Trans>
+        <span className={NAME_ON_WIDE}>
+          <Trans>Undo</Trans>
+        </span>
       </Button>
-      <Button variant="outline" disabled={!canUndo} onClick={onClear}>
+      <Button variant="outline" disabled={!canUndo} onClick={onClear} title={t`Clear`}>
         <Trash2 aria-hidden />
-        <Trans>Clear</Trans>
+        <span className={NAME_ON_WIDE}>
+          <Trans>Clear</Trans>
+        </span>
       </Button>
     </div>
   );
@@ -203,32 +218,35 @@ function Brushes({
   const { t } = useLingui();
   const nameOf = (colour: string, place: number) =>
     colour.startsWith("#") ? t`Colour ${place}` : colour;
-  const brush = (value: string) => ({
+  const brush = (value: string, name: string) => ({
     variant: "outline" as const,
-    className: "aria-pressed:border-primary aria-pressed:ring-3 aria-pressed:ring-primary/40",
+    title: name,
+    className:
+      "shrink-0 px-2 aria-pressed:border-primary aria-pressed:ring-3 aria-pressed:ring-primary/40 sm:px-3",
     "aria-pressed": value === colour,
     onClick: () => onColour(value),
   });
   const tick = (value: string) =>
     value === colour ? <Check aria-hidden className="text-primary" /> : null;
+  const eraser = t`Eraser`;
   return (
-    <>
+    <div className="-mx-1 flex w-full min-w-0 gap-1.5 overflow-x-auto px-1 py-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible sm:p-0">
       {palette.map((each, index) => (
-        <Button key={each} {...brush(each)}>
+        <Button key={each} {...brush(each, nameOf(each, index + 1))}>
           {tick(each)}
           <span
             aria-hidden
-            className="size-4 rounded-full ring-1 ring-border"
+            className="size-5 rounded-full ring-1 ring-border sm:size-4"
             style={{ background: each }}
           />
-          {nameOf(each, index + 1)}
+          <span className={NAME_ON_WIDE}>{nameOf(each, index + 1)}</span>
         </Button>
       ))}
-      <Button {...brush(ERASER)}>
+      <Button {...brush(ERASER, eraser)}>
         {tick(ERASER) ?? <Eraser aria-hidden />}
-        <Trans>Eraser</Trans>
+        <span className={NAME_ON_WIDE}>{eraser}</span>
       </Button>
-    </>
+    </div>
   );
 }
 
