@@ -461,11 +461,26 @@ the answers are saved, and "Review and hand in".
   other); "Previous part" and "Next part" under
   it, "Review and hand in" after the last. Under each question "Review
   later" (pressed while flagged).
-- **Navigator:** beside the part from `md` up, under it on a phone: the
-  current part's questions as numbered buttons (answered: filled, with a
-  tick; flagged: a flag; both also in the button's name), then the parts
-  under their paper with "2 of 5" answered. A legend says what the marks
-  mean.
+- **Strip of parts:** over and under the part (inside the page): a square
+  per screen with its short name ("L1", "RW3"), grouped under its paper's
+  name; the current one filled (`aria-current="step"`), a tick in a corner
+  badge when all its questions have answers, a flag when one is flagged,
+  all in the square's name ("RW3, Reading & Writing Part 3: 2 of 5
+  answered"). Under the top strip the current part's questions as small
+  numbered buttons and a legend. Ticks sit in corners and "Saved" and
+  "Saving…" take one room, so typing an answer moves nothing.
+- **Pictures:** never stretched (`w-auto h-auto`); a tap opens any exam
+  picture full screen, a tap anywhere or Escape closes it. A part built
+  around one picture shows it beside the questions, held in view (on a
+  phone at the top, at most 45 % of the screen high); a writing task's
+  pictures sit beside it (small at the top on a phone). A question's own
+  picture in a part with a picture pool is as wide as the pool's pictures.
+- **Word pools:** beside the questions (a bar at a phone's foot), each
+  option struck through once per question that chose it ("Rule icy").
+- **Gaps in a text:** each numbered gap is a button with its number and
+  answer that opens a chooser beside it; the questions under the text show
+  the same answers. A form's gap ("Name of farm: Sunny ___") is a field in
+  its line.
 - **Review:** what has no answer and what is flagged, every part's
   buttons (a tap opens the question), "Back to the test" and "Hand in the
   test", which asks "Hand in the test?" and shows inside why it could not

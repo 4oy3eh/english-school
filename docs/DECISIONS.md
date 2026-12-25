@@ -1966,6 +1966,34 @@ content repository):
 - The exam's README in the content repository marks which tasks and keys
   Claude wrote and which come from a book, with the page.
 
+## The runner's layout (2026-12-25)
+
+The owner's review of the A1 Movers, A2 Key and B1 Preliminary tests:
+
+- No side navigator: a strip of part squares with short names ("L1",
+  "RW3"), grouped under each paper's name, over and under the part, for
+  every test. The short name comes from the part's title (paper and "Part
+  N"), so the content needs no new field.
+- A part built around one picture shows it beside the questions, held in
+  view (owner's choice "A: the picture stays"); on a phone it stays at the
+  top. Every exam picture opens full screen on a tap, not on a swipe, so
+  scrolling stays free.
+- "Rule icy" (owner's name): a pool option is struck through once per
+  question that chose it, so a second use shows as a second line. A taken
+  letter can be chosen again (the old view disabled it when each option
+  fits once): the student sees the repeat instead of being stopped.
+- Gaps in a text are answered both in the text and in the list under it
+  (owner's choice "both"): the gap opens a chooser in place, the list
+  stays for the keyboard and the screen reader, and both show one answer.
+- A part that repeats its story for a second task is shown under the
+  story on the same screen, found by the repeated paragraphs rather than a
+  new field in the import format.
+- A form's gap stays in its line when the prompt holds the gap (`___`,
+  `...` or `…`); the import format already carries it in the prompt.
+- "Saving…" shows only after a save takes 0.8 s: a slow typist saves after
+  nearly every key, and the bar flickered between "Saved" and "Saving…"
+  (owner, 2026-12-25).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for

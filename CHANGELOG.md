@@ -3,6 +3,37 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — The runner's layout: parts strip, pictures, word pools, gaps in the text
+
+- The runner has no side navigator: a strip of part squares ("L1", "RW3",
+  "R5") grouped under each paper's name sits over and under the part; a
+  square shows the current part, a tick when all its questions have
+  answers and a flag when one is flagged. The current part's question
+  buttons stay small under the top strip.
+- Exam pictures keep their shape (a picture in a flex column was stretched
+  to the column's width while its height stayed capped) and a tap opens
+  any of them full screen; a tap anywhere or Escape closes it.
+- A part built around one picture (Movers Listening Part 1) shows it large
+  beside the questions, fixed at the top of a phone's screen; a writing
+  task's pictures sit beside it (small at the top on a phone); a word pool
+  sits beside the questions (a bar at a phone's foot).
+- "Rule icy" (owner): a pool option is struck through once per question
+  that chose it, twice for two, and a taken letter may be chosen again
+  (it was disabled before).
+- Numbered gaps in a text ("(19) ......") are buttons that open a chooser
+  in place (options, the struck-through pool, or a field), in sync with
+  the questions under the text. A part that prints the same story again
+  for a second task (Movers Reading & Writing Part 3) shows that task under
+  the story on the same screen.
+- A gap fill whose prompt holds one gap ("Name of farm: Sunny ___", `___`,
+  `...` or `…`) has its field inside the line. No change to the import
+  format.
+- A question's own picture in a part whose pool has pictures is as large
+  as the pool's pictures (Movers Listening Part 3).
+- Typing no longer makes the bar flicker: "Saving…" shows only when a
+  save takes more than 0.8 s, "Saved" and "Saving…" take the same room,
+  and the answered ticks sit in the buttons' corners.
+
 ## 2026-12-24 — Option letters follow the order a student sees
 
 - A student's test (and a mock exam's runner) letters a single choice's
