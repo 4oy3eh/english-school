@@ -1,0 +1,15 @@
+# integrity-review
+
+A Claude Code skill (`SKILL.md`): an integrity review of finished test
+attempts, run by Claude Code in its own context window, beside the app
+(`docs/IDEAS.md`, "Integrity analysis by Claude Code"). The app holds no
+LLM key for it. What it reads is student data and stays in the scratchpad,
+never here.
+
+| File | What it holds |
+|---|---|
+| `SKILL.md` | The steps: export, the five reports, the signs (strong, medium, honest work), the limits of the data, the report with a confidence level, the oral checks. |
+| `scripts/export.sh` | Exports some attempts' events, answers, answer history, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |
+| `scripts/review.py` | `Data`, `Event` and the reports: `away` (each leave and the minute after return), `parts` (pace and marks against the peers), `writing` (speed, saves and pauses placed in the text), `listening` (answers while the recording played or after), `timeline`. |
+
+The Python script needs only the standard library (Python 3.11 or newer).

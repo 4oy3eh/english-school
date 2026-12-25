@@ -86,7 +86,8 @@ a date), **in progress**, **done**, **dropped** (with the reason).
 | One exe for a teacher's Windows PC | done | Trial step 6: double-click, the browser opens, Postgres and the app are inside; closing the window stops it. |
 | The same for macOS | idea | Wanted later; how (an app bundle, signing) is not decided yet. |
 | IQ tests | planned | Ported from the old version as their own stage (`PLAN.md` stage 6). |
-| Integrity analysis by Claude Code | idea | A skill: Claude reads an attempt's behaviour events in its context window and gives a second opinion next to the app's deterministic rules. No LLM key in the app for this. |
+| Integrity analysis by Claude Code | done | The `integrity-review` skill (2026-12-25): Claude exports the attempts' behaviour events read-only, rebuilds each timeline, compares the student with the peers on the same test and reports each sign with a confidence level. No LLM key in the app for this. |
+| An MCP server for Claude Code | idea | Owner, 2026-12-25. The app's AI jobs, results, marks and integrity exports as MCP tools, so Claude Code calls them directly instead of curl requests with a token and SQL over ssh: fewer steps, no quoting, likely faster. |
 | Exams from PDF by Claude Code | idea | PDF + answer key + audio → a draft exam, done by hand with Claude Code today; made into a skill. |
 
 Added 2026-12-18; lessons and homework added 2026-12-19, lesson modes the same day; running the platform 2026-12-19; lesson kinds, understanding each student and feedback from students 2026-12-20; groups, levels per skill, the teacher's view of flashcards and the shared lesson room the same day; explanations, listening and picture questions, reading texts by level and the CAE CD 2026-12-23.
