@@ -19,6 +19,9 @@ function story(gap: (number: number) => string): string {
   ].join("\n\n");
 }
 
+/** The letters of Listening Part 3's pool: eight pictures, as in the real part. */
+const LETTERS = "ABCDEFGH";
+
 /** Single-choice options of the given words, lettered A, B, C. */
 function options(...words: string[]) {
   return words.map((text, place) => ({
@@ -77,7 +80,7 @@ const LISTENING = [
     stimulus: {
       kind: "matching_pool",
       text: "Which is each person's pet?",
-      options: ["A", "B", "C"].map((key) => ({ key, text: "", image: "scene.png" })),
+      options: [...LETTERS].map((key) => ({ key, text: "", image: "scene.png" })),
     },
     items: [
       {
@@ -85,7 +88,7 @@ const LISTENING = [
         id: "l3-q1",
         prompt: "her cousin",
         image: "scene.png",
-        options: options("A", "B", "C"),
+        options: options(...LETTERS),
         correct: "A",
       },
     ],

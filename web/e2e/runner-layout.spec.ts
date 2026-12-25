@@ -183,7 +183,7 @@ async function expectPicturePool(student: Page, wide: boolean): Promise<void> {
   if (wide) {
     expect(poolBox?.x ?? 0, "the pool beside the questions").toBeGreaterThan(question?.x ?? 0);
     const widths = (await pictureBoxes(student)).pictures.map((picture) => picture.width);
-    expect(widths.length, "three pool pictures and the question's").toBe(4);
+    expect(widths.length, "eight pool pictures and the question's").toBe(9);
     expect(Math.max(...widths) - Math.min(...widths), "one width for all").toBeLessThan(1);
   } else {
     // Held at the screen's foot while the questions scroll.
@@ -199,6 +199,75 @@ async function expectPicturePool(student: Page, wide: boolean): Promise<void> {
     "1",
   );
 }
+
+/** A phone's screen as Safari leaves it on an iPhone 12 Pro: 390 px wide, 664 px high. */
+const SHORT_PHONE = { width: 390, height: 664 };
+
+/** The boxes of a pool's pictures, the pool's, and whether the pool scrolls inside. */
+async function poolBoxes(page: Page) {
+  const pool = page.getByRole("region", { name: "Choose from" });
+  await expect
+    .poll(() =>
+      pool
+        .locator("img")
+        .evaluateAll((all) =>
+          all.every((image) => (image as HTMLImageElement).complete && image.clientHeight > 0),
+        ),
+    )
+    .toBe(true);
+  await animationsDone(page);
+  return pool.evaluate((element) => {
+    const boxOf = (each: Element) => {
+      const { x, y, width, height } = each.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      pool: boxOf(element),
+      scrolls: element.scrollHeight > element.clientHeight,
+      pictures: [...element.querySelectorAll("img")].map(boxOf),
+    };
+  });
+}
+
+test("on a phone every picture of a pool shows at once, four in a row", async ({
+  page,
+  browser,
+  cdpPort,
+  viewport,
+}) => {
+  test.skip((viewport?.width ?? 0) >= 768, "the bar at a phone's foot");
+  test.setTimeout(90_000);
+  const student = await startMovers(page, browser, "pool bar");
+  await student.setViewportSize(SHORT_PHONE);
+  await openSquare(student, "L3", "Listening Part 3");
+  // The question at the screen's top: the bar is held at its foot.
+  await student
+    .locator(`li[id^="question-"]`)
+    .first()
+    .evaluate((question) => question.scrollIntoView({ block: "start" }));
+  const { pool, scrolls, pictures } = await poolBoxes(student);
+  expect(pictures.length, "the pool's eight pictures").toBe(8);
+  expect(scrolls, "the bar does not scroll inside").toBe(false);
+  expect(pool.y + pool.height, "the bar on the screen").toBeLessThanOrEqual(SHORT_PHONE.height + 1);
+  for (const [place, picture] of pictures.entries()) {
+    const letter = String.fromCodePoint(0x41 + place);
+    expect(picture.y, `${letter} inside the bar`).toBeGreaterThanOrEqual(pool.y);
+    expect(picture.y + picture.height, `${letter} on the screen`).toBeLessThanOrEqual(
+      SHORT_PHONE.height,
+    );
+  }
+  const rows = new Set(pictures.map((picture) => Math.round(picture.y)));
+  expect(rows.size, "four in a row: two rows").toBe(2);
+  await expectClean(student, cdpPort, "a pool of pictures on a short phone");
+
+  // Scrolled to the end, the last question sits above the bar, not under it.
+  await student.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = await student.locator(`li[id^="question-"]`).last().boundingBox();
+  const bar = (await poolBoxes(student)).pool;
+  expect((last?.y ?? 0) + (last?.height ?? 0), "the last question clear of the bar").toBeLessThan(
+    bar.y + 1,
+  );
+});
 
 test("a word pool is struck through once per question that chose it", async ({
   page,
