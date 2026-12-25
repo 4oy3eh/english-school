@@ -36,7 +36,7 @@ export function RunnerBar({
           <ArrowLeft aria-hidden className="size-4" />
           <Trans>My tests</Trans>
         </Link>
-        <h1 className="min-w-0 flex-1 text-xl font-semibold break-words">{title}</h1>
+        <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{title}</h1>
         <TimeLeft remainingMs={remainingMs} />
         <SaveStatus state={saveState} />
         {onReview ? (
@@ -76,30 +76,66 @@ function TimeLeft({ remainingMs }: { remainingMs: number }) {
   );
 }
 
-/** Whether the answers reached the server, in words with an icon. */
+/**
+ * How long a save must take before "Saving…" shows. A slow typist pauses
+ * after nearly every key, and each pause saves: flipping between "Saved"
+ * and "Saving…" on every key made the bar flicker (owner, 2026-12-25).
+ */
+const SAVING_SHOWN_AFTER_MS = 800;
+
+/** What a quick save shows: the answers stay "Saved". */
+const SAVED: SaveState = "saved";
+
+/** The save state to show: "saving" only once a save took a while. */
+function useShownSaveState(state: SaveState): SaveState {
+  const [slow, setSlow] = useState(false);
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    // A new state: a save that starts now is not slow yet.
+    setSeen(state);
+    setSlow(false);
+  }
+  useEffect(() => {
+    if (state !== "saving") {
+      return undefined;
+    }
+    const timer = setTimeout(() => setSlow(true), SAVING_SHOWN_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+  return state === "saving" && !slow ? SAVED : state;
+}
+
+/** "Saved" and "Saving…" lie in the same cell of the status's grid. */
+const STATUS_CELL = "col-start-1 row-start-1 flex items-center gap-1";
+
+/**
+ * Whether the answers reached the server, in words with an icon. "Saved"
+ * and "Saving…" take the same room (both are laid in one grid cell, the
+ * other one hidden), so a change moves nothing around it.
+ */
 function SaveStatus({ state }: { state: SaveState }) {
+  const shown = useShownSaveState(state);
   return (
-    <p aria-live="polite" className="flex items-center gap-1 text-muted-foreground">
-      {state === "saved" ? (
-        <>
-          <Check aria-hidden className="size-5 text-success" />
-          <Trans>Saved</Trans>
-        </>
-      ) : null}
-      {state === "saving" ? (
-        <>
-          <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin" />
-          <Trans>Saving…</Trans>
-        </>
-      ) : null}
-      {state === "failed" ? (
-        <>
+    <p aria-live="polite" className="grid text-muted-foreground">
+      {shown === "failed" ? (
+        <span className="flex items-center gap-1">
           <CloudOff aria-hidden className="size-5 text-destructive" />
           <span className="text-foreground">
             <Trans>Not saved. Trying again…</Trans>
           </span>
+        </span>
+      ) : (
+        <>
+          <span className={cn(STATUS_CELL, shown !== "saved" && "invisible")}>
+            <Check aria-hidden className="size-5 text-success" />
+            <Trans>Saved</Trans>
+          </span>
+          <span className={cn(STATUS_CELL, shown !== "saving" && "invisible")}>
+            <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin" />
+            <Trans>Saving…</Trans>
+          </span>
         </>
-      ) : null}
+      )}
     </p>
   );
 }

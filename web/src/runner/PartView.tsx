@@ -1,13 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ArrowRight, AudioLines, Eraser, Flag, Highlighter } from "lucide-react";
-import { useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { useHighlights } from "./highlights.ts";
 import type { ListeningPlayer } from "./listening.ts";
 import { PlayingElsewhere, TrackPanel } from "./TrackPanel.tsx";
-import { type QuestionMarks, QuestionNav } from "./QuestionNav.tsx";
+import { PartStrip } from "./PartStrip.tsx";
+import { MarksLegend, type QuestionMarks, QuestionButtons } from "./QuestionButtons.tsx";
+import { screenCodes, screensOf, withoutRepeat } from "./screens.ts";
 
 /** Whether a part's stimulus has text to highlight. */
 function hasText(section: StudentSection): boolean {
@@ -53,10 +55,12 @@ export interface PartPlace {
 }
 
 /**
- * One part of a running test: the highlighting tools over a passage, the
- * part with a "Review later" flag under each question, the steps to the
- * previous and next part; the navigator beside it from `md` up, under it
- * on a phone.
+ * One screen of a running test: a part, or a part and the next one when
+ * that one prints the same text for a second task (`screens.ts`). Over it
+ * the strip of parts and the current part's questions, under it the steps
+ * to the previous and next part and the strip again. Each part has the
+ * highlighting tools over its passage and a "Review later" flag under
+ * each question.
  */
 export function PartView({
   examId,
@@ -77,62 +81,146 @@ export function PartView({
   player: ListeningPlayer;
   onSite: boolean;
 }) {
-  const section = place.sections[place.current];
-  const stimulus = useRef<HTMLDivElement>(null);
-  if (section === undefined) {
+  const { t } = useLingui();
+  const { sections } = place;
+  const screens = useMemo(() => screensOf(sections), [sections]);
+  const codes = useMemo(() => screenCodes(sections, screens), [sections, screens]);
+  const shown = screens.findIndex((screen) => screen.includes(place.current));
+  const parts = (screens[shown] ?? []).flatMap((index) => sections[index] ?? []);
+  const [first] = parts;
+  if (first === undefined) {
     return null;
   }
+  const squares = screens.map((screen, index) => ({
+    index,
+    code: codes[index] ?? "",
+    sections: screen.flatMap((part) => sections[part] ?? []),
+  }));
+  const toScreen = (index: number) => place.onPart(screens[index]?.[0] ?? 0);
+  const strip = <PartStrip squares={squares} current={shown} marks={marks} onScreen={toScreen} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label={t`Parts and questions`} className="flex flex-col gap-3">
+        {strip}
+        <CurrentQuestions sections={parts} marks={marks} onQuestion={place.onQuestion} />
+      </nav>
+      <ElsewhereLine player={player} place={place} />
+      {parts.map((section, order) => (
+        <PartSection
+          key={section.id}
+          examId={examId}
+          attemptId={attemptId}
+          section={order === 0 ? section : withoutRepeat(first, section)}
+          answering={answering}
+          marks={marks}
+          onFlag={onFlag}
+          player={player}
+          onSite={onSite}
+        />
+      ))}
+      <PartSteps
+        shown={shown}
+        last={screens.length - 1}
+        onScreen={toScreen}
+        onReview={place.onReview}
+      />
+      <div className="border-t pt-4">{strip}</div>
+    </div>
+  );
+}
+
+/** The questions of the parts shown, as numbered buttons, then what their marks mean. */
+function CurrentQuestions({
+  sections,
+  marks,
+  onQuestion,
+}: {
+  sections: StudentSection[];
+  marks: QuestionMarks;
+  onQuestion: (itemId: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {sections.map((section, place) => {
+        const partTitle = section.title;
+        return (
+          <div key={section.id}>
+            <h2 id={`${id}-${place}`} className="sr-only">
+              <Trans>Questions of {partTitle}</Trans>
+            </h2>
+            <QuestionButtons
+              section={section}
+              marks={marks}
+              onPick={onQuestion}
+              labelledBy={`${id}-${place}`}
+            />
+          </div>
+        );
+      })}
+      <MarksLegend />
+    </div>
+  );
+}
+
+/**
+ * A part on the screen: its recording's panel, the highlighting tools over
+ * its text, the part with "Review later" under each question. On site a
+ * part's recording is a line, "The recording plays from your teacher's
+ * speaker".
+ */
+function PartSection({
+  examId,
+  attemptId,
+  section,
+  answering,
+  marks,
+  onFlag,
+  player,
+  onSite,
+}: {
+  examId: number;
+  attemptId: number;
+  section: StudentSection;
+  answering: Answering;
+  marks: QuestionMarks;
+  onFlag: (itemId: number) => void;
+  player: ListeningPlayer;
+  onSite: boolean;
+}) {
+  const stimulus = useRef<HTMLDivElement>(null);
   const track = player.trackOf(section.id);
   const panel = track ? <TrackPanel examId={examId} player={player} track={track} /> : null;
   // A part with its own recording shows the panel in the recording's place,
   // after its instructions clip; a part continuing a recording, on top.
   const ownPanel = track && hasRecording(section);
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <ElsewhereLine player={player} place={place} />
-        <ExamSection
-          examId={examId}
-          section={section}
-          showAnswers={false}
-          answering={answering}
-          stimulusRef={stimulus}
-          renderAudio={
-            onSite && hasRecording(section)
-              ? () => <SpeakerLine />
-              : ownPanel
-                ? () => panel
-                : undefined
-          }
-          beforeStimulus={
-            <>
-              {ownPanel ? null : panel}
-              {hasText(section) ? (
-                <HighlightTools
-                  key={section.id}
-                  container={stimulus}
-                  attemptId={attemptId}
-                  sectionId={section.id}
-                />
-              ) : null}
-            </>
-          }
-          itemExtra={(itemId) => (
-            <FlagButton flagged={marks.flags.has(itemId)} onToggle={() => onFlag(itemId)} />
-          )}
-        />
-        <PartSteps place={place} />
-      </div>
-      <aside className="md:sticky md:top-24 md:self-start">
-        <QuestionNav
-          sections={place.sections}
-          current={place.current}
-          marks={marks}
-          onPart={place.onPart}
-          onQuestion={place.onQuestion}
-        />
-      </aside>
-    </div>
+    <ExamSection
+      examId={examId}
+      section={section}
+      showAnswers={false}
+      answering={answering}
+      stimulusRef={stimulus}
+      renderAudio={
+        onSite && hasRecording(section) ? () => <SpeakerLine /> : ownPanel ? () => panel : undefined
+      }
+      beforeStimulus={
+        <>
+          {ownPanel ? null : panel}
+          {hasText(section) ? (
+            <HighlightTools
+              key={section.id}
+              container={stimulus}
+              attemptId={attemptId}
+              sectionId={section.id}
+            />
+          ) : null}
+        </>
+      }
+      itemExtra={(itemId) => (
+        <FlagButton flagged={marks.flags.has(itemId)} onToggle={() => onFlag(itemId)} />
+      )}
+    />
   );
 }
 
@@ -207,27 +295,35 @@ function HighlightTools({
   );
 }
 
-/** The previous part, and the next part or, after the last, the review. */
-function PartSteps({ place }: { place: PartPlace }) {
-  const { current, sections, onPart, onReview } = place;
-  const last = current === sections.length - 1;
+/** The previous screen, and the next screen or, after the last, the review. */
+function PartSteps({
+  shown,
+  last,
+  onScreen,
+  onReview,
+}: {
+  shown: number;
+  last: number;
+  onScreen: (index: number) => void;
+  onReview: () => void;
+}) {
   return (
     <div className="flex flex-wrap justify-between gap-2">
-      {current > 0 ? (
-        <Button variant="outline" onClick={() => onPart(current - 1)}>
+      {shown > 0 ? (
+        <Button variant="outline" onClick={() => onScreen(shown - 1)}>
           <ArrowLeft aria-hidden />
           <Trans>Previous part</Trans>
         </Button>
       ) : (
         <span />
       )}
-      {last ? (
+      {shown === last ? (
         <Button onClick={onReview}>
           <Trans>Review and hand in</Trans>
           <ArrowRight aria-hidden />
         </Button>
       ) : (
-        <Button onClick={() => onPart(current + 1)}>
+        <Button onClick={() => onScreen(shown + 1)}>
           <Trans>Next part</Trans>
           <ArrowRight aria-hidden />
         </Button>

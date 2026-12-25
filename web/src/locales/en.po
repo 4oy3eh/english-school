@@ -82,13 +82,16 @@ msgid "{0}: {1} ({level})"
 msgstr "{0}: {1} ({level})"
 
 #: src/lesson/StudentRows.tsx
-#: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} of {total}"
 
 #: src/results/BehaviourEvent.tsx
 msgid "{chars} characters came into {question} without typing"
 msgstr "{chars} characters came into {question} without typing"
+
+#: src/runner/PartStrip.tsx
+msgid "{code}, {title}: {answered} of {total} answered"
+msgstr "{code}, {title}: {answered} of {total} answered"
 
 #: src/assignments/ChosenStudents.tsx
 msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
@@ -179,6 +182,10 @@ msgstr "{problems, plural, one {# problem to fix before publishing.} other {# pr
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#: src/runner/PartStrip.tsx
+msgid "{state}, to review"
+msgstr "{state}, to review"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# card} other {# cards}})"
@@ -210,6 +217,10 @@ msgstr "{unanswered, plural, =0 {} one {# question has no answer.} other {# ques
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
 msgstr "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
+
+#: src/exam/Struck.tsx
+msgid "{uses, plural, one {(chosen once)} other {(chosen # times)}}"
+msgstr "{uses, plural, one {(chosen once)} other {(chosen # times)}}"
 
 #: src/results/ResultsTable.tsx
 #: src/results/WorkView.tsx
@@ -491,7 +502,7 @@ msgstr "Answer key"
 msgid "Answer:"
 msgstr "Answer:"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "answered"
 msgstr "answered"
 
@@ -736,6 +747,10 @@ msgstr "Choose an exam."
 msgid "Choose at least one paper."
 msgstr "Choose at least one paper."
 
+#: src/exam/SectionBody.tsx
+msgid "Choose from"
+msgstr "Choose from"
+
 #: src/pages/TestResultsPage.tsx
 msgid "Choose its students on the “Test” tab."
 msgstr "Choose its students on the “Test” tab."
@@ -776,6 +791,10 @@ msgstr "Classroom network"
 msgid "Clear"
 msgstr "Clear"
 
+#: src/exam/GappedText.tsx
+msgid "Clear the answer"
+msgstr "Clear the answer"
+
 #: src/pages/ExamsPage.tsx
 msgid "Clear the filters"
 msgstr "Clear the filters"
@@ -794,6 +813,10 @@ msgstr "Clear the highlights"
 #: src/students/NewStudentDialog.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/exam/ZoomImage.tsx
+msgid "Close the picture"
+msgstr "Close the picture"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Close without them"
@@ -984,6 +1007,7 @@ msgstr "Do not use it"
 msgid "Don’t add"
 msgstr "Don’t add"
 
+#: src/exam/GappedText.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Done"
 msgstr "Done"
@@ -1059,6 +1083,14 @@ msgstr "End the lesson for everyone?"
 #: src/shell/frames.tsx
 msgid "English School"
 msgstr "English School"
+
+#: src/exam/ZoomImage.tsx
+msgid "Enlarge the picture"
+msgstr "Enlarge the picture"
+
+#: src/exam/ZoomImage.tsx
+msgid "Enlarge the picture: {alt}"
+msgstr "Enlarge the picture: {alt}"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Eraser"
@@ -1203,6 +1235,10 @@ msgstr "From the content folder"
 #: src/explanations/names.ts
 msgid "Full, up to 100 words"
 msgstr "Full, up to 100 words"
+
+#: src/exam/GappedText.tsx
+msgid "Gap {number}"
+msgstr "Gap {number}"
 
 #: src/assignments/GiveTime.tsx
 msgid "Give {username} more time"
@@ -1815,6 +1851,10 @@ msgstr "Next"
 msgid "Next part"
 msgstr "Next part"
 
+#: src/exam/GappedText.tsx
+msgid "no answer"
+msgstr "no answer"
+
 #: src/results/MarkPanel.tsx
 msgid "No answer."
 msgstr "No answer."
@@ -1928,7 +1968,7 @@ msgstr "none: a skill is below {lowest}"
 msgid "none: the test left out a skill"
 msgstr "none: the test left out a skill"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "not answered"
 msgstr "not answered"
 
@@ -2144,7 +2184,7 @@ msgstr "Partial answer {number}"
 msgid "Partly right"
 msgstr "Partly right"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/PartView.tsx
 msgid "Parts and questions"
 msgstr "Parts and questions"
 
@@ -2277,11 +2317,11 @@ msgstr "Question"
 msgid "Question {number}"
 msgstr "Question {number}"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "Question {number}, {state}"
 msgstr "Question {number}, {state}"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "Question {number}, {state}, to review"
 msgstr "Question {number}, {state}, to review"
 
@@ -2293,7 +2333,7 @@ msgstr "Question type"
 msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 msgstr "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/PartView.tsx
 msgid "Questions of {partTitle}"
 msgstr "Questions of {partTitle}"
 
@@ -3031,6 +3071,10 @@ msgstr "The picture and the answer key change by exporting the exam and importin
 msgid "The picture did not load. Close this window and try again."
 msgstr "The picture did not load. Close this window and try again."
 
+#: src/exam/ZoomImage.tsx
+msgid "The picture, enlarged"
+msgstr "The picture, enlarged"
+
 #: src/explanations/ApprovedExplanation.tsx
 msgid "The question changed after this text was approved. Check that it still fits."
 msgstr "The question changed after this text was approved. Check that it still fits."
@@ -3355,7 +3399,7 @@ msgstr "To fix before publishing:"
 msgid "to mark"
 msgstr "to mark"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "to review"
 msgstr "to review"
 
@@ -3468,10 +3512,6 @@ msgstr "Use the exam's time: {examTime}"
 #: src/results/MarkPanel.tsx
 msgid "Use the key's mark"
 msgstr "Use the key's mark"
-
-#: src/exam/items/MatchingItem.tsx
-msgid "used"
-msgstr "used"
 
 #: src/pages/LoginPage.tsx
 #: src/students/NewStudentDialog.tsx
@@ -3710,6 +3750,10 @@ msgstr "You lead the parts: students answer only in the part you show"
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "You wrote: {typed}"
+
+#: src/exam/GappedText.tsx
+msgid "Your answer"
+msgstr "Your answer"
 
 #: src/explanations/MarkForm.tsx
 msgid "Your correction (used only with “Approve my correction”)"
