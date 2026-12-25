@@ -246,7 +246,8 @@ fn serve_on(
     tracing::info!(%addr, name = interface.name, "network: listening");
     let router = router.clone();
     tokio::spawn(async move {
-        let serve = axum::serve(listener, router).with_graceful_shutdown(async move {
+        let app = router.into_make_service_with_connect_info::<SocketAddr>();
+        let serve = axum::serve(listener, app).with_graceful_shutdown(async move {
             // Nothing is ever sent: the loop ends when the sender is dropped.
             while stopped.changed().await.is_ok() {}
         });

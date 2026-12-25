@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM assignment_students WHERE assignment_id = $1 AND student_id = $2\n           ) AS \"on_test!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "on_test!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8337110d9620098f905737a12848940a662fcaf94725bd0b39e6b2e789400bcc"
+}

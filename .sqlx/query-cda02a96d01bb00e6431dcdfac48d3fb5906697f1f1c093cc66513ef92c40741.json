@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, v.level AS \"level!\"\n           FROM assignments a\n           CROSS JOIN LATERAL (\n               SELECT level FROM exam_versions WHERE exam_id = a.exam_id\n               ORDER BY state = 'published' DESC, number DESC LIMIT 1) v\n           WHERE a.kind = 'window' AND a.link IS NULL\n           ORDER BY a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "level!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "cda02a96d01bb00e6431dcdfac48d3fb5906697f1f1c093cc66513ef92c40741"
+}

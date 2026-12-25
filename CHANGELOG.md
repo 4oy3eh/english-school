@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — Test links that read well and cannot be guessed
+
+- A test's students' link is now like
+  `/winter-2026/a2-0900-green-apple`: the season of the test's window,
+  a readable name the teacher chooses (the exam's level when none) and
+  two random English words from our own list of 1,250, which are the
+  secret. `/pick/<test id>`, where anyone could open another group's
+  list by changing the number, is gone.
+- The test form has "Name in the students' link"; a new name makes a new
+  link. The link's dialog has "New link", which draws new words; the old
+  link stops working. A link stays when the test's window moves. Tests
+  saved before get a link named by their level when the server starts.
+- After 20 links that do not exist within an hour, an address gets
+  "Too many wrong links" on every link for the rest of the hour. Behind
+  the exam server's proxy the forwarded address counts; from anywhere
+  else the header is ignored.
+- The server logs every login and every name taken on a link with the
+  client's address and browser, and every unknown link and refusal, never
+  a password.
+
 ## 2026-12-25 — A phone shows every picture of a pool at once
 
 - On a phone, the bar of pictures to choose from ("Choose from", Movers

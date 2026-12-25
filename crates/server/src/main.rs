@@ -57,6 +57,7 @@ async fn serve() -> Result<(), db::Error> {
     let data_dir = server::data_dir()?;
     let database = db::Database::from_env(&data_dir).await?;
     db::migrate(database.pool()).await?;
+    server::assignments::give_missing_links(database.pool()).await?;
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
         database.pool().clone(),
     )));
@@ -83,7 +84,8 @@ async fn serve() -> Result<(), db::Error> {
     state.ai = ai;
     state.network.set_local(addr);
     let network = state.network.clone();
-    axum::serve(listener, server::router(state))
+    let app = server::router(state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     network.close();

@@ -4,6 +4,10 @@
 //! the papers and the kind stay, that student stays with their extra
 //! minutes, and the test is not deleted: the attempt is on them. An on-site
 //! test also keeps its start and minutes, so everyone ends together.
+//!
+//! A test in a window gets its link (`super::link`) when it is saved first,
+//! or becomes one; a new readable name gives it a new link. Turning it into
+//! an on-site test takes the link away.
 
 use axum::{
     Json,
@@ -15,7 +19,11 @@ use sqlx::{PgPool, Postgres, Transaction};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::{TAG, TestKind, internal_error, published_exams};
+use super::{
+    TAG, TestKind, internal_error,
+    link::{give_link, level_name, readable_name},
+    published_exams,
+};
 use crate::{
     AppState,
     auth::{AuthSession, Role},
@@ -64,6 +72,13 @@ struct AssignmentInput {
     starts_at: Option<String>,
     /// The students, each once.
     students: Vec<StudentInput>,
+    /// In a window: the readable part of the students' link, lowercase
+    /// latin letters and digits joined by dashes, at most 30 characters,
+    /// such as `a2-0900`; empty for the exam's level (`a2`). Left out: the
+    /// exam's level on a new test, the name kept on a change. A different
+    /// name gives the test a new link with new words.
+    #[serde(default)]
+    link_name: Option<String>,
 }
 
 /// A student of a test as it is saved.
@@ -80,6 +95,9 @@ struct StudentInput {
 struct Created {
     /// The new test's id.
     id: i64,
+    /// In a window: its link's path without the leading slash, such as
+    /// `winter-2026/a2-0900-green-apple`; `null` on site.
+    link: Option<String>,
 }
 
 /// What saving a test came to.
@@ -107,7 +125,7 @@ enum Saved {
         (status = CREATED, description = "The test is created", body = Created),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
-        (status = UNPROCESSABLE_ENTITY, description = "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, or an id that is not a student"),
+        (status = UNPROCESSABLE_ENTITY, description = "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, an id that is not a student, or a link name that is not one"),
     ),
 )]
 async fn create_assignment(
@@ -117,8 +135,12 @@ async fn create_assignment(
 ) -> Result<(StatusCode, Json<Created>), StatusCode> {
     let teacher = login::require(&auth, Role::Teacher).await?;
     let id = answer(save(&state.pool, Target::New(teacher.id), &input).await)?;
-    tracing::info!(assignment = id, teacher = teacher.id, "test created");
-    Ok((StatusCode::CREATED, Json(Created { id })))
+    let link = sqlx::query_scalar!("SELECT link FROM assignments WHERE id = $1", id)
+        .fetch_one(&state.pool)
+        .await
+        .map_err(|error| internal_error("read a new test's link", &error))?;
+    tracing::info!(assignment = id, teacher = teacher.id, link, "test created");
+    Ok((StatusCode::CREATED, Json(Created { id, link })))
 }
 
 /// Changes a test. Once a student started, its exam, papers and kind stay,
@@ -223,6 +245,7 @@ pub async fn create_on_site(pool: &PgPool, test: OnSiteTest<'_>) -> Result<Optio
         opens_at: None,
         closes_at: None,
         starts_at: None,
+        link_name: None,
         students: (test.student_ids.iter())
             .map(|&student_id| StudentInput {
                 student_id,
@@ -277,6 +300,9 @@ struct Row<'input> {
     student_ids: Vec<i64>,
     /// Their extra minutes, in the same order.
     extra_minutes: Vec<i16>,
+    /// The readable name of the link when one was sent, lower case; empty
+    /// for the exam's level.
+    link_name: Option<String>,
 }
 
 /// Saves the test in one transaction; nothing is written unless all of it
@@ -287,12 +313,13 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
     };
     let mut transaction = pool.begin().await?;
     let exam = published_exams(&mut transaction, Some(input.exam_id)).await?;
-    let has_papers = exam
-        .first()
-        .is_some_and(|exam| input.papers.iter().all(|paper| exam.papers.contains(paper)));
-    if !has_papers {
+    let Some(exam) = exam.first() else {
+        return Ok(Saved::Invalid);
+    };
+    if !input.papers.iter().all(|paper| exam.papers.contains(paper)) {
         return Ok(Saved::Invalid);
     }
+    let level = level_name(exam.level);
     let written = match target {
         Target::New(teacher) => insert(&mut transaction, teacher, input, &row).await,
         Target::Existing(id) => update(&mut transaction, id, input, &row).await,
@@ -307,6 +334,19 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
         // Dropping the transaction rolls the test back.
         Ok(Some(refusal)) => return Ok(refusal),
         Err(error) => return refused(error),
+    }
+    if input.kind == TestKind::Window {
+        let wanted = row
+            .link_name
+            .as_deref()
+            .map(|name| if name.is_empty() { level } else { name });
+        keep_link(
+            &mut transaction,
+            id,
+            wanted.unwrap_or(level),
+            wanted.is_some(),
+        )
+        .await?;
     }
     transaction.commit().await?;
     Ok(Saved::Assignment(id))
@@ -332,6 +372,14 @@ fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error
     let mut student_ids: Vec<i64> = input.students.iter().map(|s| s.student_id).collect();
     student_ids.sort_unstable();
     student_ids.dedup();
+    let link_name = match input.link_name.as_deref().map(str::trim) {
+        None => None,
+        Some("") => Some(String::new()),
+        Some(text) => match readable_name(text) {
+            Some(name) => Some(name),
+            None => return Ok(None),
+        },
+    };
     if title.is_empty()
         || !fits_kind(input)
         || input.papers.is_empty()
@@ -357,6 +405,7 @@ fn checked(input: &AssignmentInput) -> Result<Option<Row<'_>>, serde_json::Error
         extra_minutes: (input.students.iter())
             .map(|s| i16::try_from(s.extra_minutes).unwrap_or(i16::MAX))
             .collect(),
+        link_name,
     }))
 }
 
@@ -407,7 +456,7 @@ async fn insert(
 
 /// Changes test `id` without its students; the exam, the papers and the
 /// kind only while no student joined, nor an on-site test's start and
-/// minutes.
+/// minutes. An on-site test loses its link.
 async fn update(
     transaction: &mut Transaction<'_, Postgres>,
     id: i64,
@@ -442,7 +491,9 @@ async fn update(
         "UPDATE assignments
          SET title = $2, exam_id = $3, papers = $4, minutes = $5, kind = $6,
              opens_at = $7::text::timestamptz, closes_at = $8::text::timestamptz,
-             starts_at = $9::text::timestamptz
+             starts_at = $9::text::timestamptz,
+             link = CASE WHEN $6 = 'window' THEN link END,
+             link_name = CASE WHEN $6 = 'window' THEN link_name END
          WHERE id = $1",
         id,
         row.title,
@@ -515,4 +566,25 @@ async fn set_students(
     .execute(&mut **transaction)
     .await?;
     Ok(None)
+}
+
+/// Gives test `id`, in a window, a link named `name` when it has none, or
+/// when `renamed` and its name is another: a new name draws new words.
+async fn keep_link(
+    transaction: &mut Transaction<'_, Postgres>,
+    id: i64,
+    name: &str,
+    renamed: bool,
+) -> Result<(), db::Error> {
+    let current = sqlx::query_scalar!("SELECT link_name FROM assignments WHERE id = $1", id)
+        .fetch_one(&mut **transaction)
+        .await?;
+    let stays = current
+        .as_deref()
+        .is_some_and(|current| !renamed || current == name);
+    if !stays {
+        let link = give_link(transaction, id, name).await?;
+        tracing::info!(assignment = id, link, "test link made");
+    }
+    Ok(())
 }

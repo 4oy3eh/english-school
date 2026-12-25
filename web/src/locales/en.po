@@ -1354,6 +1354,10 @@ msgstr "If it was blocked, an administrator allows English School in “Allow an
 msgid "If students cannot open the address"
 msgstr "If students cannot open the address"
 
+#: src/assignments/PickLink.tsx
+msgid "If the link reached the wrong people, make a new one: the old link stops working. The name in it changes in the test's form."
+msgstr "If the link reached the wrong people, make a new one: the old link stops working. The name in it changes in the test's form."
+
 #: src/assignments/GiveTime.tsx
 msgid "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
 msgstr "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
@@ -1536,6 +1540,10 @@ msgstr "Language"
 #: src/ai/FeedbackLanguagePicker.tsx
 msgid "Language of the feedback"
 msgstr "Language of the feedback"
+
+#: src/assignments/TestFields.tsx
+msgid "Latin letters, digits and dashes, such as a2-0900. Empty: the exam's level. A new name makes a new link."
+msgstr "Latin letters, digits and dashes, such as a2-0900. Empty: the exam's level. A new name makes a new link."
 
 #: src/assignments/TestFields.tsx
 msgid "Leave it empty to start the test with \"Start now\" in the tests' list."
@@ -1796,6 +1804,10 @@ msgstr "My tests"
 msgid "Name"
 msgstr "Name"
 
+#: src/assignments/TestFields.tsx
+msgid "Name in the students' link"
+msgstr "Name in the students' link"
+
 #: src/network/NetworkButton.tsx
 msgid "Network: closed"
 msgstr "Network: closed"
@@ -1820,6 +1832,10 @@ msgstr "New deck…"
 #: src/students/GroupDialog.tsx
 msgid "New group"
 msgstr "New group"
+
+#: src/assignments/PickLink.tsx
+msgid "New link"
+msgstr "New link"
 
 #: src/students/StudentTable.tsx
 msgid "New password"
@@ -3049,6 +3065,14 @@ msgstr "The marks changed after the AI wrote the feedback, so it may say what no
 msgid "The minutes must be a whole number from 1 to 600."
 msgstr "The minutes must be a whole number from 1 to 600."
 
+#: src/assignments/TestForm.tsx
+msgid "The name in the link takes latin letters, digits and dashes only, up to 30."
+msgstr "The name in the link takes latin letters, digits and dashes only, up to 30."
+
+#: src/assignments/PickLink.tsx
+msgid "The new link was not made. Reload the page and try again."
+msgstr "The new link was not made. Reload the page and try again."
+
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "The new section shows"
@@ -3412,6 +3436,10 @@ msgstr "Too long"
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Too many lines. Undo some or clear the picture."
+
+#: src/pages/PickNamePage.tsx
+msgid "Too many wrong links from this network. Try again in an hour."
+msgstr "Too many wrong links from this network. Try again in an hour."
 
 #: src/pages/LoginPage.tsx
 #: src/pages/PickNamePage.tsx

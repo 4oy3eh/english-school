@@ -7,6 +7,7 @@ pub mod ai;
 pub mod assignments;
 pub mod attempts;
 pub mod auth;
+pub mod client;
 pub mod db;
 pub mod exams;
 pub mod explanations;
@@ -16,6 +17,7 @@ mod frontend;
 pub mod grading;
 pub mod integrity;
 pub mod lessons;
+pub mod link_throttle;
 pub mod login;
 pub mod network;
 pub mod results;
@@ -43,6 +45,8 @@ pub struct AppState {
     pub lessons: Arc<lessons::Rooms>,
     /// Failed logins per username (in memory).
     pub login_throttle: Arc<throttle::LoginThrottle>,
+    /// Unknown test links per client address (in memory).
+    pub link_throttle: Arc<link_throttle::LinkThrottle>,
     /// The classroom network switch; closed on every start.
     pub network: Arc<network::Network>,
     /// The AI providers the app calls and the skill's worker token; none
@@ -68,6 +72,7 @@ impl AppState {
             assets_dir,
             lessons: Arc::default(),
             login_throttle: Arc::default(),
+            link_throttle: Arc::default(),
             network: Arc::default(),
             ai: Arc::default(),
         })
@@ -133,7 +138,9 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 
 /// Builds the application router with every route of the server, behind the
 /// session and login middleware. The exe (feature `bundle`) serves the
-/// embedded web app for every other path.
+/// embedded web app for every other path. Serve it with
+/// `into_make_service_with_connect_info::<SocketAddr>()`, so that
+/// [`client::ClientAddr`] knows the peer.
 pub fn router(state: AppState) -> Router {
     let login_layer = login::layer(state.pool.clone());
     let (api_routes, _) = api();
@@ -188,7 +195,7 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 75] = [
+    const API_ROUTES: [&str; 76] = [
         "/api/ai/feedback-language",
         "/api/ai/jobs/claim",
         "/api/ai/jobs/{id}/failure",
@@ -198,6 +205,7 @@ mod tests {
         "/api/assignments/exams",
         "/api/assignments/{id}",
         "/api/assignments/{id}/lesson",
+        "/api/assignments/{id}/link",
         "/api/assignments/{id}/results",
         "/api/assignments/{id}/results.csv",
         "/api/assignments/{id}/start",
@@ -245,6 +253,8 @@ mod tests {
         "/api/lessons",
         "/api/lessons/{id}/exam",
         "/api/lessons/{id}/ws",
+        "/api/links/{season}/{name}",
+        "/api/links/{season}/{name}/claim",
         "/api/login",
         "/api/logout",
         "/api/me",
@@ -259,8 +269,6 @@ mod tests {
         "/api/my/attempts/{id}/tracks/{section_id}",
         "/api/network",
         "/api/network/qr",
-        "/api/pick/{id}",
-        "/api/pick/{id}/claim",
         "/api/students",
         "/api/students/{id}/lock",
         "/api/students/{id}/password",

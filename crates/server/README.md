@@ -7,7 +7,7 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 |---|---|---|
 | `router()` | `src/lib.rs` | Builds the application router with every route. |
 | `openapi()` | `src/lib.rs` | The OpenAPI 3.1 document of the `/api` routes (utoipa). It comes from the same `OpenApiRouter` as the routes, so it cannot list a route the server does not serve. |
-| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler, the exam files' directory, the open lesson rooms, the failed logins, the classroom network and the AI providers; `AppState::new(pool, config, assets_dir)`. |
+| `AppState` | `src/lib.rs` | State shared by the handlers: the connection pool, the flashcard scheduler, the exam files' directory, the open lesson rooms, the failed logins, the unknown test links, the classroom network and the AI providers; `AppState::new(pool, config, assets_dir)`. |
 | `auth::Backend` | `src/auth.rs` | Login backend for `axum-login`: finds a user in `users` and checks the Argon2id hash on a blocking thread; an unknown username is checked against a dummy hash so it takes as long. |
 | `auth::User`, `auth::Role` | `src/auth.rs` | A logged-in account and its role (`teacher` or `student`). |
 | `auth::create_user()` | `src/auth.rs` | Creates an account; refuses an empty or taken username (case ignored) and a password under 8 characters. |
@@ -16,10 +16,12 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `login::require()` | `src/login.rs` | The logged-in user if they have the given role; `401` without a session, `403` for another role. |
 | `flashcards` | `src/flashcards/` | Decks, cards, reviews scheduled by FSRS; see its `README.md`. |
 | `exams` | `src/exams/` | Cambridge exams: import as drafts, content versions, editing a draft, preview with answers, publish, pictures and recordings; see its `README.md`. |
-| `assignments` | `src/assignments/` | Tests (step 3.1b): an exam given to chosen students in a window of time, and the students joining it; see its `README.md`. |
+| `assignments` | `src/assignments/` | Tests (step 3.1b): an exam given to chosen students in a window of time, its students' link (`winter-2026/a2-0900-green-apple`), and the students joining it; see its `README.md`. |
 | `network` | `src/network/` | The classroom network (step 3.1c): a teacher opens the app on the PC's addresses without a restart, with a QR code of each; see its `README.md`. |
 | `students` | `src/students/` | The teacher's "Students" section: student accounts and groups; see its `README.md`. |
 | `throttle::LoginThrottle` | `src/throttle.rs` | After 10 failed logins in a row a username waits a minute from its last failure; in memory, per username (never per address), unknown usernames too; a teacher lifts the wait. |
+| `link_throttle::LinkThrottle` | `src/link_throttle.rs` | After 20 lookups of test links that do not exist within an hour (sliding), a client address gets `429` on every link, also on one that exists, until the oldest miss is an hour old; in memory. |
+| `client::ClientAddr`, `client::user_agent()` | `src/client.rs` | The client's address (the socket's peer; behind the local reverse proxy, a loopback peer, the right-most `X-Forwarded-For` address; the header is never trusted from another peer) and the User-Agent cut for the log. Needs the router served with `into_make_service_with_connect_info::<SocketAddr>()`. |
 | `lessons` | `src/lessons/` | Live lesson rooms on published exams over a WebSocket; see its `README.md`. |
 | `grading` | `src/grading/` | Marking answers by the answer key: gap fill, key word transformation, choice, B1 "choose one"; Cambridge's writing scales and the prompt of a writing job; see its `README.md`. |
 | `results` | `src/results/` | Grading an attempt once its time stopped (at a submit, and by a sweep every minute), the answer events of an exam, and the teacher's results: a test's table, a student's work, marks by hand, CSV, writing marked by AI on its Cambridge scale (step 4.2a), feedback by skill written by AI and approved by the teacher (step 4.2b); see its `README.md`. |
@@ -36,7 +38,7 @@ Commands:
 
 | Command | What it does |
 |---|---|
-| `server` | Starts the database, migrates, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. Every 5 s it gives the waiting AI jobs to the configured API providers. At the first start it writes the AI worker token to the data directory. The exe opens the app in the browser after start. |
+| `server` | Starts the database, migrates, gives every test in a window saved before links existed its link, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. Every 5 s it gives the waiting AI jobs to the configured API providers. At the first start it writes the AI worker token to the data directory. The exe opens the app in the browser after start. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use the same data directory. |
 | `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `assets/` in the data directory). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT extract(year FROM opens_at AT TIME ZONE 'UTC')::int AS \"year!\",\n                  extract(month FROM opens_at AT TIME ZONE 'UTC')::int AS \"month!\"\n           FROM assignments WHERE id = $1 AND opens_at IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "year!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "month!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "0d3cfc03d74c8edf4f23bd4ba59a279fa319481043f84e194a0f9c4fb27f0991"
+}

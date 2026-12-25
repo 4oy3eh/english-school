@@ -6,7 +6,7 @@ use std::time::Instant;
 use axum::{
     Json,
     extract::State,
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use axum_login::{AuthManagerLayer, AuthManagerLayerBuilder};
@@ -23,6 +23,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::{
     AppState,
     auth::{AuthSession, Backend, Credentials, Role, User},
+    client::{ClientAddr, user_agent},
 };
 
 /// A session ends after this many days without a request.
@@ -83,7 +84,9 @@ pub async fn require(auth: &AuthSession, role: Role) -> Result<User, StatusCode>
 
 /// Checks the credentials and starts a session: `204`, `401` for an unknown
 /// username or a wrong password (the same answer for both), or `429` while
-/// the username waits after too many failures ([`crate::throttle`]).
+/// the username waits after too many failures ([`crate::throttle`]). A
+/// login is logged with the client's address and User-Agent, never the
+/// password.
 #[utoipa::path(
     post,
     path = "/api/login",
@@ -98,6 +101,8 @@ pub async fn require(auth: &AuthSession, role: Role) -> Result<User, StatusCode>
 async fn login(
     auth: AuthSession,
     State(state): State<AppState>,
+    client: ClientAddr,
+    headers: HeaderMap,
     Json(credentials): Json<Credentials>,
 ) -> Response {
     let throttle = &state.login_throttle;
@@ -123,7 +128,16 @@ async fn login(
     };
     throttle.clear(&username);
     match auth.login(&user).await {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            tracing::info!(
+                user = user.id,
+                role = user.role.as_str(),
+                %client,
+                user_agent = user_agent(&headers),
+                "login"
+            );
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(error) => {
             tracing::error!(%error, user.id = user.id, "login: cannot start the session");
             StatusCode::INTERNAL_SERVER_ERROR.into_response()

@@ -656,7 +656,8 @@ keeps working between them: until 5.1e the lesson's start form offered only
 - **5.1i. Picking one's name from a test's link** (done; owner, 2026-12-24,
   for the tests of 2026-12-25):
   - A teacher may create a student without a password. A test in a window
-    has a link (`/pick/<test>`, "Students' link" in its menu) that lists
+    has a link (`/pick/<test>` until 2026-12-25, now
+    `/winter-2026/a2-0900-green-apple`; "Students' link" in its menu) that lists
     its students while the window is open.
   - A student picks a free name and makes up a password, which takes the
     name and logs them in; a taken name shows "In progress" and logs in
