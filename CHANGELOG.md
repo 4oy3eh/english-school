@@ -3,6 +3,12 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — A teacher's quick marks are no longer dropped
+
+- Marking a writing task subscale by subscale, a click on the next mark
+  right after the previous one was dropped while the results list
+  refetched. A change now ends once the work is replaced.
+
 ## 2026-12-25 — The runner's layout: parts strip, pictures, word pools, gaps in the text
 
 - The runner has no side navigator: a strip of part squares ("L1", "RW3",

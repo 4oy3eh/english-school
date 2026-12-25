@@ -149,13 +149,14 @@ function useMarking(work: Work, of: WorkOf): Marking {
           return askAi(of.testId, of.studentId, next.itemId);
       }
     },
-    onSuccess: async (response) => {
+    onSuccess: (response) => {
       if (response.status === 200) {
         queryClient.setQueryData(getGetWorkQueryKey(of.testId, of.studentId), response);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: getListResultsQueryKey(of.testId) }),
-          queryClient.invalidateQueries({ queryKey: getListAssignmentsQueryKey() }),
-        ]);
+        // Not awaited: the change is done once the work is replaced. Awaiting
+        // the lists' refetch kept it pending, and a click on the next mark
+        // during that refetch was dropped ("one change at a time").
+        void queryClient.invalidateQueries({ queryKey: getListResultsQueryKey(of.testId) });
+        void queryClient.invalidateQueries({ queryKey: getListAssignmentsQueryKey() });
       }
     },
   });
