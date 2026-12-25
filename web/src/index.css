@@ -203,12 +203,14 @@
 
 /*
  * Heights of exam pictures and of the word pool (src/exam/): a picture the
- * part is built around takes most of the screen's height, on a phone the
+ * part or a writing task is built around takes the screen's height under
+ * the bar (the `top-24` it sticks at and a margin, in the theme's
+ * spacing), on a phone a part's picture the
  * top 45 % (the answers scroll under it); the pool at a phone's foot takes
  * at most a third of the screen.
  */
 @utility max-h-stage {
-  max-height: 70svh;
+  max-height: calc(100svh - var(--spacing) * 28);
 }
 
 @utility max-h-stage-phone {
@@ -221,6 +223,14 @@
  */
 @utility w-pool-picture {
   width: min(12rem, 40vw);
+}
+
+/*
+ * A picture of a pool beside the questions (two side by side in its 23rem
+ * column) and a question's picture in that part.
+ */
+@utility w-pool-side {
+  width: 10rem;
 }
 
 @utility max-h-pool-bar {
