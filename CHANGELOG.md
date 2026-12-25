@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — The integrity-review skill
+
+- `.claude/skills/integrity-review/`: Claude Code checks finished
+  attempts for copying or AI help. `export.sh` exports the attempts'
+  behaviour events, answers, answer history and marks in a read-only
+  transaction, into the scratchpad. `review.py` prints each time the
+  student left the page and the minute after return, each part's pace and
+  marks against the peers on the same test, and each Writing text's speed
+  with its pauses placed in the text.
+- `SKILL.md` lists the signs found on the first real tests: strong, medium,
+  and those of honest work. It also lists what the data cannot show, and
+  says that every finding gets a confidence level, never "proven", plus
+  the oral checks that would settle it.
+- The `ai-worker` skill no longer lowers a picture story's mark when a
+  child takes one character in the black-and-white pictures for two
+  people and the name changes.
+
 ## 2026-12-25 — Test links that read well and cannot be guessed
 
 - A test's students' link is now like
