@@ -105,6 +105,9 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
   await enlarge.click();
   const enlarged = student.getByRole("dialog", { name: "The picture, enlarged" });
   await expect(enlarged).toBeVisible();
+  await enlarged.evaluate((popup) =>
+    Promise.all(popup.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
   await expectClean(student, cdpPort, "the enlarged picture");
   await enlarged.getByRole("button", { name: "Close the picture" }).click();
   await expect(enlarged).toBeHidden();
@@ -202,6 +205,10 @@ test("a gap answered in the text shows in the question under it, and back", asyn
   await student.getByRole("button", { name: "(1) no answer" }).click();
   const chooser = student.getByRole("dialog", { name: "Gap 1" });
   await expect(chooser).toBeVisible();
+  // Its fade-in done: axe measures a half-faded chooser's colours, not its own.
+  await chooser.evaluate((popup) =>
+    Promise.all(popup.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
   // axe only: the detector's own connection takes the focus, which closes the chooser.
   expect(await axeViolations(student), "a gap's chooser: axe violations").toEqual([]);
   // The options may come shuffled: the word, not its letter.
@@ -218,7 +225,10 @@ test("a gap answered in the text shows in the question under it, and back", asyn
   await expect(student.getByText("Now choose the best name for the story.")).toBeVisible();
   await expect(student.getByRole("radio", { name: /Songs at bedtime/ })).toBeVisible();
   await student.getByRole("button", { name: "(1) no answer" }).click();
-  await student.getByRole("dialog", { name: "Gap 1" }).getByRole("button", { name: /^A/ }).click();
+  const poolChooser = student.getByRole("dialog", { name: "Gap 1" });
+  await poolChooser.getByRole("button", { name: /^A/ }).click();
+  // Closed and gone, past its fade-out, before the page is checked.
+  await expect(poolChooser).toHaveCount(0);
   await expect(student.getByRole("button", { name: "(1) station" })).toBeVisible();
   const station = student
     .getByRole("region", { name: "Choose from" })
