@@ -140,6 +140,8 @@ test("a picture is uploaded under a free name", async ({ page, viewport }) => {
 
 test("every type of question has its form", async ({ page, viewport, cdpPort }) => {
   test.skip((viewport?.width ?? 0) < 1024, "Runs once, at desktop width");
+  // Two axe scans and the detector: 12 s alone, past 30 s under the gate's load.
+  test.setTimeout(60_000);
   const id = await copyExam(page);
   await openEditor(page, id);
 
