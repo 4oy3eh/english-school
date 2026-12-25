@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Exports what the integrity review reads about some attempts, as CSV files,
+# from a read-only session: nothing on the server changes.
+#
+#   export.sh OUT_DIR ATTEMPT_ID[,ATTEMPT_ID...]
+#
+# ES_SSH: how to reach the server, e.g. "ssh -i ~/.ssh/key root@host"; the
+# app's database is then read there as its service user. Empty: psql runs
+# here on DATABASE_URL.
+#
+# OUT_DIR holds student data: keep it in the scratchpad, never in a repo.
+set -euo pipefail
+
+out=${1:?OUT_DIR}
+ids=${2:?ATTEMPT_IDS, comma separated}
+[[ $ids =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "attempt ids: digits and commas" >&2; exit 2; }
+mkdir -p "$out"
+
+run() {
+  local sql="COPY ($1) TO STDOUT WITH CSV HEADER;"
+  if [[ -n ${ES_SSH:-} ]]; then
+    # The query goes on stdin, so no quoting crosses ssh.
+    $ES_SSH "sudo -u english-school env PGOPTIONS='-c default_transaction_read_only=on' \
+      psql -X -q -v ON_ERROR_STOP=1 'postgres:///english_school?host=/var/run/postgresql'" <<<"$sql"
+  else
+    PGOPTIONS='-c default_transaction_read_only=on' \
+      psql -X -q -v ON_ERROR_STOP=1 "${DATABASE_URL:?DATABASE_URL}" <<<"$sql"
+  fi
+}
+
+run "select a.id as attempt_id, a.assignment_id, a.student_id, u.username, a.started_at, a.minutes
+     from exam_attempts a join users u on u.id = a.student_id
+     where a.id in ($ids) order by a.id" >"$out/attempts.csv"
+
+# Every item of each attempt's exam version, in the order the student met them.
+run "select a.id as attempt_id, s.id as section_id, s.position as spos, s.title, s.skill,
+            i.id as item_id, i.position as ipos, i.content::text as content
+     from exam_attempts a
+     join exam_sections s on s.version_id = a.version_id
+     join exam_items i on i.section_id = s.id
+     where a.id in ($ids) order by a.id, s.position, i.position" >"$out/items.csv"
+
+run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
+            device, user_agent, received_at
+     from integrity_events where attempt_id in ($ids) order by attempt_id, page, seq" >"$out/events.csv"
+
+# Every saved change of an answer, with its text: the history of a Writing text.
+run "select attempt_id, exam_item_id as item_id, answer, correct, response_ms, answered_at, replaces
+     from answer_events where attempt_id in ($ids) order by attempt_id, id" >"$out/history.csv"
+
+run "select attempt_id, item_id, answer, revision, first_answered_at, answered_at
+     from attempt_answers where attempt_id in ($ids)" >"$out/answers.csv"
+
+run "select attempt_id, section_id, first_seen_at
+     from attempt_sections_seen where attempt_id in ($ids)" >"$out/seen.csv"
+
+run "select attempt_id, item_id, awarded, max_marks, by_key
+     from attempt_marks where attempt_id in ($ids)" >"$out/marks.csv"
+
+run "select attempt_id, section_id, plays_started, phase, position_ms, errors, changed_at
+     from attempt_tracks where attempt_id in ($ids)" >"$out/tracks.csv"
+
+run "select attempt_id, kind, minutes, at
+     from attempt_time_events where attempt_id in ($ids) order by attempt_id, id" >"$out/time.csv"
+
+wc -l "$out"/*.csv
