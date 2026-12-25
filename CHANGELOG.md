@@ -46,6 +46,13 @@ followed by bullet points.
   picture its width: the colours are a single row that scrolls sideways,
   "Undo" and "Clear" are icons with their names in a tooltip.
 
+## 2026-12-25 — The class-test skill checks an import away from the app's data
+
+- The class-test skill runs its check import from a new empty folder:
+  `import-exam` writes the assets into `.data/assets` of the folder it runs
+  in, so a check run from the repository overwrote the local app's pictures
+  and recordings.
+
 ## 2026-12-25 — A teacher's quick marks are no longer dropped
 
 - Marking a writing task subscale by subscale, a click on the next mark
