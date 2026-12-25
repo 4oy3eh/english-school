@@ -9,20 +9,25 @@ import { Struck } from "./Struck.tsx";
 import { ZoomImage } from "./ZoomImage.tsx";
 
 /**
- * The classes of a picture in the pool beside the questions: small on a
- * phone's bar, `w-pool-side` in the column (two side by side).
+ * The classes of a picture in the pool beside the questions: on a phone's
+ * bar its cell's width, at most `max-h-12` high (fitted inside, in its
+ * own shape), `w-pool-side` in the column (two side by side).
  */
 const SIDE_POOL_IMAGE =
-  "block h-auto max-h-12 w-auto max-w-full rounded-md @3xl:max-h-none @3xl:w-pool-side";
+  "block h-auto max-h-12 w-full object-contain rounded-md @3xl:max-h-none @3xl:w-pool-side";
+
+/** The button around a picture of the pool beside the questions: its cell's width on a phone's bar. */
+const SIDE_POOL_BUTTON = "w-full self-center @3xl:w-fit";
 
 /** The pool beside the questions: a wrapping bar on a phone, a column in a wide frame. */
 const SIDE_POOL = "flex flex-wrap gap-x-4 gap-y-2 @3xl:flex-col";
 
 /**
- * A pool of pictures beside the questions: a wrapping bar on a phone, two
- * columns in a wide frame, so all of them fit the screen's height.
+ * A pool of pictures beside the questions: four in a row on a phone's bar
+ * (eight pictures A–H in two rows, all in view), two columns in a wide
+ * frame, so all of them fit the screen's height.
  */
-const SIDE_PICTURE_POOL = "flex flex-wrap gap-x-4 gap-y-2 @3xl:grid @3xl:grid-cols-2 @3xl:gap-3";
+const SIDE_PICTURE_POOL = "grid grid-cols-4 gap-x-2 gap-y-1 @3xl:grid-cols-2 @3xl:gap-3";
 
 /** A pool with pictures above the questions: each picture above its word, as many in a row as fit. */
 const PICTURE_POOL = "flex flex-wrap gap-4";
@@ -101,8 +106,8 @@ function poolClass(side: boolean, pictures: boolean): string {
  * The lettered options of a matching pool, each struck through once per
  * question that chose it (`uses`): a list, or, when the options have
  * pictures (a Young Learners word box), a grid with each picture above its
- * word. `side`: the pool beside the questions (a wrapping bar on a phone,
- * a column from a wide frame up).
+ * word. `side`: the pool beside the questions (a bar on a phone, a column
+ * from a wide frame up).
  */
 export function PoolOptions({
   examId,
@@ -128,7 +133,7 @@ export function PoolOptions({
             <ZoomImage
               src={assetUrl(examId, option.image)}
               className={side ? SIDE_POOL_IMAGE : POOL_PICTURE}
-              buttonClassName="self-center"
+              buttonClassName={side ? SIDE_POOL_BUTTON : "self-center"}
             />
           ) : null}
           <Struck uses={uses.get(option.key) ?? 0}>

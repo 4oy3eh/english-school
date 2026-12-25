@@ -484,7 +484,9 @@ the answers are saved, and "Review and hand in".
 - **Picture pools:** a part answered from lettered pictures (Movers
   Listening Part 3) has them beside the questions, held in view (a bar at
   a phone's foot), each letter struck through once per question that
-  chose it.
+  chose it. The phone's bar shows every picture at once, four in a row
+  with the letter under each, and never scrolls inside: a hidden picture
+  gives no sign that there are more.
 - **Bar title:** one line on a computer, two on a phone, cut with an
   ellipsis; the whole title in its tooltip.
 - **Colouring:** full screen on a phone, the picture at the screen's

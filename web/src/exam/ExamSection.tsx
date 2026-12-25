@@ -84,6 +84,7 @@ export function ExamSection({
           examId={examId}
           layout={layout}
           pool={<PoolOptions examId={examId} options={pool} uses={uses} side />}
+          poolPictures={view.picturePool}
         >
           <div ref={stimulusRef}>
             <StimulusView
@@ -118,9 +119,9 @@ export function ExamSection({
 /**
  * What a section shows, worked out from it and its answers: its layout,
  * the stimulus left once the layout moved its pictures, the pool and how
- * often each option was chosen, its text's gaps, and the size of its
- * questions' own pictures (a pool's picture size when their pool
- * has pictures).
+ * often each option was chosen, its text's gaps, whether the pool has
+ * pictures, and the size of its questions' own pictures (a pool's picture
+ * size when their pool has pictures).
  */
 function sectionView(section: Section | StudentSection, answers: Answering) {
   const { stimulus, items } = section;
@@ -152,6 +153,7 @@ function sectionView(section: Section | StudentSection, answers: Answering) {
     gaps,
     stimulus:
       layout.kind === "flow" || layout.kind === "pool" ? stimulus : withoutPictures(stimulus),
+    picturePool,
     questionPicture: questionPictureOf(picturePool, layout.kind === "pool"),
   };
 }

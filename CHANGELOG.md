@@ -3,6 +3,15 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — A phone shows every picture of a pool at once
+
+- On a phone, the bar of pictures to choose from ("Choose from", Movers
+  Listening Part 3) shows all of them at once, four in a row with the
+  letter under each, and never scrolls inside. Before, it showed two rows
+  and hid the rest (G and H of eight) below, with no sign that the bar
+  scrolled. The same in the teacher's preview; a bar of words is as
+  before, and so is the column beside the questions on a computer.
+
 ## 2026-12-25 — The preview shows the runner's layout; larger writing pictures
 
 - The teacher's exam preview ("What the student sees") shows the exam as

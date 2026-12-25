@@ -45,16 +45,22 @@ function StagePicture({
 /**
  * The options the questions share, beside them and held in view (scrolling
  * inside when taller than the screen); in a narrow frame (a phone) a bar
- * fixed at the screen's foot, so the words stay in view while the student
- * answers.
+ * fixed at the screen's foot, so the options stay in view while the
+ * student answers. A bar of words takes at most a third of the screen and
+ * scrolls inside; a bar of `pictures` never scrolls: a hidden picture
+ * would give no sign that there are more, so all of them show at once,
+ * small (owner, 2026-12-25).
  */
-function PoolPanel({ children }: { children: ReactNode }) {
+function PoolPanel({ pictures, children }: { pictures: boolean; children: ReactNode }) {
   const { t } = useLingui();
   const headingId = useId();
   return (
     <section
       aria-labelledby={headingId}
-      className="sticky bottom-0 z-10 -mx-1 flex max-h-pool-bar flex-col gap-2 overflow-y-auto border-t bg-background px-1 py-2 @3xl:top-24 @3xl:bottom-auto @3xl:mx-0 @3xl:max-h-stage @3xl:self-start @3xl:rounded-md @3xl:border @3xl:p-3"
+      className={cn(
+        "sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 border-t bg-background px-1 py-2 @3xl:top-24 @3xl:bottom-auto @3xl:mx-0 @3xl:max-h-stage @3xl:self-start @3xl:overflow-y-auto @3xl:rounded-md @3xl:border @3xl:p-3",
+        !pictures && "max-h-pool-bar overflow-y-auto",
+      )}
     >
       <span id={headingId} className="text-sm font-medium text-muted-foreground">
         {t`Choose from`}
@@ -108,18 +114,21 @@ function StoryPictures({ examId, pictures }: { examId: number; pictures: string[
 /**
  * The stimulus and questions of a section (`children`) laid out as
  * `layout` says; `pool` is the shared options a `pool` layout shows beside
- * them. The breakpoints follow the frame's width (a container query), so
- * the teacher's narrower preview lays out as a phone does.
+ * them, `poolPictures` whether they are pictures. The breakpoints follow
+ * the frame's width (a container query), so the teacher's narrower preview
+ * lays out as a phone does.
  */
 export function SectionBody({
   examId,
   layout,
   pool,
+  poolPictures,
   children,
 }: {
   examId: number;
   layout: Layout;
   pool: ReactNode;
+  poolPictures: boolean;
   children: ReactNode;
 }) {
   const column = <div className="flex min-w-0 flex-col gap-4">{children}</div>;
@@ -138,7 +147,7 @@ export function SectionBody({
       return (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_23rem]">
           {column}
-          <PoolPanel>{pool}</PoolPanel>
+          <PoolPanel pictures={poolPictures}>{pool}</PoolPanel>
         </div>
       );
     case "banner":
