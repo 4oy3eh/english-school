@@ -71,10 +71,10 @@ function navigator(page: Page) {
   return page.getByRole("navigation", { name: "Parts and questions" });
 }
 
-/** Opens a part through the navigator and waits for its heading. */
+/** Opens a part through its square in the strip of parts and waits for its heading. */
 async function openPart(page: Page, title: string): Promise<void> {
   await navigator(page)
-    .getByRole("button", { name: new RegExp(`^${title}`) })
+    .getByRole("button", { name: new RegExp(`, ${title}:`) })
     .click();
   await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
 }

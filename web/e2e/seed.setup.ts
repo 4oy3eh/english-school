@@ -16,6 +16,7 @@ import {
   storageStateOf,
 } from "./env.ts";
 import { EXAM_TITLE, writeExam } from "./exam.ts";
+import { MOVERS_TITLE, writeMoversExam } from "./movers.ts";
 
 /**
  * Password of both accounts, new for each run: only this setup logs in
@@ -66,8 +67,11 @@ const HOUR_MS = 60 * 60 * 1000;
  * lesson, and gives the student a test of the exam open for a day.
  */
 async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
-  const examId = idOf(await call(api, "GET", "/api/exams"), "title", EXAM_TITLE);
+  const exams = await call(api, "GET", "/api/exams");
+  const examId = idOf(exams, "title", EXAM_TITLE);
   await call(api, "POST", `/api/exams/${examId}/publish`);
+  const moversId = idOf(exams, "title", MOVERS_TITLE);
+  await call(api, "POST", `/api/exams/${moversId}/publish`);
   const studentId = idOf(await call(api, "GET", "/api/students"), "username", "student");
   const deck = (await call(api, "POST", "/api/decks", {
     title: "Animals",
@@ -95,7 +99,7 @@ async function seedAsTeacher(api: APIRequestContext): Promise<Seed> {
     closes_at: new Date(now + 24 * HOUR_MS).toISOString(),
     students: [{ student_id: studentId, extra_minutes: 0 }],
   })) as { id: number };
-  return { examId, lessonId: lesson.id, testId: assignment.id };
+  return { examId, moversId, lessonId: lesson.id, testId: assignment.id };
 }
 
 setup("seed the accounts, the exams, a deck and a lesson", async ({ page, browser }) => {
@@ -104,6 +108,7 @@ setup("seed the accounts, the exams, a deck and a lesson", async ({ page, browse
   server(["create-user", "student", "student"], `${PASSWORD}\n`);
   server(["import-exam", writeExam(path.join(SERVER_DIR, "source"))]);
   server(["import-exam", writeExam(path.join(SERVER_DIR, "source"), true)]);
+  server(["import-exam", writeMoversExam(path.join(SERVER_DIR, "source"))]);
 
   await signInAs(page, "teacher");
   const seed = await seedAsTeacher(page.request);

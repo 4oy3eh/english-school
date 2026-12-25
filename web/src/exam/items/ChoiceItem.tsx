@@ -4,14 +4,16 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { ChoiceOption } from "../../api/generated/api.ts";
 import { IMAGE, assetUrl } from "../assets.ts";
+import { ZoomButton } from "../ZoomImage.tsx";
 import {
   CorrectMark,
   type FieldProps,
-  Images,
+  QuestionImage,
   ItemMeta,
   type KeyedOf,
   type PublicOf,
 } from "./parts.tsx";
+import { letterAt } from "./letters.ts";
 
 /**
  * A single-choice question: its prompt and picture, then one radio per
@@ -45,7 +47,7 @@ export function ChoiceItem({
       <p id={promptId} className="whitespace-pre-wrap">
         {prompt}
       </p>
-      {image ? <Images examId={examId} names={[image]} /> : null}
+      {image ? <QuestionImage examId={examId} name={image} /> : null}
       <RadioGroup
         name={name}
         aria-labelledby={promptId}
@@ -54,17 +56,23 @@ export function ChoiceItem({
         onValueChange={(chosen) => onChange(String(chosen))}
       >
         {options.map((option, place) => (
-          <Label key={option.key} className="items-start leading-normal font-normal">
-            <RadioGroupItem value={option.key} className="mt-1" />
-            <span className="flex flex-wrap items-center gap-x-2">
-              <OptionContent
-                examId={examId}
-                option={option}
-                letter={ownOrder ? letterAt(place) : option.key}
-              />
-              {option.key === correct ? <CorrectMark /> : null}
-            </span>
-          </Label>
+          // A picture's enlarge button sits beside the label: a tap on the picture picks it.
+          <div key={option.key} className="flex items-start gap-2">
+            <Label className="items-start leading-normal font-normal">
+              <RadioGroupItem value={option.key} className="mt-1" />
+              <span className="flex flex-wrap items-center gap-x-2">
+                <OptionContent
+                  examId={examId}
+                  option={option}
+                  letter={ownOrder ? letterAt(place) : option.key}
+                />
+                {option.key === correct ? <CorrectMark /> : null}
+              </span>
+            </Label>
+            {option.kind === "image" ? (
+              <ZoomButton src={assetUrl(examId, option.asset_id)} alt={option.alt ?? ""} />
+            ) : null}
+          </div>
         ))}
       </RadioGroup>
       {keyed ? (
@@ -75,14 +83,6 @@ export function ChoiceItem({
       ) : null}
     </div>
   );
-}
-
-/** Code point of A, the letter of the first option shown. */
-const LETTER_A = 0x41;
-
-/** The letter of the option shown at `place` (0 is A). */
-function letterAt(place: number): string {
-  return String.fromCodePoint(LETTER_A + place);
 }
 
 /** The text or picture of a single-choice option, after the `letter` shown for it. */

@@ -82,13 +82,16 @@ msgid "{0}: {1} ({level})"
 msgstr "{0}: {1} ({level})"
 
 #: src/lesson/StudentRows.tsx
-#: src/runner/QuestionNav.tsx
 msgid "{answered} of {total}"
 msgstr "{answered} из {total}"
 
 #: src/results/BehaviourEvent.tsx
 msgid "{chars} characters came into {question} without typing"
 msgstr "{question}: без набора появилось символов: {chars}"
+
+#: src/runner/PartStrip.tsx
+msgid "{code}, {title}: {answered} of {total} answered"
+msgstr "{code}, {title}: отвечено {answered} из {total}"
 
 #: src/assignments/ChosenStudents.tsx
 msgid "{count, plural, =0 {No students chosen} one {# student chosen} other {# students chosen}}"
@@ -179,6 +182,10 @@ msgstr "{problems, plural, one {# проблему нужно исправить
 msgid "{seconds} s"
 msgstr "{seconds} с"
 
+#: src/runner/PartStrip.tsx
+msgid "{state}, to review"
+msgstr "{state}, вернуться позже"
+
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
 msgstr "{title} ({cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}})"
@@ -210,6 +217,10 @@ msgstr "{unanswered, plural, =0 {} one {# вопрос без ответа.} few
 #: src/runner/ReviewScreen.tsx
 msgid "{unanswered, plural, =0 {Every question has an answer.} one {# question has no answer.} other {# questions have no answer.}}"
 msgstr "{unanswered, plural, =0 {На все вопросы есть ответы.} one {# вопрос без ответа.} few {# вопроса без ответа.} many {# вопросов без ответа.} other {# вопроса без ответа.}}"
+
+#: src/exam/Struck.tsx
+msgid "{uses, plural, one {(chosen once)} other {(chosen # times)}}"
+msgstr "{uses, plural, one {(выбрано # раз)} few {(выбрано # раза)} many {(выбрано # раз)} other {(выбрано # раза)}}"
 
 #: src/results/ResultsTable.tsx
 #: src/results/WorkView.tsx
@@ -491,7 +502,7 @@ msgstr "Ключ"
 msgid "Answer:"
 msgstr "Ответ:"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "answered"
 msgstr "есть ответ"
 
@@ -736,6 +747,10 @@ msgstr "Выберите экзамен."
 msgid "Choose at least one paper."
 msgstr "Выберите хотя бы одну часть."
 
+#: src/exam/SectionBody.tsx
+msgid "Choose from"
+msgstr "На выбор"
+
 #: src/pages/TestResultsPage.tsx
 msgid "Choose its students on the “Test” tab."
 msgstr "Выберите учеников на вкладке «Тест»."
@@ -776,6 +791,10 @@ msgstr "Сеть класса"
 msgid "Clear"
 msgstr "Очистить"
 
+#: src/exam/GappedText.tsx
+msgid "Clear the answer"
+msgstr "Стереть ответ"
+
 #: src/pages/ExamsPage.tsx
 msgid "Clear the filters"
 msgstr "Сбросить фильтры"
@@ -794,6 +813,10 @@ msgstr "Убрать выделения"
 #: src/students/NewStudentDialog.tsx
 msgid "Close"
 msgstr "Закрыть"
+
+#: src/exam/ZoomImage.tsx
+msgid "Close the picture"
+msgstr "Закрыть картинку"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Close without them"
@@ -984,6 +1007,7 @@ msgstr "Не использовать"
 msgid "Don’t add"
 msgstr "Не добавлять"
 
+#: src/exam/GappedText.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Done"
 msgstr "Готово"
@@ -1059,6 +1083,14 @@ msgstr "Завершить урок для всех?"
 #: src/shell/frames.tsx
 msgid "English School"
 msgstr "Школа английского"
+
+#: src/exam/ZoomImage.tsx
+msgid "Enlarge the picture"
+msgstr "Увеличить картинку"
+
+#: src/exam/ZoomImage.tsx
+msgid "Enlarge the picture: {alt}"
+msgstr "Увеличить картинку: {alt}"
 
 #: src/exam/items/DrawDialog.tsx
 msgid "Eraser"
@@ -1203,6 +1235,10 @@ msgstr "Из папки с материалами"
 #: src/explanations/names.ts
 msgid "Full, up to 100 words"
 msgstr "Полное, до 100 слов"
+
+#: src/exam/GappedText.tsx
+msgid "Gap {number}"
+msgstr "Пропуск {number}"
 
 #: src/assignments/GiveTime.tsx
 msgid "Give {username} more time"
@@ -1815,6 +1851,10 @@ msgstr "Дальше"
 msgid "Next part"
 msgstr "Следующая часть"
 
+#: src/exam/GappedText.tsx
+msgid "no answer"
+msgstr "нет ответа"
+
 #: src/results/MarkPanel.tsx
 msgid "No answer."
 msgstr "Нет ответа."
@@ -1928,7 +1968,7 @@ msgstr "нет: навык ниже {lowest}"
 msgid "none: the test left out a skill"
 msgstr "нет: в тесте не все навыки"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "not answered"
 msgstr "нет ответа"
 
@@ -2144,7 +2184,7 @@ msgstr "Частичный ответ {number}"
 msgid "Partly right"
 msgstr "Частично верно"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/PartView.tsx
 msgid "Parts and questions"
 msgstr "Части и вопросы"
 
@@ -2277,11 +2317,11 @@ msgstr "Вопрос"
 msgid "Question {number}"
 msgstr "Вопрос {number}"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "Question {number}, {state}"
 msgstr "Вопрос {number}, {state}"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "Question {number}, {state}, to review"
 msgstr "Вопрос {number}, {state}, вернуться"
 
@@ -2293,7 +2333,7 @@ msgstr "Тип вопроса"
 msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 msgstr "Вопросы выбираются случайно из Reading и Use of English опубликованных экзаменов, без картинок; каждый черновик случайно заказывает короткий или полный текст, чтобы подсчёты могли их сравнить."
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/PartView.tsx
 msgid "Questions of {partTitle}"
 msgstr "Вопросы: {partTitle}"
 
@@ -3031,6 +3071,10 @@ msgstr "Картинку и ключ можно изменить, только �
 msgid "The picture did not load. Close this window and try again."
 msgstr "Картинка не загрузилась. Закройте это окно и попробуйте снова."
 
+#: src/exam/ZoomImage.tsx
+msgid "The picture, enlarged"
+msgstr "Увеличенная картинка"
+
 #: src/explanations/ApprovedExplanation.tsx
 msgid "The question changed after this text was approved. Check that it still fits."
 msgstr "Вопрос изменился после утверждения этого текста. Проверьте, подходит ли он ещё."
@@ -3355,7 +3399,7 @@ msgstr "Исправить перед публикацией:"
 msgid "to mark"
 msgstr "оценить"
 
-#: src/runner/QuestionNav.tsx
+#: src/runner/QuestionButtons.tsx
 msgid "to review"
 msgstr "вернуться"
 
@@ -3468,10 +3512,6 @@ msgstr "Вернуть время экзамена: {examTime}"
 #: src/results/MarkPanel.tsx
 msgid "Use the key's mark"
 msgstr "Вернуть оценку по ключу"
-
-#: src/exam/items/MatchingItem.tsx
-msgid "used"
-msgstr "занято"
 
 #: src/pages/LoginPage.tsx
 #: src/students/NewStudentDialog.tsx
@@ -3710,6 +3750,10 @@ msgstr "Части ведёте вы: ученики отвечают тольк
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твой ответ: {typed}"
+
+#: src/exam/GappedText.tsx
+msgid "Your answer"
+msgstr "Ответ"
 
 #: src/explanations/MarkForm.tsx
 msgid "Your correction (used only with “Approve my correction”)"

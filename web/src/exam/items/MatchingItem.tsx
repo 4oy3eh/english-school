@@ -1,4 +1,3 @@
-import { useLingui } from "@lingui/react/macro";
 import {
   Select,
   SelectContent,
@@ -6,25 +5,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Struck } from "../Struck.tsx";
 import { type FieldProps, ItemMeta, type KeyedOf, PromptedField, type PublicOf } from "./parts.tsx";
 
 /**
- * A matching question: its prompt and a choice of a pool letter. Letters
- * in `used` (taken by another question of a pool whose options fit once)
- * are greyed out and cannot be chosen. `keyed` (the question with its
- * key) adds the key and the marks.
+ * A matching question: its prompt and a choice of a pool letter. A letter
+ * is struck through once per question that chose it (`uses`, "Rule icy",
+ * owner 2026-12-25), and can still be chosen again: the student sees it
+ * was taken. `keyed` (the question with its key) adds the key and the
+ * marks.
  */
 export function MatchingItem({
   item,
   keys,
-  used,
+  uses,
   keyed,
   ...field
 }: FieldProps & {
   item: PublicOf<"matching">;
   keyed: KeyedOf<"matching"> | undefined;
   keys: string[];
-  used: string[];
+  uses: ReadonlyMap<string, number>;
 }) {
   return (
     <PromptedField
@@ -33,7 +34,7 @@ export function MatchingItem({
       answer={keyed?.correct}
       after={keyed ? <ItemMeta points={keyed.points} /> : null}
     >
-      <MatchSelect keys={keys} used={used} {...field} />
+      <MatchSelect keys={keys} uses={uses} {...field} />
     </PromptedField>
   );
 }
@@ -42,12 +43,11 @@ export function MatchingItem({
 function MatchSelect({
   name,
   keys,
-  used,
+  uses,
   value,
   onChange,
   disabled,
-}: FieldProps & { keys: string[]; used: string[] }) {
-  const { t } = useLingui();
+}: FieldProps & { keys: string[]; uses: ReadonlyMap<string, number> }) {
   const items: Record<string, string> = { "": "–" };
   for (const key of keys) {
     items[key] = key;
@@ -64,15 +64,11 @@ function MatchSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {Object.entries(items).map(([key, label]) => {
-          const taken = key !== value && used.includes(key);
-          return (
-            <SelectItem key={key} value={key} disabled={taken}>
-              {label}
-              {taken ? <span className="sr-only">{t`used`}</span> : null}
-            </SelectItem>
-          );
-        })}
+        {Object.entries(items).map(([key, label]) => (
+          <SelectItem key={key} value={key}>
+            <Struck uses={uses.get(key) ?? 0}>{label}</Struck>
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

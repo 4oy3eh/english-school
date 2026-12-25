@@ -62,14 +62,17 @@ test("a writing task counts the words typed", async ({ page }) => {
   await expect(page.getByText("Marking guide: Mentions the day.")).toBeVisible();
 });
 
-test("a pool letter that fits once cannot be chosen twice", async ({ page }) => {
+test("a pool letter is struck through once per question that chose it", async ({ page }) => {
   await openPreview(page);
   await openSection(page, "Listening Part 4");
+  const pool = page.getByRole("region", { name: "Choose from" });
   await page.getByRole("combobox", { name: "Ann talks about" }).click();
   await page.getByRole("option", { name: "A", exact: true }).click();
+  await expect(pool.getByText("(chosen once)")).toBeAttached();
+  // "Rule icy": a taken letter can be chosen again, and is struck through again.
   await page.getByRole("combobox", { name: "Ben talks about" }).click();
-  await expect(page.getByRole("option", { name: "A used" })).toBeDisabled();
-  await expect(page.getByRole("option", { name: "B", exact: true })).toBeEnabled();
+  await page.getByRole("option", { name: "A (chosen once)" }).click();
+  await expect(pool.getByText("(chosen 2 times)")).toBeAttached();
 });
 
 test("a key word transformation shows its limits and its halves", async ({ page }) => {

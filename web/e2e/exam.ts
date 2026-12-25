@@ -14,7 +14,7 @@ export const EXAM_TITLE = "Made-up A2 test";
 export const DRAFT_TITLE = "Made-up B1 test 2021";
 
 /** A 1×1 grey PNG, so the picture of the sign is a real image. */
-const SIGN_PNG = Buffer.from(
+export const SIGN_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==",
   "base64",
 );
@@ -33,7 +33,7 @@ function pngChunk(type: string, data: Buffer): Buffer {
  * A white 320 × 240 grey PNG with a black frame: the picture to colour and
  * to draw on, large enough to draw on (a 1 × 1 one would show as a dot).
  */
-function scenePng(): Buffer {
+export function scenePng(): Buffer {
   const [width, height, frame] = [320, 240, 4];
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
@@ -56,7 +56,7 @@ function scenePng(): Buffer {
 }
 
 /** Bytes of the made-up recording; any content will do. */
-const RECORDING = Buffer.from("not really an mp3, but served like one");
+export const RECORDING = Buffer.from("not really an mp3, but served like one");
 
 /** The sections after the lesson tests' four, as in the Rust fixture. */
 const OTHER_SECTIONS = [

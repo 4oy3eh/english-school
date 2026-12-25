@@ -17,8 +17,8 @@ export interface ItemContext {
   openTasks: boolean;
   /** Letters of the section's matching pool. */
   poolKeys: string[];
-  /** Pool letters other items took, when each fits only once. */
-  usedKeys: string[];
+  /** How many items chose each pool letter (struck through as chosen, "Rule icy"). */
+  uses: ReadonlyMap<string, number>;
   /**
    * Whether a single choice's options come in the student's own order (a
    * student's test, where they may be shuffled): their letters then follow
@@ -72,7 +72,7 @@ export function ItemView({
         <GapItem examId={examId} item={item} keyed={keyOf(keyed, item.item_type)} {...field} />
       );
     case "matching": {
-      const pool = { keys: context.poolKeys, used: context.usedKeys };
+      const pool = { keys: context.poolKeys, uses: context.uses };
       return <MatchingItem item={item} keyed={keyOf(keyed, item.item_type)} {...pool} {...field} />;
     }
     case "key_word_transformation":

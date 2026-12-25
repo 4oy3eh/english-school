@@ -2,8 +2,13 @@ import { Trans } from "@lingui/react/macro";
 import { type ReactNode, type Ref, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Item, ReportedSkill, Section, StudentSection } from "../api/generated/api.ts";
+import { IMAGE, POOL_PICTURE } from "./assets.ts";
+import type { GapContext } from "./GappedText.tsx";
+import { QuestionPictureClass } from "./items/pictureSize.ts";
 import { type ItemContext, ItemView } from "./items/ItemView.tsx";
-import { StimulusView } from "./Stimulus.tsx";
+import { layoutOf, usesOf, withoutPictures } from "./layout.ts";
+import { SectionBody } from "./SectionBody.tsx";
+import { PoolOptions, StimulusView } from "./Stimulus.tsx";
 
 /**
  * Where the answers of a section live and who may change them. The lesson
@@ -31,14 +36,18 @@ function hasKeys(section: Section | StudentSection): section is Section {
 /**
  * One section of an exam as a student sees it: the stimulus, then the
  * items, each with the id `question-<item id>` (a navigator scrolls to
- * it). `showAnswers` adds the answer key and the marks when the section
- * has them (the teacher's preview, a checked section in a lesson); a
- * student's test comes without them. `stimulusRef` gets the element
- * around the stimulus (the runner paints highlights in it), and
- * `beforeStimulus` goes between the title and the stimulus (its tools). `renderAudio` replaces the plain
- * player of the section's recording; `itemExtra` adds content under an
- * item. `start` is the first item's number when the section shows only
- * some of its items (a draft of an explanation shows one).
+ * it), laid out by what the section holds (`layout.ts`: a picture beside
+ * the questions, a word pool beside them, a writing task's pictures).
+ * Numbered gaps in its text are answered in place, in sync with the
+ * questions under it. `showAnswers` adds the answer key and the marks when
+ * the section has them (the teacher's preview, a checked section in a
+ * lesson); a student's test comes without them. `stimulusRef` gets the
+ * element around the stimulus (the runner paints highlights in it), and
+ * `beforeStimulus` goes between the title and the stimulus (its tools).
+ * `renderAudio` replaces the plain player of the section's recording;
+ * `itemExtra` adds content under an item. `start` is the first item's
+ * number when the section shows only some of its items (a draft of an
+ * explanation shows one).
  */
 export function ExamSection({
   examId,
@@ -63,52 +72,130 @@ export function ExamSection({
 }) {
   const local = useLocalAnswers();
   const answers = answering ?? local;
+  const view = sectionView(section, answers);
+  const { layout, pool, uses } = view;
+  return (
+    <article className="@container flex min-w-0 flex-col gap-4">
+      <SectionHeading section={section} />
+      {beforeStimulus}
+      <QuestionPictureClass.Provider value={view.questionPicture}>
+        <SectionBody
+          examId={examId}
+          layout={layout}
+          pool={<PoolOptions examId={examId} options={pool} uses={uses} side />}
+        >
+          <div ref={stimulusRef}>
+            <StimulusView
+              examId={examId}
+              stimulus={view.stimulus}
+              renderAudio={renderAudio}
+              gaps={view.gaps}
+              uses={uses}
+              poolAside={layout.kind === "pool"}
+            />
+          </div>
+          <ItemList
+            section={section}
+            showAnswers={showAnswers}
+            answers={answers}
+            context={{
+              examId,
+              openTasks: answers.openTasks,
+              poolKeys: pool.map((option) => option.key),
+              uses,
+              ownOrder: view.gaps.ownOrder,
+            }}
+            itemExtra={itemExtra}
+            start={start}
+          />
+        </SectionBody>
+      </QuestionPictureClass.Provider>
+    </article>
+  );
+}
+
+/**
+ * What a section shows, worked out from it and its answers: its layout,
+ * the stimulus left once the layout moved its pictures, the pool and how
+ * often each option was chosen, its text's gaps, and the size of its
+ * questions' own pictures (a pool's picture size when the pool above them
+ * has pictures).
+ */
+function sectionView(section: Section | StudentSection, answers: Answering) {
   const { stimulus, items } = section;
+  const pool = stimulus.kind === "matching_pool" ? stimulus.options : [];
+  const uses = usesOf(
+    items
+      .filter((each) => each.item.item_type === "matching")
+      .map((each) => answers.valueOf(each.id)),
+  );
+  const layout = layoutOf(
+    stimulus,
+    items.map((each) => each.item),
+  );
+  const gaps: GapContext = {
+    items,
+    valueOf: answers.valueOf,
+    onAnswer: answers.onAnswer,
+    locked: answers.disabled || Boolean(answers.readOnly),
+    pool,
+    uses,
+    ownOrder: !hasKeys(section),
+  };
+  const picturePool = layout.kind !== "pool" && pool.some((option) => option.image);
+  return {
+    layout,
+    pool,
+    uses,
+    gaps,
+    stimulus:
+      layout.kind === "stage" || layout.kind === "aside" ? withoutPictures(stimulus) : stimulus,
+    questionPicture: picturePool ? POOL_PICTURE : IMAGE,
+  };
+}
+
+/** The section's questions as a numbered list, each with its answer field. */
+function ItemList({
+  section,
+  showAnswers,
+  answers,
+  context,
+  itemExtra,
+  start,
+}: {
+  section: Section | StudentSection;
+  showAnswers: boolean;
+  answers: Answering;
+  context: ItemContext;
+  itemExtra: ((itemId: number) => ReactNode) | undefined;
+  start: number | undefined;
+}) {
   const keys: ReadonlyMap<number, Item> = new Map(
     showAnswers && hasKeys(section) ? section.items.map((each) => [each.id, each.item]) : [],
   );
-  const pool = stimulus.kind === "matching_pool" ? stimulus : undefined;
-  const context = (itemId: number): ItemContext => ({
-    examId,
-    openTasks: answers.openTasks,
-    poolKeys: pool?.options.map((option) => option.key) ?? [],
-    // A letter another item took cannot be chosen again in such a pool.
-    usedKeys: pool?.each_option_once
-      ? items.filter((other) => other.id !== itemId).map((other) => answers.valueOf(other.id))
-      : [],
-    // A student's test has the options in the attempt's own order.
-    ownOrder: !hasKeys(section),
-  });
   return (
-    <article className="flex min-w-0 flex-col gap-4">
-      <SectionHeading section={section} />
-      {beforeStimulus}
-      <div ref={stimulusRef}>
-        <StimulusView examId={examId} stimulus={stimulus} renderAudio={renderAudio} />
-      </div>
-      <ol start={start} className="flex list-decimal flex-col gap-4 pl-6">
-        {items.map((each) => (
-          <li key={each.id} id={`question-${each.id}`} tabIndex={-1} className="pl-1">
-            {/* A flex `li` would lose its number, so the column is inside. */}
-            <div className="flex flex-col gap-2">
-              <ItemView
-                item={each.item}
-                keyed={keys.get(each.id)}
-                context={context(each.id)}
-                field={{
-                  name: `item-${each.id}`,
-                  value: answers.valueOf(each.id),
-                  onChange: (answer) => answers.onAnswer(each.id, answer),
-                  disabled: answers.disabled,
-                  readOnly: answers.readOnly,
-                }}
-              />
-              {itemExtra?.(each.id)}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </article>
+    <ol start={start} className="flex list-decimal flex-col gap-4 pl-6">
+      {section.items.map((each) => (
+        <li key={each.id} id={`question-${each.id}`} tabIndex={-1} className="pl-1">
+          {/* A flex `li` would lose its number, so the column is inside. */}
+          <div className="flex flex-col gap-2">
+            <ItemView
+              item={each.item}
+              keyed={keys.get(each.id)}
+              context={context}
+              field={{
+                name: `item-${each.id}`,
+                value: answers.valueOf(each.id),
+                onChange: (answer) => answers.onAnswer(each.id, answer),
+                disabled: answers.disabled,
+                readOnly: answers.readOnly,
+              }}
+            />
+            {itemExtra?.(each.id)}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -128,7 +215,7 @@ function SectionHeading({ section }: { section: Section | StudentSection }) {
   const reported = section.reported_skill;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="text-lg font-semibold">{section.title}</h2>
+      <h2 className="text-xl font-semibold">{section.title}</h2>
       {reported && reported !== section.skill ? (
         <Badge variant="secondary">
           <SkillName skill={reported} />

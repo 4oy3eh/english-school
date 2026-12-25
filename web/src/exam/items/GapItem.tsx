@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import {
   type FieldProps,
-  Images,
+  QuestionImage,
   ItemMeta,
   type KeyedOf,
   PromptedField,
@@ -11,10 +11,29 @@ import {
 } from "./parts.tsx";
 
 /**
+ * The gap of a prompt that holds it ("Name of farm: Sunny ___"): three or
+ * more underscores or dots, or an ellipsis. A prompt with one gap shows
+ * its field there, in the line; any other prompt is the field's label.
+ */
+const PROMPT_GAP = /_{3,}|\.{3,}|…/gu;
+
+/** The prompt's text before and after its one gap; none for no gap or several. */
+function splitPrompt(prompt: string): [string, string] | undefined {
+  const gaps = [...prompt.matchAll(PROMPT_GAP)];
+  const [gap] = gaps;
+  if (gap === undefined || gaps.length > 1) {
+    return undefined;
+  }
+  return [prompt.slice(0, gap.index), prompt.slice(gap.index + gap[0].length)];
+}
+
+/**
  * A gap: its prompt and picture, a text field with the word to form beside
- * it, and the word limit. `keyed` (the question with its key) adds the accepted answers, the
- * partial ones with their marks, the ones marked wrong, whether the teacher checks the rest,
- * and the item's marks.
+ * it, and the word limit. A prompt with one gap in it has the field in that
+ * place, on the line ("Name of farm: Sunny [field]"). `keyed` (the question
+ * with its key) adds the accepted answers, the partial ones with their
+ * marks, the ones marked wrong, whether the teacher checks the rest, and
+ * the item's marks.
  */
 export function GapItem({
   examId,
@@ -28,22 +47,36 @@ export function GapItem({
 }) {
   const { t } = useLingui();
   const limitId = useId();
+  const inLine = splitPrompt(item.prompt);
+  const described = item.max_words ? { "aria-describedby": limitId } : {};
+  const input = inLine ? (
+    <p className="leading-loose whitespace-pre-wrap">
+      {inLine[0]}
+      <TextField
+        {...field}
+        numeric={item.numeric}
+        aria-label={item.prompt}
+        className="inline-flex w-48 max-w-full align-baseline"
+        {...described}
+      />
+      {inLine[1]}
+      {item.stem_word ? <strong className="ml-3 font-semibold">{item.stem_word}</strong> : null}
+    </p>
+  ) : (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <TextField {...field} numeric={item.numeric} {...described} />
+      {item.stem_word ? <strong className="font-semibold">{item.stem_word}</strong> : null}
+    </div>
+  );
   return (
     <PromptedField
       name={field.name}
-      prompt={item.prompt}
+      prompt={inLine ? undefined : item.prompt}
       answer={keyed ? gapKey(keyed, t`also`) : undefined}
       after={keyed ? <GapMarks keyed={keyed} /> : null}
     >
-      {item.image ? <Images examId={examId} names={[item.image]} /> : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <TextField
-          {...field}
-          numeric={item.numeric}
-          {...(item.max_words ? { "aria-describedby": limitId } : {})}
-        />
-        {item.stem_word ? <strong className="font-semibold">{item.stem_word}</strong> : null}
-      </div>
+      {item.image ? <QuestionImage examId={examId} name={item.image} /> : null}
+      {input}
       {item.max_words ? (
         <p id={limitId} className="text-muted-foreground">
           <Plural

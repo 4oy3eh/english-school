@@ -1,10 +1,12 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { CircleCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Item, PublicItem } from "../../api/generated/api.ts";
 import { IMAGE, assetUrl } from "../assets.ts";
+import { ZoomImage } from "../ZoomImage.tsx";
+import { QuestionPictureClass } from "./pictureSize.ts";
 import { useDraft } from "./useDraft.ts";
 
 /** A question of one type as the student's test gives it: without its key. */
@@ -27,16 +29,31 @@ export interface FieldProps {
   readOnly?: boolean;
 }
 
-/** Pictures by asset id. */
-export function Images({ examId, names }: { examId: number; names: string[] | undefined }) {
+/** Pictures by asset id, each enlarged by a tap; `className` sizes them. */
+export function Images({
+  examId,
+  names,
+  className = IMAGE,
+}: {
+  examId: number;
+  names: string[] | undefined;
+  className?: string;
+}) {
   return (names ?? []).map((name) => (
-    <img key={name} src={assetUrl(examId, name)} alt="" className={IMAGE} />
+    <ZoomImage key={name} src={assetUrl(examId, name)} className={className} />
   ));
+}
+
+/** A question's own picture, sized as its section says (`QuestionPictureClass`). */
+export function QuestionImage({ examId, name }: { examId: number; name: string }) {
+  const className = useContext(QuestionPictureClass);
+  return <ZoomImage src={assetUrl(examId, name)} className={className} />;
 }
 
 /**
  * A question's prompt as the label of its field, then the field, the
- * answer key if given, and `after` it (more of the key, the marks).
+ * answer key if given, and `after` it (more of the key, the marks). No
+ * `prompt`: the field carries it itself (a gap inside its sentence).
  */
 export function PromptedField({
   name,
@@ -46,16 +63,18 @@ export function PromptedField({
   children,
 }: {
   name: string;
-  prompt: string;
+  prompt: string | undefined;
   answer: string | undefined;
   after?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={name} className="block leading-normal font-normal whitespace-pre-wrap">
-        {prompt}
-      </Label>
+      {prompt === undefined ? null : (
+        <Label htmlFor={name} className="block leading-normal font-normal whitespace-pre-wrap">
+          {prompt}
+        </Label>
+      )}
       {children}
       {answer === undefined ? null : <Answer text={answer} />}
       {after}
