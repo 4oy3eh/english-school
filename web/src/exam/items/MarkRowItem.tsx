@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Answer, type FieldProps, Images, type KeyedOf, type PublicOf } from "./parts.tsx";
+import { Answer, type FieldProps, type KeyedOf, type PublicOf, QuestionImage } from "./parts.tsx";
 
 /**
  * A row of a reasoning test the student marks or leaves: a checkbox with
@@ -34,7 +34,7 @@ export function MarkRowItem({
         />
         <span className="whitespace-pre-wrap">{item.prompt}</span>
       </Label>
-      {item.image ? <Images examId={examId} names={[item.image]} /> : null}
+      {item.image ? <QuestionImage examId={examId} name={item.image} /> : null}
       {keyed ? <Answer text={keyed.correct ? t`mark it` : t`leave it unmarked`} /> : null}
     </div>
   );

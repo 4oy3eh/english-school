@@ -200,3 +200,29 @@
   size: A4;
   margin: 14mm 12mm;
 }
+
+/*
+ * Heights of exam pictures and of the word pool (src/exam/): a picture the
+ * part is built around takes most of the screen's height, on a phone the
+ * top 45 % (the answers scroll under it); the pool at a phone's foot takes
+ * at most a third of the screen.
+ */
+@utility max-h-stage {
+  max-height: 70svh;
+}
+
+@utility max-h-stage-phone {
+  max-height: 45svh;
+}
+
+/*
+ * A picture option of a pool above the questions and a question's picture
+ * in that part: one width, two side by side on a 375 px phone.
+ */
+@utility w-pool-picture {
+  width: min(12rem, 40vw);
+}
+
+@utility max-h-pool-bar {
+  max-height: 33svh;
+}

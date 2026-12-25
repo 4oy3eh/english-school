@@ -16,9 +16,18 @@ type Span = readonly [number, number];
 /** Whether the browser can paint highlights. */
 const SUPPORTED = typeof CSS !== "undefined" && "highlights" in CSS;
 
-/** The passage's text nodes in document order. */
+/**
+ * The passage's text nodes in document order, without those of its gaps
+ * (`data-gap`): a gap shows the answer, which changes, so offsets after it
+ * would move.
+ */
 function textNodes(container: Node): Text[] {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement?.closest("[data-gap]")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
   const nodes: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     if (node instanceof Text) {

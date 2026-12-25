@@ -54,8 +54,10 @@
               // Attributes and props that take classes, ids, names, routes
               // or values from a fixed set, never words a person reads.
               "className",
-              // The classes of the picture inside `PictureStage`.
+              // The classes of the picture inside `PictureStage`, and of the
+              // button around a picture a tap enlarges (`ZoomImage`).
               "imageClassName",
+              "buttonClassName",
               "id",
               "htmlFor",
               "key",
