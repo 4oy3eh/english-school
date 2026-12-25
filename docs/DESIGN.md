@@ -471,16 +471,37 @@ the answers are saved, and "Review and hand in".
   "Saving…" take one room, so typing an answer moves nothing.
 - **Pictures:** never stretched (`w-auto h-auto`); a tap opens any exam
   picture full screen, a tap anywhere or Escape closes it. A part built
-  around one picture shows it beside the questions, held in view (on a
-  phone at the top, at most 45 % of the screen high); a writing task's
-  pictures sit beside it (small at the top on a phone). A question's own
-  picture in a part with a picture pool is as wide as the pool's pictures.
+  around one picture shows it beside the questions, held in view, up to
+  the screen's height under the bar (on a phone at the top, at most 45 %
+  of the screen high). A writing task's one picture has the same place and
+  size beside it (on a phone at full width above it, not held: the
+  keyboard needs the room); a story from several pictures (A2 Key Writing
+  Part 7) shows them equal and centred in a row above the task (one under
+  another on a phone). A question's own picture in a part with a picture
+  pool, and the pool's example picture, are as wide as the pool's pictures.
+  A picture that only illustrates a part (a form under a farm) is shown
+  once above it at the content's width, never split beside it.
+- **Picture pools:** a part answered from lettered pictures (Movers
+  Listening Part 3) has them beside the questions, held in view (a bar at
+  a phone's foot), each letter struck through once per question that
+  chose it.
+- **Bar title:** one line on a computer, two on a phone, cut with an
+  ellipsis; the whole title in its tooltip.
+- **Colouring:** full screen on a phone, the picture at the screen's
+  width; colours in one row that scrolls sideways, tools as icons with
+  their names in a tooltip and for screen readers.
 - **Word pools:** beside the questions (a bar at a phone's foot), each
   option struck through once per question that chose it ("Rule icy").
 - **Gaps in a text:** each numbered gap is a button with its number and
   answer that opens a chooser beside it; the questions under the text show
   the same answers. A form's gap ("Name of farm: Sunny ___") is a field in
-  its line.
+  its line, kept on one line with the word before it; a prompt without a
+  gap mark has the field at its end. A gap to write in inside a text is a
+  field in the text, in sync with its question; the example gap (0) stays
+  as printed.
+- **The teacher's preview** shows the same screens under the same strip
+  of parts (a part's second task under its story), with the answers and
+  explanations added; no list of sections beside it.
 - **Review:** what has no answer and what is flagged, every part's
   buttons (a tap opens the question), "Back to the test" and "Hand in the
   test", which asks "Hand in the test?" and shows inside why it could not

@@ -1,15 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ArrowRight, AudioLines, Eraser, Flag, Highlighter } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
 import { useHighlights } from "./highlights.ts";
 import type { ListeningPlayer } from "./listening.ts";
 import { PlayingElsewhere, TrackPanel } from "./TrackPanel.tsx";
-import { PartStrip } from "./PartStrip.tsx";
-import { MarksLegend, type QuestionMarks, QuestionButtons } from "./QuestionButtons.tsx";
-import { screenCodes, screensOf, withoutRepeat } from "./screens.ts";
+import { FootStrip, PartNav } from "../exam/PartNav.tsx";
+import type { QuestionMarks } from "../exam/QuestionButtons.tsx";
+import { useScreens } from "../exam/useScreens.ts";
 
 /** Whether a part's stimulus has text to highlight. */
 function hasText(section: StudentSection): boolean {
@@ -81,36 +81,21 @@ export function PartView({
   player: ListeningPlayer;
   onSite: boolean;
 }) {
-  const { t } = useLingui();
-  const { sections } = place;
-  const screens = useMemo(() => screensOf(sections), [sections]);
-  const codes = useMemo(() => screenCodes(sections, screens), [sections, screens]);
-  const shown = screens.findIndex((screen) => screen.includes(place.current));
-  const parts = (screens[shown] ?? []).flatMap((index) => sections[index] ?? []);
-  const [first] = parts;
-  if (first === undefined) {
+  const screens = useScreens(place.sections, place.current);
+  if (screens.parts.length === 0) {
     return null;
   }
-  const squares = screens.map((screen, index) => ({
-    index,
-    code: codes[index] ?? "",
-    sections: screen.flatMap((part) => sections[part] ?? []),
-  }));
-  const toScreen = (index: number) => place.onPart(screens[index]?.[0] ?? 0);
-  const strip = <PartStrip squares={squares} current={shown} marks={marks} onScreen={toScreen} />;
+  const toScreen = (index: number) => place.onPart(screens.firstPart(index));
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label={t`Parts and questions`} className="flex flex-col gap-3">
-        {strip}
-        <CurrentQuestions sections={parts} marks={marks} onQuestion={place.onQuestion} />
-      </nav>
+      <PartNav screens={screens} marks={marks} onScreen={toScreen} onQuestion={place.onQuestion} />
       <ElsewhereLine player={player} place={place} />
-      {parts.map((section, order) => (
+      {screens.parts.map((section) => (
         <PartSection
           key={section.id}
           examId={examId}
           attemptId={attemptId}
-          section={order === 0 ? section : withoutRepeat(first, section)}
+          section={section}
           answering={answering}
           marks={marks}
           onFlag={onFlag}
@@ -119,46 +104,12 @@ export function PartView({
         />
       ))}
       <PartSteps
-        shown={shown}
-        last={screens.length - 1}
+        shown={screens.shown}
+        last={screens.last}
         onScreen={toScreen}
         onReview={place.onReview}
       />
-      <div className="border-t pt-4">{strip}</div>
-    </div>
-  );
-}
-
-/** The questions of the parts shown, as numbered buttons, then what their marks mean. */
-function CurrentQuestions({
-  sections,
-  marks,
-  onQuestion,
-}: {
-  sections: StudentSection[];
-  marks: QuestionMarks;
-  onQuestion: (itemId: number) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {sections.map((section, place) => {
-        const partTitle = section.title;
-        return (
-          <div key={section.id}>
-            <h2 id={`${id}-${place}`} className="sr-only">
-              <Trans>Questions of {partTitle}</Trans>
-            </h2>
-            <QuestionButtons
-              section={section}
-              marks={marks}
-              onPick={onQuestion}
-              labelledBy={`${id}-${place}`}
-            />
-          </div>
-        );
-      })}
-      <MarksLegend />
+      <FootStrip screens={screens} marks={marks} onScreen={toScreen} />
     </div>
   );
 }

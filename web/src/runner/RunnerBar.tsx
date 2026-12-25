@@ -36,7 +36,13 @@ export function RunnerBar({
           <ArrowLeft aria-hidden className="size-4" />
           <Trans>My tests</Trans>
         </Link>
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{title}</h1>
+        {/* A long title is cut with an ellipsis (whole in the tooltip and for screen readers). */}
+        <h1
+          title={title}
+          className="line-clamp-2 min-w-0 flex-1 text-xl font-semibold break-words md:line-clamp-1"
+        >
+          {title}
+        </h1>
         <TimeLeft remainingMs={remainingMs} />
         <SaveStatus state={saveState} />
         {onReview ? (

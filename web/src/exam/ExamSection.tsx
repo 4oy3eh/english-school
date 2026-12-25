@@ -1,13 +1,14 @@
 import { Trans } from "@lingui/react/macro";
-import { type ReactNode, type Ref, useState } from "react";
+import type { ReactNode, Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Item, ReportedSkill, Section, StudentSection } from "../api/generated/api.ts";
-import { IMAGE, POOL_PICTURE } from "./assets.ts";
+import { IMAGE, POOL_PICTURE, SIDE_POOL_PICTURE } from "./assets.ts";
 import type { GapContext } from "./GappedText.tsx";
 import { QuestionPictureClass } from "./items/pictureSize.ts";
 import { type ItemContext, ItemView } from "./items/ItemView.tsx";
-import { layoutOf, usesOf, withoutPictures } from "./layout.ts";
+import { choosesFromPool, layoutOf, usesOf, withoutPictures } from "./layout.ts";
 import { SectionBody } from "./SectionBody.tsx";
+import { usePageAnswers } from "./usePageAnswers.ts";
 import { PoolOptions, StimulusView } from "./Stimulus.tsx";
 
 /**
@@ -70,7 +71,7 @@ export function ExamSection({
   beforeStimulus?: ReactNode;
   start?: number;
 }) {
-  const local = useLocalAnswers();
+  const local = usePageAnswers();
   const answers = answering ?? local;
   const view = sectionView(section, answers);
   const { layout, pool, uses } = view;
@@ -118,15 +119,16 @@ export function ExamSection({
  * What a section shows, worked out from it and its answers: its layout,
  * the stimulus left once the layout moved its pictures, the pool and how
  * often each option was chosen, its text's gaps, and the size of its
- * questions' own pictures (a pool's picture size when the pool above them
+ * questions' own pictures (a pool's picture size when their pool
  * has pictures).
  */
 function sectionView(section: Section | StudentSection, answers: Answering) {
   const { stimulus, items } = section;
   const pool = stimulus.kind === "matching_pool" ? stimulus.options : [];
+  const poolKeys = pool.map((option) => option.key);
   const uses = usesOf(
     items
-      .filter((each) => each.item.item_type === "matching")
+      .filter((each) => choosesFromPool(each.item, poolKeys))
       .map((each) => answers.valueOf(each.id)),
   );
   const layout = layoutOf(
@@ -142,16 +144,24 @@ function sectionView(section: Section | StudentSection, answers: Answering) {
     uses,
     ownOrder: !hasKeys(section),
   };
-  const picturePool = layout.kind !== "pool" && pool.some((option) => option.image);
+  const picturePool = pool.some((option) => option.image);
   return {
     layout,
     pool,
     uses,
     gaps,
     stimulus:
-      layout.kind === "stage" || layout.kind === "aside" ? withoutPictures(stimulus) : stimulus,
-    questionPicture: picturePool ? POOL_PICTURE : IMAGE,
+      layout.kind === "flow" || layout.kind === "pool" ? stimulus : withoutPictures(stimulus),
+    questionPicture: questionPictureOf(picturePool, layout.kind === "pool"),
   };
+}
+
+/** The size of a question's own picture: a pool's pictures' when the pool has pictures. */
+function questionPictureOf(picturePool: boolean, poolBeside: boolean): string {
+  if (!picturePool) {
+    return IMAGE;
+  }
+  return poolBeside ? SIDE_POOL_PICTURE : POOL_PICTURE;
 }
 
 /** The section's questions as a numbered list, each with its answer field. */
@@ -197,17 +207,6 @@ function ItemList({
       ))}
     </ol>
   );
-}
-
-/** Answers kept on the page, for a section shown without a lesson. */
-function useLocalAnswers(): Answering {
-  const [answers, setAnswers] = useState<ReadonlyMap<number, string>>(new Map());
-  return {
-    valueOf: (itemId) => answers.get(itemId) ?? "",
-    onAnswer: (itemId, answer) => setAnswers((before) => new Map(before).set(itemId, answer)),
-    disabled: false,
-    openTasks: true,
-  };
 }
 
 /** The section's title, and the skill its marks count for when not its paper's. */

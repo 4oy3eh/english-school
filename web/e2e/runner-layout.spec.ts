@@ -1,13 +1,15 @@
 // The runner's layouts on the made-up Movers exam (movers.ts), at each
 // viewport: the strip of parts over and under a part, a picture beside the
-// questions that a tap enlarges, a form's gap inside its line, a word pool
+// questions that a tap enlarges, a picture once over a form, a form's gap
+// inside its line, a pool of pictures beside the questions, a word pool
 // struck through once per question that chose it ("Rule icy"), gaps
-// answered inside the text in sync with the questions under it, a second
-// task under the same story, and a writing task's picture.
+// chosen or typed inside the text in sync with the questions under it, a
+// second task under the same story, a writing task's picture as large as
+// a part's, and a story's three pictures equal and centred.
 import { type Browser, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
-import { axeViolations } from "./axe.ts";
+import { animationsDone, axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
 
@@ -63,22 +65,6 @@ async function openSquare(page: Page, code: string, heading: string): Promise<vo
   await expect(page.getByRole("heading", { level: 2, name: heading }).first()).toBeVisible();
 }
 
-/**
- * Waits for the page's finite animations and transitions to end: a check
- * mid-fade measures half-mixed colours (a square turning current, a
- * chooser fading out), not the ones the student reads.
- */
-async function animationsDone(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-}
-
 /** Checks the page as shown, once it is still: no sideways scroll, axe and Impeccable clean. */
 async function expectClean(page: Page, cdpPort: number, what: string): Promise<void> {
   await animationsDone(page);
@@ -94,14 +80,16 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
   page,
   browser,
   cdpPort,
+  viewport,
 }) => {
   test.setTimeout(90_000);
+  const wide = (viewport?.width ?? 0) >= 768;
   const student = await startMovers(page, browser, "strip");
   const strip = navigator(student);
   await expect(strip.getByText("Listening", { exact: true })).toBeVisible();
   await expect(strip.getByText("Reading & Writing", { exact: true })).toBeVisible();
   // Part 3's second task shares its square: it sits under the same story.
-  for (const code of ["L1", "L2", "L3", "RW1", "RW3", "RW4", "RW6"]) {
+  for (const code of ["L1", "L2", "L3", "RW1", "RW3", "RW4", "RW5", "RW6", "RW7"]) {
     await expect(strip.getByRole("button", { name: new RegExp(`^${code},`) })).toBeVisible();
   }
   await expect(strip.getByRole("button", { name: /^L1,/ })).toHaveAttribute("aria-current", "step");
@@ -136,6 +124,13 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
   const [fieldBox, labelBox] = [await field.boundingBox(), await label.boundingBox()];
   // The field sits on the label's line, not under it.
   expect(fieldBox && labelBox && fieldBox.y < labelBox.y + labelBox.height).toBe(true);
+  // A picture that only illustrates the form: once on top, the part's whole width.
+  const banner = await pictureBoxes(student);
+  const [farm] = banner.pictures;
+  expect(farm?.width ?? 0, "the picture spans the part").toBeGreaterThan(banner.article.width - 2);
+  expect(fieldBox?.y ?? 0, "the form under the picture").toBeGreaterThan(
+    (farm?.y ?? 0) + (farm?.height ?? 0),
+  );
 
   // Typing slowly (a save after each key) moves nothing on the page, not even
   // for a moment: every change to the page is checked for a moved heading.
@@ -168,17 +163,42 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
     "typing moves nothing",
   ).toBe(false);
 
-  // A question's own picture is as large as the pool's pictures it is matched with.
-  await student.getByRole("button", { name: "Next part" }).click();
-  await expect(student.getByText("her cousin")).toBeVisible();
-  const widths = await student
-    .getByRole("button", { name: "Enlarge the picture" })
-    .locator("img")
-    .evaluateAll((images) => images.map((image) => image.getBoundingClientRect().width));
-  expect(widths.length, "three pool pictures and the question's").toBe(4);
-  expect(Math.max(...widths) - Math.min(...widths), "one width for all").toBeLessThan(1);
+  await expectPicturePool(student, wide);
   await expectClean(student, cdpPort, "a question's picture beside a picture pool");
 });
+
+/**
+ * Listening Part 3: the pool of pictures beside the questions (a bar at a
+ * phone's foot), a question's own picture as wide as the pool's on a
+ * computer, and a choice strikes its pool letter through.
+ */
+async function expectPicturePool(student: Page, wide: boolean): Promise<void> {
+  await student.getByRole("button", { name: "Next part" }).click();
+  await expect(student.getByText("her cousin")).toBeVisible();
+  const pool = student.getByRole("region", { name: "Choose from" });
+  const [poolBox, question] = [
+    await pool.boundingBox(),
+    await student.getByText("her cousin").boundingBox(),
+  ];
+  if (wide) {
+    expect(poolBox?.x ?? 0, "the pool beside the questions").toBeGreaterThan(question?.x ?? 0);
+    const widths = (await pictureBoxes(student)).pictures.map((picture) => picture.width);
+    expect(widths.length, "three pool pictures and the question's").toBe(4);
+    expect(Math.max(...widths) - Math.min(...widths), "one width for all").toBeLessThan(1);
+  } else {
+    // Held at the screen's foot while the questions scroll.
+    const place = await pool.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return `${style.position} ${style.bottom}`;
+    });
+    expect(place, "a bar at the screen's foot").toBe("sticky 0px");
+  }
+  await student.getByRole("radio", { name: "A", exact: true }).click();
+  await expect(pool.getByRole("listitem").first().locator("[data-uses]")).toHaveAttribute(
+    "data-uses",
+    "1",
+  );
+}
 
 test("a word pool is struck through once per question that chose it", async ({
   page,
@@ -250,11 +270,102 @@ test("a gap answered in the text shows in the question under it, and back", asyn
   await expectClean(student, cdpPort, "a story with a pool and a second task");
 });
 
-test("a writing task shows its picture beside it", async ({ page, browser, cdpPort }) => {
+test("a gap to write in is a field in the text, in sync with its question", async ({
+  page,
+  browser,
+  cdpPort,
+}) => {
+  test.setTimeout(90_000);
+  const student = await startMovers(page, browser, "typed");
+  await openSquare(student, "RW5", "Reading & Writing Part 5");
+  // The example "(0) ......" stays as printed: two gaps for two questions.
+  await expect(student.getByText("Tom lives (0) ...... a farm.")).toBeVisible();
+  const inText = student.getByRole("textbox", { name: "Gap 1" });
+  const inList = student.getByRole("textbox", { name: "Gap (1): one word." });
+  await inText.fill("at");
+  await inText.press("Enter");
+  await expect(inList).toHaveValue("at");
+  await inList.fill("on");
+  await inList.press("Enter");
+  await expect(inText).toHaveValue("on");
+  await expectClean(student, cdpPort, "gaps to write in inside a text");
+});
+
+/** The width of the part's article and the boxes of its pictures that a tap enlarges. */
+async function pictureBoxes(page: Page) {
+  const images = page.getByRole("button", { name: "Enlarge the picture" }).locator("img");
+  // Measured once every picture has loaded and the page is still.
+  await expect
+    .poll(() =>
+      images.evaluateAll((all) =>
+        all.every((image) => (image as HTMLImageElement).complete && image.clientHeight > 0),
+      ),
+    )
+    .toBe(true);
+  await animationsDone(page);
+  const article = await page.locator("article").first().boundingBox();
+  const pictures = await images.evaluateAll((images) =>
+    images.map((image) => {
+      const { x, y, width, height } = image.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  return { article: article ?? { x: 0, width: 0 }, pictures };
+}
+
+test("a writing task's picture is as large as a part's picture", async ({
+  page,
+  browser,
+  cdpPort,
+  viewport,
+}) => {
   test.setTimeout(90_000);
   const student = await startMovers(page, browser, "writing");
+  const stage = (await pictureBoxes(student)).pictures[0]?.width ?? 0;
   await openSquare(student, "RW6", "Reading & Writing Part 6");
-  await expect(student.getByRole("button", { name: "Enlarge the picture" })).toBeVisible();
   await expect(student.getByRole("textbox", { name: "What is in the picture?" })).toBeVisible();
+  const { article, pictures } = await pictureBoxes(student);
+  const [picture] = pictures;
+  expect(pictures.length, "one picture").toBe(1);
+  // Listening Part 1's size beside the task; the column's whole width on a phone.
+  expect(picture?.width ?? 0, "as wide as the Listening Part 1 picture").toBeGreaterThanOrEqual(
+    stage - 1,
+  );
+  const share = (viewport?.width ?? 0) < 768 ? 0.9 : 0.5;
+  expect((picture?.width ?? 0) / article.width, "share of the part's width").toBeGreaterThan(share);
   await expectClean(student, cdpPort, "a writing task with a picture");
+});
+
+test("a story's three pictures are equal and centred", async ({
+  page,
+  browser,
+  cdpPort,
+  viewport,
+}) => {
+  test.setTimeout(90_000);
+  const student = await startMovers(page, browser, "story");
+  await openSquare(student, "RW7", "Reading & Writing Part 7");
+  await expect(
+    student.getByRole("textbox", { name: "What happens to the boy and his kite?" }),
+  ).toBeVisible();
+  const { article, pictures } = await pictureBoxes(student);
+  expect(pictures.length, "three pictures").toBe(3);
+  const widths = pictures.map((picture) => picture.width);
+  expect(Math.max(...widths) - Math.min(...widths), "one width for all").toBeLessThan(1);
+  const [first, , last] = pictures;
+  if (first === undefined || last === undefined) {
+    throw new Error("the story's pictures have no boxes");
+  }
+  if ((viewport?.width ?? 0) < 768) {
+    // One under another at the column's width.
+    expect(first.width / article.width, "full width on a phone").toBeGreaterThan(0.9);
+    expect(last.y, "under one another").toBeGreaterThan(first.y + first.height - 1);
+  } else {
+    expect(last.y, "in one row").toBe(first.y);
+    const left = first.x - article.x;
+    const right = article.x + article.width - (last.x + last.width);
+    expect(Math.abs(left - right), "centred in the part").toBeLessThan(2);
+    expect(first.width / article.width, "large enough to read").toBeGreaterThan(0.25);
+  }
+  await expectClean(student, cdpPort, "a story to write from three pictures");
 });

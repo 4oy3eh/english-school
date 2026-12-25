@@ -13,24 +13,77 @@ import {
 /**
  * The gap of a prompt that holds it ("Name of farm: Sunny ___"): three or
  * more underscores or dots, or an ellipsis. A prompt with one gap shows
- * its field there, in the line; any other prompt is the field's label.
+ * its field there, in the line; a prompt without one, at its end, still in
+ * the line ("Name of farm: Sunny [field]"); a prompt with several gaps is
+ * the field's label.
  */
 const PROMPT_GAP = /_{3,}|\.{3,}|…/gu;
 
-/** The prompt's text before and after its one gap; none for no gap or several. */
+/**
+ * The prompt's text before and after its one gap (without a gap, all of it
+ * before, with a space); none for several gaps.
+ */
 function splitPrompt(prompt: string): [string, string] | undefined {
   const gaps = [...prompt.matchAll(PROMPT_GAP)];
   const [gap] = gaps;
-  if (gap === undefined || gaps.length > 1) {
+  if (gap === undefined) {
+    return [/\s$/u.test(prompt) ? prompt : `${prompt} `, ""];
+  }
+  if (gaps.length > 1) {
     return undefined;
   }
   return [prompt.slice(0, gap.index), prompt.slice(gap.index + gap[0].length)];
 }
 
+/** Text before a gap split before its last word ("Name of farm: ", "Sunny "). */
+function splitLastWord(text: string): [string, string] {
+  const at = /\S*\s*$/u.exec(text)?.index ?? text.length;
+  return [text.slice(0, at), text.slice(at)];
+}
+
+/**
+ * A prompt with its field in the line, in the place of its gap; the word
+ * before the gap stays with the field, so no line breaks before the answer.
+ */
+function GapInLine({
+  parts,
+  item,
+  field,
+}: {
+  parts: [string, string];
+  item: PublicOf<"gap_fill">;
+  field: FieldProps & { "aria-describedby"?: string };
+}) {
+  const [lead, lastWord] = splitLastWord(parts[0]);
+  return (
+    <p className="leading-loose whitespace-pre-wrap">
+      {lead}
+      <span className="whitespace-nowrap">
+        {lastWord}
+        <TextField
+          {...field}
+          numeric={item.numeric}
+          aria-label={item.prompt}
+          className="inline-flex w-40 max-w-full align-baseline"
+        />
+      </span>
+      {parts[1]}
+      {/* A space before the word to form, so the line may break there. */}
+      {item.stem_word ? (
+        <>
+          {" "}
+          <strong className="ml-1 font-semibold">{item.stem_word}</strong>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 /**
  * A gap: its prompt and picture, a text field with the word to form beside
  * it, and the word limit. A prompt with one gap in it has the field in that
- * place, on the line ("Name of farm: Sunny [field]"). `keyed` (the question
+ * place, on the line ("Name of farm: Sunny [field]"); a prompt without one
+ * has it at its end. `keyed` (the question
  * with its key) adds the accepted answers, the partial ones with their
  * marks, the ones marked wrong, whether the teacher checks the rest, and
  * the item's marks.
@@ -50,18 +103,7 @@ export function GapItem({
   const inLine = splitPrompt(item.prompt);
   const described = item.max_words ? { "aria-describedby": limitId } : {};
   const input = inLine ? (
-    <p className="leading-loose whitespace-pre-wrap">
-      {inLine[0]}
-      <TextField
-        {...field}
-        numeric={item.numeric}
-        aria-label={item.prompt}
-        className="inline-flex w-48 max-w-full align-baseline"
-        {...described}
-      />
-      {inLine[1]}
-      {item.stem_word ? <strong className="ml-3 font-semibold">{item.stem_word}</strong> : null}
-    </p>
+    <GapInLine parts={inLine} item={item} field={{ ...field, ...described }} />
   ) : (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <TextField {...field} numeric={item.numeric} {...described} />

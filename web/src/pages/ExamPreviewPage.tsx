@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,11 @@ import {
 import { PublishDraft } from "../editor/VersionBar.tsx";
 import { ExamHeader } from "../exam/ExamHeader.tsx";
 import { ExamSection } from "../exam/ExamSection.tsx";
-import { SectionNav } from "../exam/SectionNav.tsx";
+import { usePageAnswers } from "../exam/usePageAnswers.ts";
+import { FootStrip, PartNav } from "../exam/PartNav.tsx";
 import { PaperMinutesForm } from "../exam/PaperMinutesForm.tsx";
-import { PAPER_NAMES } from "../exam/papers.ts";
+import type { QuestionMarks } from "../exam/QuestionButtons.tsx";
+import { useScreens } from "../exam/useScreens.ts";
 import { UnpublishDialog } from "../bank/ExamDialogs.tsx";
 import { StartLesson } from "../lesson/StartLesson.tsx";
 import { ApprovedExplanation } from "../explanations/ApprovedExplanation.tsx";
@@ -21,11 +23,11 @@ import { Loading } from "@/components/states/Loading";
 import { Problem, ServerProblem, Unreachable } from "@/components/states/Problem";
 
 /**
- * The teacher's preview of one exam's current version: every section as
- * students will see it, plus the answers. The teacher jumps between
- * sections, starts a lesson on the published version and publishes a
- * draft once it is checked. An item with an approved explanation shows it
- * under the item.
+ * The teacher's preview of one exam's current version: every part as
+ * students will see it in the runner (the same strip of parts, a screen
+ * at a time), plus the answers. The teacher starts a lesson on the
+ * published version and publishes a draft once it is checked. An item
+ * with an approved explanation shows it under the item.
  */
 export function ExamPreviewPage() {
   const { examId } = useParams({ from: "/app/teacher/exams/$examId" });
@@ -50,12 +52,8 @@ export function ExamPreviewPage() {
   return <Preview exam={exam.data.data} />;
 }
 
-/** The exam's header, the section list and the chosen section. */
+/** The exam's header, its tools, then what the student sees. */
 function Preview({ exam }: { exam: Exam }) {
-  const { t } = useLingui();
-  const [index, setIndex] = useState(0);
-  const section = exam.sections[index];
-  const explanations = useApprovedExplanations(exam.id);
   return (
     <div className="flex flex-col gap-6">
       <ExamHeader exam={exam} current="preview" />
@@ -67,41 +65,65 @@ function Preview({ exam }: { exam: Exam }) {
       ) : null}
       {exam.state === "draft" || exam.status === "draft" ? <PublishDraft exam={exam} /> : null}
       <PaperMinutesForm examId={exam.id} papers={exam.papers} />
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <div className="md:w-56 md:shrink-0">
-          <SectionNav
-            label={t`Sections`}
-            titles={exam.sections.map((each) => ({
-              id: each.id,
-              title: each.title,
-              group: PAPER_NAMES[each.paper],
-            }))}
-            current={index}
-            onPick={setIndex}
-          />
+      <section aria-labelledby="student-view" className="flex min-w-0 flex-col gap-2">
+        <p id="student-view" className="text-muted-foreground">
+          <Trans>What the student sees</Trans>
+        </p>
+        {/*
+          The student's theme inside the teacher's page (docs/DESIGN.md),
+          under a rule rather than in a card: the part's own panels (the
+          word pool) are cards, and cards are not nested.
+        */}
+        <div data-theme="student" className="border-t bg-background pt-4">
+          <StudentScreens exam={exam} />
         </div>
-        <section aria-labelledby="student-view" className="flex min-w-0 flex-1 flex-col gap-2">
-          <p id="student-view" className="text-muted-foreground">
-            <Trans>What the student sees</Trans>
-          </p>
-          {/* The student's theme inside the teacher's page (docs/DESIGN.md). */}
-          <div data-theme="student" className="rounded-xl border bg-background p-4">
-            {section ? (
-              <ExamSection
-                key={section.id}
-                examId={exam.id}
-                section={section}
-                showAnswers
-                itemExtra={(itemId) => (
-                  <ApprovedExplanation explanation={explanations.get(itemId)} />
-                )}
-              />
-            ) : null}
-          </div>
-        </section>
-      </div>
+      </section>
     </div>
   );
+}
+
+/** No question is flagged in the preview: flags are the student's own. */
+const NO_FLAGS: ReadonlySet<number> = new Set();
+
+/**
+ * The exam a screen at a time, as the runner shows it: the strip of parts
+ * and the questions over the screen, the strip again at its foot, a part
+ * repeating the text before it under that text. The answers and the
+ * approved explanations are added; answers typed stay on the page.
+ */
+function StudentScreens({ exam }: { exam: Exam }) {
+  const [current, setCurrent] = useState(0);
+  const answers = usePageAnswers();
+  const explanations = useApprovedExplanations(exam.id);
+  const screens = useScreens(exam.sections, current);
+  const marks: QuestionMarks = {
+    answered: (itemId) => answers.valueOf(itemId) !== "",
+    flags: NO_FLAGS,
+  };
+  const toScreen = (screen: number) => setCurrent(screens.firstPart(screen));
+  return (
+    <div className="flex flex-col gap-6">
+      <PartNav screens={screens} marks={marks} onScreen={toScreen} onQuestion={toQuestion} />
+      {screens.parts.map((section) => (
+        <ExamSection
+          key={section.id}
+          examId={exam.id}
+          section={section}
+          showAnswers
+          answering={answers}
+          itemExtra={(itemId) => <ApprovedExplanation explanation={explanations.get(itemId)} />}
+        />
+      ))}
+      <FootStrip screens={screens} marks={marks} onScreen={toScreen} />
+    </div>
+  );
+}
+
+/** Scrolls to a question of the screen shown and moves the focus there. */
+function toQuestion(itemId: number) {
+  const question = document.getElementById(`question-${itemId}`);
+  question?.scrollIntoView(true);
+  question?.focus({ preventScroll: true });
 }
 
 /**

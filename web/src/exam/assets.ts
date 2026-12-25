@@ -19,3 +19,10 @@ export const IMAGE = "block h-auto max-h-80 w-auto max-w-full rounded-md";
  * question's picture is as large as the options it is matched with.
  */
 export const POOL_PICTURE = "block h-auto w-pool-picture max-w-full object-contain rounded-md";
+
+/**
+ * The classes of a question's own picture, and of the example's, in a part
+ * whose pool of pictures sits beside the questions (Movers Listening Part
+ * 3): the width of the pool's pictures in its column (`w-pool-side`).
+ */
+export const SIDE_POOL_PICTURE = "block h-auto w-pool-side max-w-full object-contain rounded-md";

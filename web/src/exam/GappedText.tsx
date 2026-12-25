@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import type { PoolOption, PublicItem } from "../api/generated/api.ts";
 import { letterAt } from "./items/letters.ts";
@@ -10,10 +9,13 @@ import { Struck } from "./Struck.tsx";
 
 /**
  * A numbered gap in a text as the exams print it: "(19) ........" (dots,
- * an ellipsis or underscores). "(0) for" and "(example) phoned" are
- * examples, not gaps.
+ * an ellipsis or underscores). "(0) for", "(0) ......" and "(example)
+ * phoned" are examples, not gaps (`EXAMPLE`).
  */
 const GAP = /\((\d+)\)\s*(?:\.{2,}|…+|_{2,})/gu;
+
+/** The number of the example gap, printed like a gap in some papers (B2 First). */
+const EXAMPLE = "0";
 
 /**
  * The theme of a gap's chooser: only students answer, and it opens in a
@@ -64,6 +66,9 @@ function splitAtGaps(text: string): (string | GapMark)[] {
   let from = 0;
   let place = 0;
   for (const match of text.matchAll(GAP)) {
+    if (match[1] === EXAMPLE) {
+      continue;
+    }
     parts.push(text.slice(from, match.index), { gap: match[1] ?? "", place });
     from = match.index + match[0].length;
     place += 1;
@@ -99,9 +104,10 @@ function shownAnswer(item: GapItem, value: string, context: GapContext): string 
 }
 
 /**
- * A text with numbered gaps, each a button with its number and answer that
- * opens a chooser in place: the options of a single choice, the pool of a
- * matching question (struck through as chosen) or a field. The questions
+ * A text with numbered gaps: a choice's gap is a button with its number
+ * and answer that opens a chooser in place (the options of a single
+ * choice, the pool of a matching question struck through as chosen); a
+ * gap to write in is a field in the line. The questions
  * under the text show the same answers. When the gaps and the questions do
  * not pair up one to one, the text shows as printed.
  */
@@ -162,6 +168,9 @@ function Gap({
       </span>
     );
   }
+  if (item.item_type === "gap_fill") {
+    return <TypedGap number={number} id={id} item={item} context={context} />;
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -186,7 +195,7 @@ function Chooser({
   onDone,
 }: {
   id: number;
-  item: GapItem;
+  item: Exclude<GapItem, PublicOf<"gap_fill">>;
   context: GapContext;
   onDone: () => void;
 }) {
@@ -223,8 +232,6 @@ function Chooser({
           }))}
         />
       );
-    case "gap_fill":
-      return <TypedGap id={id} item={item} context={context} onDone={onDone} />;
   }
 }
 
@@ -276,35 +283,35 @@ function Choices({
   );
 }
 
-/** A gap the student writes in: a field, sent on Enter or when it loses focus, and "Done". */
+/**
+ * A gap the student writes in: its number and a field in the line of the
+ * text (sent on Enter or when it loses focus, as the question's field
+ * under the text, which shows the same answer).
+ */
 function TypedGap({
+  number,
   id,
   item,
   context,
-  onDone,
 }: {
+  number: string;
   id: number;
   item: PublicOf<"gap_fill">;
   context: GapContext;
-  onDone: () => void;
 }) {
-  const name = `gap-${id}`;
+  const { t } = useLingui();
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={name} className="font-normal">
-        <Trans>Your answer</Trans>
-      </Label>
+    <span data-gap className="mx-0.5 whitespace-nowrap">
+      <span className="font-medium text-primary">({number})</span>{" "}
       <TextField
-        name={name}
+        name={`gap-${id}`}
         value={context.valueOf(id)}
         onChange={(answer) => context.onAnswer(id, answer)}
         disabled={false}
         numeric={item.numeric}
-        className="w-64 max-w-full"
+        aria-label={t`Gap ${number}`}
+        className="inline-flex w-36 max-w-full align-baseline"
       />
-      <Button onClick={onDone} className="self-end">
-        <Trans>Done</Trans>
-      </Button>
-    </div>
+    </span>
   );
 }

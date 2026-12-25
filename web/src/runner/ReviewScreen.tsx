@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
 import { PAPER_NAMES } from "../exam/papers.ts";
-import { MarksLegend, type QuestionMarks, QuestionButtons } from "./QuestionButtons.tsx";
+import { MarksLegend, type QuestionMarks, QuestionButtons } from "../exam/QuestionButtons.tsx";
 
 /** How handing in ended: done, or why not. */
 export type HandInOutcome = "done" | "unsaved" | "unreachable";

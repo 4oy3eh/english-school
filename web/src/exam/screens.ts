@@ -1,11 +1,18 @@
 /**
- * The screens of a running test and their short names. A screen is one
+ * The screens of a test and their short names, for the student's runner
+ * and the teacher's preview alike. A screen is one
  * part, or a part and the next one when the next prints the same text
  * again for a second task (Movers Reading & Writing Part 3: the story
  * with gaps, then "Now choose the best name for the story" over the same
  * story): the second task goes under the text instead of repeating it.
  */
 import type { Stimulus, StudentSection } from "../api/generated/api.ts";
+
+/**
+ * What the screens need of a part: a student's part (`StudentSection`)
+ * and the teacher's (`Section`, with keys) both have it.
+ */
+export type ScreenPart = Pick<StudentSection, "paper" | "title" | "skill" | "stimulus">;
 
 /** Fewest characters of shared text that make a part a repeat of the one before. */
 const SHARED_TEXT = 200;
@@ -50,7 +57,7 @@ function repeated(paragraph: string, text: string): boolean {
  * Whether `after` prints the text of `before` again: of its long
  * paragraphs, at least half (and 200 characters) are in `before`'s text.
  */
-function repeatsText(before: StudentSection, after: StudentSection): boolean {
+function repeatsText(before: ScreenPart, after: ScreenPart): boolean {
   const earlier = wordsOf(textOf(before.stimulus));
   const own = textOf(after.stimulus);
   if (before.paper !== after.paper || earlier === "" || own === "") {
@@ -63,7 +70,7 @@ function repeatsText(before: StudentSection, after: StudentSection): boolean {
 }
 
 /** The parts each screen shows, by index: consecutive, a repeat joined to the part before. */
-export function screensOf(sections: StudentSection[]): number[][] {
+export function screensOf(sections: ScreenPart[]): number[][] {
   const screens: number[][] = [];
   sections.forEach((section, index) => {
     const last = screens.at(-1);
@@ -79,12 +86,17 @@ export function screensOf(sections: StudentSection[]): number[][] {
 
 /**
  * A part that repeats the text before it, with only its own words left
- * (its instructions): its pictures and questions stay.
+ * (its instructions): every paragraph found in the text before goes, a
+ * short one too (a line quoted from the story), its pictures and
+ * questions stay.
  */
-export function withoutRepeat(before: StudentSection, after: StudentSection): StudentSection {
+export function withoutRepeat<Part extends ScreenPart>(before: ScreenPart, after: Part): Part {
   const earlier = wordsOf(textOf(before.stimulus));
   const own = paragraphsOf(textOf(after.stimulus))
-    .filter((paragraph) => !repeated(paragraph, earlier))
+    .filter((paragraph) => {
+      const words = wordsOf(paragraph);
+      return words !== "" && !earlier.includes(words);
+    })
     .join("\n\n");
   const images = "images" in after.stimulus ? after.stimulus.images : undefined;
   return { ...after, stimulus: { kind: "passage_text", text: own, images } };
@@ -107,7 +119,7 @@ const SKILL_PREFIXES: Record<StudentSection["skill"], string> = {
 };
 
 /** A screen's short name before duplicates are told apart: prefix and part number. */
-function baseCode(section: StudentSection, placeInPaper: number): string {
+function baseCode(section: ScreenPart, placeInPaper: number): string {
   const prefix =
     TITLE_PREFIXES.find(([pattern]) => pattern.test(section.title))?.[1] ??
     SKILL_PREFIXES[section.skill];
@@ -121,7 +133,7 @@ function baseCode(section: StudentSection, placeInPaper: number): string {
  * one, its place in the paper). Screens of one part in a row are told
  * apart: "R1.1", "R1.2".
  */
-export function screenCodes(sections: StudentSection[], screens: number[][]): string[] {
+export function screenCodes(sections: ScreenPart[], screens: number[][]): string[] {
   let paper: StudentSection["paper"] | undefined;
   let place = 0;
   const bases = screens.map((screen) => {

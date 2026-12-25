@@ -2,17 +2,27 @@ import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { cn } from "cn";
 import type { PoolOption, Stimulus } from "../api/generated/api.ts";
-import { POOL_PICTURE, assetUrl } from "./assets.ts";
+import { POOL_PICTURE, SIDE_POOL_PICTURE, assetUrl } from "./assets.ts";
 import { type GapContext, GappedText } from "./GappedText.tsx";
 import { Images } from "./items/parts.tsx";
 import { Struck } from "./Struck.tsx";
 import { ZoomImage } from "./ZoomImage.tsx";
 
-/** The classes of a picture in the pool beside the questions: smaller on a phone's bar. */
-const SIDE_POOL_IMAGE = "block h-auto max-h-12 w-auto max-w-full rounded-md @3xl:max-h-24";
+/**
+ * The classes of a picture in the pool beside the questions: small on a
+ * phone's bar, `w-pool-side` in the column (two side by side).
+ */
+const SIDE_POOL_IMAGE =
+  "block h-auto max-h-12 w-auto max-w-full rounded-md @3xl:max-h-none @3xl:w-pool-side";
 
 /** The pool beside the questions: a wrapping bar on a phone, a column in a wide frame. */
 const SIDE_POOL = "flex flex-wrap gap-x-4 gap-y-2 @3xl:flex-col";
+
+/**
+ * A pool of pictures beside the questions: a wrapping bar on a phone, two
+ * columns in a wide frame, so all of them fit the screen's height.
+ */
+const SIDE_PICTURE_POOL = "flex flex-wrap gap-x-4 gap-y-2 @3xl:grid @3xl:grid-cols-2 @3xl:gap-3";
 
 /** A pool with pictures above the questions: each picture above its word, as many in a row as fit. */
 const PICTURE_POOL = "flex flex-wrap gap-4";
@@ -71,6 +81,22 @@ function AudioStimulus({
   );
 }
 
+/** The size of a pool's own picture (its example) beside pictures: theirs; else the default. */
+function examplePicture(options: PoolOption[], poolAside: boolean): string | undefined {
+  if (!options.some((option) => option.image)) {
+    return undefined;
+  }
+  return poolAside ? SIDE_POOL_PICTURE : POOL_PICTURE;
+}
+
+/** The classes of a pool's list: beside the questions or above them, with pictures or not. */
+function poolClass(side: boolean, pictures: boolean): string {
+  if (side) {
+    return pictures ? SIDE_PICTURE_POOL : SIDE_POOL;
+  }
+  return pictures ? PICTURE_POOL : TEXT_POOL;
+}
+
 /**
  * The lettered options of a matching pool, each struck through once per
  * question that chose it (`uses`): a list, or, when the options have
@@ -91,7 +117,7 @@ export function PoolOptions({
 }) {
   const pictures = options.some((option) => option.image);
   return (
-    <ul className={side ? SIDE_POOL : pictures ? PICTURE_POOL : TEXT_POOL}>
+    <ul className={poolClass(side, pictures)}>
       {options.map((option) => (
         <li
           key={option.key}
@@ -176,7 +202,12 @@ export function StimulusView({
               renderAudio={renderAudio}
             />
           ) : null}
-          <Images examId={examId} names={stimulus.images} />
+          {/* Beside a pool of pictures (its example's), at their size. */}
+          <Images
+            examId={examId}
+            names={stimulus.images}
+            className={examplePicture(stimulus.options, poolAside)}
+          />
           {stimulus.text ? <ExamText text={stimulus.text} gaps={gaps} /> : null}
           {poolAside ? null : (
             <PoolOptions examId={examId} options={stimulus.options} uses={uses} />

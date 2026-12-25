@@ -1,21 +1,41 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
+import { cn } from "cn";
 import { assetUrl } from "./assets.ts";
 import type { Layout } from "./layout.ts";
 import { ZoomImage } from "./ZoomImage.tsx";
 
 /**
- * The picture a part is built around: as wide as its column, at most 70 %
- * of the screen's height, in its own shape (a small picture is enlarged), held in view while the questions
- * scroll; in a narrow frame (a phone) fixed at the top, at most 45 % of
- * the screen high, the questions scrolling under it. A tap opens it full screen.
+ * The picture a part is built around: as wide as its column, at most the
+ * screen's height under the bar, in its own shape (a small picture is
+ * enlarged), held in view while the questions scroll. In a narrow frame (a
+ * phone) a part's picture (`pinned`) is fixed at the top, at most 45 % of
+ * the screen high, the questions scrolling under it; a writing task's is
+ * at full width above the task, which needs the room for the keyboard. A
+ * tap opens it full screen.
  */
-function StagePicture({ examId, picture }: { examId: number; picture: string }) {
+function StagePicture({
+  examId,
+  picture,
+  pinned,
+}: {
+  examId: number;
+  picture: string;
+  pinned: boolean;
+}) {
   return (
-    <div className="sticky top-0 z-10 bg-background py-2 @3xl:top-24 @3xl:py-0">
+    <div
+      className={cn(
+        "@3xl:sticky @3xl:top-24 @3xl:z-10 @3xl:self-start",
+        pinned && "sticky top-0 z-10 bg-background py-2 @3xl:py-0",
+      )}
+    >
       <ZoomImage
         src={assetUrl(examId, picture)}
-        className="block h-auto max-h-stage-phone w-full rounded-md object-contain @3xl:max-h-stage"
+        className={cn(
+          "block h-auto w-full rounded-md object-contain @3xl:max-h-stage",
+          pinned ? "max-h-stage-phone" : "max-h-stage",
+        )}
         buttonClassName="w-full"
       />
     </div>
@@ -23,9 +43,10 @@ function StagePicture({ examId, picture }: { examId: number; picture: string }) 
 }
 
 /**
- * The options the questions share, beside them; in a narrow frame (a
- * phone) a bar fixed at the screen's foot, so the words stay in view while
- * the student answers.
+ * The options the questions share, beside them and held in view (scrolling
+ * inside when taller than the screen); in a narrow frame (a phone) a bar
+ * fixed at the screen's foot, so the words stay in view while the student
+ * answers.
  */
 function PoolPanel({ children }: { children: ReactNode }) {
   const { t } = useLingui();
@@ -33,7 +54,7 @@ function PoolPanel({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="sticky bottom-0 z-10 -mx-1 flex max-h-pool-bar flex-col gap-2 overflow-y-auto border-t bg-background px-1 py-2 @3xl:top-24 @3xl:bottom-auto @3xl:mx-0 @3xl:max-h-none @3xl:self-start @3xl:rounded-md @3xl:border @3xl:p-3"
+      className="sticky bottom-0 z-10 -mx-1 flex max-h-pool-bar flex-col gap-2 overflow-y-auto border-t bg-background px-1 py-2 @3xl:top-24 @3xl:bottom-auto @3xl:mx-0 @3xl:max-h-stage @3xl:self-start @3xl:rounded-md @3xl:border @3xl:p-3"
     >
       <span id={headingId} className="text-sm font-medium text-muted-foreground">
         {t`Choose from`}
@@ -44,21 +65,43 @@ function PoolPanel({ children }: { children: ReactNode }) {
 }
 
 /**
- * The pictures of a writing task beside it, as large as the column allows;
- * in a narrow frame (a phone) small at the top. A tap opens one full screen.
+ * The picture that only illustrates a part (Movers Listening Part 2, a
+ * form): once at the top, at the part's full width, at most the screen's
+ * height under the bar. A tap opens it full screen.
  */
-function AsidePictures({ examId, pictures }: { examId: number; pictures: string[] }) {
+function BannerPicture({ examId, picture }: { examId: number; picture: string }) {
   return (
-    <div className="flex flex-wrap gap-2 @3xl:sticky @3xl:top-24 @3xl:order-2 @3xl:flex-col @3xl:self-start">
+    <ZoomImage
+      src={assetUrl(examId, picture)}
+      className="block h-auto max-h-stage w-full rounded-md object-contain"
+      buttonClassName="w-full"
+    />
+  );
+}
+
+/**
+ * The pictures of a story to write (A2 Key Writing Part 7): equal, side by
+ * side and centred in a wide frame (at most three in a row), one under
+ * another at full width on a phone. A tap opens one full screen.
+ */
+function StoryPictures({ examId, pictures }: { examId: number; pictures: string[] }) {
+  return (
+    <ul
+      className={cn(
+        "grid grid-cols-1 items-start justify-items-center gap-4",
+        pictures.length === 2 ? "@xl:grid-cols-2" : "@xl:grid-cols-3",
+      )}
+    >
       {pictures.map((picture) => (
-        <ZoomImage
-          key={picture}
-          src={assetUrl(examId, picture)}
-          className="block h-auto max-h-24 w-auto max-w-full rounded-md object-contain @3xl:max-h-stage @3xl:w-full"
-          buttonClassName="@3xl:w-full"
-        />
+        <li key={picture} className="w-full">
+          <ZoomImage
+            src={assetUrl(examId, picture)}
+            className="block h-auto max-h-stage w-full rounded-md object-contain"
+            buttonClassName="w-full"
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -84,24 +127,32 @@ export function SectionBody({
     case "flow":
       return <div className="flex max-w-3xl min-w-0 flex-col gap-4">{children}</div>;
     case "stage":
+    case "writing":
       return (
         <div className="grid gap-4 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:items-start">
-          <StagePicture examId={examId} picture={layout.picture} />
+          <StagePicture examId={examId} picture={layout.picture} pinned={layout.kind === "stage"} />
           {column}
         </div>
       );
     case "pool":
       return (
-        <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_23rem]">
           {column}
           <PoolPanel>{pool}</PoolPanel>
         </div>
       );
-    case "aside":
+    case "banner":
       return (
-        <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <AsidePictures examId={examId} pictures={layout.pictures} />
-          {column}
+        <div className="flex min-w-0 flex-col gap-4">
+          <BannerPicture examId={examId} picture={layout.picture} />
+          <div className="flex max-w-3xl min-w-0 flex-col gap-4">{children}</div>
+        </div>
+      );
+    case "story":
+      return (
+        <div className="flex min-w-0 flex-col gap-4">
+          <StoryPictures examId={examId} pictures={layout.pictures} />
+          <div className="flex max-w-3xl min-w-0 flex-col gap-4">{children}</div>
         </div>
       );
   }

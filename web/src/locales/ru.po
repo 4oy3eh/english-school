@@ -89,7 +89,7 @@ msgstr "{answered} из {total}"
 msgid "{chars} characters came into {question} without typing"
 msgstr "{question}: без набора появилось символов: {chars}"
 
-#: src/runner/PartStrip.tsx
+#: src/exam/PartStrip.tsx
 msgid "{code}, {title}: {answered} of {total} answered"
 msgstr "{code}, {title}: отвечено {answered} из {total}"
 
@@ -182,7 +182,7 @@ msgstr "{problems, plural, one {# проблему нужно исправить
 msgid "{seconds} s"
 msgstr "{seconds} с"
 
-#: src/runner/PartStrip.tsx
+#: src/exam/PartStrip.tsx
 msgid "{state}, to review"
 msgstr "{state}, вернуться позже"
 
@@ -502,7 +502,7 @@ msgstr "Ключ"
 msgid "Answer:"
 msgstr "Ответ:"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "answered"
 msgstr "есть ответ"
 
@@ -1007,7 +1007,6 @@ msgstr "Не использовать"
 msgid "Don’t add"
 msgstr "Не добавлять"
 
-#: src/exam/GappedText.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Done"
 msgstr "Готово"
@@ -1968,7 +1967,7 @@ msgstr "нет: навык ниже {lowest}"
 msgid "none: the test left out a skill"
 msgstr "нет: в тесте не все навыки"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "not answered"
 msgstr "нет ответа"
 
@@ -2184,7 +2183,7 @@ msgstr "Частичный ответ {number}"
 msgid "Partly right"
 msgstr "Частично верно"
 
-#: src/runner/PartView.tsx
+#: src/exam/PartNav.tsx
 msgid "Parts and questions"
 msgstr "Части и вопросы"
 
@@ -2317,11 +2316,11 @@ msgstr "Вопрос"
 msgid "Question {number}"
 msgstr "Вопрос {number}"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "Question {number}, {state}"
 msgstr "Вопрос {number}, {state}"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "Question {number}, {state}, to review"
 msgstr "Вопрос {number}, {state}, вернуться"
 
@@ -2333,7 +2332,7 @@ msgstr "Тип вопроса"
 msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 msgstr "Вопросы выбираются случайно из Reading и Use of English опубликованных экзаменов, без картинок; каждый черновик случайно заказывает короткий или полный текст, чтобы подсчёты могли их сравнить."
 
-#: src/runner/PartView.tsx
+#: src/exam/PartNav.tsx
 msgid "Questions of {partTitle}"
 msgstr "Вопросы: {partTitle}"
 
@@ -2510,7 +2509,6 @@ msgid "Section title"
 msgstr "Название раздела"
 
 #: src/editor/ExamEditor.tsx
-#: src/pages/ExamPreviewPage.tsx
 #: src/pages/LessonPage.tsx
 #: src/results/WorkView.tsx
 msgid "Sections"
@@ -3399,7 +3397,7 @@ msgstr "Исправить перед публикацией:"
 msgid "to mark"
 msgstr "оценить"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "to review"
 msgstr "вернуться"
 
@@ -3750,10 +3748,6 @@ msgstr "Части ведёте вы: ученики отвечают тольк
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "Твой ответ: {typed}"
-
-#: src/exam/GappedText.tsx
-msgid "Your answer"
-msgstr "Ответ"
 
 #: src/explanations/MarkForm.tsx
 msgid "Your correction (used only with “Approve my correction”)"
