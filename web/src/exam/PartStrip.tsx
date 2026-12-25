@@ -3,8 +3,11 @@ import { Check, Flag } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
-import { PAPER_NAMES } from "../exam/papers.ts";
+import { PAPER_NAMES } from "./papers.ts";
 import type { QuestionMarks } from "./QuestionButtons.tsx";
+
+/** What a square needs of a part: its paper, title and questions' ids. */
+type StripPart = Pick<StudentSection, "paper" | "title"> & { items: { id: number }[] };
 
 /** A screen of the test as its square shows it. */
 export interface ScreenSquare {
@@ -13,7 +16,7 @@ export interface ScreenSquare {
   /** Its short name ("L1", "RW3"). */
   code: string;
   /** The parts it shows. */
-  sections: StudentSection[];
+  sections: StripPart[];
 }
 
 /** Runs of consecutive screens of one paper. */

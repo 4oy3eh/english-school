@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { StudentSection } from "../api/generated/api.ts";
 
 /** What the navigator knows of each question. */
 export interface QuestionMarks {
@@ -22,7 +21,7 @@ export function QuestionButtons({
   onPick,
   labelledBy,
 }: {
-  section: StudentSection;
+  section: { items: { id: number }[] };
   marks: QuestionMarks;
   onPick: (itemId: number) => void;
   labelledBy: string;

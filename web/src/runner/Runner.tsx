@@ -8,7 +8,7 @@ import { TypingDelay } from "../exam/items/useDraft.ts";
 import { useFlags } from "./flags.ts";
 import { useListening } from "./listening.ts";
 import { PartView } from "./PartView.tsx";
-import type { QuestionMarks } from "./QuestionButtons.tsx";
+import type { QuestionMarks } from "../exam/QuestionButtons.tsx";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 import { RunnerBar } from "./RunnerBar.tsx";
 import { type ServerTime, useAttemptTime, usePlace } from "./useAttempt.ts";
