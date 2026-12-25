@@ -60,6 +60,10 @@ Input: `{"prompt", "pictures", "criteria": [{"name", "max"}]}`.
    item of `criteria` in its order, each `mark` a whole number from 0 to
    its `max`, every `reason` and the `feedback` in English for the teacher.
    The app adds the marks up; do not send a total.
+4. In a picture story, a child may take one character in the black-and-white
+   pictures for two people, so the name changes between pictures (one name,
+   then another). That is a reading of the pictures, not a fault of content:
+   do not lower a mark for it (owner, 2026-12-25).
 
 A `422` from the result route with a sentence in its body means the result
 does not have the scale's shape: you still hold the job, so fix the result
