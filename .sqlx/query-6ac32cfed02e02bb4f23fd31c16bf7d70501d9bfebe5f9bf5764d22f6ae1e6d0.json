@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE assignments\n         SET title = $2, exam_id = $3, papers = $4, minutes = $5, kind = $6,\n             opens_at = $7::text::timestamptz, closes_at = $8::text::timestamptz,\n             starts_at = $9::text::timestamptz,\n             link = CASE WHEN $6 = 'window' THEN link END,\n             link_name = CASE WHEN $6 = 'window' THEN link_name END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int8",
+        "TextArray",
+        "Int2",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6ac32cfed02e02bb4f23fd31c16bf7d70501d9bfebe5f9bf5764d22f6ae1e6d0"
+}

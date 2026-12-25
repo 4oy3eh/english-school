@@ -8,11 +8,14 @@
 //!   may use (the published ones);
 //! - `save`: creating, changing and deleting a test;
 //! - `start`: the teacher's "Start now" of an on-site test;
-//! - `pick`: a test's list of names, where a student takes their name with a
-//!   new password (step 5.1i);
+//! - `link`: a test's link (`winter-2026/a2-0900-green-apple`), readable
+//!   but not guessable, and the teacher's "New link";
+//! - `pick`: a test's list of names, found by its link, where a student
+//!   takes their name with a new password (step 5.1i);
 //! - `student`: the student's tests and joining one, which makes an attempt
 //!   on the exam's published version. The timer is step 3.2.
 
+mod link;
 mod pick;
 mod save;
 mod start;
@@ -27,6 +30,7 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 
+pub use link::{give_missing_links, season};
 pub use save::{OnSiteTest, create_on_site};
 
 use crate::{
@@ -49,6 +53,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(start::routes())
         .merge(student::routes())
         .merge(pick::routes())
+        .merge(link::routes())
 }
 
 /// How a test is sat (owner, 2026-12-24).

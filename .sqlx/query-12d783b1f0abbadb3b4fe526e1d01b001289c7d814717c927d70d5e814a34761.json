@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, a.kind,\n                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS opens_at,\n                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS closes_at,\n                  to_char(a.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS starts_at,\n                  v.title AS \"exam_title!\", v.level AS \"level!\",\n                  EXISTS (SELECT 1 FROM exam_versions p\n                          WHERE p.exam_id = a.exam_id AND p.state = 'published') AS \"exam_published!\"\n           FROM assignments a\n           CROSS JOIN LATERAL (\n               SELECT title, level FROM exam_versions WHERE exam_id = a.exam_id\n               ORDER BY state = 'published' DESC, number DESC LIMIT 1) v\n           ORDER BY coalesce(a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC",
+  "query": "SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, a.kind, a.link, a.link_name,\n                  to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS opens_at,\n                  to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS closes_at,\n                  to_char(a.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS starts_at,\n                  v.title AS \"exam_title!\", v.level AS \"level!\",\n                  EXISTS (SELECT 1 FROM exam_versions p\n                          WHERE p.exam_id = a.exam_id AND p.state = 'published') AS \"exam_published!\"\n           FROM assignments a\n           CROSS JOIN LATERAL (\n               SELECT title, level FROM exam_versions WHERE exam_id = a.exam_id\n               ORDER BY state = 'published' DESC, number DESC LIMIT 1) v\n           ORDER BY coalesce(a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC",
   "describe": {
     "columns": [
       {
@@ -71,24 +71,46 @@
       },
       {
         "ordinal": 6,
+        "name": "link",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "link"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "link_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assignments",
+            "name": "link_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "opens_at",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "closes_at",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "starts_at",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 9,
+        "ordinal": 11,
         "name": "exam_title!",
         "type_info": "Text",
         "origin": {
@@ -99,7 +121,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 12,
         "name": "level!",
         "type_info": "Text",
         "origin": {
@@ -110,7 +132,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 13,
         "name": "exam_published!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -126,6 +148,8 @@
       false,
       true,
       false,
+      true,
+      true,
       null,
       null,
       null,
@@ -134,5 +158,5 @@
       null
     ]
   },
-  "hash": "4311105d2c46ee881a3fd09ff390c4b78a40b78aaf17a67a722897b21345a644"
+  "hash": "12d783b1f0abbadb3b4fe526e1d01b001289c7d814717c927d70d5e814a34761"
 }

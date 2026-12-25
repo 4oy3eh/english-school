@@ -39,6 +39,24 @@ export interface TestDraft {
   savedStart: string | null;
   /** The chosen students with their extra minutes as typed, in the order chosen. */
   students: Map<number, string>;
+  /** In a window: the readable name of the students' link as typed; empty for the exam's level. */
+  linkName: string;
+}
+
+/** Longest readable name of a link, as the server checks it. */
+const MAX_LINK_NAME = 30;
+
+/**
+ * Whether `text` is a readable name of a link as the server takes it:
+ * latin letters and digits in groups joined by single dashes, in any case,
+ * or nothing.
+ *
+ * @param text - The name as typed.
+ * @returns Whether the server takes it.
+ */
+function validLinkName(text: string): boolean {
+  const name = text.trim();
+  return name === "" || (name.length <= MAX_LINK_NAME && /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(name));
 }
 
 /**
@@ -62,6 +80,7 @@ export function draftOf(test: Assignment | undefined, now: Date): TestDraft {
       startsAt: "",
       savedStart: null,
       students: new Map(),
+      linkName: "",
     };
   }
   const window = windowFrom(now);
@@ -78,6 +97,7 @@ export function draftOf(test: Assignment | undefined, now: Date): TestDraft {
     students: new Map(
       test.students.map((student) => [student.student_id, String(student.extra_minutes)]),
     ),
+    linkName: test.link_name ?? "",
   };
 }
 
@@ -117,7 +137,8 @@ export type DraftProblem =
   | "minutes"
   | "extra_minutes"
   | "times"
-  | "order";
+  | "order"
+  | "link_name";
 
 /**
  * What stops the draft from being saved, the first thing in the form's
@@ -137,6 +158,7 @@ export function problemOf(draft: TestDraft): DraftProblem | null {
     [draft.minutes !== null && !validMinutes(draft.minutes, 1), "minutes"],
     [inWindow && (opensAt === null || closesAt === null), "times"],
     [inWindow && opensAt !== null && closesAt !== null && closesAt <= opensAt, "order"],
+    [inWindow && !validLinkName(draft.linkName), "link_name"],
     [![...draft.students.values()].every((extra) => validMinutes(extra, 0)), "extra_minutes"],
   ];
   return problems.find(([found]) => found)?.[1] ?? null;
@@ -166,6 +188,7 @@ export function inputOf(draft: TestDraft, standard: number): AssignmentInput | n
     opens_at: inWindow ? fromLocalInput(draft.opensAt) : null,
     closes_at: inWindow ? fromLocalInput(draft.closesAt) : null,
     starts_at: inWindow ? null : startOf(draft),
+    link_name: inWindow ? draft.linkName.trim() : null,
     students: [...draft.students].map(([id, extra]) => ({
       student_id: id,
       extra_minutes: Number(extra),

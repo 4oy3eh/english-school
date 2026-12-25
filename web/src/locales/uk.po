@@ -1354,6 +1354,10 @@ msgstr "Якщо Windows заблокувала програму, адмініс
 msgid "If students cannot open the address"
 msgstr "Якщо учні не можуть відкрити адресу"
 
+#: src/assignments/PickLink.tsx
+msgid "If the link reached the wrong people, make a new one: the old link stops working. The name in it changes in the test's form."
+msgstr "Якщо посилання потрапило не до тих людей, зробіть нове: старе перестане працювати. Назва в посиланні змінюється у формі тесту."
+
 #: src/assignments/GiveTime.tsx
 msgid "If the test is running, it ends later. If the time is over, the student starts the minutes from My tests, with the answers kept."
 msgstr "Якщо тест триває, він закінчиться пізніше. Якщо час вийшов, учень почне ці хвилини в «Моїх тестах», відповіді збережуться."
@@ -1536,6 +1540,10 @@ msgstr "Мова"
 #: src/ai/FeedbackLanguagePicker.tsx
 msgid "Language of the feedback"
 msgstr "Мова відгуку"
+
+#: src/assignments/TestFields.tsx
+msgid "Latin letters, digits and dashes, such as a2-0900. Empty: the exam's level. A new name makes a new link."
+msgstr "Латинські літери, цифри й дефіси, наприклад a2-0900. Порожньо — рівень іспиту. Нова назва — нове посилання."
 
 #: src/assignments/TestFields.tsx
 msgid "Leave it empty to start the test with \"Start now\" in the tests' list."
@@ -1796,6 +1804,10 @@ msgstr "Мої тести"
 msgid "Name"
 msgstr "Назва"
 
+#: src/assignments/TestFields.tsx
+msgid "Name in the students' link"
+msgstr "Назва в посиланні для учнів"
+
 #: src/network/NetworkButton.tsx
 msgid "Network: closed"
 msgstr "Мережа: закрита"
@@ -1820,6 +1832,10 @@ msgstr "Нова колода…"
 #: src/students/GroupDialog.tsx
 msgid "New group"
 msgstr "Нова група"
+
+#: src/assignments/PickLink.tsx
+msgid "New link"
+msgstr "Нове посилання"
 
 #: src/students/StudentTable.tsx
 msgid "New password"
@@ -3049,6 +3065,14 @@ msgstr "Бали змінилися після того, як ШІ написа�
 msgid "The minutes must be a whole number from 1 to 600."
 msgstr "Хвилини — ціле число від 1 до 600."
 
+#: src/assignments/TestForm.tsx
+msgid "The name in the link takes latin letters, digits and dashes only, up to 30."
+msgstr "У назві посилання лише латинські літери, цифри й дефіси, не більше 30."
+
+#: src/assignments/PickLink.tsx
+msgid "The new link was not made. Reload the page and try again."
+msgstr "Нове посилання не створено. Оновіть сторінку й спробуйте ще раз."
+
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "Новий розділ показує"
@@ -3412,6 +3436,10 @@ msgstr "Задовге"
 #: src/exam/items/usePen.ts
 msgid "Too many lines. Undo some or clear the picture."
 msgstr "Забагато ліній. Скасуйте частину або очистьте малюнок."
+
+#: src/pages/PickNamePage.tsx
+msgid "Too many wrong links from this network. Try again in an hour."
+msgstr "Забагато неправильних посилань із цієї мережі. Спробуйте за годину."
 
 #: src/pages/LoginPage.tsx
 #: src/pages/PickNamePage.tsx

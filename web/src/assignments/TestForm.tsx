@@ -28,7 +28,14 @@ import {
   problemOf,
 } from "./draft.ts";
 import { StudentPicker } from "./StudentPicker.tsx";
-import { ExamFields, KindField, MinutesField, StartField, WindowFields } from "./TestFields.tsx";
+import {
+  ExamFields,
+  KindField,
+  LinkNameField,
+  MinutesField,
+  StartField,
+  WindowFields,
+} from "./TestFields.tsx";
 
 /** Saves the test (new when `id` is `null`), then goes back to the list. */
 function useSaveTest() {
@@ -105,7 +112,10 @@ export function TestForm({
       )}
       <KindField draft={draft} locked={joined} onChange={change} />
       {draft.kind === TestKind.window ? (
-        <WindowFields draft={draft} onChange={change} />
+        <>
+          <WindowFields draft={draft} onChange={change} />
+          <LinkNameField draft={draft} onChange={change} />
+        </>
       ) : (
         <StartField draft={draft} locked={onSiteJoined} onChange={change} />
       )}
@@ -227,6 +237,7 @@ function useProblemWords(): Record<DraftProblem, ReactNode> {
     minutes: t`The minutes must be a whole number from 1 to 600.`,
     times: t`Fill in when the test opens and when it closes.`,
     order: t`The test must close after it opens.`,
+    link_name: t`The name in the link takes latin letters, digits and dashes only, up to 30.`,
     extra_minutes: t`Extra minutes must be a whole number from 0 to 600.`,
   };
 }

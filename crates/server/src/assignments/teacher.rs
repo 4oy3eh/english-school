@@ -70,6 +70,11 @@ struct Assignment {
     /// the teacher's "Start now", and in a window.
     #[schema(format = DateTime)]
     starts_at: Option<String>,
+    /// In a window: the students' link, its path without the leading
+    /// slash (`winter-2026/a2-0900-green-apple`); `null` on site.
+    link: Option<String>,
+    /// In a window: the link's readable name (`a2-0900`); `null` on site.
+    link_name: Option<String>,
     /// Its students, by username.
     students: Vec<AssignedStudent>,
 }
@@ -116,7 +121,7 @@ async fn list_assignments(
 async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error> {
     let mut connection = state.pool.acquire().await?;
     let rows = sqlx::query!(
-        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, a.kind,
+        r#"SELECT a.id, a.title, a.exam_id, a.papers, a.minutes, a.kind, a.link, a.link_name,
                   to_char(a.opens_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS opens_at,
                   to_char(a.closes_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS closes_at,
                   to_char(a.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS starts_at,
@@ -153,6 +158,8 @@ async fn all_assignments(state: &AppState) -> Result<Vec<Assignment>, db::Error>
             opens_at: row.opens_at,
             closes_at: row.closes_at,
             starts_at: row.starts_at,
+            link: row.link,
+            link_name: row.link_name,
             students: students.remove(&row.id).unwrap_or_default(),
         });
     }

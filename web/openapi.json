@@ -318,7 +318,7 @@
             "description": "Not a teacher"
           },
           "422": {
-            "description": "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, or an id that is not a student"
+            "description": "Empty title, an exam that is not published, papers it does not have, minutes out of range, a window missing or closing before it opens, a window or start that does not fit the kind, an id that is not a student, or a link name that is not one"
           }
         }
       }
@@ -483,6 +483,46 @@
           },
           "409": {
             "description": "A test in a window, or its exam is not published"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/link": {
+      "post": {
+        "tags": ["assignments"],
+        "summary": "Draws new words for the link of a test in a window, keeping its name:\nthe old link stops working.",
+        "operationId": "new_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The test's new link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such test in a window"
           }
         }
       }
@@ -3463,10 +3503,109 @@
         }
       }
     },
+    "/api/links/{season}/{name}": {
+      "get": {
+        "tags": ["assignments"],
+        "summary": "The names on the test of a link while its window is open: `404` before\nand after, and for a link no test has.",
+        "operationId": "names",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "path",
+            "description": "The link's season, such as `winter-2026`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The rest of the link, such as `a2-0900-green-apple`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The test's students",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Names"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No test with this link is open now"
+          },
+          "429": {
+            "description": "Too many unknown links from this address: try again after `Retry-After` seconds"
+          }
+        }
+      }
+    },
+    "/api/links/{season}/{name}/claim": {
+      "post": {
+        "tags": ["assignments"],
+        "summary": "Takes a free name on the open test of a link with a new password and\nlogs the student in: `204`, `409` when the name is taken already.",
+        "operationId": "claim",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "path",
+            "description": "The link's season, such as `winter-2026`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The rest of the link, such as `a2-0900-green-apple`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Claim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The name is taken; the response sets the session cookie"
+          },
+          "404": {
+            "description": "No test with this link is open now, or the student is not on it"
+          },
+          "409": {
+            "description": "The name is taken already: log in with its password"
+          },
+          "422": {
+            "description": "A password under 8 characters"
+          },
+          "429": {
+            "description": "Too many unknown links from this address: try again after `Retry-After` seconds"
+          }
+        }
+      }
+    },
     "/api/login": {
       "post": {
         "tags": ["login"],
-        "summary": "Checks the credentials and starts a session: `204`, `401` for an unknown\nusername or a wrong password (the same answer for both), or `429` while\nthe username waits after too many failures ([`crate::throttle`]).",
+        "summary": "Checks the credentials and starts a session: `204`, `401` for an unknown\nusername or a wrong password (the same answer for both), or `429` while\nthe username waits after too many failures ([`crate::throttle`]). A\nlogin is logged with the client's address and User-Agent, never the\npassword.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -4075,83 +4214,6 @@
         }
       }
     },
-    "/api/pick/{id}": {
-      "get": {
-        "tags": ["assignments"],
-        "summary": "The names on a test while its window is open: `404` before and after,\nand for an on-site test.",
-        "operationId": "names",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The test's id",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The test's students",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Names"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No test with this id is open now"
-          }
-        }
-      }
-    },
-    "/api/pick/{id}/claim": {
-      "post": {
-        "tags": ["assignments"],
-        "summary": "Takes a free name on an open test with a new password and logs the\nstudent in: `204`, `409` when the name is taken already.",
-        "operationId": "claim",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The test's id",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Claim"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "The name is taken; the response sets the session cookie"
-          },
-          "404": {
-            "description": "No test with this id is open now, or the student is not on it"
-          },
-          "409": {
-            "description": "The name is taken already: log in with its password"
-          },
-          "422": {
-            "description": "A password under 8 characters"
-          }
-        }
-      }
-    },
     "/api/students": {
       "get": {
         "tags": ["students"],
@@ -4525,6 +4587,14 @@
             "$ref": "#/components/schemas/Level",
             "description": "The exam's level, from the same version."
           },
+          "link": {
+            "type": ["string", "null"],
+            "description": "In a window: the students' link, its path without the leading\nslash (`winter-2026/a2-0900-green-apple`); `null` on site."
+          },
+          "link_name": {
+            "type": ["string", "null"],
+            "description": "In a window: the link's readable name (`a2-0900`); `null` on site."
+          },
           "minutes": {
             "type": ["integer", "null"],
             "format": "int32",
@@ -4579,6 +4649,10 @@
           "kind": {
             "$ref": "#/components/schemas/TestKind",
             "description": "In a window (when left out) or on site."
+          },
+          "link_name": {
+            "type": ["string", "null"],
+            "description": "In a window: the readable part of the students' link, lowercase\nlatin letters and digits joined by dashes, at most 30 characters,\nsuch as `a2-0900`; empty for the exam's level (`a2`). Left out: the\nexam's level on a new test, the name kept on a change. A different\nname gives the test a new link with new words."
           },
           "minutes": {
             "type": ["integer", "null"],
@@ -7017,6 +7091,17 @@
               "format": "int64"
             },
             "description": "Students who may join; every id must be a student."
+          }
+        }
+      },
+      "NewLink": {
+        "type": "object",
+        "description": "A test's link.",
+        "required": ["link"],
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "The link's path without the leading slash, such as\n`winter-2026/a2-0900-green-apple`."
           }
         }
       },

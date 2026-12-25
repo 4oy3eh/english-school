@@ -175,6 +175,33 @@ export function WindowFields({ draft, onChange }: { draft: TestDraft; onChange: 
 }
 
 /**
+ * The readable part of a window test's link (`a2-0900` in
+ * `winter-2026/a2-0900-green-apple`): empty for the exam's level. A new
+ * name gives the test a new link; the server adds the season and two
+ * random words.
+ */
+export function LinkNameField({ draft, onChange }: { draft: TestDraft; onChange: ChangeDraft }) {
+  return (
+    <div className="flex flex-col gap-2 sm:w-96">
+      <TextField
+        id="test-link-name"
+        label={<Trans>Name in the students' link</Trans>}
+        aria-describedby="test-link-name-hint"
+        spellCheck={false}
+        value={draft.linkName}
+        onChange={(event) => onChange({ linkName: event.target.value })}
+      />
+      <p id="test-link-name-hint" className="text-sm text-muted-foreground">
+        <Trans>
+          Latin letters, digits and dashes, such as a2-0900. Empty: the exam's level. A new name
+          makes a new link.
+        </Trans>
+      </p>
+    </div>
+  );
+}
+
+/**
  * How the students sit the test: in a window, each when they like with
  * the full minutes, or on site, everyone at once from one start. Once a
  * student started, it stays.

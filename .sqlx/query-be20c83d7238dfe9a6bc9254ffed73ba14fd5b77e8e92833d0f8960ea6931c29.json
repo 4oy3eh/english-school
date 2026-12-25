@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT title FROM assignments\n         WHERE id = $1 AND kind = 'window' AND opens_at <= now() AND now() < closes_at",
+  "query": "SELECT link_name AS \"name!\" FROM assignments\n           WHERE id = $1 AND kind = 'window' AND link_name IS NOT NULL FOR UPDATE",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "title",
+        "name": "name!",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "assignments",
-            "name": "title"
+            "name": "link_name"
           }
         }
       }
@@ -21,8 +21,8 @@
       ]
     },
     "nullable": [
-      false
+      true
     ]
   },
-  "hash": "c49d8dbad648a14c662b38a52c586ee038879e3ccdae01613a1fa9884238d1d2"
+  "hash": "be20c83d7238dfe9a6bc9254ffed73ba14fd5b77e8e92833d0f8960ea6931c29"
 }

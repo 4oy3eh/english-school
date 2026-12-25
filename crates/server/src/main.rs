@@ -57,6 +57,7 @@ async fn serve() -> Result<(), db::Error> {
     let data_dir = server::data_dir()?;
     let database = db::Database::from_env(&data_dir).await?;
     db::migrate(database.pool()).await?;
+    server::assignments::give_missing_links(database.pool()).await?;
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
         database.pool().clone(),
     )));

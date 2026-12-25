@@ -3,6 +3,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  notFound,
   redirect,
 } from "@tanstack/react-router";
 import { Loading } from "@/components/states/Loading";
@@ -18,6 +19,7 @@ import { LessonPage } from "./pages/LessonPage.tsx";
 import { LessonsPage } from "./pages/LessonsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MyTestsPage } from "./pages/MyTestsPage.tsx";
+import { isLinkSeason } from "./assignments/testLink.ts";
 import { PickNamePage } from "./pages/PickNamePage.tsx";
 import { ReportPage } from "./pages/ReportPage.tsx";
 import { StudentsPage } from "./pages/StudentsPage.tsx";
@@ -54,10 +56,20 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
-/** A test's list of names, where a student takes theirs (step 5.1i). */
+/**
+ * A test's list of names by its link (`/winter-2026/a2-0900-green-apple`),
+ * where a student takes theirs (step 5.1i). Static paths (`/teacher/…`,
+ * `/lessons/…`) rank above it; any other first part than a season is
+ * "Page not found".
+ */
 const pickRoute = createRoute({
   getParentRoute: () => bareRoute,
-  path: "/pick/$testId",
+  path: "/$season/$name",
+  beforeLoad: ({ params }) => {
+    if (!isLinkSeason(params.season)) {
+      throw notFound();
+    }
+  },
   component: PickNamePage,
 });
 
