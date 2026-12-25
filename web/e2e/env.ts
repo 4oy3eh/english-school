@@ -52,6 +52,8 @@ export function storageStateOf(role: Role): string {
 export interface Seed {
   /** The made-up exam, published. */
   examId: number;
+  /** The made-up Movers exam of the runner's layouts (movers.ts), published. */
+  moversId: number;
   /** An open lesson on it, with the student invited. */
   lessonId: number;
   /** A test of it, open now, given to the student. */
