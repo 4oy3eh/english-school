@@ -1137,8 +1137,9 @@ reviewing #47–#53.
   click, which takes the name; "In progress" shows on it from then on, and
   the name logs in only with that password, also to come back after a
   closed page (owner, 2026-12-24).
-- The list is a test's own link, `/pick/<test id>` (owner: a link per test,
-  not one list of the school): it shows that test's students only, while
+- The list is a test's own link (owner: a link per test, not one list of
+  the school); it was `/pick/<test id>` until "Test links" below replaced
+  it: it shows that test's students only, while
   the window of a test in a window is open; before and after, and for an
   on-site test, it answers `404`. A student not on the test is never taken
   through it, nor a teacher's account.
@@ -1159,6 +1160,56 @@ reviewing #47–#53.
   "Copy" button only on a secure page: the clipboard API needs one, and
   the classroom address is plain HTTP
   (<https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API>).
+
+### Test links (2026-12-25)
+
+- `/pick/<test id>` had sequential ids: anyone could open another group's
+  list (`/pick/12`) and take a stranger's name, and the owner found it
+  ugly. It is gone (replaced, not kept beside the new one).
+- The owner chose a link that reads well and cannot be guessed:
+  `/winter-2026/a2-0900-green-apple`. The first part is the season of the
+  test's window when the link is made (December to February are the
+  winter of the December's year, so December 2026 to February 2027 is
+  `winter-2026`; March to May spring, June to August summer, September to
+  November autumn; taken in UTC). Then the teacher's readable name
+  (lowercase latin letters and digits joined by dashes, at most 30, such
+  as `a2-0900` or `b2-1`; the exam's level when none is given), then two
+  different English words drawn by the server. The words are the secret.
+- The words come from our own list (`crates/server/src/assignments/
+  words.txt`, 1,250 words, not a licensed list): simple words a child
+  knows, 3 to 7 letters, nothing rude, sad or scary, no word that sounds
+  like a rude one or like another on the list, no season names. They are
+  drawn with the operating system's random numbers (`getrandom`, already
+  in the tree), without bias. That is 1,250 × 1,249 ≈ 1.56 million links
+  per name.
+- A readable link without a secret (`winter-2026/a2-0900`) would be as
+  easy to guess as `/pick/12`, hence the words. Guessing is also
+  limited: after 20 lookups of links that do not exist within an hour
+  (a sliding window, in memory), a client address gets `429` with
+  `Retry-After` (RFC 6585, <https://www.rfc-editor.org/rfc/rfc6585#section-4>)
+  on every link until the oldest of those misses is an hour old. A link
+  that exists is refused too: otherwise a guesser past the limit would
+  still learn which guesses hit. At 20 a hour, half the pairs of one name
+  take one address about 4 years. Only unknown links count, so a student
+  reloading a link that is not open yet is never shut out; an unknown
+  link and a closed one answer the same `404`.
+- The client address is the socket's peer. Behind the exam server's Caddy
+  every peer is loopback, so then the right-most `X-Forwarded-For` address
+  (the one the proxy saw) counts; the header is never trusted from
+  another peer, since anyone can write it
+  (<https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-For#security_and_privacy_concerns>).
+  On the teacher's PC students reach the server directly over the LAN.
+- The link is stored with the test (unique) and stays when the window
+  moves, so a link already sent keeps working. The teacher sets the name
+  in the test's form (a new name is a new link) and draws new words with
+  "New link" in the link's dialog; the old link then stops working. An
+  on-site test has no link. Tests saved before links got one, named by
+  their level, when the server starts.
+- The owner asked what is logged: every successful login (user, role,
+  client address, User-Agent) and every name taken on a link (test,
+  student, address, User-Agent) at `info`; every unknown link and every
+  refusal of the limit (address, the link asked) at `warn`. Never a
+  password.
 
 ### Exam day on a rented server (2026-12-24)
 
