@@ -89,7 +89,7 @@ msgstr "{answered} of {total}"
 msgid "{chars} characters came into {question} without typing"
 msgstr "{chars} characters came into {question} without typing"
 
-#: src/runner/PartStrip.tsx
+#: src/exam/PartStrip.tsx
 msgid "{code}, {title}: {answered} of {total} answered"
 msgstr "{code}, {title}: {answered} of {total} answered"
 
@@ -182,7 +182,7 @@ msgstr "{problems, plural, one {# problem to fix before publishing.} other {# pr
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
-#: src/runner/PartStrip.tsx
+#: src/exam/PartStrip.tsx
 msgid "{state}, to review"
 msgstr "{state}, to review"
 
@@ -502,7 +502,7 @@ msgstr "Answer key"
 msgid "Answer:"
 msgstr "Answer:"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "answered"
 msgstr "answered"
 
@@ -1007,7 +1007,6 @@ msgstr "Do not use it"
 msgid "Don’t add"
 msgstr "Don’t add"
 
-#: src/exam/GappedText.tsx
 #: src/exam/items/DrawDialog.tsx
 msgid "Done"
 msgstr "Done"
@@ -1968,7 +1967,7 @@ msgstr "none: a skill is below {lowest}"
 msgid "none: the test left out a skill"
 msgstr "none: the test left out a skill"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "not answered"
 msgstr "not answered"
 
@@ -2184,7 +2183,7 @@ msgstr "Partial answer {number}"
 msgid "Partly right"
 msgstr "Partly right"
 
-#: src/runner/PartView.tsx
+#: src/exam/PartNav.tsx
 msgid "Parts and questions"
 msgstr "Parts and questions"
 
@@ -2317,11 +2316,11 @@ msgstr "Question"
 msgid "Question {number}"
 msgstr "Question {number}"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "Question {number}, {state}"
 msgstr "Question {number}, {state}"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "Question {number}, {state}, to review"
 msgstr "Question {number}, {state}, to review"
 
@@ -2333,7 +2332,7 @@ msgstr "Question type"
 msgid "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 msgstr "Questions are picked at random from Reading and Use of English of published exams, without pictures; each draft asks for a short or a full text at random, so the counts can compare the two."
 
-#: src/runner/PartView.tsx
+#: src/exam/PartNav.tsx
 msgid "Questions of {partTitle}"
 msgstr "Questions of {partTitle}"
 
@@ -2510,7 +2509,6 @@ msgid "Section title"
 msgstr "Section title"
 
 #: src/editor/ExamEditor.tsx
-#: src/pages/ExamPreviewPage.tsx
 #: src/pages/LessonPage.tsx
 #: src/results/WorkView.tsx
 msgid "Sections"
@@ -3399,7 +3397,7 @@ msgstr "To fix before publishing:"
 msgid "to mark"
 msgstr "to mark"
 
-#: src/runner/QuestionButtons.tsx
+#: src/exam/QuestionButtons.tsx
 msgid "to review"
 msgstr "to review"
 
@@ -3750,10 +3748,6 @@ msgstr "You lead the parts: students answer only in the part you show"
 #: src/pages/StudyPage.tsx
 msgid "You wrote: {typed}"
 msgstr "You wrote: {typed}"
-
-#: src/exam/GappedText.tsx
-msgid "Your answer"
-msgstr "Your answer"
 
 #: src/explanations/MarkForm.tsx
 msgid "Your correction (used only with “Approve my correction”)"
