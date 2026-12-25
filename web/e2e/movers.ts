@@ -1,7 +1,9 @@
 // A made-up A1 Movers exam for the runner's layouts: a picture beside the
-// questions, gaps inside a form's lines, a word pool, gaps answered inside
-// a text, a second task over the same story, and a picture beside a
-// writing task. Written at run time like the A2 one (exam.ts).
+// questions, a picture over a form with gaps inside its lines, a pool of
+// pictures beside the questions, a word pool, gaps chosen and typed inside
+// a text, a second task over the same story, a picture beside a writing
+// task, and a story to write from three pictures. Written at run time like
+// the A2 one (exam.ts).
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { RECORDING, SIGN_PNG, scenePng } from "./exam.ts";
@@ -57,7 +59,7 @@ const LISTENING = [
     id: "l2",
     title: "Listening Part 2",
     skill: "listening",
-    stimulus: { kind: "audio_asset", asset_id: "movers.mp3" },
+    stimulus: { kind: "audio_asset", asset_id: "movers.mp3", images: ["farm.png"] },
     items: [
       {
         item_type: "gap_fill",
@@ -180,6 +182,29 @@ const READING_WRITING = [
     ],
   },
   {
+    id: "rw5",
+    title: "Reading & Writing Part 5",
+    skill: "reading",
+    stimulus: {
+      kind: "gapped_text",
+      text: "Read the text. Write one word in each gap.\n\nTom lives (0) ...... a farm. He gets up (1) ...... six o'clock and feeds (2) ...... animals.",
+    },
+    items: [
+      {
+        item_type: "gap_fill",
+        id: "rw5-q1",
+        prompt: "Gap (1): one word.",
+        accepted: ["at"],
+      },
+      {
+        item_type: "gap_fill",
+        id: "rw5-q2",
+        prompt: "Gap (2): one word.",
+        accepted: ["the"],
+      },
+    ],
+  },
+  {
     id: "rw6",
     title: "Reading & Writing Part 6",
     skill: "writing",
@@ -194,6 +219,21 @@ const READING_WRITING = [
       },
     ],
   },
+  {
+    id: "rw7",
+    title: "Reading & Writing Part 7",
+    skill: "writing",
+    stimulus: { kind: "image_set", asset_ids: ["story-1.png", "story-2.png", "story-3.png"] },
+    items: [
+      {
+        item_type: "open_writing",
+        id: "rw7-q1",
+        prompt: "What happens to the boy and his kite?",
+        word_min: 20,
+        rubric: "Tells what happens to the boy and his kite.",
+      },
+    ],
+  },
 ];
 
 /** Writes the Movers exam and its `assets` folder into `dir`; returns the JSON file. */
@@ -202,6 +242,10 @@ export function writeMoversExam(dir: string): string {
   mkdirSync(assets, { recursive: true });
   writeFileSync(path.join(assets, "sign.png"), SIGN_PNG);
   writeFileSync(path.join(assets, "scene.png"), scenePng());
+  writeFileSync(path.join(assets, "farm.png"), scenePng());
+  for (const number of [1, 2, 3]) {
+    writeFileSync(path.join(assets, `story-${number}.png`), scenePng());
+  }
   writeFileSync(path.join(assets, "movers.mp3"), RECORDING);
   const file = path.join(dir, "movers.json");
   const exam = {

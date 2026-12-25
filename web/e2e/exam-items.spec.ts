@@ -1,10 +1,10 @@
 // The teacher's exam preview shows every item type as students see it,
-// with the answer key: each section of the made-up exam renders, fits the
+// with the answer key, under the runner's strip of parts: each section of the made-up exam renders, fits the
 // width and passes axe and Impeccable; the new fields work (a word count,
 // a pool letter that fits once, the key word's limits, marking a row); a
 // picture is coloured and drawn on in its window.
 import { type Page, expect } from "@playwright/test";
-import { axeViolations } from "./axe.ts";
+import { animationsDone, axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
 
@@ -22,18 +22,46 @@ const SECTIONS = [
   "Reasoning",
 ];
 
+/** The strip of parts over the part shown, as the runner has it. */
+function partNav(page: Page) {
+  return page.getByRole("navigation", { name: "Parts and questions" });
+}
+
 /** Opens the preview of the seeded exam. */
 async function openPreview(page: Page): Promise<void> {
   await page.goto(`/teacher/exams/${readSeed().examId}`);
-  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+  await expect(partNav(page)).toBeVisible();
 }
 
-/** Shows the section `title` and waits for its heading. */
+/** Shows the section `title` through its square ("R1, Reading Part 1: …") and waits for its heading. */
 async function openSection(page: Page, title: string): Promise<void> {
-  const nav = page.getByRole("navigation", { name: "Sections" });
-  await nav.getByRole("button", { name: title, exact: true }).click();
+  await partNav(page)
+    .getByRole("button", { name: new RegExp(`^[A-Z]+[\\d.]*, ${title}:`, "u") })
+    .click();
   await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
 }
+
+test("the preview shows the runner's strip of parts, not a list beside the part", async ({
+  page,
+}) => {
+  await openPreview(page);
+  await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
+  const nav = partNav(page);
+  for (const paper of ["Reading & Writing", "Listening"]) {
+    await expect(nav.getByText(paper, { exact: true }).first()).toBeVisible();
+  }
+  const first = nav.getByRole("button", { name: /^R1[.\d]*, Reading Part 1:/u });
+  await expect(first).toHaveAttribute("aria-current", "step");
+  await expect(nav.getByRole("button", { name: "Question 1, not answered" })).toBeVisible();
+  // The same strip again at the foot of the part.
+  await expect(page.getByRole("button", { name: /^R1[.\d]*, Reading Part 1:/u })).toHaveCount(2);
+
+  await openSection(page, "Listening Part 1");
+  await expect(nav.getByRole("button", { name: /^L1[.\d]*, Listening Part 1:/u })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+});
 
 test("every section renders, fits the width, passes axe and Impeccable", async ({
   page,
@@ -44,6 +72,8 @@ test("every section renders, fits the width, passes axe and Impeccable", async (
   await openPreview(page);
   for (const title of SECTIONS) {
     await openSection(page, title);
+    // The square turning current fades; axe reads the colours once it is still.
+    await animationsDone(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -143,6 +173,52 @@ test("a picture is coloured, and closing with changes asks first", async ({ page
   await expect(window).toBeHidden();
   await expect(picture.locator("[data-strokes] path")).toHaveCount(1);
   await expect(page.getByText("Answer: The ball is red.")).toBeVisible();
+});
+
+test("on a phone the colouring window gives the picture its width", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) >= 768, "Runs once, at a phone's width");
+  // An iPhone 12 Pro's screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPreview(page);
+  await openSection(page, "Listening Part 5");
+  await page.getByRole("button", { name: "Colour the picture" }).click();
+  const window = page.getByRole("dialog", { name: "Colour the ball." });
+  const picture = window.locator("img");
+  await expect(picture).toBeVisible();
+  const box = await picture.boundingBox();
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(box?.width ?? 0, "the picture's share of the screen's width").toBeGreaterThanOrEqual(
+    0.9 * width,
+  );
+  // The colours stay one row (scrolling sideways), with their names for screen readers.
+  const brushes = window.getByRole("button", { name: /^(blue|red|Eraser)$/u });
+  const tops = await brushes.evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size, "one row of colours").toBe(1);
+
+  // A tap lands in the picture's own pixels, whatever its size on the screen.
+  if (box === null) {
+    throw new Error("the colouring picture has no box");
+  }
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const [start, natural] = await Promise.all([
+    window.locator("[data-strokes] path").first().getAttribute("d"),
+    picture.evaluate((image: HTMLImageElement) => ({
+      w: image.naturalWidth,
+      h: image.naturalHeight,
+    })),
+  ]);
+  const [x, y] = (start ?? "").match(/-?\d+(?:\.\d+)?/gu)?.map(Number) ?? [];
+  expect(Math.abs((x ?? 0) - natural.w / 4), "x in the picture's pixels").toBeLessThan(
+    natural.w * 0.03,
+  );
+  expect(Math.abs((y ?? 0) - natural.h / 2), "y in the picture's pixels").toBeLessThan(
+    natural.h * 0.03,
+  );
 });
 
 test("a drawing is drawn with a pen, and the key shows on the picture", async ({ page }) => {

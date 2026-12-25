@@ -68,7 +68,7 @@ test("the search, the filters and the sort narrow and order the bank", async ({ 
 test("the minutes of each paper are set in the preview", async ({ page }) => {
   await page.goto("/teacher/exams");
   await page.getByRole("link", { name: DRAFT_TITLE, exact: true }).click();
-  const sections = page.getByRole("navigation", { name: "Sections" });
+  const sections = page.getByRole("navigation", { name: "Parts and questions" });
   for (const paper of ["Reading", "Writing", "Listening"]) {
     await expect(sections.getByText(paper, { exact: true }).first()).toBeVisible();
   }

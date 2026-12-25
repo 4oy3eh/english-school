@@ -13,3 +13,19 @@ export async function axeViolations(page: Page): Promise<string[]> {
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
   );
 }
+
+/**
+ * Waits for the page's finite animations and transitions to end: a check
+ * mid-fade measures half-mixed colours (a square turning current, a
+ * chooser fading out), not the ones the reader sees.
+ */
+export async function animationsDone(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
