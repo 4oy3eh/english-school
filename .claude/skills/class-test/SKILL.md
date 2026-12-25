@@ -121,11 +121,16 @@ the exam). The format is the importer's: sections with `skill`, a
 `crates/server/tests/exam_fixture` is a full example. The exam's `status`
 is `draft`. Ids carry a prefix of the group so two tests never share one.
 
-Check it: import it into a throwaway database, from this repository:
+Check it: import it into a throwaway database. Build in this repository,
+but run the import from a new empty folder: `import-exam` copies the assets
+into `.data/assets` of the folder it runs in, named by their id, and a
+fresh database counts ids from 1, so a run from this repository overwrites
+the pictures and recordings of the local app's exams.
 
 ```bash
-cargo build -q -p server
-cargo run -q -p dev-db -- target/debug/server import-exam <path to the json>
+cargo build -q -p server -p dev-db
+repo="$PWD"; check="$(mktemp -d)"
+(cd "$check" && "$repo/target/debug/dev-db" "$repo/target/debug/server" import-exam <absolute path to the json>)
 ```
 
 It must report every section, item and asset; fix and repeat until it does.
