@@ -7,6 +7,7 @@ pub mod ai;
 pub mod assignments;
 pub mod attempts;
 pub mod auth;
+pub mod client;
 pub mod db;
 pub mod exams;
 pub mod explanations;
@@ -133,7 +134,9 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 
 /// Builds the application router with every route of the server, behind the
 /// session and login middleware. The exe (feature `bundle`) serves the
-/// embedded web app for every other path.
+/// embedded web app for every other path. Serve it with
+/// `into_make_service_with_connect_info::<SocketAddr>()`, so that
+/// [`client::ClientAddr`] knows the peer.
 pub fn router(state: AppState) -> Router {
     let login_layer = login::layer(state.pool.clone());
     let (api_routes, _) = api();

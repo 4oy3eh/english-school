@@ -83,7 +83,8 @@ async fn serve() -> Result<(), db::Error> {
     state.ai = ai;
     state.network.set_local(addr);
     let network = state.network.clone();
-    axum::serve(listener, server::router(state))
+    let app = server::router(state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     network.close();
