@@ -3,6 +3,49 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-25 — The preview shows the runner's layout; larger writing pictures
+
+- The teacher's exam preview ("What the student sees") shows the exam as
+  the runner does: the strip of part squares under each paper's name over
+  and under the part, the part's question buttons, a second task under its
+  story, with the answers and explanations added. The list of sections
+  beside the part is gone, so the part gets the page's width and lays out
+  as on a computer (it laid out as on a phone before). Answers typed in
+  the preview stay while moving between parts and tick their squares.
+- A writing task with one picture (Movers Reading & Writing Part 6, B1
+  Writing Part 1) shows it as large as Movers Listening Part 1's, beside
+  the task and held in view; on a phone at full width above the task (it
+  was 96 px high there). A story from three pictures (A2 Key Writing
+  Part 7) shows them equal and centred in a row, one under another on a
+  phone.
+- A part's picture may be as high as the screen under the bar (70 % of it
+  before), so Movers Listening Part 1's picture is larger.
+- A pool's example picture (Movers Listening Part 3) is as
+  large as the pool's pictures.
+- A form's gap stays on one line with the word before it ("Name of farm:
+  Sunny [field]"); a gap prompt without a gap mark has its field at its
+  end.
+- A second task under its story no longer repeats a short line quoted
+  from the story.
+- The runner's bar shows a long test title in a smaller type on one line
+  (two on a phone), cut with an ellipsis; the whole title is in its
+  tooltip and read by screen readers.
+- A part whose questions are answered from a pool of pictures (Movers
+  Listening Part 3) shows the pool beside the questions, held in view, two
+  pictures a row; on a phone as a bar at the screen's foot. Each picture's
+  letter is struck through once per question that chose it.
+- A picture that only illustrates a part (Movers Listening Part 2's form)
+  is shown once above it at the content's width; only a part answered by
+  looking at its picture splits the screen.
+- Questions whose options are bare letters show them in a row in their
+  own order (A, B, C…), not shuffled.
+- A gap to write in inside a text (B2 First Use of English Parts 2 and 3)
+  is a field in the text, in sync with its question under the text; the
+  example gap (0) stays as printed.
+- On a phone the colouring window takes the whole screen and gives the
+  picture its width: the colours are a single row that scrolls sideways,
+  "Undo" and "Clear" are icons with their names in a tooltip.
+
 ## 2026-12-25 — A teacher's quick marks are no longer dropped
 
 - Marking a writing task subscale by subscale, a click on the next mark
