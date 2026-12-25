@@ -63,8 +63,25 @@ async function openSquare(page: Page, code: string, heading: string): Promise<vo
   await expect(page.getByRole("heading", { level: 2, name: heading }).first()).toBeVisible();
 }
 
-/** Checks the page as shown: no sideways scroll, axe and Impeccable clean. */
+/**
+ * Waits for the page's finite animations and transitions to end: a check
+ * mid-fade measures half-mixed colours (a square turning current, a
+ * chooser fading out), not the ones the student reads.
+ */
+async function animationsDone(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/** Checks the page as shown, once it is still: no sideways scroll, axe and Impeccable clean. */
 async function expectClean(page: Page, cdpPort: number, what: string): Promise<void> {
+  await animationsDone(page);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -105,9 +122,6 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
   await enlarge.click();
   const enlarged = student.getByRole("dialog", { name: "The picture, enlarged" });
   await expect(enlarged).toBeVisible();
-  await enlarged.evaluate((popup) =>
-    Promise.all(popup.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-  );
   await expectClean(student, cdpPort, "the enlarged picture");
   await enlarged.getByRole("button", { name: "Close the picture" }).click();
   await expect(enlarged).toBeHidden();
@@ -205,10 +219,7 @@ test("a gap answered in the text shows in the question under it, and back", asyn
   await student.getByRole("button", { name: "(1) no answer" }).click();
   const chooser = student.getByRole("dialog", { name: "Gap 1" });
   await expect(chooser).toBeVisible();
-  // Its fade-in done: axe measures a half-faded chooser's colours, not its own.
-  await chooser.evaluate((popup) =>
-    Promise.all(popup.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-  );
+  await animationsDone(student);
   // axe only: the detector's own connection takes the focus, which closes the chooser.
   expect(await axeViolations(student), "a gap's chooser: axe violations").toEqual([]);
   // The options may come shuffled: the word, not its letter.
