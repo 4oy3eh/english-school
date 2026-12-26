@@ -44,9 +44,15 @@ run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, sc
             device, user_agent, received_at
      from integrity_events where attempt_id in ($ids) order by attempt_id, page, seq" >"$out/events.csv"
 
-# Every saved change of an answer, with its text: the history of a Writing text.
+# The answer events grading wrote: one per item at the hand-in (and a
+# teacher's change of a mark), not every save.
 run "select attempt_id, exam_item_id as item_id, answer, correct, response_ms, answered_at, replaces
      from answer_events where attempt_id in ($ids) order by attempt_id, id" >"$out/history.csv"
+
+# Every save of an answer as one splice in code points (step 3.5a):
+# text[:pos] + ins + text[pos + del:], replayed from "" in revision order.
+run "select attempt_id, item_id, revision, at, pos, del, ins
+     from answer_revisions where attempt_id in ($ids) order by attempt_id, item_id, revision" >"$out/revisions.csv"
 
 run "select attempt_id, item_id, answer, revision, first_answered_at, answered_at
      from attempt_answers where attempt_id in ($ids)" >"$out/answers.csv"

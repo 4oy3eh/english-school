@@ -13,6 +13,13 @@ pastes from inside the test (allowed), pastes and drops from outside
 without typing (`insert`). Each event has the page's monotonic clock, so the
 gaps between events of one page are exact to the millisecond.
 
+Since step 3.5a the server also keeps every save of every answer
+(`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
+save, in code points, deleted text included. Replayed in order from an
+empty text it gives the saved answer, so how a Writing text was composed,
+what was deleted and what came in at once can be read exactly. Attempts
+from before have no revisions.
+
 The review gives the teacher evidence to talk to the student, not a
 punishment. The teacher decides what counts.
 
@@ -45,7 +52,8 @@ bash .claude/skills/integrity-review/scripts/export.sh <scratchpad>/integrity 13
 ```
 
 `export.sh` opens a read-only transaction and writes `attempts`, `items`,
-`events`, `history`, `answers`, `seen`, `marks`, `tracks` and `time` as CSV.
+`events`, `history`, `revisions`, `answers`, `seen`, `marks`, `tracks` and
+`time` as CSV. An older export without `revisions.csv` still loads.
 
 ## 2. Reports
 
@@ -54,16 +62,24 @@ R=.claude/skills/integrity-review/scripts/review.py
 python -X utf8 $R <dir> away <attempt>      # each leave, its length, the 60 s after return
 python -X utf8 $R <dir> parts <attempt>     # per part: first seen, pace, marks, peers right
 python -X utf8 $R <dir> writing <attempt>   # Writing: speed, saves, pauses placed in the text
+python -X utf8 $R <dir> replay <attempt> [<item>]  # every save: deleted, inserted, text at each pause
 python -X utf8 $R <dir> listening <attempt> # answers while the recording played or after
 python -X utf8 $R <dir> timeline <attempt>  # every event with the gap before it
 ```
 
 - `parts` uses the current marks: after a teacher annulled a part, its answers
   show 0. The key's own result is `by_key` in `marks.csv`.
-- `writing` places a pause by the share of typing done before it. The place
-  is approximate, within a few words.
-- The text's own history is in `history.csv`: the saved versions of the
-  answer, one per save.
+- `writing` places each pause exactly, where the save after it changed the
+  text, and gives the largest single insert and the characters deleted.
+  Without revisions (an older attempt) it places a pause by the share of
+  typing done before it, within a few words.
+- `replay` prints every save of an answer (`--pause` seconds, default 8,
+  mark a pause, before which the whole text as it stood is printed).
+  "log truncated" means the attempt's log was full (20 000 saves or 4 MB
+  of inserted text): the answer was saved, its later changes were not.
+- The text's history is in `revisions.csv`, not `history.csv`: grading
+  writes `history.csv` (`answer_events`) once per answered item at the
+  hand-in, plus a row when the teacher turns an answer right or wrong.
 
 ## 3. Read the signs
 
@@ -92,13 +108,22 @@ elsewhere.
   runs without a pause, pauses in the middle of a word or a phrase instead
   of between ideas, and few corrections. Retyping from another screen
   looks like this. The runner sends at most one answer event per 2 s, so
-  short gaps are invisible; the answer's saves (one after each pause of a
-  second) show a letter-by-letter typist.
+  short gaps are invisible in the events; the revisions (one save after
+  each pause of a second) show the rhythm: `writing`, `replay`.
 - **The level does not match.** Writing far above the student's Listening,
   their earlier work, or their Reading of the same grammar. AI text at B1
   is fluent, error-free and generic. A learner's text has calques from the
   first language, the same grammar slip again and again, and simpler words
   around hard ones.
+- **A text that grows in long even inserts and is never revised.** A save
+  comes a second after typing stops, so one insert of 150 characters or
+  more is that much typed without a pause; a learner stops to think. Few
+  deleted characters, every change at the end of the text, no sentence
+  ever reworded: retyping from another screen looks like this. Compare
+  the largest insert and the deleted share with the peers' (`writing`).
+- **Deleted text from elsewhere.** A deleted span in another language, of
+  another level than the rest, or a sentence that answers a different
+  question: read what `replay` shows was removed.
 - **The text came before the reading.** The first answer or the first
   keystroke of a part comes sooner than reading its text could take: a few
   seconds after the part was first shown.
@@ -114,6 +139,8 @@ elsewhere.
   calques. Mistakes the student also makes in Reading.
 - **Pauses where a person thinks:** before a new idea, at the start of a
   paragraph, before a hard word, followed by rewriting.
+- **A text built and rebuilt:** going back to earlier sentences, deleting
+  and rephrasing, fixing the student's own learner mistakes (`replay`).
 - **Leaves that change nothing:** a short absence followed by the same pace
   and the same accuracy as before.
 
@@ -125,6 +152,10 @@ elsewhere.
 - Only the first view of each part is saved (`attempt_sections_seen`).
   Going back to a part leaves no event, so how long a student spent on a
   part is known only from its answer events.
+- Revisions are saves, not keystrokes: a save comes a second after typing
+  stops. Saves made offline reach the server as one save, one bigger
+  splice: check the events for a lost connection before reading a big
+  insert as a sign.
 - A blur is also a notification, an alt-tab to the music app, a phone
   dropped on the keyboard. Its length and what follows it matter, not the
   event itself.

@@ -9,7 +9,7 @@ never here.
 | File | What it holds |
 |---|---|
 | `SKILL.md` | The steps: export, the five reports, the signs (strong, medium, honest work), the limits of the data, the report with a confidence level, the oral checks. |
-| `scripts/export.sh` | Exports some attempts' events, answers, answer history, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |
-| `scripts/review.py` | `Data`, `Event` and the reports: `away` (each leave and the minute after return), `parts` (pace and marks against the peers), `writing` (speed, saves and pauses placed in the text), `listening` (answers while the recording played or after), `timeline`. |
+| `scripts/export.sh` | Exports some attempts' events, answers, answer events, answer revisions, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |
+| `scripts/review.py` | `Data`, `Event`, `Step` (a revision replayed) and the reports: `away` (each leave and the minute after return), `parts` (pace and marks against the peers), `writing` (speed, saves and pauses placed in the text, exactly from the revisions), `replay` (every save of an answer, the text at each pause), `listening` (answers while the recording played or after), `timeline`. |
 
 The Python script needs only the standard library (Python 3.11 or newer).

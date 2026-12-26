@@ -3,6 +3,7 @@
     python -X utf8 review.py DIR away ATTEMPT       # leaving the page, what came next
     python -X utf8 review.py DIR parts ATTEMPT      # per part: time, pace, peers
     python -X utf8 review.py DIR writing ATTEMPT    # typing runs and pauses
+    python -X utf8 review.py DIR replay ATTEMPT [ITEM]  # every revision of a text
     python -X utf8 review.py DIR listening ATTEMPT  # answers during or after the recording
     python -X utf8 review.py DIR timeline ATTEMPT   # every event with its gap
 
@@ -10,6 +11,12 @@ Times are printed in local time (`--utc-offset`, hours, default 2: Kyiv in
 winter). An event's time is its page's clock (`page_ms`, exact between events
 of one page) placed by the earliest arrival on the server, so a slow network
 never stretches the gaps.
+
+`revisions.csv` (step 3.5a) holds every saved change of an answer as one
+splice counted in code points: `text[:pos] + ins + text[pos + del:]`
+replayed from "" gives the saved answer. An export made before it existed
+has no such file and still loads; `writing` then falls back to the answer
+events.
 """
 
 import argparse
@@ -44,6 +51,27 @@ class Event:
 
 
 @dataclass
+class Step:
+    """One revision of an answer, replayed.
+
+    Attributes:
+        at: When the server stored it.
+        revision: The client's counter of the save.
+        pos: Code points kept before the change.
+        deleted: The text the change removed.
+        inserted: The text it put at `pos`.
+        text: The whole answer after it.
+    """
+
+    at: dt.datetime
+    revision: int
+    pos: int
+    deleted: str
+    inserted: str
+    text: str
+
+
+@dataclass
 class Data:
     """The exported tables of every attempt in the folder.
 
@@ -58,6 +86,9 @@ class Data:
         marks: (attempt id, item id) to the marks row.
         names: Attempt id to the student's username.
         tracks: (attempt id, section id) to the recording's last state.
+        revisions: (attempt id, item id) to its revision rows in order;
+            empty for an export made before `revisions.csv` existed.
+        has_revisions: Whether the export has `revisions.csv`.
     """
 
     items: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -69,6 +100,8 @@ class Data:
     marks: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)
     names: dict[str, str] = field(default_factory=dict)
     tracks: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)
+    revisions: dict[tuple[str, str], list[dict[str, str]]] = field(default_factory=dict)
+    has_revisions: bool = False
 
 
 def rows(folder: Path, name: str) -> list[dict[str, str]]:
@@ -151,7 +184,57 @@ def load(folder: Path) -> Data:
         data.names[row["attempt_id"]] = row["username"]
     for row in rows(folder, "tracks"):
         data.tracks[(row["attempt_id"], row["section_id"])] = row
+    data.has_revisions = (folder / "revisions.csv").exists()
+    if data.has_revisions:
+        for row in rows(folder, "revisions"):
+            data.revisions.setdefault((row["attempt_id"], row["item_id"]), []).append(row)
+        for kept in data.revisions.values():
+            kept.sort(key=lambda row: int(row["revision"]))
     return data
+
+
+def replay(revisions: list[dict[str, str]]) -> list[Step]:
+    """Replays an answer's revisions from an empty text.
+
+    Args:
+        revisions: Its rows of `revisions.csv` in revision order.
+
+    Returns:
+        Each revision with what it removed and the text after it.
+    """
+    text = ""
+    steps = []
+    for row in revisions:
+        pos, removed = int(row["pos"]), int(row["del"])
+        deleted = text[pos : pos + removed]
+        text = text[:pos] + row["ins"] + text[pos + removed :]
+        steps.append(Step(stamp(row["at"]), int(row["revision"]), pos, deleted, row["ins"], text))
+    return steps
+
+
+def truncation(data: Data, attempt: str, item: str, steps: list[Step]) -> str:
+    """Says when the replay does not reach the saved answer.
+
+    The log of an attempt stops at 20 000 revisions or 4 MB of inserted
+    text; the answer is still saved after that.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: The item id.
+        steps: Its replayed revisions.
+
+    Returns:
+        A warning line, or "" when the replay gives the saved answer.
+    """
+    saved = data.answers.get((attempt, item), {}).get("answer", "")
+    replayed = steps[-1].text if steps else ""
+    if replayed == saved:
+        return ""
+    return (
+        f"  log truncated: the revisions give {len(replayed)} chars, the saved answer has "
+        f"{len(saved)}; what follows the last revision is unknown"
+    )
 
 
 def where(data: Data, item_id: str) -> str:
@@ -291,25 +374,99 @@ def report_parts(data: Data, attempt: str, offset: dt.timedelta) -> None:
         print("\n".join(part_lines(data, attempt, section, offset)))
 
 
+def flat(text: str) -> str:
+    """Puts a text on one line: line breaks as ¶.
+
+    Args:
+        text: The text.
+
+    Returns:
+        The text on one line.
+    """
+    return text.replace("\r", "").replace("\n", "¶")
+
+
+def shown(text: str, limit: int) -> str:
+    """Shortens a piece of text for one line, line breaks as ¶.
+
+    Args:
+        text: The text.
+        limit: Most characters kept.
+
+    Returns:
+        The text, cut in the middle with … when longer.
+    """
+    text = flat(text)
+    if len(text) <= limit:
+        return text
+    half = limit // 2
+    return text[:half] + "…" + text[-half:]
+
+
+def writing_by_revisions(data: Data, attempt: str, item: str, offset: dt.timedelta, pause: float) -> None:
+    """Prints a Writing text from its revisions, pauses placed exactly.
+
+    A revision is saved a second after typing stops, so the gap between two
+    revisions is the typing of the second plus the pause before it. A
+    pause is placed at the position where the next revision changed the
+    text, in the text as it stood then.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: The Writing item.
+        offset: Local time minus UTC.
+        pause: Seconds between revisions that count as a pause.
+    """
+    steps = replay(data.revisions[(attempt, item)])
+    gaps = [(b.at - a.at).total_seconds() for a, b in zip(steps, steps[1:], strict=False)]
+    typing = sum(g for g in gaps if g < pause) or 1.0
+    text = steps[-1].text
+    largest = max(steps, key=lambda step: len(step.inserted))
+    deleted = [step for step in steps if step.deleted]
+    print(
+        f"\n== {where(data, item)}: {(steps[0].at + offset):%H:%M:%S}-{(steps[-1].at + offset):%H:%M:%S} "
+        f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, {len(steps)} revisions\n"
+        f"  largest single insert {len(largest.inserted)} chars at {(largest.at + offset):%H:%M:%S} "
+        f"(r{largest.revision}): {shown(largest.inserted, 80)!r}\n"
+        f"  deleted {sum(len(step.deleted) for step in deleted)} chars in {len(deleted)} revisions"
+    )
+    for gap, before, after in zip(gaps, steps, steps[1:], strict=False):
+        if gap >= pause:
+            spot = after.pos
+            context = shown(before.text[max(0, spot - 30) : spot], 30) + " ▮ " + shown(before.text[spot : spot + 20], 20)
+            then = f" then deletes {shown(after.deleted, 30)!r}" if after.deleted else ""
+            print(f"  pause {gap:5.0f}s at {(before.at + offset):%H:%M:%S} …{context}…{then}")
+    small = [g for g in gaps if g < pause]
+    if small:
+        print(f"  gaps under {pause:.0f}s: median {statistics.median(small):.1f}s over {len(small)}")
+    if note := truncation(data, attempt, item, steps):
+        print(note)
+
+
 def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float) -> None:
     """Prints each Writing text as typing runs and the pauses between them.
 
-    A pause is placed in the final text by the share of typing done before
-    it, so the context is approximate. Learners pause between ideas and
-    before hard words; retyping from another screen gives even runs with
-    pauses in mid-sentence, at the seams of the source's chunks. The runner
-    sends at most one answer event per 2 s (`ANSWER_GAP_MS`), so gaps under
-    that are never seen; the answer's revisions (one per save after a
-    second's pause) show the rhythm better.
+    With revisions (`writing_by_revisions`) the pauses are placed exactly.
+    Without them (an export made before `revisions.csv`), a pause is placed
+    in the final text by the share of typing done before it, so the context
+    is approximate. Learners pause between ideas and before hard words;
+    retyping from another screen gives even runs with pauses in
+    mid-sentence, at the seams of the source's chunks. The runner sends at
+    most one answer event per 2 s (`ANSWER_GAP_MS`), so gaps under that are
+    never seen in the events.
 
     Args:
         data: The export.
         attempt: The attempt id.
         offset: Local time minus UTC.
-        pause: Seconds without an answer event that count as a pause.
+        pause: Seconds without a save or an answer event that count as a pause.
     """
     writing = [i for i in data.own.get(attempt, []) if data.items[i]["skill"] == "writing"]
     for item in writing:
+        if data.revisions.get((attempt, item)):
+            writing_by_revisions(data, attempt, item, offset, pause)
+            continue
         times = [e.at for e in data.events.get(attempt, []) if e.kind == "answer" and e.item_id == item]
         answer = data.answers.get((attempt, item), {})
         text = answer.get("answer", "").replace("\r", "")
@@ -333,6 +490,42 @@ def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float)
                 done += gap
         small = [g for g in gaps if g < pause]
         print(f"  gaps under {pause:.0f}s: median {statistics.median(small):.1f}s over {len(small)}")
+
+
+def report_replay(data: Data, attempt: str, item: str | None, offset: dt.timedelta, pause: float) -> None:
+    """Prints every revision of the attempt's answers, the text at each pause.
+
+    Each line is one save: its time, the gap since the save before, where
+    the change starts (code points), what it removed and what it put there.
+    Before a save that comes after a pause, the whole text as it stood is
+    printed, with ▮ where the next change starts.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: One item id, or None for every item with revisions.
+        offset: Local time minus UTC.
+        pause: Seconds between saves that count as a pause.
+    """
+    if not data.has_revisions:
+        print("no revisions.csv: this export was made before revisions were recorded")
+        return
+    items = [item] if item else [i for i in data.own.get(attempt, []) if (attempt, i) in data.revisions]
+    for one in items:
+        steps = replay(data.revisions.get((attempt, one), []))
+        print(f"\n== {where(data, one) or one}: {len(steps)} revisions, {len(steps[-1].text) if steps else 0} chars")
+        before: Step | None = None
+        for step in steps:
+            gap = (step.at - before.at).total_seconds() if before else 0.0
+            if before and gap >= pause:
+                print(f"  -- pause {gap:.0f}s, the text then: {flat(before.text[: step.pos])} ▮ {flat(before.text[step.pos :])}")
+            print(
+                f"  {(step.at + offset):%H:%M:%S} {gap:6.1f}s r{step.revision:<4} @{step.pos:<5} "
+                f"-{shown(step.deleted, 60)!r} +{shown(step.inserted, 60)!r}"
+            )
+            before = step
+        if note := truncation(data, attempt, one, steps):
+            print(note)
 
 
 def report_listening(data: Data, attempt: str, offset: dt.timedelta) -> None:
@@ -376,16 +569,19 @@ def main() -> None:
     """Parses the command line and prints the chosen report."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("report", choices=["away", "parts", "writing", "listening", "timeline"])
+    parser.add_argument("report", choices=["away", "parts", "writing", "replay", "listening", "timeline"])
     parser.add_argument("attempt")
+    parser.add_argument("item", nargs="?", help="replay: one item id (default: every item)")
     parser.add_argument("--utc-offset", type=float, default=2.0)
-    parser.add_argument("--pause", type=float, default=8.0, help="writing: seconds that make a pause")
+    parser.add_argument("--pause", type=float, default=8.0, help="writing, replay: seconds that make a pause")
     args = parser.parse_args()
     data = load(args.folder)
     offset = dt.timedelta(hours=args.utc_offset)
     print(f"attempt {args.attempt} ({data.names.get(args.attempt, '?')})")
     if args.report == "writing":
         report_writing(data, args.attempt, offset, args.pause)
+    elif args.report == "replay":
+        report_replay(data, args.attempt, args.item, offset, args.pause)
     else:
         reports = {"away": report_away, "parts": report_parts, "listening": report_listening, "timeline": report_timeline}
         reports[args.report](data, args.attempt, offset)
