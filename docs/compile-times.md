@@ -78,6 +78,7 @@ Seconds, median of three runs.
 | 3.4b integrity rules | 9.4 |
 | 4.2a writing by AI | 5.7 |
 | 4.2b feedback by skill | 11.7 ⚠ |
+| 3.5a answer revisions | 38.5 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -209,6 +210,14 @@ Seconds, median of three runs.
   gave 15.0, 11.5, 11.6 s, the same median. The step adds no measurable
   time: two modules in `server` (`results/feedback.rs`,
   `results/feedback_prompt.rs`), no dependency.
+- Step 3.5a: runs 38.5, 32.0, 45.6 s, then 52.2, 36.2, 103.5 s; `main`
+  measured in the same worktree between them gave 59.4, 41.7, 76.7 s. The
+  machine was saturated (CPU at 100 %, other agents running their gates
+  and dozens of Postgres processes at once), so the row is not comparable
+  with the others; against `main` the step adds no measurable time. Two
+  small modules in `server` (`attempts/splice.rs`, pure; `attempts/answers.rs`,
+  five `sqlx` queries in place of one), no dependency. Measure again on a
+  quiet machine before reading anything into it.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.
