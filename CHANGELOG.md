@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — Every save of an answer kept (step 3.5a)
+
+- `answer_revisions` (migration 0027): each save of any answer stored as
+  one splice from the answer before it, in Unicode code points, deleted
+  text included, written with the answer in one transaction. A late save
+  with a lower revision adds nothing. Per attempt at most 20 000 rows and
+  4 MB of inserted text; past that the answer still saves and the server
+  logs a warning. Append-only; `delete_answer_revisions(started_before)`
+  is the one way to remove rows (whole attempts), for a retention period
+  the owner decides later. Grading never reads it (tested).
+- `integrity-review`: `export.sh` writes `revisions.csv`; `review.py
+  replay` prints every save with what it deleted and inserted and the
+  text at each pause, and `writing` places pauses exactly and reports the
+  largest single insert and the deleted characters. Older exports still
+  load. `SKILL.md` no longer says `history.csv` holds every save, and
+  lists the signs the revisions show.
+- `docs/PLAN.md`: step 3.5, behaviour logs, with the owner's decisions.
+
 ## 2026-12-26 — Plan after the exam days
 
 - `docs/PLAN.md`: the exam-day checklist marked done (the shutdown stays

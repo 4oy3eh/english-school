@@ -32,6 +32,7 @@ Update this table in the PR that finishes a step.
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
 | 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
 | 3.4 | Done: 3.4a (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused), 3.4b (the rules, the signals on the work page and in the results table) | 3.2 | 3.3, 4.1 |
+| 3.5 | 3.5a done (text revisions); 3.5b, 3.5c in progress | 3.4 | 4.x |
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
@@ -54,7 +55,8 @@ After the exam days the owner set this order. One PR each, a session each.
    `crates/server/src/ai/jobs.rs`), but an API provider with no key is
    never asked, so the job waits forever. The fix counts only available
    providers, and Settings › AI shows a provider with no key as off.
-3. **Behaviour logs of an attempt** (owner, 2026-12-25): every move
+3. **Behaviour logs of an attempt** (owner, 2026-12-25), in progress as
+   step 3.5: every move
    between parts, opening a question, each autosaved revision of a
    Writing text, the paragraph of a long text on screen, the device model
    and screen size once per new browser. Small in storage. The first big
@@ -433,6 +435,67 @@ The owner marks it important.
   integrity); a flagged attempt keeps its marks in `tests/integrity.rs`
   (`a_flagged_attempt_keeps_its_marks`); the teacher sees the signal in
   `web/e2e/runner.spec.ts`.
+
+### Step 3.5. Behaviour logs of an attempt
+
+Approved by the owner on 2026-12-26.
+
+- Goal: an investigation tells where a student was during any pause,
+  whether they reopened a part, how a Writing text was composed, which
+  paragraph of a long text was on screen, and which device was used.
+  Small in storage (about 150 KB per full B2 paper). No new flags: the
+  logs feed the teacher's behaviour list and the `integrity-review`
+  skill (suspicion comes from the skill, not a script).
+- Owner's decisions (2026-12-26):
+  1. Revisions for every item, not only Writing.
+  2. Deleted text is kept in the revisions. How long is decided later,
+     but retention is possible now: the append-only trigger lets one
+     deliberate delete through (tested), with no schedule yet.
+  3. Device info once per new browser (first page load with a new
+     device id); the export joins it by device id across attempts.
+  4. No phone model on the classroom's plain-HTTP network
+     (`userAgentData` needs a secure context): screen size and DPR only.
+  5. No new flags; the skill reads the logs.
+  6. With revisions in place, Writing `answer` events thin out (one per
+     10 s per item instead of 2 s), once it is checked that the rules use
+     only the first answer per item.
+  7. Thresholds: `para` dwell 2 s, scroll settle 1.5 s, a long text is
+     taller than the viewport, 8 000 view events per attempt.
+- 3.5a, text revisions (server): `answer_revisions`, one row per save of
+  any answer, the change from the answer before as one splice in Unicode
+  code points (`pos`, `del`, `ins`), so Python replays it with `str`
+  slicing; replayed from "" it gives `attempt_answers.answer`. Written by
+  the server inside the answer's save; a late lower revision adds no row.
+  Caps per attempt: 20 000 rows and 4 MB of inserted text, past which the
+  answer still saves with a logged warning. Append-only; retention only
+  through `delete_answer_revisions(started_before)`, whole attempts.
+  Export: `revisions.csv`; `review.py replay` and exact pauses in
+  `writing`. Done when every text of a new attempt replays exactly from
+  its revisions and grading provably never reads them: replay over HTTP
+  in `tests/revisions.rs`, the splices in `src/attempts/splice_tests.rs`
+  (proven to fail once with a byte-indexed position on Cyrillic), the
+  isolation in `src/integrity/rules_tests.rs`.
+- 3.5b, moves, opens and device: new kinds `part` (the part on screen,
+  the review screen too), `open` (focusing a question or opening a gap's
+  chooser) and `device_info` (model where the browser gives it, screen,
+  DPR) in `integrity_events`; view kinds have their own budget and are
+  skipped past it with a 204, never a 413 that loses leaves. The client
+  debounces its queue writes and drops view events first. The teacher's
+  behaviour list shows them, collapsed. Export: `timeline` names the part
+  and question, `parts` shows visits and real time, new `where` and
+  `devices` reports. Done when "where was the student in this pause, did
+  they reopen Writing" is answered from an export.
+- 3.5c, paragraph on screen: kind `para` (`para_from`, `para_to`)
+  recorded after scrolling settles for 1.5 s and the range holds 2 s; the
+  paragraph rule (blank lines, else single line breaks, from 0) is shared
+  by the runner and `review.py`. Done when a reviewer can say which
+  paragraphs were on screen during any pause.
+- Risks: privacy (deleted text and a fingerprint-grade device record are
+  student data; exports stay in the scratchpad); a buggy page flooding
+  the table (budgets and caps); cheap phones (no work while scrolling);
+  offline saves merge into one bigger splice (accepted, documented in the
+  skill); a validation bug in a new kind drops a whole batch (a test per
+  kind).
 
 ## Stage 4. AI
 
