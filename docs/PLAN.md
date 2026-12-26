@@ -36,9 +36,38 @@ Update this table in the PR that finishes a step.
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
 | 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together), 5.1h done (the gaps the owner decided on 2026-12-24), 5.1i done (picking one's name from a test's link). Done | 3.2 | 4.x |
-| 5.2 | Not started | 5.1 | — |
-| 6.1 | Not started | — | any step |
-| 7.1 | Not started | 3.3 | 5.x |
+| 5.2 | Not started; after the queue below (owner, 2026-12-26) | 5.1 | — |
+| 6.1 | Not started; in the queue below | — | any step |
+| 7.1 | Not started; later, together with 2.2b (owner, 2026-12-26) | 3.3 | 5.x |
+
+### Next, in order (owner, 2026-12-26)
+
+After the exam days the owner set this order. One PR each, a session each.
+
+1. **The `integrity-review` skill learns from the owner.** It keeps the
+   owner's verdicts and reasoning on past cases (in the content repository:
+   they name students) and reads them before every review, so its signals
+   follow how the owner judges.
+2. **An AI provider without its key counts as off.** A job that fails at
+   the Claude Code worker goes back to `pending` while any *enabled*
+   provider has not failed on it (`requeue_or_fail` in
+   `crates/server/src/ai/jobs.rs`), but an API provider with no key is
+   never asked, so the job waits forever. The fix counts only available
+   providers, and Settings › AI shows a provider with no key as off.
+3. **Behaviour logs of an attempt** (owner, 2026-12-25): every move
+   between parts, opening a question, each autosaved revision of a
+   Writing text, the paragraph of a long text on screen, the device model
+   and screen size once per new browser. Small in storage. The first big
+   task after 1–2.
+4. **An MCP server for the app**, so Claude controls it through tools
+   instead of raw HTTP calls (results, marks, AI jobs, tests, links). The
+   owner has not used MCP before: explain it while building. Research the
+   current Rust MCP SDK first (`research` skill).
+5. **Backups (step 6.1)**: the database copied to the teacher's PC every
+   hour, free of charge.
+6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),
+   shutting the exam server down after 2026-12-28 (dump, restore on the
+   PC and check, then delete the droplet).
 
 Parallel steps share no migration number and no screen; the second to merge
 rebases, renumbers its migration and regenerates `web/openapi.json`.
@@ -672,23 +701,28 @@ keeps working between them: until 5.1e the lesson's start form offered only
 Every group sits its own test in a window for the whole of 2026-12-25,
 one attempt, from a link with the list of its names (5.1i). In order:
 
-1. [ ] The owner opens a cloud account (DigitalOcean, a 2 vCPU / 4 GB
+1. [x] The owner opens a cloud account (DigitalOcean, a 2 vCPU / 4 GB
    droplet in Frankfurt, billed by the second, about $2 for two days;
    research in `DECISIONS.md`, "Exam day on a rented server").
 2. [x] Picking one's name from a test's link (5.1i).
-3. [ ] The owner tries a test from the link on the PC, as a student.
-4. [ ] The server on the droplet: the release build with the web inside
+3. [ ] The owner tries a test from the link on the PC, as a student (not recorded; the students took the tests from the links).
+4. [x] The server on the droplet: the release build with the web inside
    (`bundle`), PostgreSQL on the same machine, HTTPS by Caddy, the
-   certificate taken the day before; a load test of 100 students.
-5. [ ] A test for each group, from the teacher's ChatGPT answer about it,
+   certificate taken the day before; a load test of 100 students. Hourly
+   database dumps on the droplet.
+5. [x] A test for each group, from the teacher's ChatGPT answer about it,
    by the Claude Code skill that makes such tests (Cambridge texts and
    writing tasks plus Claude's short tasks on the class's words, the
    teacher approves each, `DECISIONS.md`, "Mixed tests"); the skill asks
-   for books when a level has too few.
-6. [ ] The groups' students as accounts without a password, a test per
-   group open 2026-12-25 00:00–23:59, the links to the teacher.
-7. [ ] 2026-12-26: a dump of the database copied to the PC and restored
-   there before the droplet is destroyed.
+   for books when a level has too few. Twelve group tests in the end; the
+   C1 group and part of the B1+ test use EngExam papers checked against
+   our Cambridge books, because the students may know the free Cambridge
+   samples (owner, 2026-12-26).
+6. [x] The groups' students as accounts without a password, a test per
+   group, the links to the teacher. The window became 2026-12-25 12:00 UTC
+   to 2026-12-28 21:59 UTC.
+7. [ ] After the window: a dump of the database copied to the PC and
+   restored there before the droplet is destroyed (queue item 6).
 
 ### Step 5.2. Together: answering in turn, two screens
 
