@@ -111,9 +111,17 @@ pub fn available_order(
         .collect()
 }
 
+/// Whether `name` can be turned on: Claude Code always (its jobs wait for
+/// a skill to ask), an API only when `api_available` says its key and
+/// model are configured. One that cannot counts as off wherever the order
+/// and the fall through are worked out, whatever its switch says.
+pub fn can_be_on(name: ProviderName, api_available: impl Fn(ProviderName) -> bool) -> bool {
+    name == ProviderName::ClaudeCode || api_available(name)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ProviderName, ProviderRow, available_order};
+    use super::{ProviderName, ProviderRow, available_order, can_be_on};
 
     const fn row(name: ProviderName, enabled: bool) -> ProviderRow {
         ProviderRow { name, enabled }
@@ -131,6 +139,15 @@ mod tests {
         let order = available_order(&rows, |name| name != ProviderName::ClaudeCode);
 
         assert_eq!(order, vec![ProviderName::Gemini, ProviderName::ClaudeApi]);
+    }
+
+    #[test]
+    fn claude_code_can_always_be_on_and_an_api_only_with_its_key() {
+        assert!(can_be_on(ProviderName::ClaudeCode, |_| false));
+        assert!(!can_be_on(ProviderName::OpenAi, |_| false));
+        assert!(can_be_on(ProviderName::Gemini, |name| {
+            name == ProviderName::Gemini
+        }));
     }
 
     #[test]

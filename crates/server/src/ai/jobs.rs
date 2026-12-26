@@ -13,7 +13,7 @@ use sqlx::{PgConnection, PgPool};
 
 use super::{
     kinds,
-    provider::{Failure, ProviderName, ProviderRow, Reply, available_order},
+    provider::{Failure, ProviderName, ProviderRow, Reply, available_order, can_be_on},
 };
 use crate::db;
 
@@ -28,6 +28,13 @@ pub const SKILL_LEASE: Duration = Duration::from_mins(15);
 /// for work: as long as it may hold a job, so its other jobs wait for it
 /// while it works on one.
 pub const SKILL_PRESENT_FOR: Duration = SKILL_LEASE;
+
+/// How many failed calls a job takes before it ends as `failed`, even when
+/// a provider that has not failed on it is still on. A provider never gets
+/// a job again once it failed on it, so this only cuts the fall through
+/// short: each failure is a paid call or a lease of up to 15 minutes, and a
+/// job that three providers could not do needs the teacher, not a fourth.
+pub const MAX_FAILURES: i64 = 3;
 
 /// The failure written when a lease runs out.
 pub const LEASE_RAN_OUT: &str = "the provider did not finish the job before its lease ran out";
@@ -279,8 +286,10 @@ async fn record_done(
 }
 
 /// Writes `failure` of `provider` on job `id`, which it holds, and the
-/// call's log row. The job goes back to the queue for the next provider,
-/// or fails once every enabled provider failed on it.
+/// call's log row. The job goes back to the queue for the next provider
+/// that is on and can be (`can_be_on`: an API when `api_available` says
+/// its key and model are configured); it ends as `failed` with this error
+/// once none is left or it failed [`MAX_FAILURES`] times.
 ///
 /// # Errors
 ///
@@ -290,6 +299,7 @@ pub async fn fail(
     id: i64,
     provider: ProviderName,
     failure: &Failure,
+    api_available: impl Fn(ProviderName) -> bool,
 ) -> Result<Finish, sqlx::Error> {
     let mut transaction = pool.begin().await?;
     let Some((latency_ms, _)) = held_latency(&mut transaction, id, provider).await? else {
@@ -306,7 +316,12 @@ pub async fn fail(
     )
     .execute(&mut *transaction)
     .await?;
-    let status = requeue_or_fail(&mut transaction, id, &failure.message).await?;
+    let left: Vec<&str> = ProviderName::ALL
+        .into_iter()
+        .filter(|name| can_be_on(*name, &api_available))
+        .map(ProviderName::as_str)
+        .collect();
+    let status = requeue_or_fail(&mut transaction, id, &failure.message, &left).await?;
     transaction.commit().await?;
     tracing::warn!(
         job = id,
@@ -321,12 +336,15 @@ pub async fn fail(
 }
 
 /// Fails every running job whose lease ran out, as a failure of the
-/// provider holding it; how many.
+/// provider holding it ([`fail`], with `api_available`); how many.
 ///
 /// # Errors
 ///
 /// Fails when the database fails.
-pub async fn expire_leases(pool: &PgPool) -> Result<usize, sqlx::Error> {
+pub async fn expire_leases(
+    pool: &PgPool,
+    api_available: impl Fn(ProviderName) -> bool,
+) -> Result<usize, sqlx::Error> {
     let expired = sqlx::query!(
         r#"SELECT id, provider AS "provider!" FROM ai_jobs
            WHERE status = 'running' AND lease_until < clock_timestamp()
@@ -348,7 +366,7 @@ pub async fn expire_leases(pool: &PgPool) -> Result<usize, sqlx::Error> {
             );
             continue;
         };
-        if fail(pool, job.id, provider, &failure).await? != Finish::NotHeld {
+        if fail(pool, job.id, provider, &failure, &api_available).await? != Finish::NotHeld {
             count += 1;
         }
     }
@@ -376,29 +394,37 @@ async fn held_latency(
     Ok(row.map(|row| (row.latency_ms, row.kind)))
 }
 
-/// Puts job `id` back in the queue while an enabled provider has not
-/// failed on it, else fails it with `error`; the new status.
+/// Puts job `id` back in the queue while it failed fewer than
+/// [`MAX_FAILURES`] times and a provider of `left` (those that can be on)
+/// is enabled and has not failed on it; else it ends as `failed` with
+/// `error`, the last failure. The new status.
 async fn requeue_or_fail(
     connection: &mut PgConnection,
     id: i64,
     error: &str,
+    left: &[&str],
 ) -> Result<String, sqlx::Error> {
     sqlx::query_scalar!(
         "UPDATE ai_jobs j
-         SET status = CASE WHEN o.untried THEN 'pending' ELSE 'failed' END,
-             error = CASE WHEN o.untried THEN NULL ELSE $2 END,
-             finished_at = CASE WHEN o.untried THEN NULL ELSE clock_timestamp() END,
+         SET status = CASE WHEN o.again THEN 'pending' ELSE 'failed' END,
+             error = CASE WHEN o.again THEN NULL ELSE $2 END,
+             finished_at = CASE WHEN o.again THEN NULL ELSE clock_timestamp() END,
              lease_until = NULL
-         FROM (SELECT EXISTS (
-                   SELECT 1 FROM ai_providers p
-                   WHERE p.enabled AND NOT EXISTS (
-                       SELECT 1 FROM ai_calls c
-                       WHERE c.job_id = $1 AND c.provider = p.name AND c.outcome = 'failed'))
-               AS untried) o
+         FROM (SELECT (SELECT count(*) FROM ai_calls c
+                       WHERE c.job_id = $1 AND c.outcome = 'failed') < $4
+                  AND EXISTS (
+                      SELECT 1 FROM ai_providers p
+                      WHERE p.enabled AND p.name = ANY($3::text[]) AND NOT EXISTS (
+                          SELECT 1 FROM ai_calls c
+                          WHERE c.job_id = $1 AND c.provider = p.name
+                            AND c.outcome = 'failed'))
+               AS again) o
          WHERE j.id = $1
          RETURNING j.status",
         id,
-        error
+        error,
+        left as &[&str],
+        MAX_FAILURES
     )
     .fetch_one(connection)
     .await

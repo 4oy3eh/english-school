@@ -2,13 +2,18 @@
 //! them are on, whether each could take a job now, and the language the AI
 //! writes the feedback on a work in.
 
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::State,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::{TAG, internal_error, jobs::SKILL_PRESENT_FOR, provider::ProviderName};
+use super::{Ai, TAG, internal_error, jobs::SKILL_PRESENT_FOR, provider::ProviderName};
 use crate::{
     AppState,
     auth::{AuthSession, Role},
@@ -27,8 +32,14 @@ pub(super) fn routes() -> OpenApiRouter<AppState> {
 struct ProviderState {
     /// Which provider.
     name: ProviderName,
-    /// The teacher turned it on: it gets jobs when it is ready.
+    /// The teacher turned it on and it can be on: it gets jobs when it is
+    /// ready. One that cannot be on (`configured` is false) is off,
+    /// whatever was saved for it.
     enabled: bool,
+    /// It can be turned on: `claude_code` always (its jobs wait for the
+    /// skill), an API when its key and model are set in the server's
+    /// environment.
+    configured: bool,
     /// It could take a job now, on or off: for `claude_code`, a skill asked
     /// for work in the last 15 minutes; for an API, its key and model are
     /// set in the server's environment.
@@ -69,8 +80,16 @@ struct ProviderSetting {
     enabled: bool,
 }
 
+/// Why the server did not take a change.
+#[derive(Serialize, ToSchema)]
+struct Refusal {
+    /// A sentence for the teacher.
+    reason: String,
+}
+
 /// Sets the providers' order and turns each on or off. The list names
-/// every provider once, first one first.
+/// every provider once, first one first; one that cannot be on (an API
+/// without its key or model) cannot be turned on.
 #[utoipa::path(
     put,
     path = "/api/ai/providers",
@@ -80,19 +99,25 @@ struct ProviderSetting {
         (status = OK, description = "The providers in the new order", body = Vec<ProviderState>),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a teacher"),
-        (status = UNPROCESSABLE_ENTITY, description = "The list leaves out a provider or names one twice"),
+        (status = UNPROCESSABLE_ENTITY, description = "The list leaves out a provider or names one twice (no body), or turns on an API without its key or model (the body says which)", body = Refusal),
     ),
 )]
 async fn set_providers(
     auth: AuthSession,
     State(state): State<AppState>,
     Json(settings): Json<Vec<ProviderSetting>>,
-) -> Result<Json<Vec<ProviderState>>, StatusCode> {
-    login::require(&auth, Role::Teacher).await?;
+) -> Result<Json<Vec<ProviderState>>, Response> {
+    login::require(&auth, Role::Teacher)
+        .await
+        .map_err(IntoResponse::into_response)?;
     if !names_every_provider_once(&settings) {
-        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+        return Err(StatusCode::UNPROCESSABLE_ENTITY.into_response());
     }
-    let error = |error: sqlx::Error| internal_error("save the AI providers' order", &error);
+    if let Some(refused) = turns_on_one_that_cannot_be(&state.ai, &settings) {
+        return Err(refused);
+    }
+    let error =
+        |error: sqlx::Error| internal_error("save the AI providers' order", &error).into_response();
     save_order(&state.pool, &settings).await.map_err(error)?;
     let order: Vec<&str> = settings
         .iter()
@@ -105,6 +130,20 @@ async fn set_providers(
         .collect();
     tracing::info!(?order, ?off, "AI providers' order set");
     Ok(Json(read_providers(&state).await.map_err(error)?))
+}
+
+/// `422` with the reason when `settings` turns on a provider that cannot
+/// be on (an API without its key or model).
+fn turns_on_one_that_cannot_be(ai: &Ai, settings: &[ProviderSetting]) -> Option<Response> {
+    let setting = settings
+        .iter()
+        .find(|setting| setting.enabled && !ai.can_be_on(setting.name))?;
+    let provider = setting.name.as_str();
+    tracing::warn!(provider, "AI provider not turned on: no key or model");
+    let reason = format!(
+        "{provider} has no key or model in the server's environment, so it cannot be turned on"
+    );
+    Some((StatusCode::UNPROCESSABLE_ENTITY, Json(Refusal { reason })).into_response())
 }
 
 /// Whether `settings` names each provider exactly once.
@@ -156,6 +195,7 @@ async fn read_providers(state: &AppState) -> Result<Vec<ProviderState>, sqlx::Er
         .into_iter()
         .filter_map(|row| {
             let name = ProviderName::parse(&row.name)?;
+            let configured = state.ai.can_be_on(name);
             let ready = match name {
                 ProviderName::ClaudeCode => row
                     .seen_seconds_ago
@@ -164,7 +204,8 @@ async fn read_providers(state: &AppState) -> Result<Vec<ProviderState>, sqlx::Er
             };
             Some(ProviderState {
                 name,
-                enabled: row.enabled,
+                enabled: row.enabled && configured,
+                configured,
                 ready,
                 seen_seconds_ago: row.seen_seconds_ago,
             })
