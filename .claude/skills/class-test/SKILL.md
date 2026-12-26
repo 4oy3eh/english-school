@@ -84,6 +84,16 @@ these tests yet (owner).
 - Every multiple-choice item has exactly one right answer; the distractors
   are plausible and wrong for a reason a teacher can say (often other words
   of the class: wrong collocation, wrong meaning, wrong form).
+- The key is random, not balanced. Build every multiple-choice item you
+  wrote with `exam.random_choice` and one `random.Random(<seed>)` for the
+  test, the seed written in the build script and the README, and keep the
+  key it gives, whatever it is. Never even out the letters or break up
+  repeats by hand: a balanced key leaves a pattern test-wise students use
+  (Bar-Hillel & Attali 2002; Bar-Hillel, Budescu & Attali 2005), and item
+  writers put the answer in the middle positions too often. Leave
+  `shuffle_options` at its default, so each attempt also gets its own order
+  (`docs/DECISIONS.md`); set it to `false` only where the order means
+  something (pictures in a row, yes / no).
 - An open-cloze gap takes one word; list every word that fits
   (`accepted`), and only those.
 - Keep the instruction lines of the book ("Choose the correct answer."). Do
