@@ -1,0 +1,176 @@
+---
+name: student-report
+description: Use when the owner asks for the reports (отзывы) to send each student or parent after a test, by Telegram, in Russian. Checks first that Writing is graded, the integrity verdicts applied, the answers missing from the key decided and the feedback written; gathers each attempt's marks, time, answers and feedback read-only; prints one short Russian block per student, grouped by group, each in its own code block to copy.
+---
+
+# Reports to students after a test
+
+After a test the owner sends each student or parent a short report in
+Russian by Telegram: one block per student, grouped by group (the test's
+title), each in its own code block so it is copied in one click. A block
+is about the student's own work: what went well, what to work on, how the
+time was used, and, only when it happened, copying and not trying.
+
+## Privacy
+
+Names, answers, marks and verdicts are student data.
+
+- Export to the scratchpad only. Never commit them, quote them in a PR or
+  an issue, or send them to an outside service.
+- The examples below are made up. Real reports, names and exam content
+  never go into this repository; the owner's verdicts live in the private
+  content repository `../english-school-content`.
+- The reports go to the owner in the chat, nowhere else.
+
+## 0. Four steps before any report
+
+A report is written from final marks only. Check each step in order and
+stop at the first one not done: say what is missing and do that step (or
+ask the owner) first.
+
+1. **Writing is graded.** No `writing.grade` job of these attempts waits:
+   do them with the `ai-worker` skill. In `gather.py`'s JSON a skill with
+   `unmarked` above 0 still waits for a mark.
+2. **The integrity review is done and the owner's verdicts are applied.**
+   Run the `integrity-review` skill on the suspects. The verdicts are in
+   `../english-school-content/students/integrity/cases.md` (and its
+   `rules.md`); a paper the owner annulled is set to 0 in the app as a
+   teacher's mark, so `zeroed_by_teacher` is true for it. A verdict not yet
+   recorded there is asked for, never guessed.
+3. **Answers missing from the key are decided.** Go through every wrong
+   answer of a typed question (`gap_fill`, `key_word_transformation`) and
+   list those right but missing from the key: an article added or left out
+   ("a band" for "band", "the cafe" for "cafe"), a unit or sign around the
+   right number ("238$" for "238"), a fuller phrase with the key in it
+   ("next to the cafe"). Propose them to the owner, one line each with the
+   place, the answer and the key; they are credited only if the owner
+   agrees, by the owner as a teacher's mark in the app, never by Claude in
+   the database. An answer right in meaning but in the wrong form (a whole
+   sentence where one word is asked, more words than allowed) is not
+   credited: the report says the answer is right but the form is wrong.
+4. **The feedback is written.** The newest `attempt.feedback` job is done
+   (`feedback.status` is `done`, again with the `ai-worker` skill) and not
+   `stale`. A credit or an annulment changes the marks, so the feedback is
+   stale: the owner asks for it again on the work's page, then it is done
+   again.
+
+## 1. Gather
+
+Find the tests (groups) read-only:
+
+```sql
+select a.id, a.title, count(t.id) as attempts
+from assignments a join exam_attempts t on t.assignment_id = a.id
+group by a.id order by a.id;
+```
+
+Then export them and build the JSON:
+
+```bash
+export ES_SSH="ssh -i ~/.ssh/<key> root@<server>"   # empty: local DATABASE_URL
+S=.claude/skills/student-report/scripts
+bash $S/export.sh <scratchpad>/report 7,8,9
+python -I -X utf8 $S/gather.py <scratchpad>/report --out <scratchpad>/report/attempts.json
+```
+
+`export.sh` reads in a read-only transaction, like the integrity review's.
+One JSON per attempt:
+
+- `group`, `name`, `exam` (such as "B1 Preliminary");
+- `skills`: per reported skill `awarded`, `max`, `unmarked`, in exam order;
+- `time`: `allotted` minutes (the test's, the student's extra and the
+  minutes given), `used` minutes from the start to the stop, and `ending`:
+  `submitted`, `time_up` or `not_stopped`;
+- `papers`: per paper (the section title before " Part" or " –") its
+  `minutes` from the first answer to the last, `answered`, `blank`, marks,
+  `by_key` (what the key gave), `by_teacher` (marks set by hand),
+  `zeroed_by_teacher`, and each item: `place`, `type`, `question`,
+  `answer`, `key`, `awarded`, `by_key`, `max`;
+- `feedback`: the newest done job's `skills` (`strengths`, `weaknesses`,
+  in English) and `summary`, the teacher's approved text when there is one,
+  `stale` and `status`.
+
+## 2. One block
+
+```text
+<Имя> — <Exam> <Skill> <a>/<max> · <Skill> <a>/<max> · …
+Хорошо: …
+Над чем работать: …
+Время: …
+Списывание: …   (only when a paper was annulled)
+На халяву: …    (only when the student did not try)
+```
+
+An extra line for another notable moment is allowed. The skills are those
+of `skills` in their order. B2 First and C1 Advanced report Reading
+(Parts 1, 5–7, C1 also 8) and Use of English (Parts 2–4) apart; A1 Movers,
+A2 Key and B1 Preliminary have no separate Use of English. An annulled
+paper shows 0.
+
+- **Хорошо / Над чем работать:** from the feedback and the items. A
+  strength or a weakness only when three or more questions show it: name
+  the task and the count ("4 из 5"), quote the student's own English errors
+  in English ("install вместо download"). For an annulled paper, both lines
+  talk only about the papers that count. When nothing is weak, say so.
+- **Время:** `used` of `allotted`, then a judgement: handed in early with
+  time left (say about how much), used all the time, or the time ran out
+  before a part (the last papers blank, `ending` `time_up`). A paper done
+  far faster than it can be read is worth a word.
+- **Списывание:** only when the owner annulled a paper (`cases.md`):
+  which papers are annulled, and where and how in plain words with numbers
+  ("шесть раз: уход со страницы и сразу правильный ответ после возвращения"). Never
+  "100%", never "доказано": the evidence.
+- **На халяву:** only when the student did not try: blank papers, handed in
+  far too early, "Yes"/"No" or one letter typed into every gap, gave up
+  after part N.
+
+Style:
+
+- Plain, simple Russian a parent reads in a minute. Short sentences.
+- Tasks named the way a teacher says them (table below), not "Part 3".
+- About the work, never about the person: no labels, no names called.
+- Russian past tense shows gender, and a name does not tell it: write
+  without a gendered verb ("работа сдана", "осталось") unless the owner
+  said it.
+- Each block under 4096 characters, Telegram's limit; most are 400–900.
+
+| Task | Russian |
+|---|---|
+| Choose the picture (Listening, Movers, Key) | «выбери картинку» |
+| Listen and write a word or number | «послушай и запиши» |
+| Short notices and messages | «короткие объявления и сообщения» |
+| Long text with multiple-choice questions | «длинный текст с вопросами» |
+| Gapped text, sentences removed | «вставить пропущенные предложения» |
+| Multiple matching, people and texts | «кто что сказал» / «кому что подходит» |
+| Multiple-choice cloze | «выбрать слово в пропуск» |
+| Open cloze | «вписать слово в пропуск» |
+| Word formation | «образовать слово» |
+| Key word transformation | «перефразируй с ключевым словом» |
+| Movers: look and read, yes or no | «прочитай и ответь да или нет» |
+| Movers: colour, draw lines | «раскрась», «соедини линиями» |
+| Picture story | «рассказ по картинкам» |
+
+## 3. Output
+
+Print the reports in the chat, in plain text: per group a line with the
+group's title, then each student's block in its own fenced code block, in the
+order of `gather.py`. Nothing else between the blocks. After the last
+group, list the open points (a verdict to record, a credit to decide) in a
+few lines.
+
+## Examples (made-up names)
+
+```text
+Петя Иванов — B1 Preliminary Reading 24/32 · Writing 32/40 · Listening 5/25
+Хорошо: Writing хорошо, особенно статья — 18/20, живо и по делу. В Reading без ошибок короткие объявления и сообщения.
+Над чем работать: в Reading ошибки в словах: install вместо download, most вместо least. В письме нет приветствия и много ошибок в написании. Listening очень слабый: 5 из 25.
+Время: работа сдана через 72 минуты из 122, оставалось около 50 минут. Последняя запись Listening не дослушана. Спешка там, где время было.
+```
+
+```text
+Маша Петрова — A2 Key Reading 0/30 · Writing 23/30 · Listening 15/25
+Хорошо: письмо почти на максимум — 14 из 15, правильное прошедшее время. В Listening без ошибок «выбери картинку».
+Над чем работать: в обоих текстах нет точек и абзацев. В Listening «кто что берёт в поездку» — 0 из 5.
+Списывание: Reading аннулирован. Шесть раз: уход со страницы, возвращение и сразу правильный ответ, не успев прочитать вопрос; длинный текст «прочитан» со скоростью 330 слов в минуту против своих 133.
+Время: 46 минут из 88.
+```

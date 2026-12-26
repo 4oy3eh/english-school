@@ -3,6 +3,21 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — The student-report skill
+
+- `.claude/skills/student-report/`: Claude Code writes the short Russian
+  reports the owner sends each student or parent by Telegram after a
+  test, grouped by group, one copyable block per student under Telegram's
+  4096 characters: the marks per skill, what went well, what to work on,
+  how the time was used and, only when it happened, copying and not
+  trying.
+- The skill writes a report only after Writing is graded, the owner's
+  integrity verdicts are applied, the answers right but missing from the
+  key are credited with the owner's consent, and the feedback is done and
+  not stale.
+- `export.sh` exports the tests' attempts, marked items and newest feedback
+  in a read-only transaction; `gather.py` builds one JSON per attempt.
+
 ## 2026-12-26 — Behaviour logs: the paragraphs of a long text on screen (step 3.5c)
 
 - The runner records which paragraphs of a part's long text stayed on
