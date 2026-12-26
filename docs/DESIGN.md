@@ -315,8 +315,10 @@ are "AI" and "Content".
   down" (`ArrowUp`, `ArrowDown`).
 - **States:** "Ready."; "Off: it gets no tasks."; for Claude Code
   "Ready: the skill asked for work 3 minutes ago." or "Waiting for the
-  skill: …" with how to start it (`/ai-worker`); for an API "Not set up:
-  …" with its two environment variables in `code`. Times are the
+  skill: …" with how to start it (`/ai-worker`); for an API without its
+  key or model "Off: the server has no key or model for it, so it cannot
+  be turned on." with its two environment variables in `code`, and its
+  switch disabled (the server refuses to turn it on). Times are the
   server's ("seconds ago"), worded through `Intl.RelativeTimeFormat`.
 - **No provider on and ready:** a note (`role="note"`), "AI tasks wait",
   above the list: nothing failed, the tasks wait.

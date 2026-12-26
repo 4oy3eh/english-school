@@ -13,7 +13,8 @@ in `docs/DECISIONS.md`, "AI layer".
 | `Ai` | `mod.rs` | The providers the app calls and the worker token of the skill; in `AppState.ai`. `main` fills it from the environment and the data directory. |
 | `ProviderName`, `Provider`, `Reply`, `Failure` | `provider.rs` | The four providers (`claude_code`, `openai`, `claude_api`, `gemini`), the trait of those the app calls (name, available, run), what a call returns. |
 | `ProviderRow`, `available_order` | `provider.rs` | The providers a job may go to now: the enabled ones in the teacher's order that are available. Pure; unit tests beside it. |
-| `enqueue`, `claim`, `complete`, `fail`, `expire_leases` | `jobs.rs` | The queue. `claim` takes the oldest pending job whose turn it is for a provider (the first of the order it has not failed on) in one `UPDATE … FOR UPDATE SKIP LOCKED`, and holds it for a lease. `complete` and `fail` write the result or the failure only when the provider still holds the job, with its `ai_calls` row, in one transaction. A failure puts the job back for the next provider, or fails it once every enabled provider failed on it. A lease that runs out is a failure of its provider. |
+| `can_be_on` | `provider.rs` | Whether a provider can be turned on: Claude Code always (its jobs wait for the skill), an API only with its key and model. One that cannot counts as off in the order, the fall through and Settings › AI, whatever its saved switch says. |
+| `enqueue`, `claim`, `complete`, `fail`, `expire_leases` | `jobs.rs` | The queue. `claim` takes the oldest pending job whose turn it is for a provider (the first of the order it has not failed on) in one `UPDATE … FOR UPDATE SKIP LOCKED`, and holds it for a lease. `complete` and `fail` write the result or the failure only when the provider still holds the job, with its `ai_calls` row, in one transaction. A failure puts the job back for the next provider; it fails with its last error once no enabled provider that can be on (`can_be_on`) is left untried, or after `MAX_FAILURES` (3) failed calls. A lease that runs out is a failure of its provider. |
 | `load_order`, `mark_skill_seen` | `jobs.rs` | The order with the availability: Claude Code while a skill asked for work within the last 15 minutes, an API when it is configured. |
 | `run_once`, `work_forever` | `worker.rs` | The app's worker: every 5 s it fails the jobs whose lease ran out and gives the waiting jobs to the API providers whose turn it is; a result its kind refuses is that provider's failure. Jobs whose turn is Claude Code's wait for the skill. |
 | `ApiStub`, `providers_from_env` | `api.rs` | `OpenAI`, Claude and Gemini as stubs: available once `OPENAI_API_KEY` and `AI_OPENAI_MODEL`, `ANTHROPIC_API_KEY` and `AI_CLAUDE_MODEL`, or `GEMINI_API_KEY` and `AI_GEMINI_MODEL` are set; every call fails ("not built yet"), so the job goes on. A real client replaces a stub when a task needs it. |
@@ -43,13 +44,15 @@ for a student):
 
 | Route | Answer |
 |---|---|
-| `GET /api/ai/providers` | The providers in order: `[{"name", "enabled", "ready", "seen_seconds_ago"}]`. `ready`: it could take a job now, on or off (the skill asked for work in the last 15 minutes; an API has its key and model). `seen_seconds_ago`: since the skill last asked, by the server's clock; `null` when it never did, and for an API |
-| `PUT /api/ai/providers` | `[{"name", "enabled"}]`, first one first, every provider once: the new order, in one transaction (every `priority` moves out of the way by 100, then takes its place, as it is unique); answers like `GET`. `422` when the list leaves one out, names one twice or names an unknown one |
+| `GET /api/ai/providers` | The providers in order: `[{"name", "enabled", "configured", "ready", "seen_seconds_ago"}]`. `configured`: it can be turned on (Claude Code always, an API with its key and model); `enabled` is false for one that cannot. `ready`: it could take a job now, on or off (the skill asked for work in the last 15 minutes; an API has its key and model). `seen_seconds_ago`: since the skill last asked, by the server's clock; `null` when it never did, and for an API |
+| `PUT /api/ai/providers` | `[{"name", "enabled"}]`, first one first, every provider once: the new order, in one transaction (every `priority` moves out of the way by 100, then takes its place, as it is unique); answers like `GET`. `422` when the list leaves one out, names one twice or names an unknown one, and `422` with `{"reason"}` when it turns on an API without its key or model |
 | `GET /api/ai/feedback-language` | `{"language"}`: `en`, `uk` or `ru`, the language the next feedback is written in |
 | `PUT /api/ai/feedback-language` | `{"language"}`: sets it, answers like `GET`; feedback queued before keeps its language. `422` for another code |
 
-Tests: `available_order` and the token beside their code; the order, the
-fall through, a job done once by two workers, the log rows and the skill's
-routes and the teacher's order in `tests/ai.rs` with fake providers; a
+Tests: `available_order`, `can_be_on` and the token beside their code;
+the order, the fall through, a job done once by two workers, the log rows,
+a job that ends failed (no provider with a key left, retries run out), the
+skill's routes, the teacher's order and the refused switch in
+`tests/ai.rs` with fake providers; a
 refused result (the next provider for one the app calls, `422` for the
 skill) in `tests/writing.rs`.

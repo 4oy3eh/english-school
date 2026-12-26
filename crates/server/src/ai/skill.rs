@@ -237,9 +237,16 @@ async fn send_failure(
         model_id: body.model_id.as_deref().map(valid_model_id).transpose()?,
         message: message.to_owned(),
     };
-    let finish = fail(&state.pool, id, ProviderName::ClaudeCode, &failure)
-        .await
-        .map_err(|error| internal_error("fail AI job", &error))?;
+    let api_available = |name: ProviderName| state.ai.is_available(name);
+    let finish = fail(
+        &state.pool,
+        id,
+        ProviderName::ClaudeCode,
+        &failure,
+        api_available,
+    )
+    .await
+    .map_err(|error| internal_error("fail AI job", &error))?;
     answer(&finish)
 }
 

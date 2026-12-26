@@ -1,5 +1,5 @@
 // The teacher's "Settings › AI" page: the AI providers' order and which of
-// them are on, kept by the server. One test, at one width, because it
+// them are on, kept by the server; an API without its key stays off. One test, at one width, because it
 // changes the shared server's order; it puts the order back afterwards. The
 // page's layout and axe at both widths are in `pages.spec.ts`; the queue's
 // side of the order has its own tests (`crates/server/tests/ai.rs`).
@@ -29,16 +29,17 @@ test.describe("teacher", () => {
   test.use({ storageState: storageStateOf("teacher") });
 
   test.afterEach(async ({ page }) => {
+    // No API has its key on the test server, so only Claude Code can be on.
     const reset = await page.request.put("/api/ai/providers", {
       data: ["claude_code", "openai", "claude_api", "gemini"].map((name) => ({
         name,
-        enabled: true,
+        enabled: name === "claude_code",
       })),
     });
     expect(reset.status()).toBe(200);
   });
 
-  test("the teacher reorders the providers and turns one off; a reload keeps it", async ({
+  test("the teacher reorders the providers and turns Claude Code off; a reload keeps it", async ({
     page,
   }) => {
     await page.goto("/teacher/settings");
@@ -49,15 +50,19 @@ test.describe("teacher", () => {
     await expect(page.getByRole("note")).toContainText("AI tasks wait");
     await expect(rowsOf(page).nth(0)).toContainText("it has not asked for work yet");
     await expect(rowsOf(page).nth(1)).toContainText("OPENAI_API_KEY");
+    await expect(rowsOf(page).nth(1)).toContainText("cannot be turned on");
+    const openai = page.getByRole("switch", { name: "OpenAI API" });
+    await expect(openai).toBeDisabled();
+    await expect(openai).not.toBeChecked();
     await expect(page.getByRole("button", { name: "Move Claude Code up" })).toBeDisabled();
 
     await page.getByRole("button", { name: "Move Gemini API up" }).click();
     await expectOrder(page, ["Claude Code", "OpenAI API", "Gemini API", "Claude API"]);
-    const openai = page.getByRole("switch", { name: "OpenAI API" });
-    await openai.click();
-    await expect(openai).not.toBeChecked();
-    await expect(rowsOf(page).nth(1)).toContainText("Off: it gets no tasks.");
-    await expect(page.getByText("OpenAI API is off.")).toBeAttached();
+    const claudeCode = page.getByRole("switch", { name: "Claude Code" });
+    await claudeCode.click();
+    await expect(claudeCode).not.toBeChecked();
+    await expect(rowsOf(page).nth(0)).toContainText("Off: it gets no tasks.");
+    await expect(page.getByText("Claude Code is off.")).toBeAttached();
 
     // Wait until the server has both changes, then read them back.
     await expect
@@ -68,9 +73,9 @@ test.describe("teacher", () => {
         }[];
         return providers.map(({ name, enabled }) => `${name}:${enabled}`).join(" ");
       })
-      .toBe("claude_code:true openai:false gemini:true claude_api:true");
+      .toBe("claude_code:false openai:false gemini:false claude_api:false");
     await page.reload();
     await expectOrder(page, ["Claude Code", "OpenAI API", "Gemini API", "Claude API"]);
-    await expect(page.getByRole("switch", { name: "OpenAI API" })).not.toBeChecked();
+    await expect(page.getByRole("switch", { name: "Claude Code" })).not.toBeChecked();
   });
 });

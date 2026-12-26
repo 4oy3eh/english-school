@@ -2031,10 +2031,6 @@ msgstr "Не збережено: сервер не прийняв зміну."
 msgid "Not saved. Trying again…"
 msgstr "Не збережено. Пробую ще раз…"
 
-#: src/ai/ProviderList.tsx
-msgid "Not set up: the server has no key or model for it."
-msgstr "Не налаштований: у сервера немає ключа чи моделі для нього."
-
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "не починав"
@@ -2071,6 +2067,10 @@ msgstr "З них {other} — в іншому вікні, поки тест за
 #: src/ai/ProviderList.tsx
 msgid "Off: it gets no tasks."
 msgstr "Вимкнений: завдань не отримує."
+
+#: src/ai/ProviderList.tsx
+msgid "Off: the server has no key or model for it, so it cannot be turned on."
+msgstr "Вимкнений: у сервера немає ключа чи моделі для нього, тому його не можна увімкнути."
 
 #: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx

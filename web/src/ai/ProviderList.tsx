@@ -96,6 +96,7 @@ function ProviderRow({
 }) {
   const { t } = useLingui();
   const nameId = useId();
+  const statusId = useId();
   const title = PROVIDER_TITLES[provider.name];
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-2 p-4">
@@ -106,10 +107,18 @@ function ProviderRow({
         <span id={nameId} className="font-medium">
           {title}
         </span>
-        <ProviderStatus provider={provider} />
+        <div id={statusId} className="flex flex-col gap-1">
+          <ProviderStatus provider={provider} />
+        </div>
       </div>
       <div className="flex items-center gap-2">
-        <Switch aria-labelledby={nameId} checked={provider.enabled} onCheckedChange={onSwitch} />
+        <Switch
+          aria-labelledby={nameId}
+          aria-describedby={provider.configured ? undefined : statusId}
+          checked={provider.enabled}
+          disabled={!provider.configured}
+          onCheckedChange={onSwitch}
+        />
         <Button
           type="button"
           variant="ghost"
@@ -138,6 +147,9 @@ function ProviderRow({
 /** A provider's state: an icon and words, then what to do when it waits. */
 function ProviderStatus({ provider }: { provider: ProviderState }) {
   const { i18n } = useLingui();
+  if (provider.name !== "claude_code" && !provider.configured) {
+    return <ApiNotSetUp setup={API_SETUP[provider.name]} />;
+  }
   if (!provider.enabled) {
     return (
       <Status icon={<CircleOff aria-hidden className="size-4 shrink-0 text-muted-foreground" />}>
@@ -181,12 +193,15 @@ function ProviderStatus({ provider }: { provider: ProviderState }) {
   );
 }
 
-/** An API provider without its key or model in the server's environment. */
+/**
+ * An API provider without its key or model in the server's environment: it
+ * is off and cannot be turned on until both are set.
+ */
 function ApiNotSetUp({ setup: [key, model] }: { setup: [string, string] }) {
   return (
     <>
       <Status icon={<Wrench aria-hidden className="size-4 shrink-0 text-warning" />}>
-        <Trans>Not set up: the server has no key or model for it.</Trans>
+        <Trans>Off: the server has no key or model for it, so it cannot be turned on.</Trans>
       </Status>
       <p className="text-muted-foreground">
         <Trans>
