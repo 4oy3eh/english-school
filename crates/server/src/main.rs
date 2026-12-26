@@ -10,13 +10,22 @@
 //!   `assets` folder next to the file.
 //! - `server openapi <path>`: writes the OpenAPI document of the API to
 //!   `path` (the frontend generates its API client from it).
+//! - `server restore <file>`: replaces the database by a dump, with the
+//!   server stopped (`backup::restore`).
+//! - `server backups`: lists the dumps in the data directory.
 
-use std::{io::BufRead, net::SocketAddr, path::Path, sync::Arc, time::Duration};
+use std::{
+    io::{BufRead, Write},
+    net::SocketAddr,
+    path::Path,
+    sync::Arc,
+    time::Duration,
+};
 
 use server::{
     AppState, ai,
     auth::{self, Role},
-    db, exams,
+    backup, db, exams,
     flashcards::Config,
 };
 use tower_sessions::session_store::ExpiredDeletion;
@@ -30,7 +39,7 @@ const DEFAULT_ADDR: &str = "127.0.0.1:8080";
 const EXPIRED_SESSIONS_PERIOD: Duration = Duration::from_hours(1);
 
 /// Command-line usage, returned as the error for unknown arguments.
-const USAGE: &str = "usage: server [create-user <username> <teacher|student> | import-exam <file.json> | openapi <path>]";
+const USAGE: &str = "usage: server [create-user <username> <teacher|student> | import-exam <file.json> | openapi <path> | restore <file.dump> | backups]";
 
 #[tokio::main]
 async fn main() -> Result<(), db::Error> {
@@ -44,6 +53,8 @@ async fn main() -> Result<(), db::Error> {
         [command, username, role] if command == "create-user" => create_user(username, role).await,
         [command, path] if command == "import-exam" => import_exam(Path::new(path)).await,
         [command, path] if command == "openapi" => write_openapi(path),
+        [command, path] if command == "restore" => restore(Path::new(path)).await,
+        [command] if command == "backups" => list_backups(),
         _ => Err(USAGE.into()),
     }
 }
@@ -56,7 +67,14 @@ async fn serve() -> Result<(), db::Error> {
     let config = Config::from_env()?;
     let data_dir = server::data_dir()?;
     let database = db::Database::from_env(&data_dir).await?;
+    let backups = backup::for_server(&database, &data_dir);
+    if let Some(backups) = &backups {
+        backups.dump_before_migrations(database.pool()).await;
+    }
     db::migrate(database.pool()).await?;
+    if let Some(backups) = backups {
+        tokio::spawn(backup::run_forever(backups, database.pool().clone()));
+    }
     server::assignments::give_missing_links(database.pool()).await?;
     tokio::spawn(delete_expired_sessions(PostgresStore::new(
         database.pool().clone(),
@@ -132,6 +150,47 @@ async fn import_exam(file: &Path) -> Result<(), db::Error> {
         assets = imported.assets,
         "exam imported as a draft; preview and publish it on the Exams page"
     );
+    Ok(())
+}
+
+/// Replaces the database by the dump `file`; like `create-user`, run it
+/// while the server is stopped.
+async fn restore(file: &Path) -> Result<(), db::Error> {
+    let data_dir = server::data_dir()?;
+    let database = db::Database::from_env(&data_dir).await?;
+    let restored = backup::restore(&database, &data_dir, file).await;
+    database.stop().await?;
+    let restored = restored?;
+    tracing::info!(
+        replaced = restored.replaced,
+        migration = restored.migration,
+        tables = restored.tables,
+        rows = restored.rows,
+        counts_checked = restored.counts_checked,
+        asset_sequence = restored.asset_sequence,
+        "database restored; the replaced one is kept under its new name. Start the app: it applies newer migrations"
+    );
+    Ok(())
+}
+
+/// Lists the dumps in the data directory, oldest first: name, size, and
+/// whether its info file is there; needs no database.
+fn list_backups() -> Result<(), db::Error> {
+    let dir = server::data_dir()?.join(backup::DIR);
+    if !dir.exists() {
+        tracing::info!(dir = %dir.display(), "no backups yet");
+        return Ok(());
+    }
+    let mut out = std::io::stdout().lock();
+    for dump in backup::list(&dir)? {
+        let bytes = std::fs::metadata(&dump.path)?.len();
+        let state = if dump.info.is_some() {
+            "good"
+        } else {
+            "no info file"
+        };
+        writeln!(out, "{}  {bytes} bytes  {state}", dump.path.display())?;
+    }
     Ok(())
 }
 

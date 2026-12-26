@@ -81,6 +81,7 @@ Seconds, median of three runs.
 | 3.5a answer revisions | 38.5 ⚠ |
 | 3.5b moves, opens, device | 22.6 ⚠ |
 | 3.5c paragraphs on screen | 20.4 ⚠ |
+| 6.1a backups | 14.0 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -230,6 +231,12 @@ Seconds, median of three runs.
   PC where another agent was working on another branch, so again the
   machine's number more than the step's. The step adds no module and no
   dependency to `server`: two columns and a kind in `integrity/`.
+- Step 6.1a: runs 14.0, 12.6, 19.1 s, right after this branch's gate,
+  with another agent's branch building on the same PC; over the line, but
+  like 3.5a and 3.5b the number is mostly the machine's. The step adds a
+  module of five files in `server` (`backup/`, a few `sqlx` queries) and
+  two direct dependencies the tree already built (`sha2`, `time` with
+  `local-offset`, which on Windows compiles no new crate).
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.

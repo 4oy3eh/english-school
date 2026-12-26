@@ -28,9 +28,10 @@ The HTTP server of the platform (Axum on Tokio) and its database access
 | `ai` | `src/ai/` | The AI layer (step 4.1): jobs in Postgres, done by the first available provider in the teacher's order and passed on after a failure. Every call is logged. A Claude Code skill takes its jobs over HTTP. See its `README.md`. |
 | `explanations` | `src/explanations/` | Explanations of items, first experiment (step 4.3): drafts by AI on random published items, marked satisfied or not and corrected by the teacher, the statistics of the marks, the approved texts in the preview; see its `README.md`. |
 | `integrity` | `src/integrity/` | What the runner page records during an exam (step 3.4a): leaving the page, focus, answers, pastes, text that came in without typing; append-only, apart from grading; see its `README.md`. |
+| `backup` | `src/backup/` | Backups (step 6.1a): `pg_dump` files in `backups/` of the data directory every hour while the data changes and before every migration, pruned by retention, and the `restore` command; see its `README.md`. |
 | `data_dir()` | `src/lib.rs` | Where the server keeps its data: `.data/` in development, `%LOCALAPPDATA%\EnglishSchool` in the exe. |
-| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory; `temporary()` starts a throwaway one for tests run without `DATABASE_URL`. |
-| `db::migrate()` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!`, and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
+| `db::Database` | `src/db.rs` | Connects to `DATABASE_URL`, or starts an embedded Postgres (`POSTGRES_VERSION`, pinned in `.cargo/config.toml`) with persistent data in the data directory (`persistent(dir)` whatever `DATABASE_URL` says, for the backup tests); `temporary()` starts a throwaway one for tests run without `DATABASE_URL`; `embedded_settings()` gives the backups the server's binaries and password. |
+| `db::migrate()`, `db::MIGRATOR` | `src/db.rs` | Applies `migrations/`, embedded in the binary with `sqlx::migrate!` (`MIGRATOR`, which a restore checks a dump's migrations against), and creates the session table (schema `tower_sessions`, owned by `tower-sessions-sqlx-store`). |
 | `frontend` | `src/frontend.rs` | Exe only (feature `bundle`): the built web app (`web/dist`) embedded with `rust-embed`, served for every path no route answers; the app's own routes get `index.html`, unknown `/api` paths stay `404`. |
 | `main` | `src/main.rs` | Sets up logging and runs a command (below). |
 
@@ -38,9 +39,11 @@ Commands:
 
 | Command | What it does |
 |---|---|
-| `server` | Starts the database, migrates, gives every test in a window saved before links existed its link, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. Every 5 s it gives the waiting AI jobs to the configured API providers. At the first start it writes the AI worker token to the data directory. The exe opens the app in the browser after start. |
+| `server` | Starts the database, dumps it when migrations are about to run on a database that has some applied (`backup`), migrates, gives every test in a window saved before links existed its link, binds `SERVER_ADDR`, serves until Ctrl+C or (Windows) until its console window is closed, stops the database. Deletes expired sessions every hour; grades the attempts whose time ran out at its start and every minute. Every 5 s it gives the waiting AI jobs to the configured API providers. At the first start it writes the AI worker token to the data directory. A minute after the start and then every 5 minutes it dumps the database when the newest dump is over an hour old and the data changed (off with `DATABASE_URL` unless `PG_BIN_DIR` is set). The exe opens the app in the browser after start. |
 | `server create-user <username> <teacher\|student>` | Creates an account; reads the password as one line from stdin. There is no sign-up in the UI. With the embedded database stop the server first: both would use the same data directory. |
 | `server import-exam <file.json>` | Imports an exam exported by the previous version as a draft, with the files from the `assets` folder next to it (copied to `assets/` in the data directory). Refuses an invalid file, a missing asset and an exam imported before. With the embedded database stop the server first. |
+| `server restore <file>` | Replaces the database by a dump (`backup::restore`): checked, the current database dumped and kept under another name. Stop the server first. |
+| `server backups` | Lists the dumps in the data directory, oldest first, with their size and whether their info file is there; needs no database. |
 | `server openapi <path>` | Writes the OpenAPI document as JSON; needs no database. `mise run api-generate` calls it for `web/openapi.json`. |
 
 Routes:

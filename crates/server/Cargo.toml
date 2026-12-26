@@ -31,10 +31,15 @@ rust-embed = { version = "8.14.0", features = ["mime-guess"], optional = true }
 postgresql_embedded = { version = "0.22.0", default-features = false, features = ["tokio", "theseus", "tls-rustls-ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The checksum in a backup's info file; the version sqlx already pulls in.
+sha2 = { version = "0.11.3", default-features = false }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json"] }
 # The uploads of an exam import, removed whatever the outcome.
 tempfile = "3.27.0"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs", "time"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "fs", "time", "process"] }
+# Backup file names (UTC) and their day and month buckets in the PC's local
+# time (`local-offset`); the version cookie already pulls in.
+time = { version = "0.3.55", default-features = false, features = ["std", "local-offset"] }
 tower = { version = "0.5.3", features = ["util"] }
 # 0.6, the version reqwest already pulls in: one copy in the tree.
 tower-http = { version = "0.6.11", features = ["fs"] }

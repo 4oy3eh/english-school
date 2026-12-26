@@ -2045,6 +2045,103 @@ The owner's review of the A1 Movers, A2 Key and B1 Preliminary tests:
   nearly every key, and the bar flickered between "Saved" and "Saving…"
   (owner, 2026-12-25).
 
+## Backups (step 6.1, 2026-12-26)
+
+Sub-step 6.1a: dumps, retention, the `restore` command and its test. 6.1b
+(a mirror of the exam files, a daily restore check, a status API) and 6.1c
+(Settings › Backups, a second copy folder) come later.
+
+- **Owner's decisions (2026-12-26):** no off-site copy (no cloud, no
+  GitHub): the dumps stay on the PC, a second folder such as a USB drive
+  comes in 6.1c. Retention 24 hourly + 14 daily + 12 monthly. Restore from
+  the command line only (an MCP tool later, together). After the exam
+  server closes (after 2026-12-28) its database replaces the PC's and
+  becomes the main one, so `restore` takes a dump of the droplet's
+  `pg_dump -Fc` (Postgres 18.7 on Ubuntu) as it is. Defaults taken without
+  asking: the PC backs up its own database; day and month buckets in the
+  PC's local time; the sessions table's rows left out; gzip, `pg_dump`'s
+  default.
+- **`pg_dump` from the app, no backup tool.** pgBackRest does not run on
+  Windows (a GSoC port shipped no build: PGConf.DE 2025 "Andras in
+  Windowsland",
+  <https://www.postgresql.eu/events/pgconfde2025/sessions/session/6563/slides/655/Andras_in_Windowsland.pdf>;
+  pgsql-general:
+  <https://postgresql.org/message-id/e9bf265b-641f-43bc-80cc-ce9d47ad24b5%40aklaver.com>),
+  and its maintenance was in question in 2026
+  (<https://www.percona.com/?p=44617>); WAL-G and Barman are Linux tools
+  for WAL archiving on a server. A school's database is a few MB (the
+  exam server's hourly dumps were about 0.5 MB), so a logical dump every
+  hour is seconds of work and needs only the `pg_dump.exe` and
+  `pg_restore.exe` the Postgres release the exe carries already has. A
+  custom-format dump restores into another Postgres of the same or a newer
+  major (<https://www.postgresql.org/docs/18/app-pgdump.html>).
+- **What a dump holds is recorded in the same snapshot.** A
+  repeatable-read transaction exports its snapshot
+  (`pg_export_snapshot()`), counts every table's rows, reads the WAL
+  position and the last migration, and `pg_dump --snapshot` dumps exactly
+  that snapshot (<https://www.postgresql.org/docs/18/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION>).
+  The counts go into the dump's info file with its SHA-256; a restore
+  compares them.
+- **A dump only when the data changed:** every 5 minutes the loop checks
+  the newest good dump's age by the wall clock (a PC that slept catches
+  up) and whether `pg_current_wal_lsn()` moved since it. No scheduler
+  crate.
+- **Retention as restic's `forget`:** `--keep-hourly 24 --keep-daily 14
+  --keep-monthly 12` keeps the newest snapshot of each of the last n
+  hours, days or months *that have one*, so the result does not depend on
+  when it runs and a gap (the PC off for a week) empties nothing
+  (<https://restic.readthedocs.io/en/stable/060_forget.html>). Retention
+  runs only after a dump that succeeded, deletes only files with our name
+  pattern and never the newest dump.
+- **The restore replaces nothing until the dump is checked:** it restores
+  into `english_school_restoring` with `pg_restore --exit-on-error`
+  (<https://www.postgresql.org/docs/18/app-pgrestore.html>), checks every
+  applied migration is this app's with the same checksum and the row
+  counts against the info file, then renames; the replaced database is
+  kept, and a `before-restore` dump is made first. A backup counts once a
+  restore of it was tested: the restore test and the exe smoke test
+  restore dumps the app made itself, as restore-testing guidance asks
+  (Manning, "PostgreSQL Mistakes and How to Avoid Them", ch. 9:
+  <https://www.manning.com/preview/postgresql-mistakes-and-how-to-avoid-them/chapter-9>;
+  SCaLE 21x, "Testing your PostgreSQL backups":
+  <https://www.socallinuxexpo.org/sites/default/files/presentations/Testing%20your%20PostgreSQL%20backups%20a%20practical%20guide%20SCaLE%2021x%202024-03-15.pdf>).
+  A daily restore check of the newest dump comes in 6.1b.
+- **The exam files' id sequence moves past the files on disk** after a
+  restore: files are stored as `<id>.<ext>` and an older dump's sequence
+  would give a new upload the name of a file a later exam owns.
+- **Dumps under `%LOCALAPPDATA%`, never Documents:** OneDrive's Known
+  Folder Move syncs Documents, and a synced folder mirrors a damaged or
+  half-written file to the cloud copy and back
+  (<https://learn.microsoft.com/onedrive/redirect-known-folders>; a
+  Microsoft Q&A case of Outlook files broken once Documents synced:
+  <https://learn.microsoft.com/en-us/answers/questions/5839299/syncing-my-documents-folder-to-one-drive-changed-t>).
+- **Crates: none new for Windows.** `sha2` 0.11 (sqlx's version) for the
+  checksum, tokio's `process`, and `time` 0.3.55 (cookie's version) with
+  `local-offset` for the local day and month: on Windows it calls the
+  system directly, on Unix it adds `num_threads` 0.1.8 (by time's
+  maintainer, MIT or Apache-2.0, 324 M downloads, 79 M in the last 90
+  days, release 2026-10:
+  <https://crates.io/crates/num_threads>). On Unix with several threads
+  `time` cannot read the offset safely and says so
+  (<https://docs.rs/time/0.3.55/time/struct.UtcOffset.html#method.local_offset_at>);
+  the buckets fall back to UTC there, which only Linux CI meets.
+- **The restore test starts two fresh embedded servers** (a source with
+  data and an empty data folder to restore into), one after the other in
+  one test. Under the gate's load (the other tests, e2e, builds) their
+  `initdb` passed the 1-minute limit of one `initdb`/`pg_ctl` call twice in
+  a row; the limit is now 3 minutes (`COMMAND_TIMEOUT` in `db.rs`). It
+  only bounds a hang; the exe's first start on a slow PC gains from it too.
+- **With `DATABASE_URL`**, backups are off unless `PG_BIN_DIR` points at
+  the tools; their password then comes from libpq's own `PGPASSWORD` or
+  pgpass file, since the URL's password is not readable back from sqlx's
+  options.
+- **The droplet's dump restores:** on 2026-12-26 the newest hourly dump of
+  the exam server (migration 26) restored into an empty data folder: 37
+  tables, every table's row count equal to the rows in the dump's COPY
+  data; the next start dumped it (`before-migration-0027`) and applied 27
+  and 28. Its sessions table came with its rows (the droplet dumped them);
+  they are logins of browsers that never reach the PC.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
