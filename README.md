@@ -242,7 +242,9 @@ first, and judge separately whether they transfer to this school.
 **The gate.** `mise run check` (the approach of
 [dev-quality-gates](https://github.com/mokevnin/dev-quality-gates)) runs the
 same checks locally, in the `hk` git hooks and in CI; tool versions are
-pinned in [`mise.toml`](mise.toml). A new check is proven to fail once
+pinned in [`mise.toml`](mise.toml). A change that touches only Markdown
+runs a light docs gate (spelling, Markdown lint, secrets, file size, agent
+config) instead of the full one. A new check is proven to fail once
 before it is trusted. Lint rules are never disabled to get green; every
 exception carries its reason.
 
@@ -332,7 +334,7 @@ Tools with the C++ workload (the Rust linker).
 mise install          # Rust, Node, pnpm and every checker, pinned
 mise run setup        # frontend dependencies
 hk install --mise     # git hooks
-mise run check        # the full quality gate
+mise run check        # the quality gate (the docs gate if only Markdown changed)
 ```
 
 Run it:

@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — Docs-only gate
+
+- A change that touches only `*.md` files runs the docs gate
+  (`mise run check-docs`: rumdl, typos, betterleaks, large files, agnix),
+  about a minute instead of about 16 in CI. `mise run check` picks the gate
+  from the changed files (`scripts/changed-scope.sh`, `scripts/check.sh`);
+  the old gate is `mise run check-full`.
+- CI's `check` and `exe` jobs always run and pick the gate first, so the
+  required check still reports; on a docs-only change they skip the Rust,
+  web and exe steps.
+- New check in both gates: no file over 500 KB (`mise run large-files`).
+
 ## 2026-12-26 — integrity-review learns from the owner
 
 - `.claude/skills/integrity-review/`: before it weighs any sign, the skill
