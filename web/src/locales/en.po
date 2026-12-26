@@ -2031,10 +2031,6 @@ msgstr "Not saved: the server did not take the change."
 msgid "Not saved. Trying again…"
 msgstr "Not saved. Trying again…"
 
-#: src/ai/ProviderList.tsx
-msgid "Not set up: the server has no key or model for it."
-msgstr "Not set up: the server has no key or model for it."
-
 #: src/assignments/GiveTime.tsx
 msgid "not started"
 msgstr "not started"
@@ -2071,6 +2067,10 @@ msgstr "Of it, {other} in another window while the test stayed on screen."
 #: src/ai/ProviderList.tsx
 msgid "Off: it gets no tasks."
 msgstr "Off: it gets no tasks."
+
+#: src/ai/ProviderList.tsx
+msgid "Off: the server has no key or model for it, so it cannot be turned on."
+msgstr "Off: the server has no key or model for it, so it cannot be turned on."
 
 #: src/lesson/StudentRows.tsx
 #: src/pages/LessonPage.tsx
