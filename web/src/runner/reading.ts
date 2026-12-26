@@ -63,7 +63,7 @@ type Span = readonly [number, number];
  * The paragraphs of `text` as offsets: split at blank lines, or at line
  * breaks when the text (its outer whitespace aside) has no blank line.
  */
-export function paragraphSpans(text: string): Span[] {
+function paragraphSpans(text: string): Span[] {
   const start = text.search(NOT_SPACE);
   if (start < 0) {
     return [];

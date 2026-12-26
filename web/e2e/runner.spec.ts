@@ -494,7 +494,7 @@ test("the runner records the paragraphs of a long text that stayed on screen, on
   browser,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const username = nameOf("lena", testInfo);
+  const username = nameOf("oksana", testInfo);
   const title = nameOf("Runner reading", testInfo);
   const exam = await longTextExam(page);
   const studentId = await createStudent(page, username, PASSWORD);
