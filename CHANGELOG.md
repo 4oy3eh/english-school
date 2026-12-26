@@ -31,6 +31,11 @@ followed by bullet points.
   (`inbox`, `lesson_status`, `app_address`).
 - `docs/IDEAS.md`: feedback in the student's own language, logins from
   the student's name.
+- `inbox` and `lesson_status` approved; explanations per topic later,
+  learnt from the teacher's own; cheating checks part by part during the
+  test, with Claude's flags written into the app (`flag_student`,
+  `withdraw_flag`, a `review_flags` table) and the timeline numbers
+  computed by the server instead of `export.sh` and `review.py`.
 - `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
 
 ## 2026-12-26 — integrity-review learns from the owner

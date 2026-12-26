@@ -82,6 +82,7 @@ Claude Code asks before calling it (permissions in
 | 0, read | only read | allowed without asking | no |
 | 1, reversible write | the changes listed under `apply_changes`: marks, time, feedback, students of a test or group, a new student | `apply_changes` asks once per batch | yes, with the old value: undone by `undo_action` |
 | AI jobs | take, finish or fail a job of the queue | allowed, as the curl calls are today; the server checks every result | the existing `ai_calls` rows |
+| flags | flag a student's attempt with a sign of cheating, or withdraw the flag; a flag never changes a mark or stops an attempt | allowed, at once (owner, 2026-12-27) | yes: undone by `undo_action` |
 | 2, drafts and proposals | create or edit content **only as a draft**; propose a key answer | allowed | yes |
 | never | publish or unpublish, approve a key change, delete anything, see or set a password, network, AI settings | no tool exists | — |
 
@@ -119,6 +120,8 @@ Name, level, what goes in and out, what it replaces today, status.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
+| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | approved (owner, 2026-12-27) |
+| `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | approved (owner, 2026-12-27) |
 | `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | proposed |
 | `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | proposed |
 | `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | proposed |
@@ -250,8 +253,42 @@ that mistake. Split in three, each with one job:
    once, so a draft deck comes first.
 
 An explanation is per item today. One per topic (a grammar point shown
-wherever it comes up) is a new kind of content: later, when the skill
-shows it is needed.
+wherever it comes up) is a new kind of content: later (owner,
+2026-12-27), learnt from the teacher's own explanations once there are
+many of them.
+
+### G. Cheating checks during the test, part by part
+
+The owner's idea (2026-12-27): the `integrity-review` skill need not wait
+for the end of the test. It reviews each part as soon as the student
+finishes it, and flags the student in the app at once, instead of
+scripts that print a report.
+
+What exists: the app's rules (`integrity/rules.rs`) already turn the
+events into flags live, computed when read, never stored, never touching
+a mark. The skill's `export.sh` reads the events by SQL over ssh and its
+`review.py` computes the timeline (time per question, returns, pace)
+before Claude judges.
+
+| Tool | Lvl | In → out | Replaces | Status |
+|---|---|---|---|---|
+| `behaviour_timeline` (group A) | 0 | gains `part`, and the numbers `review.py` computes now, done by the server: time per question, returns and what was answered after one, pace against the student's own and the peers' | `export.sh` over ssh and most of `review.py` | proposed |
+| `flag_student` | flags | test, student, expect_name, part, the sign, confidence (low, medium, high, never "certain"), the evidence (events and numbers) → the flag; again on the same part replaces it | the skill's report as text | proposed |
+| `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | proposed |
+
+- **Claude's flags are their own rows** (`review_flags`, new table: part,
+  sign, confidence, evidence, model id, time), shown beside the rules'
+  flags on the results and in the lesson screen, marked as Claude's.
+  Only teachers see them; the student never does.
+- **During the test the peers are not done yet**, so a comparison with
+  them is weaker: a flag raised mid-test says so, and the skill reviews
+  the whole attempt again at the end with every peer, raising, keeping
+  or withdrawing each flag.
+- **How Claude learns a part was finished**: `inbox` lists the parts
+  finished and not yet reviewed; during an exam Claude checks it every
+  few minutes (`/loop`).
+- The owner's past verdicts stay in the private content repository; the
+  skill reads them first, as now.
 
 ### Not as tools
 
@@ -271,12 +308,6 @@ shows it is needed.
 
 ## Ideas from Claude (for the owner to decide)
 
-- **`inbox`** (level 0): one call at the start of a session for what
-  waits, across tests: works handed in and not checked, failed AI jobs,
-  key proposals and explanation drafts waiting for the teacher, new
-  flags.
-- **`lesson_status`** (level 0): during a lesson, who is in the room and
-  how far each student got, without opening the teacher's screen.
 - **`app_address`** (level 0): the app's classroom address and its QR, to
   show the students at the start of a lesson (opening the network stays
   the teacher's).
@@ -289,7 +320,7 @@ None now. The owner is thinking of more tools; each is added here as
 ## Build order (one PR each)
 
 1. The `mcp` module, `/mcp` loopback only, the token, `.mcp.json`; the
-   level 0 tools of group A. Check here how Claude Code passes the token
+   level 0 tools of group A, `inbox` and `lesson_status` included. Check here how Claude Code passes the token
    from the file, and whether a tool answers with text or structured
    content (some clients drop one when both are sent).
 2. Group C; the `ai-worker` skill moves to it, and the curl decision in
@@ -297,11 +328,14 @@ None now. The owner is thinking of more tools; each is added here as
 3. The journal, `apply_changes` with `set_mark`, `approve_feedback`,
    `give_time`, the students of a test and a group, `add_student`; and
    `undo_action`.
-4. `key_mismatches`, `propose_key_answer` and the teacher's list of
+4. Group G: `review_flags`, `flag_student`, `withdraw_flag`, the
+   timeline numbers in `behaviour_timeline`; the `integrity-review`
+   skill moves to them.
+5. `key_mismatches`, `propose_key_answer` and the teacher's list of
    proposals in the app.
-5. `colouring_work` with the rasteriser.
-6. `reset_attempt` (a new route and migration).
-7. Group D.
-8. Group E: `find_exam_parts`, `compose_exam_draft`; `create_test` and
+6. `colouring_work` with the rasteriser.
+7. `reset_attempt` (a new route and migration).
+8. Group D.
+9. Group E: `find_exam_parts`, `compose_exam_draft`; `create_test` and
    `open_lesson` come with step 3's batch.
-9. Group F after its skill.
+10. Group F after its skill.
