@@ -7,6 +7,7 @@ pub mod ai;
 pub mod assignments;
 pub mod attempts;
 pub mod auth;
+pub mod backup;
 pub mod client;
 pub mod db;
 pub mod exams;

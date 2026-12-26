@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT setval('exam_assets_id_seq', $1) AS \"value!\"\n           FROM exam_assets_id_seq\n           WHERE $1 > CASE WHEN is_called THEN last_value ELSE last_value - 1 END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "acd371102f62dd87f0e573668710fdb30ff5c155847c0df3966c48ddee733d3b"
+}

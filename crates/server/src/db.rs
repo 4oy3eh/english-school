@@ -15,7 +15,7 @@ use std::{
 };
 
 use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, VersionReq};
-use sqlx::PgPool;
+use sqlx::{PgPool, migrate::Migrator};
 use tower_sessions_sqlx_store::PostgresStore;
 
 /// Error type of the database setup: every failure is reported, not handled.
@@ -30,8 +30,13 @@ pub const DATABASE_NAME: &str = "english_school";
 pub const POSTGRES_VERSION: &str = env!("POSTGRESQL_VERSION");
 
 /// Limit for one `initdb`/`pg_ctl` call of the embedded server; the crate's
-/// 5 s default is too short for `initdb` on Windows.
-const COMMAND_TIMEOUT: Duration = Duration::from_mins(1);
+/// 5 s default is too short for `initdb` on Windows, and 1 minute was too
+/// short while the gate's tests, e2e and builds ran next to the backup
+/// test's two fresh servers (`tests/backup.rs`). It only bounds a hang.
+const COMMAND_TIMEOUT: Duration = Duration::from_mins(3);
+
+/// The migrations in `migrations/`, embedded in the binary.
+pub static MIGRATOR: Migrator = sqlx::migrate!();
 
 /// A connection pool and, for an embedded server, the server it talks to.
 ///
@@ -59,8 +64,20 @@ impl Database {
                     embedded: None,
                 })
             }
-            Err(_) => Self::embedded(persistent_settings(data_dir)?).await,
+            Err(_) => Self::persistent(data_dir).await,
         }
+    }
+
+    /// Starts the embedded server with persistent data in `data_dir`,
+    /// whatever `DATABASE_URL` says: the server's own data, and the tests
+    /// of backups, which need a data folder of their own.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the server cannot be installed or started, or the
+    /// connection fails.
+    pub async fn persistent(data_dir: &Path) -> Result<Self, Error> {
+        Self::embedded(persistent_settings(data_dir)?).await
     }
 
     /// Starts a throwaway embedded server whose data is deleted when it
@@ -106,6 +123,13 @@ impl Database {
         &self.pool
     }
 
+    /// The settings of the embedded server (its binaries, port, user and
+    /// password); `None` with `DATABASE_URL`.
+    #[must_use]
+    pub fn embedded_settings(&self) -> Option<&Settings> {
+        self.embedded.as_ref().map(PostgreSQL::settings)
+    }
+
     /// Closes the pool and stops an embedded server.
     ///
     /// # Errors
@@ -128,7 +152,7 @@ impl Database {
 ///
 /// Fails when a migration fails or an applied one was changed.
 pub async fn migrate(pool: &PgPool) -> Result<(), Error> {
-    sqlx::migrate!().run(pool).await?;
+    MIGRATOR.run(pool).await?;
     PostgresStore::new(pool.clone()).migrate().await?;
     Ok(())
 }

@@ -74,7 +74,11 @@ impl App {
 
     /// [`App::start`] with the classroom network switch `network`.
     pub async fn start_with_network(network: Network) -> Result<Self, db::Error> {
-        let database = TestDatabase::migrated().await?;
+        Self::start_on(TestDatabase::migrated().await?, network).await
+    }
+
+    /// [`App::start_with_network`] on the migrated `database`.
+    pub async fn start_on(database: TestDatabase, network: Network) -> Result<Self, db::Error> {
         let pool = database.pool();
         let teacher_id =
             auth::create_user(pool, "teacher", PASSWORD.to_owned(), Role::Teacher).await?;

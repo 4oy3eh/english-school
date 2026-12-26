@@ -73,6 +73,25 @@ impl TestDatabase {
         }
     }
 
+    /// A migrated database on an embedded server with its data in `dir`,
+    /// whatever `DATABASE_URL` says: for the backup tests, which dump and
+    /// restore a data folder.
+    #[allow(dead_code, reason = "only the backup tests keep a data folder")]
+    pub async fn persistent(dir: &std::path::Path) -> Result<Self, db::Error> {
+        let database = db::Database::persistent(dir).await?;
+        db::migrate(database.pool()).await?;
+        Ok(Self::own(database))
+    }
+
+    /// The embedded server of a database that has one of its own.
+    #[allow(dead_code, reason = "only the backup tests dump a database")]
+    pub fn database(&self) -> Option<&db::Database> {
+        match &self.server {
+            Server::Own(database) => Some(database),
+            Server::Shared { .. } => None,
+        }
+    }
+
     /// The connection pool of this database.
     pub fn pool(&self) -> &PgPool {
         &self.pool
