@@ -16,8 +16,11 @@ part shown, the review screen too (`part` with `section_id`; empty for the
 review), every question opened (`open`: a focus or a press on one of its
 controls), and once per browser its screen and pixel ratio, with the model
 where the browser tells it (`device_info`; no model on the classroom's plain
-`http`). Each event has the page's monotonic clock, so the gaps between
-events of one page are exact to the millisecond.
+`http`). Since step 3.5c (migration `0029_paragraph_views.sql`) it records
+which paragraphs of a part's long text stayed in the middle of the screen
+(`para` with `section_id`, `para_from` and `para_to`, from 0). Each event has
+the page's monotonic clock, so the gaps between events of one page are exact
+to the millisecond.
 
 Since step 3.5a the server also keeps every save of every answer
 (`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
@@ -58,9 +61,11 @@ bash .claude/skills/integrity-review/scripts/export.sh <scratchpad>/integrity 13
 ```
 
 `export.sh` opens a read-only transaction and writes `attempts`, `items`,
-`events`, `devices`, `history`, `revisions`, `answers`, `seen`, `marks`,
-`tracks` and `time` as CSV. An older export without `revisions.csv` or
-`devices.csv` still loads. `devices` holds the `device_info` of the
+`events`, `devices`, `sections`, `history`, `revisions`, `answers`, `seen`,
+`marks`, `tracks` and `time` as CSV. An older export without
+`revisions.csv`, `devices.csv`, `sections.csv` or the `para_*` columns still
+loads. `sections` holds every part's text, which the paragraphs of `para`
+are counted in. `devices` holds the `device_info` of the
 attempts' browsers recorded in other attempts: a browser records it only
 once.
 
@@ -75,7 +80,7 @@ python -X utf8 $R <dir> replay <attempt> [<item>]  # every save: deleted, insert
 python -X utf8 $R <dir> listening <attempt> # answers while the recording played or after
 python -X utf8 $R <dir> timeline <attempt>  # every event with the gap, the part on screen, the question
 python -X utf8 $R <dir> where <attempt> --from 10:41:05 --to 10:45:47
-                                            # the part on screen, moves, opens, answers, leaves between
+                                            # the part on screen, moves, opens, paragraphs, answers, leaves between
 python -X utf8 $R <dir> devices             # every browser: its attempts, page loads, screen, model
 ```
 
@@ -87,8 +92,13 @@ python -X utf8 $R <dir> devices             # every browser: its attempts, page 
   the next move of its page or at the page's last event. Attempts before
   step 3.5b have no moves: the line shows only the first view.
 - `where` answers "where was the student in this pause": the part at the
-  start, every event in the window, the time on screen per part and the
-  time away.
+  start, the paragraphs last on screen before it, every event in the
+  window, the time on screen per part and the time away.
+- `timeline` and `where` print a `para` as the part, its paragraphs counted
+  from 1 and their first words: `Reading Part 5 ¶2–4 "The river ran past
+  the old …" … "Then the boats …"` (`events.csv` counts from 0). The
+  paragraphs are split as the runner splits them: at blank lines, or at
+  single line breaks in a text without any.
 - `parts` uses the current marks: after a teacher annulled a part, its answers
   show 0. The key's own result is `by_key` in `marks.csv`.
 - `writing` places each pause exactly, where the save after it changed the
@@ -153,6 +163,11 @@ elsewhere.
 - **The text came before the reading.** The first answer or the first
   keystroke of a part comes sooner than reading its text could take: a few
   seconds after the part was first shown.
+- **Answers without the text on screen.** A run of right answers about the
+  end of a long text while `para` shows the student never scrolled there,
+  or a long pause with the same paragraphs on screen and no event, then a
+  burst. Weigh it against reading on another screen size: a tall phone
+  shows more paragraphs at once.
 
 ### Signs of honest work
 
@@ -182,6 +197,17 @@ elsewhere.
 - A question opened (`open`) is a focus or a press on its controls: reading
   a question without touching it leaves nothing. Only a question other
   than the last one opened on the page is recorded.
+- Paragraphs on screen (`para`) come only for a text taller than the
+  screen, after scrolling stopped for 1.5 s and the same paragraphs stayed
+  in the middle 60 % of the screen 2 s more; the event's time is when the
+  scrolling stopped. Reading at the top of a part before any scroll leaves
+  no `para` (the `part` event marks it), and nothing says when the text left
+  the screen: the next `para`, `open` or `answer` does. The same paragraphs
+  count again only after the text left the middle of the screen or the part
+  was left. At most one every 2 s and 600 per page load. The second part of
+  a screen that repeats the text before it (Movers Reading & Writing Part 3)
+  shows only its own words, so its paragraph numbers do not match its text
+  in `sections.csv`.
 - The device's model comes only from Chromium in a secure context: on the
   classroom's `http`, on Safari, iOS and Firefox only the screen and the
   pixel ratio. Two phones of one model and screen look the same; a new

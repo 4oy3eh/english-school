@@ -109,17 +109,22 @@ function shownAnswer(item: GapItem, value: string, context: GapContext): string 
  * choice, the pool of a matching question struck through as chosen); a
  * gap to write in is a field in the line. The questions
  * under the text show the same answers. When the gaps and the questions do
- * not pair up one to one, the text shows as printed.
+ * not pair up one to one, the text shows as printed. The text is marked
+ * `data-passage` for the runner's paragraphs (`runner/reading.ts`).
  */
 export function GappedText({ text, context }: { text: string; context: GapContext }) {
   const parts = splitAtGaps(text);
   const gaps = parts.filter((part) => typeof part !== "string").length;
   const items = context.items;
   if (gaps === 0 || gaps !== items.length || !items.every((entry) => isGapItem(entry.item))) {
-    return <p className="max-w-xl whitespace-pre-wrap">{text}</p>;
+    return (
+      <p data-passage className="max-w-xl whitespace-pre-wrap">
+        {text}
+      </p>
+    );
   }
   return (
-    <p className="max-w-xl leading-loose whitespace-pre-wrap">
+    <p data-passage className="max-w-xl leading-loose whitespace-pre-wrap">
       {parts.map((part, index) => {
         if (typeof part === "string") {
           return part;

@@ -80,6 +80,7 @@ Seconds, median of three runs.
 | 4.2b feedback by skill | 11.7 ⚠ |
 | 3.5a answer revisions | 38.5 ⚠ |
 | 3.5b moves, opens, device | 22.6 ⚠ |
+| 3.5c paragraphs on screen | 20.4 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -225,6 +226,10 @@ Seconds, median of three runs.
   `main` was not measured for the same reason. The step adds no module
   and no dependency: it grows `integrity/` (`events.rs`, `ingest.rs`,
   `read.rs`) by a few functions and queries.
+- Step 3.5c: runs 19.4, 35.8, 20.4 s, measured right after the gate on a
+  PC where another agent was working on another branch, so again the
+  machine's number more than the step's. The step adds no module and no
+  dependency to `server`: two columns and a kind in `integrity/`.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.

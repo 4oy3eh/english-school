@@ -783,6 +783,7 @@ export const Kind = {
   part: "part",
   open: "open",
   device_info: "device_info",
+  para: "para",
 } as const;
 
 /**
@@ -825,6 +826,16 @@ export interface EventInput {
   /** When, in milliseconds since the page opened (its monotonic clock). */
   page_ms: number;
   /**
+   * `para`: the first paragraph on screen, from 0.
+   * @nullable
+   */
+  para_from?: number | null;
+  /**
+   * `para`: the last paragraph on screen, from 0.
+   * @nullable
+   */
+  para_to?: number | null;
+  /**
    * `device_info`: the screen's height in CSS pixels.
    * @nullable
    */
@@ -840,7 +851,8 @@ export interface EventInput {
    */
   scripted?: boolean | null;
   /**
-   * `part`: the part on screen; absent for the review.
+   * `part`: the part on screen, absent for the review; `para`: the part
+   * whose text it is.
    * @nullable
    */
   section_id?: number | null;
@@ -899,6 +911,16 @@ export interface RecordedEvent {
   page: string;
   /** Milliseconds since the page opened, by the page's clock. */
   page_ms: number;
+  /**
+   * Paragraphs on screen: the first, from 0.
+   * @nullable
+   */
+  para_from?: number | null;
+  /**
+   * Paragraphs on screen: the last, from 0.
+   * @nullable
+   */
+  para_to?: number | null;
   /** When the server got it, RFC 3339 in UTC. */
   received_at: string;
   /**
@@ -917,7 +939,8 @@ export interface RecordedEvent {
    */
   scripted?: boolean | null;
   /**
-   * A move: the part on screen; none for the review.
+   * A move: the part on screen, none for the review; paragraphs on
+   * screen: the part whose text it is.
    * @nullable
    */
   section_id?: number | null;
@@ -15008,11 +15031,11 @@ export const getRecordEventsUrl = (id: number) => {
 /**
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
-typing, page loads, moves between parts, questions opened and the
-device's screen. An event sent again (same page and number) is kept
-once. Taken also after the time stopped: the page sends what it could
-not send before. Past 8 000 moves and opens, those are skipped and the
-rest of the batch is kept.
+typing, page loads, moves between parts, questions opened, paragraphs
+of a long text on screen and the device's screen. An event sent again
+(same page and number) is kept once. Taken also after the time stopped:
+the page sends what it could not send before. Past 8 000 moves, opens
+and paragraphs, those are skipped and the rest of the batch is kept.
  */
 export const recordEvents = async (
   id: number,
@@ -15075,11 +15098,11 @@ export type RecordEventsMutationVariables = { id: number; data: Batch };
 /**
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
-typing, page loads, moves between parts, questions opened and the
-device's screen. An event sent again (same page and number) is kept
-once. Taken also after the time stopped: the page sends what it could
-not send before. Past 8 000 moves and opens, those are skipped and the
-rest of the batch is kept.
+typing, page loads, moves between parts, questions opened, paragraphs
+of a long text on screen and the device's screen. An event sent again
+(same page and number) is kept once. Taken also after the time stopped:
+the page sends what it could not send before. Past 8 000 moves, opens
+and paragraphs, those are skipped and the rest of the batch is kept.
  */
 export const useRecordEvents = <TError = void, TContext = unknown>(
   options?: {

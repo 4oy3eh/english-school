@@ -149,8 +149,9 @@ function same(ref: EventRef, event: RecordedEvent): boolean {
 }
 
 /**
- * A button that shows or hides a list of `events`. Moves between parts and
- * questions opened are many: they show only after a switch.
+ * A button that shows or hides a list of `events`. Moves between parts,
+ * questions opened and paragraphs on screen are many: they show only after
+ * a switch.
  */
 function Toggle({
   label,
@@ -192,7 +193,7 @@ function Toggle({
   );
 }
 
-/** The switch that shows the moves between parts and the questions opened in a list. */
+/** The switch that shows the moves between parts, the questions opened and the paragraphs on screen in a list. */
 function ViewsSwitch({
   count,
   checked,
@@ -209,8 +210,8 @@ function ViewsSwitch({
       <span id={labelId}>
         <Plural
           value={count}
-          one="Show moves between parts and questions opened (# event)"
-          other="Show moves between parts and questions opened (# events)"
+          one="Show moves between parts, questions opened and paragraphs on screen (# event)"
+          other="Show moves between parts, questions opened and paragraphs on screen (# events)"
         />
       </span>
     </div>

@@ -46,6 +46,8 @@ impl Page {
             screen_w: None,
             screen_h: None,
             dpr_pct: None,
+            para_from: None,
+            para_to: None,
             received_at: "2026-12-23T10:00:00Z".to_owned(),
         };
         fill(&mut event);
@@ -335,9 +337,10 @@ fn flags_come_strongest_first() {
     assert_eq!(found.len(), 4, "tab switching, time away, device, paste");
 }
 
-/// The events of `pages` with moves, opens and a device's info put after
-/// every event (inside leaves too) and after each page's last event, a
-/// minute later; numbered apart, so the flags' references stay the same.
+/// The events of `pages` with a move, an open, a device's info and
+/// paragraphs on screen put after every event (inside leaves too), and a
+/// move after each page's last event, a minute later; numbered apart, so
+/// the flags' references stay the same.
 fn with_views(pages: Vec<Page>) -> Vec<RecordedEvent> {
     let mut seq = 100_000;
     let mut view = |after: &RecordedEvent, kind: Kind, page_ms: i64| {
@@ -347,7 +350,9 @@ fn with_views(pages: Vec<Page>) -> Vec<RecordedEvent> {
             seq,
             page_ms,
             item_id: (kind == Kind::Open).then_some(1),
-            section_id: (kind == Kind::Part).then_some(2),
+            section_id: matches!(kind, Kind::Part | Kind::Para).then_some(2),
+            para_from: (kind == Kind::Para).then_some(1),
+            para_to: (kind == Kind::Para).then_some(3),
             device: (kind == Kind::DeviceInfo).then(|| "device-z".to_owned()),
             screen_w: (kind == Kind::DeviceInfo).then_some(412),
             screen_h: (kind == Kind::DeviceInfo).then_some(915),
@@ -359,13 +364,12 @@ fn with_views(pages: Vec<Page>) -> Vec<RecordedEvent> {
     for page in pages {
         let count = page.events.len();
         for (index, event) in page.events.into_iter().enumerate() {
-            let kinds = [Kind::Part, Kind::Open, Kind::DeviceInfo];
-            let kind = kinds[index % kinds.len()];
-            let between = view(&event, kind, event.page_ms);
+            let kinds = [Kind::Part, Kind::Open, Kind::DeviceInfo, Kind::Para];
+            let between = kinds.map(|kind| view(&event, kind, event.page_ms));
             let after_end =
                 (index + 1 == count).then(|| view(&event, Kind::Part, event.page_ms + 60_000));
             mixed.push(event);
-            mixed.push(between);
+            mixed.extend(between);
             mixed.extend(after_end);
         }
     }
@@ -373,7 +377,7 @@ fn with_views(pages: Vec<Page>) -> Vec<RecordedEvent> {
 }
 
 #[test]
-fn moves_opens_and_device_info_change_no_flag() {
+fn moves_opens_paragraphs_and_device_info_change_no_flag() {
     let lengths = HashMap::from([(7, 120), (9, 300)]);
     let cases: Vec<fn() -> Vec<Page>> = vec![
         || vec![answers_after_leaves(6, 6)],

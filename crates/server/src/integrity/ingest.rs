@@ -42,11 +42,11 @@ enum Outcome {
 
 /// Keeps what the runner page recorded during the attempt: leaving the
 /// tab, losing focus, answer moments, pastes, text that came in without
-/// typing, page loads, moves between parts, questions opened and the
-/// device's screen. An event sent again (same page and number) is kept
-/// once. Taken also after the time stopped: the page sends what it could
-/// not send before. Past 8 000 moves and opens, those are skipped and the
-/// rest of the batch is kept.
+/// typing, page loads, moves between parts, questions opened, paragraphs
+/// of a long text on screen and the device's screen. An event sent again
+/// (same page and number) is kept once. Taken also after the time stopped:
+/// the page sends what it could not send before. Past 8 000 moves, opens
+/// and paragraphs, those are skipped and the rest of the batch is kept.
 #[utoipa::path(
     post,
     path = "/api/my/attempts/{id}/events",
@@ -58,7 +58,7 @@ enum Outcome {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or an item or a part outside its exam"),
-        (status = PAYLOAD_TOO_LARGE, description = "The attempt holds 20 000 events other than moves and opens already"),
+        (status = PAYLOAD_TOO_LARGE, description = "The attempt holds 20 000 events other than moves, opens and paragraphs already"),
         (status = UNPROCESSABLE_ENTITY, description = "An event breaks the rules of its kind"),
     ),
 )]
@@ -229,15 +229,16 @@ async fn insert(
     sqlx::query!(
         "INSERT INTO integrity_events
              (attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
-              device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at)
+              device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from,
+              para_to, received_at)
          SELECT $1, $2, e.seq, e.kind, e.page_ms, e.item_id, e.chars, e.input_type, e.scripted,
                 e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, e.section_id, e.model,
-                e.screen_w, e.screen_h, e.dpr_pct, now()
+                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, now()
          FROM unnest($4::int[], $5::text[], $6::bigint[], $7::bigint[], $8::int[], $9::text[],
                      $10::bool[], $11::text[], $12::bigint[], $13::text[], $14::int[],
-                     $15::int[], $16::smallint[])
+                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[])
               AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device,
-                   section_id, model, screen_w, screen_h, dpr_pct)
+                   section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to)
          ON CONFLICT (attempt_id, page, seq) DO NOTHING",
         attempt,
         page,
@@ -255,6 +256,8 @@ async fn insert(
         &column(events, |event| event.screen_w) as &[Option<i32>],
         &column(events, |event| event.screen_h) as &[Option<i32>],
         &column(events, |event| event.dpr_pct) as &[Option<i16>],
+        &column(events, |event| event.para_from) as &[Option<i16>],
+        &column(events, |event| event.para_to) as &[Option<i16>],
     )
     .execute(connection)
     .await?;

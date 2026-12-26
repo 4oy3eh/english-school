@@ -83,7 +83,28 @@ function EventText({ event, naming }: { event: RecordedEvent; naming: Naming }) 
       return <Trans>Opened {question}</Trans>;
     case "device_info":
       return <DeviceText event={event} naming={naming} />;
+    case "para":
+      return <ParaText event={event} naming={naming} />;
   }
+}
+
+/**
+ * Paragraphs of a part's long text that stayed on screen, counted from 1
+ * for the teacher (the event counts from 0).
+ */
+function ParaText({ event, naming }: { event: RecordedEvent; naming: Naming }) {
+  const part = naming.part(event.section_id ?? 0);
+  const from = (event.para_from ?? 0) + 1;
+  const to = (event.para_to ?? 0) + 1;
+  return from === to ? (
+    <Trans>
+      {part}: paragraph {from} on screen
+    </Trans>
+  ) : (
+    <Trans>
+      {part}: paragraphs {from}–{to} on screen
+    </Trans>
+  );
 }
 
 /** A move: the part shown, or the review. */

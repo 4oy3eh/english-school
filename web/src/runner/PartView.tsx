@@ -4,8 +4,10 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { StudentSection } from "../api/generated/api.ts";
 import { type Answering, ExamSection } from "../exam/ExamSection.tsx";
+import type { OnRead } from "./behaviour.ts";
 import { useHighlights } from "./highlights.ts";
 import type { ListeningPlayer } from "./listening.ts";
+import { useReading } from "./reading.ts";
 import { PlayingElsewhere, TrackPanel } from "./TrackPanel.tsx";
 import { FootStrip, PartNav } from "../exam/PartNav.tsx";
 import type { QuestionMarks } from "../exam/QuestionButtons.tsx";
@@ -60,7 +62,8 @@ export interface PartPlace {
  * the strip of parts and the current part's questions, under it the steps
  * to the previous and next part and the strip again. Each part has the
  * highlighting tools over its passage and a "Review later" flag under
- * each question.
+ * each question; `onRead` hears which paragraphs of a part's long text
+ * stay on screen.
  */
 export function PartView({
   examId,
@@ -71,6 +74,7 @@ export function PartView({
   onFlag,
   player,
   onSite,
+  onRead,
 }: {
   examId: number;
   attemptId: number;
@@ -80,6 +84,7 @@ export function PartView({
   onFlag: (itemId: number) => void;
   player: ListeningPlayer;
   onSite: boolean;
+  onRead: OnRead;
 }) {
   const screens = useScreens(place.sections, place.current);
   if (screens.parts.length === 0) {
@@ -101,6 +106,7 @@ export function PartView({
           onFlag={onFlag}
           player={player}
           onSite={onSite}
+          onRead={onRead}
         />
       ))}
       <PartSteps
@@ -118,7 +124,7 @@ export function PartView({
  * A part on the screen: its recording's panel, the highlighting tools over
  * its text, the part with "Review later" under each question. On site a
  * part's recording is a line, "The recording plays from your teacher's
- * speaker".
+ * speaker". The paragraphs of its text on screen go to `onRead`.
  */
 function PartSection({
   examId,
@@ -129,6 +135,7 @@ function PartSection({
   onFlag,
   player,
   onSite,
+  onRead,
 }: {
   examId: number;
   attemptId: number;
@@ -138,8 +145,10 @@ function PartSection({
   onFlag: (itemId: number) => void;
   player: ListeningPlayer;
   onSite: boolean;
+  onRead: OnRead;
 }) {
   const stimulus = useRef<HTMLDivElement>(null);
+  useReading(stimulus, (range, pageMs) => onRead(section.id, range, pageMs));
   const track = player.trackOf(section.id);
   const panel = track ? <TrackPanel examId={examId} player={player} track={track} /> : null;
   // A part with its own recording shows the panel in the recording's place,
