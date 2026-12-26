@@ -31,12 +31,14 @@ ask the owner) first.
 1. **Writing is graded.** No `writing.grade` job of these attempts waits:
    do them with the `ai-worker` skill. In `gather.py`'s JSON a skill with
    `unmarked` above 0 still waits for a mark.
+
 2. **The integrity review is done and the owner's verdicts are applied.**
    Run the `integrity-review` skill on the suspects. The verdicts are in
    `../english-school-content/students/integrity/cases.md` (and its
    `rules.md`); a paper the owner annulled is set to 0 in the app as a
    teacher's mark, so `zeroed_by_teacher` is true for it. A verdict not yet
    recorded there is asked for, never guessed.
+
 3. **Answers missing from the key are decided.** Go through every wrong
    answer of a typed question (`gap_fill`, `key_word_transformation`) and
    list those right but missing from the key: an article added or left out
@@ -48,6 +50,43 @@ ask the owner) first.
    the database. An answer right in meaning but in the wrong form (a whole
    sentence where one word is asked, more words than allowed) is not
    credited: the report says the answer is right but the form is wrong.
+
+   A misspelt answer ("recieve" for "receive", "goverment" for
+   "government") is judged by Cambridge's rule for the level and the
+   paper:
+
+   - **A1 Movers, Listening Part 2:** a misspelling is allowed for a word
+     not spelled out on the recording. A name spelled out letter by letter
+     must be exact.
+   - **A2 Key, Listening:** a word spelled on the recording must be exact,
+     and common words must be spelled correctly. No misspelling is
+     credited.
+   - **B1 Preliminary, Listening Part 3:** a word spelled out must be
+     exact. The handbook says nothing explicit about other words, so such a
+     misspelling is only proposed to the owner as a borderline case.
+   - **B2 First, Listening Part 2:** the answer is a word heard on the
+     recording, not changed. A minor spelling error is not penalised if the
+     intention is clear and unambiguous. Not credited: an answer that reads
+     as other words, two alternatives in one answer, a different word (even
+     a synonym) not said on the recording.
+   - **C1 Advanced, Listening Part 2:** correct spelling is expected. US and
+     British spellings are both accepted ("color" and "colour").
+   - **Reading and Use of English, every level:** spelling must be correct.
+
+   Always check the recording's transcript or tapescript in the private
+   content repository: was the word said, and was it spelled out. These
+   credits are proposed to the owner like the others, never applied alone;
+   a credit is entered as a teacher's mark in the app. The owner's past
+   decisions on such answers are in
+   `../english-school-content/students/key-gaps.md`.
+
+   Sources, the official Cambridge handbooks:
+   [Pre A1 Starters, A1 Movers and A2 Flyers](https://www.cambridgeenglish.org/Images/handbook-for-teachers-pre-a1-starters-a1-movers-and-a2-flyers.pdf),
+   [A2 Key for Schools](https://www.cambridgeenglish.org/images/504506-a2-key-for-schools-handbook-2020.pdf),
+   [B1 Preliminary](https://cambridgeenglish.org/pl/Images/b1-preliminary-handbook-2020.PDF),
+   [B2 First for Schools](https://www.cambridgeenglish.org/Images/167792-b2-first-for-schools-handbook.pdf),
+   [C1 Advanced](https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf).
+
 4. **The feedback is written.** The newest `attempt.feedback` job is done
    (`feedback.status` is `done`, again with the `ai-worker` skill) and not
    `stale`. A credit or an annulment changes the marks, so the feedback is
