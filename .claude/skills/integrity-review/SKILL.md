@@ -32,6 +32,10 @@ from before have no revisions.
 The review gives the teacher evidence to talk to the student, not a
 punishment. The teacher decides what counts.
 
+Before the first report, read the owner's rules and the past cases in the
+private content repository: `../english-school-content/students/integrity/`
+(`rules.md`, `cases.md`). They say what the owner annuls and why.
+
 ## Privacy
 
 Names, answers, texts and timelines are student data.
@@ -52,6 +56,35 @@ select a.id, a.assignment_id, u.username, a.started_at
 from exam_attempts a join users u on u.id = a.student_id
 order by a.assignment_id, a.id;
 ```
+
+Other groups often took the same Cambridge parts in a test of their own,
+whose items have other ids. Add them to the export: they make the baseline
+larger (nine peers instead of two). The attempts that share questions with
+attempt `:a`, matched by content without the id:
+
+```sql
+begin read only;
+with mine as (
+  select i.content - 'id' as content
+  from exam_attempts a
+  join exam_sections s on s.version_id = a.version_id
+  join exam_items i on i.section_id = s.id
+  where a.id = :a
+)
+select a.id, a.assignment_id, count(*) as shared
+from exam_attempts a
+join exam_sections s on s.version_id = a.version_id
+join exam_items i on i.section_id = s.id
+where i.content - 'id' in (select content from mine) and a.id <> :a
+group by a.id, a.assignment_id
+order by shared desc, a.id;
+rollback;
+```
+
+One or two shared questions is a generic prompt ("Write one word for gap
+31."), not the same test. The reports match peers the same way: a question
+by its content without the id, a part by sharing at least half its
+questions, whatever the group or the version.
 
 Then export them:
 
@@ -82,8 +115,30 @@ python -X utf8 $R <dir> timeline <attempt>  # every event with the gap, the part
 python -X utf8 $R <dir> where <attempt> --from 10:41:05 --to 10:45:47
                                             # the part on screen, moves, opens, paragraphs, answers, leaves between
 python -X utf8 $R <dir> devices             # every browser: its attempts, page loads, screen, model
+python -X utf8 $R <dir> returns <attempt>   # answers right after a return, faster than reading
+python -X utf8 $R <dir> pace <attempt>      # each read part's pace against the peers, pace inversion
 ```
 
+- `returns` lists each read question answered within 2 s after the student
+  came back from at least 2 s away. For each: the seconds the student had
+  for that question before leaving (since the last answer to another
+  question, the part shown or the page load, away time left out) against
+  the seconds a fast reader needs for its prompt and options (250 words a
+  minute, plus 2 s to click), whether the key accepts the final answer, and
+  the peers right. `<< too fast` marks a question there was no time to
+  read. A picture's words are not counted, so "needs" is a floor. The
+  server's own flag (`tab_switching`) counts answers within 2 s of a
+  return; `returns` adds whether there was time to read the question.
+- `pace` gives each read part (Listening and Writing left out; the
+  sections of one part, `Reading Part 1 – Question 3`, grouped by the
+  title before the dash): `text` for a part with a text of 100 words or
+  more, timed from first seen to the first answer of its last question;
+  `items` for a part of separate questions, timed as the median gap
+  between answers (the first question and one idle pause do not count).
+  Then the words a minute, the peers' median time, the index (own over the
+  peers', 0.5 is twice as fast) and the marks by key against the peers'.
+  A long part counts only when most of its questions are answered and
+  right: fast and wrong is skimming.
 - `away` shows the part on screen before each leave and the one on return:
   a leave from Writing that comes back to Reading Part 5 tells where the
   student went next.
@@ -129,6 +184,14 @@ elsewhere.
   attempt, or two at once. `devices` shows each browser's screen: a phone
   beside a computer is a second device; a new id with the same screen and
   User-Agent is more likely the same phone with its storage cleared.
+- **Answers known before the return** (`returns`). Three or more times
+  the student leaves, comes back and within a second or two clicks the
+  right answer to a question there was no time to read before leaving.
+  Once is chance or a decision made before the leave; again and again, the
+  answers came from where the student went (owner, 2026-12-26). On the
+  winter 2026 exam: five of six Reading Part 1 questions for one student,
+  under 7 s on each before the leave against 7 to 9 s to read it; honest
+  students had none or one.
 - **`insert` with `scripted`,** or `insertReplacementText` that brings whole
   phrases: an extension or a script typed for them.
 
@@ -160,6 +223,18 @@ elsewhere.
 - **Deleted text from elsewhere.** A deleted span in another language, of
   another level than the rest, or a sentence that answers a different
   question: read what `replay` shows was removed.
+- **Pace inversion** (`pace`). Slower than the peers on the short, easy
+  questions (×1.3 or more) and much faster on the long texts (×0.7 or
+  less), with a long text read faster than a fast native reader (250 words
+  a minute; adult natives read 238 non-fiction, Brysbaert 2019). An honest
+  student keeps about the same index in every part and slows down on long
+  texts. The inversion says another reader or process did the long parts:
+  an AI on a second device, or another person (a parent). It does not say
+  which, and a phone beside the screen leaves no event (owner,
+  2026-12-26). `partly` is the inversion without the native speed.
+- **Faster than a native reader.** A long text, mostly right, above 250
+  words a minute, when the student's own pace elsewhere is far lower.
+  Intermediate learners read about 90 to 100 in training studies.
 - **The text came before the reading.** The first answer or the first
   keystroke of a part comes sooner than reading its text could take: a few
   seconds after the part was first shown.
@@ -241,7 +316,13 @@ elsewhere.
 - Answers given only after a recording ends, never while it plays, can be
   notes on paper copied in (a shifted gap fill shows it) as well as help:
   `listening` shows which.
-- Peer baselines are small: two or three students. Say so.
+- Peer baselines are small: two or three students of one group. Add the
+  other groups that took the same parts (section 1), and say how many
+  peers each part had.
+- The pace thresholds (×1.3, ×0.7, 250 words a minute) were set on the 33
+  attempts of the winter 2026 exam, where they singled out one student;
+  Movers and other young learners have few peers and long idle pauses.
+  Read the index table, not only the verdict line.
 
 ## 5. Report
 

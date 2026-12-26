@@ -3,6 +3,28 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — integrity-review: answers known before the return, pace inversion
+
+- `returns`: each read question answered within 2 s after a return from
+  2 s or more away, with the time the student had for it before leaving
+  against the time a fast reader (250 words a minute) needs for its prompt
+  and options. Three or more right and too fast is a strong sign: the
+  answers came from where the student went (owner's rule, 2026-12-26).
+- `pace`: each read part's time against the same part in the other
+  attempts, as an index and in words a minute; a part of separate
+  questions is timed by the median gap between answers, a long text from
+  first seen to its last question. Slower than the peers on the separate
+  questions, much faster on the long texts and faster than a native reader
+  is a pace inversion: another reader or process did the long parts.
+- Peers come from other groups and versions too: a question is matched by
+  its content without the id, a part by sharing half its questions
+  (`parts` and `returns` count peers right the same way). `SKILL.md` gives
+  the query that finds them; the skill reads the owner's rules and cases in
+  the content repository first.
+- Fix: time away no longer counts while another page of the test is in
+  front. A second tab left hidden in the background made the whole span
+  "away" in `parts`, `where` and the new reports.
+
 ## 2026-12-26 — Behaviour logs: the paragraphs of a long text on screen (step 3.5c)
 
 - The runner records which paragraphs of a part's long text stayed on
