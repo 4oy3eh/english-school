@@ -5,14 +5,19 @@
 //! - [`ledger`]: the time read from and written to the database;
 //! - [`listening`]: the pure rules of the listening tracks, tested in
 //!   `listening_tests.rs`;
+//! - [`splice`]: an answer against the one before it as one splice in
+//!   code points, tested in `splice_tests.rs`;
 //! - `tracks`: the tracks' progress read from and written to the database;
 //! - `view`: the exam as the student gets it, without keys;
+//! - `answers`: an answer stored with its revision log;
 //! - `student`: reading the attempt, saving answers, the part on screen,
 //!   submit and "Start" again;
 //! - `teacher`: "Give time".
 
+mod answers;
 pub mod ledger;
 pub mod listening;
+pub mod splice;
 mod stop;
 mod student;
 mod teacher;
@@ -29,6 +34,10 @@ mod time_tests;
 #[cfg(test)]
 #[path = "listening_tests.rs"]
 mod listening_tests;
+
+#[cfg(test)]
+#[path = "splice_tests.rs"]
+mod splice_tests;
 
 use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;

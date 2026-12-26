@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO attempt_answers\n             (attempt_id, item_id, answer, revision, first_answered_at, answered_at)\n         VALUES ($1, $2, $3, $4, clock_timestamp(), clock_timestamp())\n         ON CONFLICT (attempt_id, item_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ea37075d40c243befa2635518472ebfc07927476e0186e874ae1996ff46ad761"
+}

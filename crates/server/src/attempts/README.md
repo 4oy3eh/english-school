@@ -14,6 +14,8 @@ The rules are in `docs/DECISIONS.md`, "Exam runner".
 | `Track`, `tracks`, `Phase`, `Progress`, `Turn`, `PlayerEvent`, `Refusal`, `apply` | `listening.rs` | Listening as a pure state machine (step 3.2c): which parts of the Listening paper share a recording, and what a player's start, resume, progress, end, stop or load error does to a track. Tests: `listening_tests.rs`. |
 | `TrackView`, `track_views`, `sat_tracks`, `attempt_tracks`, the track route | `tracks.rs` | The tracks' progress in `attempt_tracks` and the route the student's player reports to. |
 | `StudentSection`, `StudentItem`, `PublicItem`, `student_sections` | `view.rs` | The sections of the test's papers with every item without its key, rubric or marks; single-choice options shuffled per attempt. |
+| `Splice`, `diff`, `apply` | `splice.rs` | One answer against the one before it as a single splice in Unicode code points (step 3.5a), so Python replays it with `str` slicing. Tests: `splice_tests.rs`. |
+| `store_answer` | `answers.rs` | An answer stored with its revision unless a newer one is, and its change logged in `answer_revisions`, in the same transaction. |
 | student routes | `student.rs` | Reading the attempt, saving an answer, the part on screen, submit, "Start" again. |
 | "Give time" | `teacher.rs` | Minutes for one student's attempt. |
 | "Stop the exam" | `stop.rs` | Every running attempt of an on-site test handed in and graded, and the test closed: nobody joins after it. |
@@ -51,6 +53,17 @@ How it is stored:
   revision; `attempt_sections_seen` the first time each part was shown.
   Domain rule 3's events come from them when the attempt is graded
   (`../results/`).
+- `answer_revisions` (step 3.5a) keeps every save of an answer as one
+  splice from the one before: `pos` and `del` in code points, `ins` the
+  text put there; replayed in revision order from "" it gives the
+  answer. A save locks the answer's row (`FOR UPDATE`), so two saves of
+  one item log in order; a save with a revision not above the stored one
+  changes nothing and adds no row, nor does an unchanged text. An
+  attempt's log stops at 20 000 rows or 4 MB of inserted text (the
+  answer still saves; a warning is logged). It is append-only: the
+  trigger lets through only `delete_answer_revisions(started_before)`,
+  which deletes whole attempts for a retention period not yet set. It is
+  for the integrity review; grading never reads it.
 - `attempt_tracks` keeps, per track, the plays started, where the player
   stands, how far the play got and the load errors in a row; no row is a
   track never started. Written with the attempt's row locked, like a

@@ -13,7 +13,9 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
-    TAG, internal_error,
+    TAG,
+    answers::store_answer,
+    internal_error,
     ledger::{Attempts, Change, locked_time, record, times},
     time::{AttemptTime, Time},
     tracks::{TrackView, attempt_tracks, sat_tracks},
@@ -443,32 +445,6 @@ async fn skill_of(
     .fetch_optional(connection)
     .await?;
     Ok(skill.as_deref().map(from_text).transpose()?)
-}
-
-/// Stores `answer` with its revision unless a newer one is stored.
-async fn store_answer(
-    connection: &mut PgConnection,
-    attempt: i64,
-    item: i64,
-    answer: &str,
-    revision: i32,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "INSERT INTO attempt_answers
-             (attempt_id, item_id, answer, revision, first_answered_at, answered_at)
-         VALUES ($1, $2, $3, $4, clock_timestamp(), clock_timestamp())
-         ON CONFLICT (attempt_id, item_id) DO UPDATE
-             SET answer = EXCLUDED.answer, revision = EXCLUDED.revision,
-                 answered_at = EXCLUDED.answered_at
-             WHERE attempt_answers.revision < EXCLUDED.revision",
-        attempt,
-        item,
-        answer,
-        revision
-    )
-    .execute(connection)
-    .await?;
-    Ok(())
 }
 
 /// Makes `section` the part on the screen and notes when it was first

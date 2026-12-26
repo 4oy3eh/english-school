@@ -330,8 +330,9 @@ fn flags_come_strongest_first() {
     assert_eq!(found.len(), 4, "tab switching, time away, device, paste");
 }
 
-/// The code that grades never uses the integrity module or its table, so a
-/// flag cannot change a score.
+/// The code that grades never uses the integrity module or its table, nor
+/// the answers' revision log (step 3.5a), so a flag or a deleted draft
+/// cannot change a score.
 #[test]
 fn nothing_that_grades_reads_integrity() -> Result<(), std::io::Error> {
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -339,13 +340,27 @@ fn nothing_that_grades_reads_integrity() -> Result<(), std::io::Error> {
     for entry in std::fs::read_dir(source.join("grading"))? {
         files.push(entry?.path());
     }
-    for marking in ["job.rs", "marks.rs", "change.rs", "scale.rs"] {
+    for marking in [
+        "job.rs",
+        "marks.rs",
+        "change.rs",
+        "scale.rs",
+        "writing.rs",
+        "to_key.rs",
+    ] {
         files.push(source.join("results").join(marking));
     }
     for file in files {
         let text = std::fs::read_to_string(&file)?;
-        let reads = text.contains("integrity::") || text.contains("integrity_events");
-        assert!(!reads, "{} reads integrity", file.display());
+        let reads = [
+            "integrity::",
+            "integrity_events",
+            "answer_revisions",
+            "splice::",
+        ]
+        .iter()
+        .find(|name| text.contains(*name));
+        assert!(reads.is_none(), "{} reads {reads:?}", file.display());
     }
     Ok(())
 }
