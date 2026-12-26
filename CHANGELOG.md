@@ -3,6 +3,41 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — MCP server spec (draft)
+
+- `docs/MCP.md`: what MCP is, the decisions so far (protocol 2026-07-28,
+  the `rmcp` SDK, inside the server at `/mcp`, loopback only, the worker
+  token, goal-shaped tools), four levels of tools, the journal with undo,
+  the dangers with their answers, the proposed tools for tests, checking
+  (key mismatches, Movers colouring, Writing), AI jobs, content and
+  reports and the build order.
+- The owner's answers in it: writes go in batches the owner approves once
+  (`apply_changes`); a wrong answer that should count becomes a key
+  proposal the teacher approves in the app; Claude may approve and
+  rewrite feedback; the Movers colouring rules from real cases (the point
+  is for the object the key names; a small neighbour caught in the colour
+  gives 0.5); adding a forgotten student without a password, and to a
+  group.
+- Small tools that chain (classmates, then their results), every answer
+  with a test and a student carries the link of its results page, and the
+  tools `student_tests` (every test of a student, newest first) and
+  `test_results`; `list_students` finds a student's classmates.
+- Changes for a test's times (open or close now), a new test, a lesson
+  room, a password reset that frees the name (no password through
+  Claude), lifting a login wait; lessons and new tests from the bank or
+  generated (`find_exam_parts`, `compose_exam_draft`, generation by a
+  skill into the content repository); mistakes, explanations and cards
+  split into a skill and two draft tools; TODO for cards; Claude's ideas
+  (`inbox`, `lesson_status`, `app_address`).
+- `docs/IDEAS.md`: feedback in the student's own language, logins from
+  the student's name.
+- `inbox` and `lesson_status` approved; explanations per topic later,
+  learnt from the teacher's own; cheating checks part by part during the
+  test, with Claude's flags written into the app (`flag_student`,
+  `withdraw_flag`, a `review_flags` table) and the timeline numbers
+  computed by the server instead of `export.sh` and `review.py`.
+- `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
+
 ## 2026-12-26 — integrity-review learns from the owner
 
 - `.claude/skills/integrity-review/`: before it weighs any sign, the skill

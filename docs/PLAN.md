@@ -66,8 +66,9 @@ After the exam days the owner set this order. One PR each, a session each.
    task after 1–2.
 4. **An MCP server for the app**, so Claude controls it through tools
    instead of raw HTTP calls (results, marks, AI jobs, tests, links). The
-   owner has not used MCP before: explain it while building. Research the
-   current Rust MCP SDK first (`research` skill).
+   owner has not used MCP before: explain it while building. The spec,
+   with tool levels and the build order, is written first with the owner:
+   `docs/MCP.md` (draft, 2026-12-26; SDK `rmcp` chosen there).
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),
