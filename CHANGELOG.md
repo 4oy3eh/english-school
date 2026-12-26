@@ -3,6 +3,19 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — integrity-review learns from the owner
+
+- `.claude/skills/integrity-review/`: before it weighs any sign, the skill
+  reads the owner's verdicts on past cases and the rules distilled from
+  them, in the private content repository
+  (`../english-school-content/students/integrity/`, `cases.md` and
+  `rules.md`: they name students). A rule there overrides a default sign,
+  and the report names the rule. After the owner decides on a new review,
+  the skill appends the case there, the owner's words quoted verbatim, and
+  updates the rules when the reasoning adds one. Without the content
+  repository it says so and uses its default signs.
+- `docs/PLAN.md`: item 1 of "Next, in order" done.
+
 ## 2026-12-26 — Plan after the exam days
 
 - `docs/PLAN.md`: the exam-day checklist marked done (the shutdown stays
