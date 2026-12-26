@@ -349,7 +349,7 @@ test("the runner records every part shown, the questions opened and the device o
   browser,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const username = nameOf("vera", testInfo);
+  const username = nameOf("yulia", testInfo);
   const title = nameOf("Runner places", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
