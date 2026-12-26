@@ -20,12 +20,21 @@ splice counted in code points: `text[:pos] + ins + text[pos + del:]`
 replayed from "" gives the saved answer. An export made before it existed
 has no such file and still loads; `writing` then falls back to the answer
 events.
+
+A `para` event (step 3.5c) says which paragraphs of a part's long text stayed
+in the middle of the screen once scrolling stopped: `para_from`..`para_to`,
+counted from 0 in `events.csv` and from 1 in the reports (`¶2–4`), with the
+first words of the paragraphs from `sections.csv`. Paragraphs part at blank
+lines, or at single line breaks in a text without any (`paragraphs`, the
+same rule as the runner's `reading.ts`). Exports without the file or the
+columns still load.
 """
 
 import argparse
 import collections
 import csv
 import datetime as dt
+import re
 import statistics
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +43,13 @@ LEAVE = {"hidden": "visible", "blur": "focus"}
 TEXT_IN = {"paste", "paste_blocked", "insert"}
 # The part a page shows right after a reload or a return comes within this.
 SETTLE = dt.timedelta(seconds=1)
+# Whitespace as the paragraph rule counts it (the same in the runner's
+# `reading.ts`): a blank line parts paragraphs, else a line break does.
+SPACE = "[ \t\r\n]"
+BLANK_LINE = re.compile(f"{SPACE}*\n{SPACE}*\n{SPACE}*")
+LINE_BREAK = re.compile(f"{SPACE}*\n{SPACE}*")
+# Words of a paragraph's start shown in a report.
+FIRST_WORDS = 6
 
 
 @dataclass
@@ -51,6 +67,8 @@ class Event:
         section_id: The part a `part` event shows, "" for the review screen
             (and for every other kind).
         device: The browser's id of a page load or a device's info.
+        paras: The first and last paragraph of a `para` event, from 0, or
+            None.
     """
 
     at: dt.datetime
@@ -61,6 +79,7 @@ class Event:
     page: str = ""
     section_id: str = ""
     device: str = ""
+    paras: tuple[int, int] | None = None
 
 
 @dataclass
@@ -103,6 +122,8 @@ class Data:
             empty for an export made before `revisions.csv` existed.
         has_revisions: Whether the export has `revisions.csv`.
         titles: Section id to the part's title.
+        texts: Section id to the part's text (`sections.csv`, step 3.5c;
+            empty for an export made before it).
         devices: Device id to what is known of it across the attempts:
             `attempts`, `loads`, `agents` and the `device_info` row.
     """
@@ -119,6 +140,7 @@ class Data:
     revisions: dict[tuple[str, str], list[dict[str, str]]] = field(default_factory=dict)
     has_revisions: bool = False
     titles: dict[str, str] = field(default_factory=dict)
+    texts: dict[str, str] = field(default_factory=dict)
     devices: dict[str, dict] = field(default_factory=dict)
 
 
@@ -168,10 +190,11 @@ def place_events(raw: list[dict[str, str]]) -> dict[str, list[Event]]:
     for row in raw:
         at = anchors[row["page"]] + dt.timedelta(milliseconds=int(row["page_ms"]))
         detail = f"{row['device'][:8]} {row['user_agent'][:70]}".strip() or row["input_type"]
-        # Exports before step 3.5b have no `section_id` column.
+        # Exports before step 3.5b have no `section_id` column, before 3.5c no `para_*`.
         section = row.get("section_id", "")
+        paras = (int(row["para_from"]), int(row["para_to"])) if row.get("para_from") else None
         placed[row["attempt_id"]].append(
-            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"])
+            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras)
         )
     for events in placed.values():
         events.sort(key=lambda event: event.at)
@@ -214,6 +237,10 @@ def load(folder: Path) -> Data:
         data.names[row["attempt_id"]] = row["username"]
     for row in rows(folder, "tracks"):
         data.tracks[(row["attempt_id"], row["section_id"])] = row
+    if (folder / "sections.csv").exists():
+        for row in rows(folder, "sections"):
+            data.titles[row["section_id"]] = row["title"]
+            data.texts[row["section_id"]] = row["text"]
     data.has_revisions = (folder / "revisions.csv").exists()
     if data.has_revisions:
         for row in rows(folder, "revisions"):
@@ -265,6 +292,58 @@ def truncation(data: Data, attempt: str, item: str, steps: list[Step]) -> str:
         f"  log truncated: the revisions give {len(replayed)} chars, the saved answer has "
         f"{len(saved)}; what follows the last revision is unknown"
     )
+
+
+def paragraphs(text: str) -> list[str]:
+    """Splits a part's text into paragraphs as the runner counts them.
+
+    Outer whitespace aside, the text parts at blank lines; a text without
+    any parts at single line breaks. The runner's `reading.ts` uses the same
+    rule, so `para_from` and `para_to` index this list.
+
+    Args:
+        text: The part's text as stored.
+
+    Returns:
+        The paragraphs in order, numbered from 0 by their index.
+    """
+    inner = text.strip(" \t\r\n")
+    if not inner:
+        return []
+    parting = BLANK_LINE if BLANK_LINE.search(inner) else LINE_BREAK
+    return parting.split(inner)
+
+
+def first_words(paragraph: str) -> str:
+    """The start of a paragraph for one line.
+
+    Args:
+        paragraph: The paragraph.
+
+    Returns:
+        Its first words, with … when there are more.
+    """
+    words = paragraph.split()
+    return " ".join(words[:FIRST_WORDS]) + (" …" if len(words) > FIRST_WORDS else "")
+
+
+def para_text(data: Data, event: Event) -> str:
+    """A `para` event in words: the part, the paragraphs from 1, their starts.
+
+    Args:
+        data: The export.
+        event: A `para` event.
+
+    Returns:
+        Such as `Reading Part 5 ¶2–4 "The river ran …" … "Then the boats …"`.
+    """
+    first, last = event.paras or (0, 0)
+    span = f"¶{first + 1}" if first == last else f"¶{first + 1}–{last + 1}"
+    found = paragraphs(data.texts.get(event.section_id, ""))
+    starts = [f'"{first_words(found[index])}"' for index in dict.fromkeys((first, last)) if index < len(found)]
+    if not found:
+        starts = ["(no text in the export)"]
+    return f"{part_name(data, event.section_id)} {span} {' … '.join(starts)}".rstrip()
 
 
 def question_name(data: Data, item_id: str) -> str:
@@ -448,10 +527,12 @@ def describe(data: Data, event: Event) -> str:
 
     Returns:
         The question with its characters, the browser of a page load, the
-        screen of a device, or "".
+        screen of a device, the paragraphs on screen, or "".
     """
     if event.kind == "page_load":
         return event.detail
+    if event.kind == "para":
+        return para_text(data, event)
     if event.kind == "device_info":
         info = data.devices.get(event.device, {}).get("info") or {}
         return device_text(info)
@@ -829,8 +910,10 @@ def local_moment(data: Data, attempt: str, text: str, offset: dt.timedelta) -> d
 def report_where(data: Data, attempt: str, offset: dt.timedelta, span: tuple[str, str]) -> None:
     """Prints where the student was between two local times.
 
-    The part on screen at the start, every move, question opened, answer
-    and leave in between, and how long each part was on screen.
+    The part on screen at the start, every move, question opened,
+    paragraphs on screen, answer and leave in between, and how long each
+    part was on screen. The paragraphs last on screen before the start come
+    first, when there are any.
 
     Args:
         data: The export.
@@ -840,6 +923,9 @@ def report_where(data: Data, attempt: str, offset: dt.timedelta, span: tuple[str
     """
     start, end = (local_moment(data, attempt, text, offset) for text in span)
     print(f"{span[0]}-{span[1]}: on screen at the start: {part_at(data, attempt, start)}")
+    before = [e for e in data.events.get(attempt, []) if e.kind in ("para", "part", "page_load") and e.at < start]
+    if before and before[-1].kind == "para":
+        print(f"  last paragraphs on screen before: {(before[-1].at + offset):%H:%M:%S} {para_text(data, before[-1])}")
     for event in data.events.get(attempt, []):
         if start <= event.at <= end and event.kind not in ("device_info",):
             what = part_name(data, event.section_id) if event.kind == "part" else describe(data, event)

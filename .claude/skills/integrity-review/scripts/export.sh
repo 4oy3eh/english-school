@@ -43,17 +43,29 @@ run "select a.id as attempt_id, s.id as section_id, s.position as spos, s.title,
 # Moves between parts (`part`, `section_id`; none: the review), questions
 # opened (`open`) and a browser's screen and model (`device_info`, once per
 # browser: maybe in another attempt, joined by `device`), since step 3.5b.
+# Paragraphs of a part's long text on screen (`para`, `section_id`,
+# `para_from`..`para_to` from 0, counted in `sections.csv`'s text), since
+# step 3.5c.
 run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
-            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at
+            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
+            received_at
      from integrity_events where attempt_id in ($ids) order by attempt_id, page, seq" >"$out/events.csv"
 
 # The device info of the browsers these attempts used, recorded in any
 # attempt (a browser records it once), in the same columns.
 run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
-            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at
+            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
+            received_at
      from integrity_events
      where kind = 'device_info' and attempt_id not in ($ids)
        and device in (select device from integrity_events where attempt_id in ($ids))" >"$out/devices.csv"
+
+# Every part of each attempt's exam version with its text (none for a
+# recording or pictures), which the paragraphs of `para` events count in.
+run "select distinct s.id as section_id, s.position as spos, s.title, s.skill,
+            s.stimulus->>'text' as text
+     from exam_attempts a join exam_sections s on s.version_id = a.version_id
+     where a.id in ($ids) order by s.id" >"$out/sections.csv"
 
 # The answer events grading wrote: one per item at the hand-in (and a
 # teacher's change of a mark), not every save.
