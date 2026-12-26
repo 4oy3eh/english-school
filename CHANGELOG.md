@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — MCP server spec (draft)
+
+- `docs/MCP.md`: what MCP is, the decisions so far (protocol 2026-07-28,
+  the `rmcp` SDK, inside the server at `/mcp`, loopback only, the worker
+  token, goal-shaped tools), four levels of tools, the journal with undo,
+  the dangers with their answers, the proposed tools for tests, checking
+  (key mismatches, Movers colouring, Writing), AI jobs, content and
+  reports, open questions for the owner and the build order.
+- `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
+
 ## 2026-12-26 — integrity-review learns from the owner
 
 - `.claude/skills/integrity-review/`: before it weighs any sign, the skill

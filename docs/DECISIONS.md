@@ -2142,6 +2142,13 @@ Sub-step 6.1a: dumps, retention, the `restore` command and its test. 6.1b
   and 28. Its sessions table came with its rows (the droplet dumped them);
   they are logins of browsers that never reach the PC.
 
+## MCP server (planned, 2026-12-26)
+
+The spec lives in `docs/MCP.md`, written with the owner tool by tool: the
+protocol revision, the `rmcp` SDK with its quality check, the levels (read,
+reversible write, drafts, never), the journal, the dangers and the build
+order. Decisions move here as each PR builds them.
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
