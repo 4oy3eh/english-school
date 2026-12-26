@@ -18,6 +18,7 @@ and stimuli) and `item.rs` (items).
 """
 
 import json
+import random
 from pathlib import Path
 from typing import Any
 
@@ -73,6 +74,29 @@ class Exam:
             ],
             "correct": correct,
         }
+
+    def random_choice(
+        self, number: int, prompt: str, right: str, wrong: list[str], rng: random.Random
+    ) -> Json:
+        """A single-choice question Claude wrote, its options in a random order.
+
+        The key is wherever the right option lands: never balanced or fixed by
+        hand, which leaves a pattern of its own (Bar-Hillel & Attali 2002).
+
+        Args:
+            number: The question's number in the paper.
+            prompt: The question line, or the book's instruction line.
+            right: The right option's text.
+            wrong: The distractors' texts.
+            rng: One generator for the whole test, seeded in the build script,
+                so a rebuild gives the same keys.
+
+        Returns:
+            The item.
+        """
+        options = [right, *wrong]
+        rng.shuffle(options)
+        return self.choice(number, prompt, options, LETTERS[options.index(right)])
 
     def gap(self, number: int, accepted: list[str]) -> Json:
         """A one-word gap of an open cloze.

@@ -3,6 +3,14 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — class-test: random answer keys
+
+- `.claude/skills/class-test/`: the multiple-choice items Claude writes
+  get their options in a seeded random order (`Exam.random_choice`), and
+  the key stays wherever the right option lands. The skill forbids evening
+  out the letters by hand: a balanced key is a pattern too (Bar-Hillel &
+  Attali 2002). Options keep shuffling per attempt by default.
+
 ## 2026-12-25 — The integrity-review skill
 
 - `.claude/skills/integrity-review/`: Claude Code checks finished
