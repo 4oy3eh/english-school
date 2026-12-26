@@ -176,23 +176,27 @@ async fn revisions_are_append_only_except_for_retention() -> Result<(), db::Erro
         .await;
     assert!(delete.is_err(), "a revision is removed only by retention");
     let retention = "SELECT delete_answer_revisions(now() + $1::interval)";
+    // The setting is on for the retention's own delete only: right after
+    // it, in the same transaction, a plain delete is refused again.
+    let mut transaction = pool.begin().await?;
     let none: i64 = sqlx::query_scalar(retention)
         .bind("-1 day")
-        .fetch_one(pool)
-        .await?;
-    assert_eq!(none, 0, "an attempt started after the cut-off is kept");
-    let mut transaction = pool.begin().await?;
-    let deleted: i64 = sqlx::query_scalar(retention)
-        .bind("1 minute")
         .fetch_one(&mut *transaction)
         .await?;
-    assert_eq!(deleted, 2);
-    // The setting is on for the retention's own delete only.
-    let after = sqlx::query("UPDATE answer_revisions SET ins = ''")
+    assert_eq!(none, 0, "an attempt started after the cut-off is kept");
+    let delete = sqlx::query("DELETE FROM answer_revisions")
         .execute(&mut *transaction)
         .await;
-    assert!(after.is_ok(), "no rows left to refuse");
-    transaction.commit().await?;
+    assert!(
+        delete.is_err(),
+        "the retention's setting does not outlive it"
+    );
+    transaction.rollback().await?;
+    let deleted: i64 = sqlx::query_scalar(retention)
+        .bind("1 minute")
+        .fetch_one(pool)
+        .await?;
+    assert_eq!(deleted, 2, "every revision of the attempt");
     save(&app, &started, WRITING, "kept text again", 3).await?;
     let delete = sqlx::query("DELETE FROM answer_revisions")
         .execute(pool)
