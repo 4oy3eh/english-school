@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO integrity_events\n             (attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,\n              device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from,\n              para_to, received_at)\n         SELECT $1, $2, e.seq, e.kind, e.page_ms, e.item_id, e.chars, e.input_type, e.scripted,\n                e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, e.section_id, e.model,\n                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, now()\n         FROM unnest($4::int[], $5::text[], $6::bigint[], $7::bigint[], $8::int[], $9::text[],\n                     $10::bool[], $11::text[], $12::bigint[], $13::text[], $14::int[],\n                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[])\n              AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device,\n                   section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to)\n         ON CONFLICT (attempt_id, page, seq) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Int4Array",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "Int4Array",
+        "TextArray",
+        "BoolArray",
+        "TextArray",
+        "Int8Array",
+        "TextArray",
+        "Int4Array",
+        "Int4Array",
+        "Int2Array",
+        "Int2Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b652b16ccbc26f91804c03db5ca8d2690e9d4e87274de8ebc70fec7859657b7"
+}

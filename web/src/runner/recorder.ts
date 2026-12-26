@@ -7,8 +7,9 @@
  * the queues it finds: a second tab of the same test only sends some
  * events twice, which the server keeps once. Records only: the rules that read the events are
  * the server's (step 3.4b). The queue is written to storage at most once a
- * second, and at once when the page is hidden; when it overflows, moves and
- * opens go first. A browser records its device's screen once (step 3.5b).
+ * second, and at once when the page is hidden; when it overflows,
+ * paragraphs on screen go first, then moves and opens. A browser records
+ * its device's screen once (step 3.5b).
  */
 import { type EventInput, type Kind, recordEvents } from "../api/generated/api.ts";
 import { deviceInfo, deviceInfoRecorded, needsDeviceInfo } from "./device.ts";
@@ -19,14 +20,17 @@ const SEND_EVERY_MS = 5000;
 /** Most events in one request (the server takes 200). */
 const BATCH_SIZE = 200;
 
-/** Most events waiting; beyond it the oldest moves and opens go, then the oldest others. */
+/** Most events waiting; beyond it the oldest views go (see {@link DROP_FIRST}), then the oldest others. */
 const MAX_QUEUE = 2000;
 
 /** How often at most the queue is written to storage. */
 const PERSIST_EVERY_MS = 1000;
 
-/** Where the student was: the first events to go when the queue is full. */
-const VIEW_KINDS: ReadonlySet<Kind> = new Set(["part", "open"]);
+/**
+ * Where the student was, the first events to go when the queue is full:
+ * paragraphs on screen, then moves and opens.
+ */
+const DROP_FIRST: readonly ReadonlySet<Kind>[] = [new Set(["para"]), new Set(["part", "open"])];
 
 /** The first wait before a failed send is tried again; it doubles each time. */
 const FIRST_RETRY_MS = 1000;
@@ -58,8 +62,8 @@ function randomId(): string {
 }
 
 /**
- * `queue` cut to {@link MAX_QUEUE}: the oldest moves and opens go first,
- * then the oldest of the rest.
+ * `queue` cut to {@link MAX_QUEUE}: the oldest paragraphs on screen go
+ * first, then the oldest moves and opens, then the oldest of the rest.
  */
 function trimmed(queue: Queued[]): Queued[] {
   const over = queue.length - MAX_QUEUE;
@@ -67,13 +71,16 @@ function trimmed(queue: Queued[]): Queued[] {
     return queue;
   }
   console.warn("Integrity events dropped:", over);
-  let views = over;
-  const kept = queue.filter((each) => {
-    const drop = views > 0 && VIEW_KINDS.has(each.event.kind);
-    views -= drop ? 1 : 0;
-    return !drop;
-  });
-  return kept.slice(kept.length - MAX_QUEUE);
+  let kept = queue;
+  for (const kinds of DROP_FIRST) {
+    let left = kept.length - MAX_QUEUE;
+    kept = kept.filter((each) => {
+      const drop = left > 0 && kinds.has(each.event.kind);
+      left -= drop ? 1 : 0;
+      return !drop;
+    });
+  }
+  return kept.slice(Math.max(0, kept.length - MAX_QUEUE));
 }
 
 /**
@@ -131,9 +138,9 @@ export class EventRecorder {
     }
   }
 
-  /** Records an event now. */
-  record(what: Recorded): void {
-    const event: EventInput = { ...what, seq: this.seq, page_ms: Math.round(performance.now()) };
+  /** Records an event that happened at `pageMs` on the page's clock (now unless said). */
+  record(what: Recorded, pageMs = Math.round(performance.now())): void {
+    const event: EventInput = { ...what, seq: this.seq, page_ms: pageMs };
     this.seq += 1;
     this.queue.push({ page: this.page, event });
     this.queue = trimmed(this.queue);

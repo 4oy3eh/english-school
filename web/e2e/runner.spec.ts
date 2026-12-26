@@ -8,7 +8,8 @@
 // viewport. The runner records the student's behaviour (step 3.4a): leaving
 // the page, answers and pastes; a paste from outside the test is refused;
 // and where they were (step 3.5b): every part shown, the review too, every
-// question opened, and the device's screen once per browser.
+// question opened, and the device's screen once per browser; and which
+// paragraphs of a long text stayed on screen (step 3.5c).
 import { type Browser, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -35,12 +36,13 @@ async function giveTest(
   studentId: number,
   closesInMs: number,
   papers = ["reading_writing"],
+  examId = readSeed().examId,
 ): Promise<number> {
   const now = Date.now();
   const response = await page.request.post("/api/assignments", {
     data: {
       title,
-      exam_id: readSeed().examId,
+      exam_id: examId,
       papers,
       minutes: 30,
       opens_at: new Date(now - HOUR_MS).toISOString(),
@@ -273,6 +275,9 @@ interface Recorded {
   item_id: number | null;
   section_id: number | null;
   screen_w: number | null;
+  page_ms: number;
+  para_from: number | null;
+  para_to: number | null;
 }
 
 /** The events the teacher's route lists for a student's attempt at a test. */
@@ -437,6 +442,131 @@ test("typing on right after leaving the window is recorded, though Writing's ans
     return blur >= 0 && events.slice(blur + 1).some((event) => event.kind === "answer");
   };
   await expect.poll(afterBlur, { timeout: 30_000 }).toBe(true);
+});
+
+/** Paragraphs of the long text of {@link longTextExam}. */
+const PARAGRAPHS = 12;
+
+/**
+ * A made-up text of {@link PARAGRAPHS} paragraphs parted by blank lines,
+ * each about seven lines long, so the text is taller than any viewport.
+ */
+function longText(): string {
+  const sentence = "The river ran past the old mill, and the children counted the boats. ";
+  return Array.from(
+    { length: PARAGRAPHS },
+    (_, index) => `Paragraph ${index + 1}. ${sentence.repeat(6)}`,
+  ).join("\n\n");
+}
+
+/**
+ * A published copy of the seeded exam whose Reading Part 5 reads
+ * {@link longText}; its id and the section ids of its parts by title.
+ */
+async function longTextExam(page: Page): Promise<{ id: number; sections: Map<string, number> }> {
+  const copied = await page.request.post(`/api/exams/${readSeed().examId}/copy`);
+  expect(copied.status(), "copy the exam").toBe(201);
+  const id = ((await copied.json()) as { id: number }).id;
+  type Part = { id: number; title: string; skill: string; reported_skill: string | null };
+  const draft = (await (await page.request.get(`/api/exams/${id}`)).json()) as { sections: Part[] };
+  const part = draft.sections.find((section) => section.title === "Reading Part 5");
+  const set = await page.request.put(`/api/exams/${id}/draft/sections/${part?.id}`, {
+    data: {
+      title: part?.title,
+      skill: part?.skill,
+      reported_skill: part?.reported_skill,
+      stimulus: { kind: "passage_text", text: longText() },
+    },
+  });
+  expect(set.status(), "the long text").toBe(204);
+  expect((await page.request.post(`/api/exams/${id}/publish`)).status(), "publish").toBe(204);
+  const exam = (await (await page.request.get(`/api/exams/${id}`)).json()) as { sections: Part[] };
+  return { id, sections: new Map(exam.sections.map((section) => [section.title, section.id])) };
+}
+
+/** The page's own clock (`page_ms` of what it records now). */
+function pageClock(page: Page): Promise<number> {
+  return page.evaluate(() => Math.round(performance.now()));
+}
+
+test("the runner records the paragraphs of a long text that stayed on screen, only those", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("lena", testInfo);
+  const title = nameOf("Runner reading", testInfo);
+  const exam = await longTextExam(page);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS, ["reading_writing"], exam.id);
+  const student = await logInStudent(browser, username);
+  await startTest(student, title);
+  const passage = student.locator("[data-passage]");
+
+  // A short text, in the middle of the screen and held: nothing.
+  await openPart(student, "Reading Part 2");
+  await passage.evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    window.dispatchEvent(new Event("scroll"));
+  });
+  await student.waitForTimeout(4500);
+
+  // The long text, scrolled back and forth: stops shorter than it settles,
+  // then stops that settle but end before the paragraphs held: nothing;
+  // then its end held in the middle of the screen: its last paragraph.
+  await openPart(student, "Reading Part 5");
+  const from = await pageClock(student);
+  const stops = [400, 400, 400, 400, 400, 1800, 1800];
+  for (const [turn, stop] of stops.entries()) {
+    await passage.evaluate(
+      (element, down) => {
+        const box = element.getBoundingClientRect();
+        window.scrollTo(0, window.scrollY + (down ? box.bottom : box.top + box.height / 3));
+      },
+      turn % 2 === 0,
+    );
+    await student.waitForTimeout(stop);
+  }
+  await passage.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + box.bottom - window.innerHeight / 2);
+  });
+  await student.waitForTimeout(4500);
+  await openPart(student, "Reading Part 1");
+
+  const recorded = async () => {
+    const events = await recordedEvents(page, testId, studentId);
+    return events.filter((event) => event.page === events[0]?.page);
+  };
+  const partOne = exam.sections.get("Reading Part 1");
+  await expect
+    .poll(
+      async () =>
+        (await recorded()).filter((event) => event.kind === "part" && event.section_id === partOne)
+          .length,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+  const paras = (await recorded()).filter((event) => event.kind === "para");
+  expect(
+    paras.filter((event) => event.section_id === exam.sections.get("Reading Part 2")),
+    "a short text records nothing",
+  ).toEqual([]);
+  const held = paras.filter(
+    (event) => event.section_id === exam.sections.get("Reading Part 5") && event.page_ms >= from,
+  );
+  expect(held.length, "fast scrolling records nothing, the held end once").toBe(1);
+  expect(held[0]?.para_to, "the last paragraph").toBe(PARAGRAPHS - 1);
+  expect(held[0]?.para_from ?? PARAGRAPHS).toBeLessThan(PARAGRAPHS);
+
+  // The teacher reads it among the moves.
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await page.getByRole("link", { name: username }).click();
+  await page.getByRole("button", { name: /Everything recorded/ }).click();
+  await page.getByRole("switch", { name: /Show moves between parts/ }).click();
+  await expect(
+    page.getByText(new RegExp(`Reading Part 5: paragraphs? (\\d+–)?${PARAGRAPHS} on screen`)),
+  ).toBeVisible();
 });
 
 /** A WAV file of `seconds` of silence: a recording the browser plays. */

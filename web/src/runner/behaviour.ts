@@ -5,9 +5,11 @@
  * pasted, as in Cambridge's digital exam; text from outside is refused.
  * No typed text, clipboard text or key is ever recorded, only lengths.
  * Where the student was (step 3.5b): every part shown (the review too) and
- * every question opened.
+ * every question opened; and which paragraphs of a long text stayed on
+ * screen (step 3.5c, measured by `reading.ts`).
  */
 import { useEffect, useRef, useState } from "react";
+import type { ParagraphRange } from "./reading.ts";
 import { EventRecorder, type Recorded } from "./recorder.ts";
 
 /** Input types the paste and drop listeners already handle. */
@@ -34,6 +36,12 @@ const LONG_ANSWER_GAP_MS = 10_000;
 /** What a click or a focus opens a question by: its fields, buttons and a gap's chooser. */
 const CONTROL =
   "input, textarea, select, button, label, [role=radio], [role=checkbox], [role=combobox], [contenteditable=true], [data-item]";
+
+/** Paragraph events closer than this: the later one is not recorded. */
+const PARA_GAP_MS = 2000;
+
+/** Most paragraph events of one page load. */
+const MAX_PARAS = 600;
 
 /** How long the note about a refused paste stays. */
 const NOTE_MS = 5000;
@@ -93,6 +101,12 @@ interface Memory {
   shown: number | null | undefined;
   /** The page was left or came back since the last answer recorded: the next one is kept. */
   moved: boolean;
+  /** The paragraphs last recorded on screen per part ("from-to"), while its text stays there. */
+  read: Map<number, string>;
+  /** Paragraph events recorded on this page load. */
+  paras: number;
+  /** When the last paragraph event was recorded (`performance.now()`). */
+  paraAt: number;
 }
 
 /** Whether pasted `text` comes from inside the test. */
@@ -301,6 +315,41 @@ function show(recorder: EventRecorder, memory: Memory, part: number | null): voi
   }
 }
 
+/**
+ * Records the paragraphs of part `section` on screen since `pageMs`, unless
+ * they are the ones recorded last while its text stayed on screen, one was
+ * recorded under 2 s ago or the page load has 600 already. `null`: the text
+ * left the screen, so the same paragraphs count again when they are back.
+ */
+function read(
+  recorder: EventRecorder,
+  memory: Memory,
+  section: number,
+  range: ParagraphRange | null,
+  pageMs: number,
+): void {
+  if (range === null) {
+    memory.read.delete(section);
+    return;
+  }
+  const key = `${range.from}-${range.to}`;
+  const now = performance.now();
+  if (
+    memory.read.get(section) === key ||
+    memory.paras >= MAX_PARAS ||
+    now - memory.paraAt < PARA_GAP_MS
+  ) {
+    return;
+  }
+  memory.read.set(section, key);
+  memory.paras += 1;
+  memory.paraAt = now;
+  recorder.record(
+    { kind: "para", section_id: section, para_from: range.from, para_to: range.to },
+    pageMs,
+  );
+}
+
 /** What a new page load remembers: nothing yet. */
 function newMemory(): Memory {
   return {
@@ -312,6 +361,9 @@ function newMemory(): Memory {
     opened: undefined,
     shown: undefined,
     moved: false,
+    read: new Map(),
+    paras: 0,
+    paraAt: Number.NEGATIVE_INFINITY,
   };
 }
 
@@ -341,18 +393,23 @@ interface Recording {
   memory: Memory;
 }
 
+/** What the runner tells the recording of a part's text: see {@link read}. */
+export type OnRead = (sectionId: number, range: ParagraphRange | null, pageMs: number) => void;
+
 /**
  * Records the behaviour of the student on the runner page while it is
  * mounted, and `part`, the part on screen (its section id; `null` for the
  * review), each time it changes. Returns `answered` (call it when an item's
- * answer changes) and whether a paste from outside the test was just
- * refused, for a note.
+ * answer changes), `read` (call it with the paragraphs of a part's text on
+ * screen) and whether a paste from outside the test was just refused, for a
+ * note.
  */
 export function useBehaviour(
   attemptId: number,
   part: number | null,
 ): {
   answered: (itemId: number) => void;
+  read: OnRead;
   pasteRefused: boolean;
 } {
   const [pasteRefused, setPasteRefused] = useState(false);
@@ -391,5 +448,11 @@ export function useBehaviour(
       answer(current.recorder, current.memory, itemId);
     }
   };
-  return { answered, pasteRefused };
+  const onRead: OnRead = (sectionId, range, pageMs) => {
+    const current = recording.current;
+    if (current !== null) {
+      read(current.recorder, current.memory, sectionId, range, pageMs);
+    }
+  };
+  return { answered, read: onRead, pasteRefused };
 }

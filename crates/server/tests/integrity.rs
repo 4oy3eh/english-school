@@ -306,7 +306,8 @@ fn first_section(started: &Started) -> Result<i64, db::Error> {
 }
 
 #[tokio::test]
-async fn moves_opens_and_the_device_are_kept_with_their_fields() -> Result<(), db::Error> {
+async fn moves_opens_paragraphs_and_the_device_are_kept_with_their_fields() -> Result<(), db::Error>
+{
     let app = App::start().await?;
     let started = start(&app).await?;
     let (section, item) = (first_section(&started)?, first_item(&started)?);
@@ -318,7 +319,9 @@ async fn moves_opens_and_the_device_are_kept_with_their_fields() -> Result<(), d
               "model": "Pixel 7", "screen_w": 412, "screen_h": 915, "dpr_pct": 263 },
             { "seq": 2, "kind": "part", "page_ms": 50, "section_id": section },
             { "seq": 3, "kind": "open", "page_ms": 900, "item_id": item },
-            { "seq": 4, "kind": "part", "page_ms": 5000 },
+            { "seq": 4, "kind": "para", "page_ms": 3000, "section_id": section,
+              "para_from": 2, "para_to": 4 },
+            { "seq": 5, "kind": "part", "page_ms": 5000 },
         ],
     });
     assert_eq!(
@@ -326,7 +329,7 @@ async fn moves_opens_and_the_device_are_kept_with_their_fields() -> Result<(), d
         StatusCode::NO_CONTENT
     );
     let (_, list) = events(&app, &started).await?;
-    let kinds = ["page_load", "device_info", "part", "open", "part"].map(Value::from);
+    let kinds = ["page_load", "device_info", "part", "open", "para", "part"].map(Value::from);
     assert_eq!(column(&list, "kind"), kinds);
     assert_eq!(list[1]["model"], "Pixel 7");
     assert_eq!(
@@ -340,17 +343,40 @@ async fn moves_opens_and_the_device_are_kept_with_their_fields() -> Result<(), d
     assert_eq!(list[1]["user_agent"], Value::Null);
     assert_eq!(list[2]["section_id"], section);
     assert_eq!(list[3]["item_id"], item);
-    assert_eq!(list[4]["section_id"], Value::Null, "the review screen");
-    // A part of another exam.
-    let foreign = json!({
-        "page": "page-first",
-        "events": [{ "seq": 5, "kind": "part", "page_ms": 6000, "section_id": section + 100_000 }],
-    });
     assert_eq!(
-        post(&app, &started.student, started.attempt, &foreign).await?,
-        StatusCode::NOT_FOUND
+        [
+            &list[4]["section_id"],
+            &list[4]["para_from"],
+            &list[4]["para_to"]
+        ],
+        [&json!(section), &json!(2), &json!(4)]
     );
+    assert_eq!(list[5]["section_id"], Value::Null, "the review screen");
+    refuses_another_exams_part(&app, &started, section + 100_000).await?;
     app.stop().await
+}
+
+/// Checks that a move to part `foreign`, or its paragraphs on screen, is
+/// refused with a 404: the part is not of the attempt's exam.
+async fn refuses_another_exams_part(
+    app: &App,
+    started: &Started,
+    foreign: i64,
+) -> Result<(), db::Error> {
+    for kind in ["part", "para"] {
+        let mut event = json!({ "seq": 6, "kind": kind, "page_ms": 6000, "section_id": foreign });
+        if kind == "para" {
+            event["para_from"] = json!(0);
+            event["para_to"] = json!(0);
+        }
+        let batch = json!({ "page": "page-first", "events": [event] });
+        assert_eq!(
+            post(app, &started.student, started.attempt, &batch).await?,
+            StatusCode::NOT_FOUND,
+            "{kind}"
+        );
+    }
+    Ok(())
 }
 
 #[tokio::test]
@@ -371,6 +397,8 @@ async fn moves_past_their_budget_are_skipped_and_leaves_still_kept() -> Result<(
             { "seq": 1, "kind": "hidden", "page_ms": 5000 },
             { "seq": 2, "kind": "open", "page_ms": 6000, "item_id": first_item(&started)? },
             { "seq": 3, "kind": "visible", "page_ms": 9000 },
+            { "seq": 4, "kind": "para", "page_ms": 9500, "section_id": first_section(&started)?,
+              "para_from": 0, "para_to": 1 },
         ],
     });
     assert_eq!(

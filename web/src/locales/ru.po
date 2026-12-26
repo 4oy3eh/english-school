@@ -110,8 +110,8 @@ msgid "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
 msgstr "{count, plural, one {В ней # экзамен.} few {В ней # экзамена.} many {В ней # экзаменов.} other {В ней # экзамена.}}"
 
 #: src/results/Behaviour.tsx
-msgid "{count, plural, one {Show moves between parts and questions opened (# event)} other {Show moves between parts and questions opened (# events)}}"
-msgstr "{count, plural, one {Показать переходы между частями и открытые вопросы (# событие)} few {Показать переходы между частями и открытые вопросы (# события)} many {Показать переходы между частями и открытые вопросы (# событий)} other {Показать переходы между частями и открытые вопросы (# события)}}"
+msgid "{count, plural, one {Show moves between parts, questions opened and paragraphs on screen (# event)} other {Show moves between parts, questions opened and paragraphs on screen (# events)}}"
+msgstr "{count, plural, one {Показать переходы между частями, открытые вопросы и абзацы на экране (# событие)} few {Показать переходы между частями, открытые вопросы и абзацы на экране (# события)} many {Показать переходы между частями, открытые вопросы и абзацы на экране (# событий)} other {Показать переходы между частями, открытые вопросы и абзацы на экране (# события)}}"
 
 #: src/results/MarkPanel.tsx
 msgid "{count} words with the key word: {fewest} to {most} are allowed."
@@ -169,6 +169,14 @@ msgstr "{others, plural, one {Засчитано ещё # ученику.} few {
 #: src/exam/PaperMinutesForm.tsx
 msgid "{paperName}, minutes"
 msgstr "{paperName}, минут"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{part}: paragraph {from} on screen"
+msgstr "{part}: на экране абзац {from}"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{part}: paragraphs {from}–{to} on screen"
+msgstr "{part}: на экране абзацы {from}–{to}"
 
 #: src/exam/items/GapItem.tsx
 msgid "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, # marks:}}"

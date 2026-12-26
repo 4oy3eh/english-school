@@ -42,7 +42,8 @@ pub struct RecordedEvent {
     pub(super) device: Option<String>,
     /// A page load: the browser's User-Agent.
     pub(super) user_agent: Option<String>,
-    /// A move: the part on screen; none for the review.
+    /// A move: the part on screen, none for the review; paragraphs on
+    /// screen: the part whose text it is.
     pub(super) section_id: Option<i64>,
     /// A device's info: its model, when the browser told it.
     pub(super) model: Option<String>,
@@ -52,6 +53,10 @@ pub struct RecordedEvent {
     pub(super) screen_h: Option<i32>,
     /// A device's info: the pixel ratio, in percent.
     pub(super) dpr_pct: Option<i16>,
+    /// Paragraphs on screen: the first, from 0.
+    pub(super) para_from: Option<i16>,
+    /// Paragraphs on screen: the last, from 0.
+    pub(super) para_to: Option<i16>,
     /// When the server got it, RFC 3339 in UTC.
     pub(super) received_at: String,
 }
@@ -110,7 +115,7 @@ pub(super) async fn events_of(
     let rows = sqlx::query!(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
-                  e.screen_w, e.screen_h, e.dpr_pct,
+                  e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
@@ -146,6 +151,8 @@ pub(super) async fn events_of(
                 screen_w: row.screen_w,
                 screen_h: row.screen_h,
                 dpr_pct: row.dpr_pct,
+                para_from: row.para_from,
+                para_to: row.para_to,
                 received_at: rfc3339(row.received_ms),
             });
     }

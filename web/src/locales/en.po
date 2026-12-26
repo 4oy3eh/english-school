@@ -110,8 +110,8 @@ msgid "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
 msgstr "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
 
 #: src/results/Behaviour.tsx
-msgid "{count, plural, one {Show moves between parts and questions opened (# event)} other {Show moves between parts and questions opened (# events)}}"
-msgstr "{count, plural, one {Show moves between parts and questions opened (# event)} other {Show moves between parts and questions opened (# events)}}"
+msgid "{count, plural, one {Show moves between parts, questions opened and paragraphs on screen (# event)} other {Show moves between parts, questions opened and paragraphs on screen (# events)}}"
+msgstr "{count, plural, one {Show moves between parts, questions opened and paragraphs on screen (# event)} other {Show moves between parts, questions opened and paragraphs on screen (# events)}}"
 
 #: src/results/MarkPanel.tsx
 msgid "{count} words with the key word: {fewest} to {most} are allowed."
@@ -169,6 +169,14 @@ msgstr "{others, plural, one {Also counted for # more student.} other {Also coun
 #: src/exam/PaperMinutesForm.tsx
 msgid "{paperName}, minutes"
 msgstr "{paperName}, minutes"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{part}: paragraph {from} on screen"
+msgstr "{part}: paragraph {from} on screen"
+
+#: src/results/BehaviourEvent.tsx
+msgid "{part}: paragraphs {from}–{to} on screen"
+msgstr "{part}: paragraphs {from}–{to} on screen"
 
 #: src/exam/items/GapItem.tsx
 msgid "{partialMarks, plural, one {Partly right, # mark:} other {Partly right, # marks:}}"

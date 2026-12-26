@@ -21,6 +21,18 @@ fn bare(kind: Kind) -> EventInput {
         screen_w: None,
         screen_h: None,
         dpr_pct: None,
+        para_from: None,
+        para_to: None,
+    }
+}
+
+/// A `para` of paragraphs `from` to `to` of part 3.
+fn para(from: i16, to: i16) -> EventInput {
+    EventInput {
+        section_id: Some(3),
+        para_from: Some(from),
+        para_to: Some(to),
+        ..bare(Kind::Para)
     }
 }
 
@@ -89,6 +101,8 @@ fn one_of_each() -> Vec<EventInput> {
             model: Some("Pixel 7".to_owned()),
             ..device_info()
         },
+        para(2, 4),
+        para(0, 0),
     ]
 }
 
@@ -106,6 +120,7 @@ fn a_kind_without_what_it_needs_is_refused() {
         Kind::Insert,
         Kind::Open,
         Kind::DeviceInfo,
+        Kind::Para,
     ] {
         assert_eq!(
             validate(&batch(vec![bare(kind)])),
@@ -254,11 +269,23 @@ fn view_events_past_their_budget_are_skipped_and_the_rest_kept() {
         },
         bare(Kind::Visible),
         device_info(),
+        para(1, 2),
     ];
-    assert_eq!(kinds(&within_view_budget(&events, 0)).len(), 5);
+    assert_eq!(kinds(&within_view_budget(&events, 0)).len(), 6);
     assert_eq!(
         kinds(&within_view_budget(&events, MAX_VIEWS_PER_ATTEMPT - 1)),
         [Kind::Part, Kind::Hidden, Kind::Visible, Kind::DeviceInfo]
+    );
+    assert_eq!(
+        kinds(&within_view_budget(&events, MAX_VIEWS_PER_ATTEMPT - 3)),
+        [
+            Kind::Part,
+            Kind::Hidden,
+            Kind::Open,
+            Kind::Visible,
+            Kind::DeviceInfo,
+            Kind::Para
+        ]
     );
     assert_eq!(
         kinds(&within_view_budget(&events, MAX_VIEWS_PER_ATTEMPT + 5)),
@@ -303,4 +330,50 @@ fn a_part_or_device_field_of_another_kind_is_refused() {
             "{kind:?}"
         );
     }
+}
+
+#[test]
+fn a_para_holds_its_part_and_paragraphs_in_order_and_range() {
+    let wrong = [
+        // No part.
+        EventInput {
+            section_id: None,
+            ..para(1, 2)
+        },
+        // Only one end.
+        EventInput {
+            para_to: None,
+            ..para(1, 2)
+        },
+        EventInput {
+            para_from: None,
+            ..para(1, 2)
+        },
+        // The first after the last.
+        para(3, 2),
+        // Out of range.
+        para(-1, 2),
+        para(0, 1000),
+        // A field of another kind.
+        EventInput {
+            item_id: Some(7),
+            ..para(1, 2)
+        },
+    ];
+    for (index, event) in wrong.into_iter().enumerate() {
+        assert_eq!(
+            validate(&batch(vec![event])),
+            Err(Invalid::Event(0)),
+            "case {index}"
+        );
+    }
+    assert_eq!(validate(&batch(vec![para(0, 999), para(999, 999)])), Ok(()));
+    // Paragraphs on another kind.
+    let on_part = EventInput {
+        section_id: Some(3),
+        para_from: Some(1),
+        para_to: Some(2),
+        ..bare(Kind::Part)
+    };
+    assert_eq!(validate(&batch(vec![on_part])), Err(Invalid::Event(0)));
 }

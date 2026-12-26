@@ -65,11 +65,17 @@ opened: a field or button of it took the focus or was pressed, or its gap's
 chooser), `device_info` (once per browser: `screen_w` and `screen_h` in CSS
 pixels, `dpr_pct` the pixel ratio in percent, and `model` only where the
 browser tells it, which needs a secure context: never on the classroom's
-plain `http`). `part` and `open` are views: their own budget of 8 000 per
-attempt, so they can never cause a `413` that loses a leave.
+plain `http`). Since step 3.5c also `para`: paragraphs `para_from` to
+`para_to` (from 0, at most 999) of part `section_id`'s long text stayed in
+the middle of the screen once scrolling stopped (the runner's
+`web/src/runner/reading.ts`; the paragraphs part at blank lines, or at line
+breaks in a text without any). `part`, `open` and `para` are views: their
+own budget of 8 000 per attempt, so they can never cause a `413` that loses
+a leave.
 
 How it is stored (`0017_integrity_events.sql`, the view kinds and the
-device's columns in `0028_behaviour_views.sql`):
+device's columns in `0028_behaviour_views.sql`, `para` and its columns in
+`0029_paragraph_views.sql`):
 
 - `integrity_events`: one row per event, unique by attempt, page load and
   the event's number on the page, so a retry or the unsent events of a

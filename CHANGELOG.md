@@ -3,6 +3,29 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — Behaviour logs: the paragraphs of a long text on screen (step 3.5c)
+
+- The runner records which paragraphs of a part's long text stayed on
+  screen (`para`: `section_id`, `para_from`, `para_to`, from 0). Nothing
+  runs while the student scrolls: 1.5 s after scrolling stops the
+  paragraphs in the middle 60 % of the screen are measured once, and they
+  count if the same ones are still there 2 s later; only for a text taller
+  than the screen, only when they differ from the last ones of that part
+  while its text stayed on screen, at most one per 2 s and 600 per page
+  load. No element is added around a paragraph, so the highlights stay
+  where they are. Migration `0029_paragraph_views.sql`. A view kind: read
+  by no rule (the flags stay the same with paragraphs interleaved), within
+  the 8 000 view budget, the first to go when the browser's queue is full.
+- Paragraphs part at blank lines, or at single line breaks in a text
+  without any; the runner and the `integrity-review` skill count them the
+  same way.
+- The teacher's behaviour list shows "Reading Part 5: paragraphs 3–5 on
+  screen" (English, Russian, Ukrainian) after the switch.
+- `integrity-review`: `events.csv` carries `para_from` and `para_to`, the
+  new `sections.csv` each part's text; `timeline` and `where` print
+  "Reading Part 5 ¶2–4" with the paragraphs' first words, and `where` the
+  paragraphs last on screen before the window.
+
 ## 2026-12-26 — Behaviour logs: parts, questions opened, the device
 
 - The runner records every part shown, the review screen too (`part`),

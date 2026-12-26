@@ -37,13 +37,16 @@ const TEXT_POOL = "flex flex-col gap-2";
 
 /**
  * The text of a passage, with its line breaks; with `gaps`, its numbered
- * gaps are answered in place.
+ * gaps are answered in place. Marked `data-passage`: the runner measures
+ * its paragraphs there (`runner/reading.ts`).
  */
 function ExamText({ text, gaps }: { text: string; gaps: GapContext | undefined }) {
   return gaps ? (
     <GappedText text={text} context={gaps} />
   ) : (
-    <p className="max-w-xl whitespace-pre-wrap">{text}</p>
+    <p data-passage className="max-w-xl whitespace-pre-wrap">
+      {text}
+    </p>
   );
 }
 

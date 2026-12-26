@@ -156,7 +156,8 @@ impl Page {
             | Kind::Insert
             | Kind::Part
             | Kind::Open
-            | Kind::DeviceInfo => {}
+            | Kind::DeviceInfo
+            | Kind::Para => {}
         }
         let away = self.hidden || self.blurred;
         if away && self.open.is_none() {

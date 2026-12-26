@@ -3860,7 +3860,7 @@
     "/api/my/attempts/{id}/events": {
       "post": {
         "tags": ["integrity"],
-        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened and the\ndevice's screen. An event sent again (same page and number) is kept\nonce. Taken also after the time stopped: the page sends what it could\nnot send before. Past 8 000 moves and opens, those are skipped and the\nrest of the batch is kept.",
+        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened, paragraphs\nof a long text on screen and the device's screen. An event sent again\n(same page and number) is kept once. Taken also after the time stopped:\nthe page sends what it could not send before. Past 8 000 moves, opens\nand paragraphs, those are skipped and the rest of the batch is kept.",
         "operationId": "record_events",
         "parameters": [
           {
@@ -3898,7 +3898,7 @@
             "description": "No such attempt of the student, or an item or a part outside its exam"
           },
           "413": {
-            "description": "The attempt holds 20 000 events other than moves and opens already"
+            "description": "The attempt holds 20 000 events other than moves, opens and paragraphs already"
           },
           "422": {
             "description": "An event breaks the rules of its kind"
@@ -5602,6 +5602,16 @@
             "format": "int64",
             "description": "When, in milliseconds since the page opened (its monotonic clock)."
           },
+          "para_from": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`para`: the first paragraph on screen, from 0."
+          },
+          "para_to": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`para`: the last paragraph on screen, from 0."
+          },
           "screen_h": {
             "type": ["integer", "null"],
             "format": "int32",
@@ -5619,7 +5629,7 @@
           "section_id": {
             "type": ["integer", "null"],
             "format": "int64",
-            "description": "`part`: the part on screen; absent for the review."
+            "description": "`part`: the part on screen, absent for the review; `para`: the part\nwhose text it is."
           },
           "seq": {
             "type": "integer",
@@ -6769,7 +6779,8 @@
           "insert",
           "part",
           "open",
-          "device_info"
+          "device_info",
+          "para"
         ]
       },
       "KwtAnswer": {
@@ -7816,6 +7827,16 @@
             "format": "int64",
             "description": "Milliseconds since the page opened, by the page's clock."
           },
+          "para_from": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "Paragraphs on screen: the first, from 0."
+          },
+          "para_to": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "Paragraphs on screen: the last, from 0."
+          },
           "received_at": {
             "type": "string",
             "description": "When the server got it, RFC 3339 in UTC."
@@ -7837,7 +7858,7 @@
           "section_id": {
             "type": ["integer", "null"],
             "format": "int64",
-            "description": "A move: the part on screen; none for the review."
+            "description": "A move: the part on screen, none for the review; paragraphs on\nscreen: the part whose text it is."
           },
           "seq": {
             "type": "integer",

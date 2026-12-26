@@ -91,6 +91,7 @@ export function Runner({
             onFlag={toggle}
             player={player}
             onSite={attempt.on_site}
+            onRead={behaviour.read}
           />
         )}
       </main>

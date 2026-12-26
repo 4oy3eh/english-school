@@ -12,7 +12,8 @@ pub const MAX_BATCH: usize = 200;
 /// the database.
 pub const MAX_PER_ATTEMPT: i64 = 20_000;
 
-/// Most view events (moves between parts, questions opened) kept for one
+/// Most view events (moves between parts, questions opened, paragraphs on
+/// screen) kept for one
 /// attempt; past it they are skipped and the rest of the batch is kept, so
 /// they never crowd out the events the rules read.
 pub const MAX_VIEWS_PER_ATTEMPT: i64 = 8_000;
@@ -34,6 +35,9 @@ const MAX_SCREEN: i32 = 10_000;
 
 /// The pixel ratios taken, in percent.
 const DPR_PCT: std::ops::RangeInclusive<i16> = 50..=800;
+
+/// The paragraph numbers taken, from 0.
+const PARAGRAPHS: std::ops::RangeInclusive<i16> = 0..=999;
 
 /// What the page recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
@@ -64,14 +68,17 @@ pub enum Kind {
     Open,
     /// This browser's screen and model, once per browser.
     DeviceInfo,
+    /// Paragraphs of a part's long text on screen (`section_id`,
+    /// `para_from` to `para_to`).
+    Para,
 }
 
 /// The view kinds: where the student was. They have their own budget
 /// ([`MAX_VIEWS_PER_ATTEMPT`]).
-pub const VIEW_KINDS: [Kind; 2] = [Kind::Part, Kind::Open];
+pub const VIEW_KINDS: [Kind; 3] = [Kind::Part, Kind::Open, Kind::Para];
 
 /// The kinds no rule reads: where the student was and on which device.
-pub const NOT_FOR_RULES: [Kind; 3] = [Kind::Part, Kind::Open, Kind::DeviceInfo];
+pub const NOT_FOR_RULES: [Kind; 4] = [Kind::Part, Kind::Open, Kind::DeviceInfo, Kind::Para];
 
 impl Kind {
     /// Whether it is a view kind (its own budget).
@@ -108,7 +115,8 @@ pub struct EventInput {
     pub scripted: Option<bool>,
     /// `page_load`, `device_info`: the browser's id kept in its storage.
     pub device: Option<String>,
-    /// `part`: the part on screen; absent for the review.
+    /// `part`: the part on screen, absent for the review; `para`: the part
+    /// whose text it is.
     pub section_id: Option<i64>,
     /// `device_info`: the device's model, when the browser tells it.
     pub model: Option<String>,
@@ -118,6 +126,10 @@ pub struct EventInput {
     pub screen_h: Option<i32>,
     /// `device_info`: the device's pixel ratio, in percent.
     pub dpr_pct: Option<i16>,
+    /// `para`: the first paragraph on screen, from 0.
+    pub para_from: Option<i16>,
+    /// `para`: the last paragraph on screen, from 0.
+    pub para_to: Option<i16>,
 }
 
 /// Events of one page load.
@@ -186,6 +198,8 @@ struct Fields {
     device: Need,
     /// `screen_w`, `screen_h` and `dpr_pct` (with `model` optional).
     screen: Need,
+    /// `para_from` and `para_to`.
+    para: Need,
 }
 
 /// No optional field.
@@ -196,6 +210,7 @@ const NOTHING: Fields = Fields {
     input: Need::Absent,
     device: Need::Absent,
     screen: Need::Absent,
+    para: Need::Absent,
 };
 
 /// The fields of `kind`.
@@ -231,6 +246,11 @@ const fn fields_of(kind: Kind) -> Fields {
             screen: Required,
             ..NOTHING
         },
+        Kind::Para => Fields {
+            section: Required,
+            para: Required,
+            ..NOTHING
+        },
     }
 }
 
@@ -261,6 +281,18 @@ fn screen_ok(event: &EventInput, need: Need) -> bool {
     }
 }
 
+/// Whether the paragraphs of `event` meet `need`: both or neither, in
+/// range, the first not after the last.
+fn para_ok(event: &EventInput, need: Need) -> bool {
+    match (event.para_from, event.para_to) {
+        (Some(from), Some(to)) => {
+            need.met(true) && PARAGRAPHS.contains(&from) && PARAGRAPHS.contains(&to) && from <= to
+        }
+        (None, None) => need.met(false),
+        _ => false,
+    }
+}
+
 /// Whether `event` carries what its kind needs and nothing else, in range.
 fn is_valid(event: &EventInput) -> bool {
     let fields = fields_of(event.kind);
@@ -278,6 +310,7 @@ fn is_valid(event: &EventInput) -> bool {
         && input_ok(event, fields.input)
         && device_ok
         && screen_ok(event, fields.screen)
+        && para_ok(event, fields.para)
 }
 
 /// The events of a batch to keep when the attempt already holds
