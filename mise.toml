@@ -5,6 +5,7 @@
 #   mise run web-e2e-setup  install the browser of the end-to-end tests
 #   hk install --mise       install the git hooks (hk.pkl)
 #   mise run check          the gate: must pass before every commit and PR
+#                           (the docs gate when only Markdown changed)
 #   mise run fix            apply the safe autofixes (formatters, lint fixes)
 
 [tools]
@@ -215,14 +216,28 @@ run = "bash scripts/exe-smoke-test.sh"
 
 # ---- Aggregates ------------------------------------------------------------
 
+# `check` picks the gate by the change against origin/main (CI: against the
+# pull request's base): only `*.md` files -> `check-docs`, anything else ->
+# `check-full` (scripts/changed-scope.sh, docs/DECISIONS.md "Docs-only gate").
 [tasks.check]
-description = "The quality gate: everything CI runs"
+description = "The quality gate: check-docs when only Markdown changed, check-full otherwise"
+run = "bash scripts/check.sh"
+
+[tasks.check-full]
+description = "The full quality gate: everything CI runs on a change that is not only Markdown"
 depends = [
   "rust-fmt", "rust-lint", "rust-test", "db-prepare-check", "rust-deny", "rust-unused-deps",
   "api-codegen-check",
   "web-lint", "web-fmt", "web-types", "web-unused", "web-build", "web-e2e", "i18n-sync", "i18n-missing",
   "secrets", "osv", "typos", "markdown", "large-files", "ci-lint", "agent-config",
 ]
+
+# What a Markdown-only change can break: Markdown style, spelling, a pasted
+# secret, a huge file, and agent instructions (CLAUDE.md and skills are
+# Markdown that agnix lints).
+[tasks.check-docs]
+description = "The docs gate: rumdl, typos, betterleaks, large files, agnix"
+depends = ["markdown", "typos", "secrets", "large-files", "agent-config"]
 
 [tasks.fix]
 description = "Apply the safe autofixes: rustfmt, clippy --fix, oxfmt, oxlint --fix, typos, rumdl"

@@ -2,6 +2,12 @@
 
 Helper scripts behind mise tasks.
 
+- `check.sh` (`mise run check`, the gate): runs `mise run check-docs` when
+  `changed-scope.sh` says `docs`, `mise run check-full` otherwise.
+- `changed-scope.sh`: prints `docs` when every file changed against the base
+  (`CHECK_BASE`, else the merge base with `origin/main`; working tree and
+  untracked files included) is `*.md`, `full` otherwise or when in doubt.
+  CI runs it first to skip the heavy steps.
 - `api-codegen-check.sh` (`mise run api-codegen-check`, part of the gate):
   regenerates `web/openapi.json` and the orval client in
   `web/src/api/generated/`, then fails if the committed files differ or a
