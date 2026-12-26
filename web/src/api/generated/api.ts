@@ -780,6 +780,9 @@ export const Kind = {
   paste: "paste",
   paste_blocked: "paste_blocked",
   insert: "insert",
+  part: "part",
+  open: "open",
+  device_info: "device_info",
 } as const;
 
 /**
@@ -792,30 +795,55 @@ export interface EventInput {
    */
   chars?: number | null;
   /**
-   * `page_load`: the browser's id kept in its storage.
+   * `page_load`, `device_info`: the browser's id kept in its storage.
    * @nullable
    */
   device?: string | null;
+  /**
+   * `device_info`: the device's pixel ratio, in percent.
+   * @nullable
+   */
+  dpr_pct?: number | null;
   /**
    * `insert`: the browser's input type.
    * @nullable
    */
   input_type?: string | null;
   /**
-   * `answer`, `insert` (and `paste`, `paste_blocked` in an answer): the
-   * item.
+   * `answer`, `insert`, `open` (and `paste`, `paste_blocked` in an
+   * answer): the item.
    * @nullable
    */
   item_id?: number | null;
   /** What happened. */
   kind: Kind;
+  /**
+   * `device_info`: the device's model, when the browser tells it.
+   * @nullable
+   */
+  model?: string | null;
   /** When, in milliseconds since the page opened (its monotonic clock). */
   page_ms: number;
+  /**
+   * `device_info`: the screen's height in CSS pixels.
+   * @nullable
+   */
+  screen_h?: number | null;
+  /**
+   * `device_info`: the screen's width in CSS pixels.
+   * @nullable
+   */
+  screen_w?: number | null;
   /**
    * `insert`: whether a script made the input.
    * @nullable
    */
   scripted?: boolean | null;
+  /**
+   * `part`: the part on screen; absent for the review.
+   * @nullable
+   */
+  section_id?: number | null;
   /** The event's number on its page, from 0. */
   seq: number;
 }
@@ -840,22 +868,33 @@ export interface RecordedEvent {
    */
   chars?: number | null;
   /**
-   * A page load: the browser's id kept in its storage.
+   * A page load or a device's info: the browser's id kept in its
+   * storage.
    * @nullable
    */
   device?: string | null;
+  /**
+   * A device's info: the pixel ratio, in percent.
+   * @nullable
+   */
+  dpr_pct?: number | null;
   /**
    * The browser's input type of an insert.
    * @nullable
    */
   input_type?: string | null;
   /**
-   * The item, for an answer, a paste or an insert.
+   * The item, for an answer, a paste, an insert or an open.
    * @nullable
    */
   item_id?: number | null;
   /** What happened. */
   kind: Kind;
+  /**
+   * A device's info: its model, when the browser told it.
+   * @nullable
+   */
+  model?: string | null;
   /** The page load it happened on. */
   page: string;
   /** Milliseconds since the page opened, by the page's clock. */
@@ -863,10 +902,25 @@ export interface RecordedEvent {
   /** When the server got it, RFC 3339 in UTC. */
   received_at: string;
   /**
+   * A device's info: the screen's height in CSS pixels.
+   * @nullable
+   */
+  screen_h?: number | null;
+  /**
+   * A device's info: the screen's width in CSS pixels.
+   * @nullable
+   */
+  screen_w?: number | null;
+  /**
    * Whether a script made an insert.
    * @nullable
    */
   scripted?: boolean | null;
+  /**
+   * A move: the part on screen; none for the review.
+   * @nullable
+   */
+  section_id?: number | null;
   /** Its number on the page. */
   seq: number;
   /**
@@ -14954,9 +15008,11 @@ export const getRecordEventsUrl = (id: number) => {
 /**
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
-typing, page loads. An event sent again (same page and number) is kept
+typing, page loads, moves between parts, questions opened and the
+device's screen. An event sent again (same page and number) is kept
 once. Taken also after the time stopped: the page sends what it could
-not send before.
+not send before. Past 8 000 moves and opens, those are skipped and the
+rest of the batch is kept.
  */
 export const recordEvents = async (
   id: number,
@@ -15019,9 +15075,11 @@ export type RecordEventsMutationVariables = { id: number; data: Batch };
 /**
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
-typing, page loads. An event sent again (same page and number) is kept
+typing, page loads, moves between parts, questions opened and the
+device's screen. An event sent again (same page and number) is kept
 once. Taken also after the time stopped: the page sends what it could
-not send before.
+not send before. Past 8 000 moves and opens, those are skipped and the
+rest of the batch is kept.
  */
 export const useRecordEvents = <TError = void, TContext = unknown>(
   options?: {

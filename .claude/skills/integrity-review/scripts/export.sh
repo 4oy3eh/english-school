@@ -40,9 +40,20 @@ run "select a.id as attempt_id, s.id as section_id, s.position as spos, s.title,
      join exam_items i on i.section_id = s.id
      where a.id in ($ids) order by a.id, s.position, i.position" >"$out/items.csv"
 
+# Moves between parts (`part`, `section_id`; none: the review), questions
+# opened (`open`) and a browser's screen and model (`device_info`, once per
+# browser: maybe in another attempt, joined by `device`), since step 3.5b.
 run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
-            device, user_agent, received_at
+            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at
      from integrity_events where attempt_id in ($ids) order by attempt_id, page, seq" >"$out/events.csv"
+
+# The device info of the browsers these attempts used, recorded in any
+# attempt (a browser records it once), in the same columns.
+run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
+            device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at
+     from integrity_events
+     where kind = 'device_info' and attempt_id not in ($ids)
+       and device in (select device from integrity_events where attempt_id in ($ids))" >"$out/devices.csv"
 
 # The answer events grading wrote: one per item at the hand-in (and a
 # teacher's change of a mark), not every save.

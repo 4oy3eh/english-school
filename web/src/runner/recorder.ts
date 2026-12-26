@@ -6,9 +6,12 @@
  * closed page could not. Each page load keeps its own queue and takes over
  * the queues it finds: a second tab of the same test only sends some
  * events twice, which the server keeps once. Records only: the rules that read the events are
- * the server's (step 3.4b).
+ * the server's (step 3.4b). The queue is written to storage at most once a
+ * second, and at once when the page is hidden; when it overflows, moves and
+ * opens go first. A browser records its device's screen once (step 3.5b).
  */
-import { type EventInput, recordEvents } from "../api/generated/api.ts";
+import { type EventInput, type Kind, recordEvents } from "../api/generated/api.ts";
+import { deviceInfo, deviceInfoRecorded, needsDeviceInfo } from "./device.ts";
 
 /** How often the queue is sent. */
 const SEND_EVERY_MS = 5000;
@@ -16,8 +19,14 @@ const SEND_EVERY_MS = 5000;
 /** Most events in one request (the server takes 200). */
 const BATCH_SIZE = 200;
 
-/** Most events waiting; the oldest go beyond it. */
+/** Most events waiting; beyond it the oldest moves and opens go, then the oldest others. */
 const MAX_QUEUE = 2000;
+
+/** How often at most the queue is written to storage. */
+const PERSIST_EVERY_MS = 1000;
+
+/** Where the student was: the first events to go when the queue is full. */
+const VIEW_KINDS: ReadonlySet<Kind> = new Set(["part", "open"]);
 
 /** The first wait before a failed send is tried again; it doubles each time. */
 const FIRST_RETRY_MS = 1000;
@@ -48,6 +57,37 @@ function randomId(): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * `queue` cut to {@link MAX_QUEUE}: the oldest moves and opens go first,
+ * then the oldest of the rest.
+ */
+function trimmed(queue: Queued[]): Queued[] {
+  const over = queue.length - MAX_QUEUE;
+  if (over <= 0) {
+    return queue;
+  }
+  console.warn("Integrity events dropped:", over);
+  let views = over;
+  const kept = queue.filter((each) => {
+    const drop = views > 0 && VIEW_KINDS.has(each.event.kind);
+    views -= drop ? 1 : 0;
+    return !drop;
+  });
+  return kept.slice(kept.length - MAX_QUEUE);
+}
+
+/**
+ * Notes the device info in a batch the server took, so the next page load
+ * does not record it again; one lost on the way is recorded again.
+ */
+function noteDeviceInfo(batch: Queued[]): void {
+  for (const { event } of batch) {
+    if (event.kind === "device_info" && event.device) {
+      deviceInfoRecorded(event.device);
+    }
+  }
+}
+
 /** This browser's id, kept in its storage; a new one when storage fails. */
 function deviceId(): string {
   try {
@@ -73,13 +113,22 @@ export class EventRecorder {
   private sending = false;
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private persistTimer: ReturnType<typeof setTimeout> | undefined;
+  private stopped = false;
 
-  /** Starts with what an earlier page left unsent and records the load. */
+  /**
+   * Starts with what an earlier page left unsent and records the load, and
+   * the device's info when this browser has not recorded it yet.
+   */
   constructor(attemptId: number) {
     this.attemptId = attemptId;
     this.prefix = `integrity:events:${attemptId}:`;
     this.queue = this.adopt();
-    this.record({ kind: "page_load", device: deviceId() });
+    const device = deviceId();
+    this.record({ kind: "page_load", device });
+    if (needsDeviceInfo(device)) {
+      void this.recordDevice(device);
+    }
   }
 
   /** Records an event now. */
@@ -87,28 +136,47 @@ export class EventRecorder {
     const event: EventInput = { ...what, seq: this.seq, page_ms: Math.round(performance.now()) };
     this.seq += 1;
     this.queue.push({ page: this.page, event });
-    if (this.queue.length > MAX_QUEUE) {
-      console.warn("Integrity events dropped:", this.queue.length - MAX_QUEUE);
-      this.queue = this.queue.slice(-MAX_QUEUE);
-    }
-    this.persist();
+    this.queue = trimmed(this.queue);
+    this.persistSoon();
     this.schedule(SEND_EVERY_MS);
   }
 
   /**
    * Sends the queue now, the request outliving the page (`keepalive`): the
-   * page is being hidden and may never come back.
+   * page is being hidden and may never come back. The queue is written to
+   * storage first.
    */
   sendNow(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
+    this.persist();
     void this.send(true);
   }
 
-  /** Stops the timer; what is queued stays in storage for the next load. */
+  /** Stops the timers; what is queued is written to storage for the next load. */
   stop(): void {
+    this.stopped = true;
     clearTimeout(this.timer);
     this.timer = undefined;
+    this.persist();
+  }
+
+  /**
+   * Records the device's info once its model is known (or not), unless
+   * stopped meanwhile. It counts as recorded once the server took it.
+   */
+  private async recordDevice(device: string): Promise<void> {
+    const info = await deviceInfo(device);
+    if (!this.stopped) {
+      this.record(info);
+    }
+  }
+
+  /** Writes the queue to storage within a second, once for any number of changes. */
+  private persistSoon(): void {
+    if (this.persistTimer === undefined) {
+      this.persistTimer = setTimeout(() => this.persist(), PERSIST_EVERY_MS);
+    }
   }
 
   /** Sends the queue after `wait` unless a send is already planned. */
@@ -153,16 +221,21 @@ export class EventRecorder {
       console.error("The server refused integrity events with", status);
     }
     this.failures = 0;
+    if (status === 204) {
+      noteDeviceInfo(batch);
+    }
     const sent = new Set(batch);
     this.queue = this.queue.filter((each) => !sent.has(each));
-    this.persist();
+    this.persistSoon();
     if (this.queue.length > 0) {
       void this.send(false);
     }
   }
 
-  /** Keeps the queue in this browser's storage (nothing when it fails). */
+  /** Keeps the queue in this browser's storage now (nothing when it fails). */
   private persist(): void {
+    clearTimeout(this.persistTimer);
+    this.persistTimer = undefined;
     const key = this.prefix + this.page;
     try {
       if (this.queue.length === 0) {
@@ -192,7 +265,7 @@ export class EventRecorder {
     } catch (error) {
       console.warn("Could not read the unsent integrity events", error);
     }
-    return adopted.slice(-MAX_QUEUE);
+    return trimmed(adopted);
   }
 }
 

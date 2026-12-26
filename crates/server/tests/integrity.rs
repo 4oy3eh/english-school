@@ -297,3 +297,93 @@ async fn a_flagged_attempt_keeps_its_marks() -> Result<(), db::Error> {
     assert_ne!(flagged_row["skills"], json!([]), "marked");
     app.stop().await
 }
+
+/// The id of the first part of the attempt's exam.
+fn first_section(started: &Started) -> Result<i64, db::Error> {
+    started.view["sections"][0]["id"]
+        .as_i64()
+        .ok_or_else(|| "no section".into())
+}
+
+#[tokio::test]
+async fn moves_opens_and_the_device_are_kept_with_their_fields() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let (section, item) = (first_section(&started)?, first_item(&started)?);
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "device_info", "page_ms": 41, "device": "device-0001",
+              "model": "Pixel 7", "screen_w": 412, "screen_h": 915, "dpr_pct": 263 },
+            { "seq": 2, "kind": "part", "page_ms": 50, "section_id": section },
+            { "seq": 3, "kind": "open", "page_ms": 900, "item_id": item },
+            { "seq": 4, "kind": "part", "page_ms": 5000 },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let (_, list) = events(&app, &started).await?;
+    let kinds = ["page_load", "device_info", "part", "open", "part"].map(Value::from);
+    assert_eq!(column(&list, "kind"), kinds);
+    assert_eq!(list[1]["model"], "Pixel 7");
+    assert_eq!(
+        [
+            &list[1]["screen_w"],
+            &list[1]["screen_h"],
+            &list[1]["dpr_pct"]
+        ],
+        [&json!(412), &json!(915), &json!(263)]
+    );
+    assert_eq!(list[1]["user_agent"], Value::Null);
+    assert_eq!(list[2]["section_id"], section);
+    assert_eq!(list[3]["item_id"], item);
+    assert_eq!(list[4]["section_id"], Value::Null, "the review screen");
+    // A part of another exam.
+    let foreign = json!({
+        "page": "page-first",
+        "events": [{ "seq": 5, "kind": "part", "page_ms": 6000, "section_id": section + 100_000 }],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &foreign).await?,
+        StatusCode::NOT_FOUND
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn moves_past_their_budget_are_skipped_and_leaves_still_kept() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    sqlx::query(
+        "INSERT INTO integrity_events (attempt_id, page, seq, kind, page_ms, received_at)
+         SELECT $1, 'page-filled', n, 'part', n, now() FROM generate_series(0, 7999) AS n",
+    )
+    .bind(started.attempt)
+    .execute(app.database.pool())
+    .await?;
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "part", "page_ms": 10 },
+            { "seq": 1, "kind": "hidden", "page_ms": 5000 },
+            { "seq": 2, "kind": "open", "page_ms": 6000, "item_id": first_item(&started)? },
+            { "seq": 3, "kind": "visible", "page_ms": 9000 },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let kept: Vec<String> = sqlx::query_scalar(
+        "SELECT kind FROM integrity_events WHERE attempt_id = $1 AND page = 'page-first'
+         ORDER BY seq",
+    )
+    .bind(started.attempt)
+    .fetch_all(app.database.pool())
+    .await?;
+    assert_eq!(kept, ["hidden", "visible"]);
+    app.stop().await
+}

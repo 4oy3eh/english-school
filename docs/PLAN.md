@@ -32,7 +32,7 @@ Update this table in the PR that finishes a step.
 | 3.2 | Done: 3.2a (the attempt's time and answers on the server), 3.2b (the runner screen), 3.2c with 3.2d (Listening as a server state machine and its player; the "Done when" tests) | 2.4, 3.1 | 4.1 |
 | 3.3 | Done: 3.3a (the grading rules), 3.3b (grading at the submit and by a sweep, the answer events), 3.3c (results for the teacher, marks by hand, CSV), 3.3c2 (add an answer to the key), 3.3d (the report to print, the Cambridge scale from A2 Key to C2) | 3.2 | 3.4, 4.1 |
 | 3.4 | Done: 3.4a (the runner records leaving, focus, answers, pastes and inserts; a paste from outside is refused), 3.4b (the rules, the signals on the work page and in the results table) | 3.2 | 3.3, 4.1 |
-| 3.5 | 3.5a done (text revisions); 3.5b, 3.5c in progress | 3.4 | 4.x |
+| 3.5 | 3.5a, 3.5b done (text revisions; moves, opens and the device); 3.5c in progress | 3.4 | 4.x |
 | 4.1 | Done: 4.1a (jobs in Postgres, the order and the fall through, the log row of every call, the Claude Code skill's routes and the `ai-worker` skill, API stubs); 4.1b (Settings › AI: the teacher's order and on/off of the providers) | 1.2 | 3.x |
 | 4.2 | Done: 4.2a (writing marked by AI on the Cambridge scale of its level, the teacher's marks per subscale, the work page's writing block); 4.2b (feedback by skill written by AI, approved by the teacher, in the report; its language in Settings › AI) | 3.3, 4.1 | 4.3 |
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
@@ -56,7 +56,7 @@ After the exam days the owner set this order. One PR each, a session each.
    never asked, so the job waits forever. The fix counts only available
    providers, and Settings › AI shows a provider with no key as off.
 3. **Behaviour logs of an attempt** (owner, 2026-12-25), in progress as
-   step 3.5: every move
+   step 3.5 (3.5a and 3.5b done): every move
    between parts, opening a question, each autosaved revision of a
    Writing text, the paragraph of a long text on screen, the device model
    and screen size once per new browser. Small in storage. The first big
@@ -485,6 +485,17 @@ Approved by the owner on 2026-12-26.
   and question, `parts` shows visits and real time, new `where` and
   `devices` reports. Done when "where was the student in this pause, did
   they reopen Writing" is answered from an export.
+  Done (migration 0028). Where it differs from the plan above: the
+  device info is sent once per browser by a mark in its storage, set
+  only after the server took the event, so a browser from before the
+  step reports once too and a lost batch is sent again; only `model` is
+  asked of the client hints (no column for `platformVersion`); `part` is
+  recorded by the runner's behaviour hook (`useBehaviour`), not inside
+  `usePlace`. The thinning (decision 6) found that the rules read two
+  kinds of answer: an item's first, and any answer inside a leave (it
+  shows the student is back and drops the leave). So the first answer
+  after a leave or a return is always recorded, whatever the gap; the
+  rest of a text area's answers come at most every 10 s.
 - 3.5c, paragraph on screen: kind `para` (`para_from`, `para_to`)
   recorded after scrolling settles for 1.5 s and the range holds 2 s; the
   paragraph rule (blank lines, else single line breaks, from 0) is shared

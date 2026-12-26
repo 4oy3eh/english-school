@@ -9,10 +9,14 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 
 use super::{
-    events::Kind,
+    events::{Kind, NOT_FOR_RULES},
     rules::{Severity, evaluate},
 };
-use crate::{attempts::time::rfc3339, db, exams::content::from_text};
+use crate::{
+    attempts::time::rfc3339,
+    db,
+    exams::content::{from_text, to_text},
+};
 
 /// An event the runner page recorded.
 #[derive(Clone, Debug, Serialize, ToSchema)]
@@ -25,7 +29,7 @@ pub struct RecordedEvent {
     pub(super) seq: i32,
     /// Milliseconds since the page opened, by the page's clock.
     pub(super) page_ms: i64,
-    /// The item, for an answer, a paste or an insert.
+    /// The item, for an answer, a paste, an insert or an open.
     pub(super) item_id: Option<i64>,
     /// How many characters were pasted or inserted.
     pub(super) chars: Option<i32>,
@@ -33,10 +37,21 @@ pub struct RecordedEvent {
     pub(super) input_type: Option<String>,
     /// Whether a script made an insert.
     pub(super) scripted: Option<bool>,
-    /// A page load: the browser's id kept in its storage.
+    /// A page load or a device's info: the browser's id kept in its
+    /// storage.
     pub(super) device: Option<String>,
     /// A page load: the browser's User-Agent.
     pub(super) user_agent: Option<String>,
+    /// A move: the part on screen; none for the review.
+    pub(super) section_id: Option<i64>,
+    /// A device's info: its model, when the browser told it.
+    pub(super) model: Option<String>,
+    /// A device's info: the screen's width in CSS pixels.
+    pub(super) screen_w: Option<i32>,
+    /// A device's info: the screen's height in CSS pixels.
+    pub(super) screen_h: Option<i32>,
+    /// A device's info: the pixel ratio, in percent.
+    pub(super) dpr_pct: Option<i16>,
     /// When the server got it, RFC 3339 in UTC.
     pub(super) received_at: String,
 }
@@ -50,6 +65,25 @@ pub(super) enum Scope {
     Test(i64),
 }
 
+/// Which kinds of event to read.
+#[derive(Clone, Copy)]
+pub(super) enum Kinds {
+    /// Every kind: the teacher's list.
+    All,
+    /// Only the kinds the rules read.
+    ForRules,
+}
+
+impl Kinds {
+    /// The stored names of the kinds left out.
+    fn skipped(self) -> Result<Vec<String>, serde_json::Error> {
+        match self {
+            Self::All => Ok(Vec::new()),
+            Self::ForRules => NOT_FOR_RULES.iter().map(to_text).collect(),
+        }
+    }
+}
+
 impl Scope {
     /// The attempt and the test to filter by; one of them is `None`.
     const fn filters(self) -> (Option<i64>, Option<i64>) {
@@ -60,8 +94,8 @@ impl Scope {
     }
 }
 
-/// The events of the attempts in `scope`, by attempt: page loads in the
-/// order their first event came, each in the page's order.
+/// The events of `kinds` of the attempts in `scope`, by attempt: page
+/// loads in the order their first event came, each in the page's order.
 ///
 /// # Errors
 ///
@@ -69,20 +103,25 @@ impl Scope {
 pub(super) async fn events_of(
     connection: &mut PgConnection,
     scope: Scope,
+    kinds: Kinds,
 ) -> Result<HashMap<i64, Vec<RecordedEvent>>, db::Error> {
     let (attempt, test) = scope.filters();
+    let skipped = kinds.skipped()?;
     let rows = sqlx::query!(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
-                  e.input_type, e.scripted, e.device, e.user_agent,
+                  e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
+                  e.screen_w, e.screen_h, e.dpr_pct,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
            WHERE ($1::bigint IS NULL OR e.attempt_id = $1)
              AND ($2::bigint IS NULL OR t.assignment_id = $2)
+             AND NOT e.kind = ANY($3)
            ORDER BY e.attempt_id, min(e.received_at) OVER (PARTITION BY e.attempt_id, e.page),
                     e.page, e.page_ms, e.seq"#,
         attempt,
-        test
+        test,
+        &skipped
     )
     .fetch_all(connection)
     .await?;
@@ -102,6 +141,11 @@ pub(super) async fn events_of(
                 scripted: row.scripted,
                 device: row.device,
                 user_agent: row.user_agent,
+                section_id: row.section_id,
+                model: row.model,
+                screen_w: row.screen_w,
+                screen_h: row.screen_h,
+                dpr_pct: row.dpr_pct,
                 received_at: rfc3339(row.received_ms),
             });
     }
@@ -150,7 +194,7 @@ pub async fn strongest_flags(
     connection: &mut PgConnection,
     test: i64,
 ) -> Result<HashMap<i64, Severity>, db::Error> {
-    let events = events_of(connection, Scope::Test(test)).await?;
+    let events = events_of(connection, Scope::Test(test), Kinds::ForRules).await?;
     let lengths = answer_lengths(connection, Scope::Test(test)).await?;
     let no_answers = HashMap::new();
     Ok((events.into_iter())

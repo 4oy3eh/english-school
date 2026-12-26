@@ -175,6 +175,7 @@ function Gap({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         data-gap
+        data-item={id}
         className="mx-0.5 inline-block rounded-md border border-primary px-2 align-baseline font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {content}
@@ -301,7 +302,7 @@ function TypedGap({
 }) {
   const { t } = useLingui();
   return (
-    <span data-gap className="mx-0.5 whitespace-nowrap">
+    <span data-gap data-item={id} className="mx-0.5 whitespace-nowrap">
       <span className="font-medium text-primary">({number})</span>{" "}
       <TextField
         name={`gap-${id}`}

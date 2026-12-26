@@ -3860,7 +3860,7 @@
     "/api/my/attempts/{id}/events": {
       "post": {
         "tags": ["integrity"],
-        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads. An event sent again (same page and number) is kept\nonce. Taken also after the time stopped: the page sends what it could\nnot send before.",
+        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened and the\ndevice's screen. An event sent again (same page and number) is kept\nonce. Taken also after the time stopped: the page sends what it could\nnot send before. Past 8 000 moves and opens, those are skipped and the\nrest of the batch is kept.",
         "operationId": "record_events",
         "parameters": [
           {
@@ -3895,10 +3895,10 @@
             "description": "Not a student"
           },
           "404": {
-            "description": "No such attempt of the student, or an item outside its exam"
+            "description": "No such attempt of the student, or an item or a part outside its exam"
           },
           "413": {
-            "description": "The attempt holds 20 000 events already"
+            "description": "The attempt holds 20 000 events other than moves and opens already"
           },
           "422": {
             "description": "An event breaks the rules of its kind"
@@ -5573,7 +5573,12 @@
           },
           "device": {
             "type": ["string", "null"],
-            "description": "`page_load`: the browser's id kept in its storage."
+            "description": "`page_load`, `device_info`: the browser's id kept in its storage."
+          },
+          "dpr_pct": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`device_info`: the device's pixel ratio, in percent."
           },
           "input_type": {
             "type": ["string", "null"],
@@ -5582,20 +5587,39 @@
           "item_id": {
             "type": ["integer", "null"],
             "format": "int64",
-            "description": "`answer`, `insert` (and `paste`, `paste_blocked` in an answer): the\nitem."
+            "description": "`answer`, `insert`, `open` (and `paste`, `paste_blocked` in an\nanswer): the item."
           },
           "kind": {
             "$ref": "#/components/schemas/Kind",
             "description": "What happened."
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "`device_info`: the device's model, when the browser tells it."
           },
           "page_ms": {
             "type": "integer",
             "format": "int64",
             "description": "When, in milliseconds since the page opened (its monotonic clock)."
           },
+          "screen_h": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`device_info`: the screen's height in CSS pixels."
+          },
+          "screen_w": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "`device_info`: the screen's width in CSS pixels."
+          },
           "scripted": {
             "type": ["boolean", "null"],
             "description": "`insert`: whether a script made the input."
+          },
+          "section_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "`part`: the part on screen; absent for the review."
           },
           "seq": {
             "type": "integer",
@@ -6742,7 +6766,10 @@
           "answer",
           "paste",
           "paste_blocked",
-          "insert"
+          "insert",
+          "part",
+          "open",
+          "device_info"
         ]
       },
       "KwtAnswer": {
@@ -7756,7 +7783,12 @@
           },
           "device": {
             "type": ["string", "null"],
-            "description": "A page load: the browser's id kept in its storage."
+            "description": "A page load or a device's info: the browser's id kept in its\nstorage."
+          },
+          "dpr_pct": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "A device's info: the pixel ratio, in percent."
           },
           "input_type": {
             "type": ["string", "null"],
@@ -7765,11 +7797,15 @@
           "item_id": {
             "type": ["integer", "null"],
             "format": "int64",
-            "description": "The item, for an answer, a paste or an insert."
+            "description": "The item, for an answer, a paste, an insert or an open."
           },
           "kind": {
             "$ref": "#/components/schemas/Kind",
             "description": "What happened."
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "A device's info: its model, when the browser told it."
           },
           "page": {
             "type": "string",
@@ -7784,9 +7820,24 @@
             "type": "string",
             "description": "When the server got it, RFC 3339 in UTC."
           },
+          "screen_h": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "A device's info: the screen's height in CSS pixels."
+          },
+          "screen_w": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "A device's info: the screen's width in CSS pixels."
+          },
           "scripted": {
             "type": ["boolean", "null"],
             "description": "Whether a script made an insert."
+          },
+          "section_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "A move: the part on screen; none for the review."
           },
           "seq": {
             "type": "integer",

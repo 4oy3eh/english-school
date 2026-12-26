@@ -41,6 +41,11 @@ impl Page {
             scripted: None,
             device: None,
             user_agent: None,
+            section_id: None,
+            model: None,
+            screen_w: None,
+            screen_h: None,
+            dpr_pct: None,
             received_at: "2026-12-23T10:00:00Z".to_owned(),
         };
         fill(&mut event);
@@ -328,6 +333,86 @@ fn flags_come_strongest_first() {
     assert_eq!(severities, sorted);
     assert_eq!(severities.first(), Some(&Severity::Strong));
     assert_eq!(found.len(), 4, "tab switching, time away, device, paste");
+}
+
+/// The events of `pages` with moves, opens and a device's info put after
+/// every event (inside leaves too) and after each page's last event, a
+/// minute later; numbered apart, so the flags' references stay the same.
+fn with_views(pages: Vec<Page>) -> Vec<RecordedEvent> {
+    let mut seq = 100_000;
+    let mut view = |after: &RecordedEvent, kind: Kind, page_ms: i64| {
+        seq += 1;
+        RecordedEvent {
+            kind,
+            seq,
+            page_ms,
+            item_id: (kind == Kind::Open).then_some(1),
+            section_id: (kind == Kind::Part).then_some(2),
+            device: (kind == Kind::DeviceInfo).then(|| "device-z".to_owned()),
+            screen_w: (kind == Kind::DeviceInfo).then_some(412),
+            screen_h: (kind == Kind::DeviceInfo).then_some(915),
+            dpr_pct: (kind == Kind::DeviceInfo).then_some(263),
+            ..after.clone()
+        }
+    };
+    let mut mixed = Vec::new();
+    for page in pages {
+        let count = page.events.len();
+        for (index, event) in page.events.into_iter().enumerate() {
+            let kinds = [Kind::Part, Kind::Open, Kind::DeviceInfo];
+            let kind = kinds[index % kinds.len()];
+            let between = view(&event, kind, event.page_ms);
+            let after_end =
+                (index + 1 == count).then(|| view(&event, Kind::Part, event.page_ms + 60_000));
+            mixed.push(event);
+            mixed.push(between);
+            mixed.extend(after_end);
+        }
+    }
+    mixed
+}
+
+#[test]
+fn moves_opens_and_device_info_change_no_flag() {
+    let lengths = HashMap::from([(7, 120), (9, 300)]);
+    let cases: Vec<fn() -> Vec<Page>> = vec![
+        || vec![answers_after_leaves(6, 6)],
+        || vec![answers_after_leaves(12, 3)],
+        || vec![answers_after_leaves(13, 3)],
+        || {
+            vec![
+                Page::open("page-a", "device-a")
+                    .leave(10_000, 70_000)
+                    .at(Kind::Blur, 100_000)
+                    .at(Kind::Focus, 160_000)
+                    .answer(1, 1_200_000),
+            ]
+        },
+        || {
+            vec![
+                Page::open("page-a", "device-a")
+                    .leave(60_000, 100_000)
+                    .answer(1, 360_000),
+                Page::open("page-b", "device-b")
+                    .at(Kind::Blur, 10_000)
+                    .answer(2, 600_000),
+            ]
+        },
+        || {
+            let page = Page::open("page-a", "device-a")
+                .with(Kind::PasteBlocked, 2_000, |event| event.chars = Some(300));
+            vec![insert(insert(page, 7, 3_000, 45, false), 9, 4_000, 1, true)]
+        },
+    ];
+    for (index, case) in cases.into_iter().enumerate() {
+        let plain = evaluate(&events(case()), &lengths);
+        assert_ne!(plain, Vec::new(), "case {index} flags something");
+        assert_eq!(
+            evaluate(&with_views(case()), &lengths),
+            plain,
+            "case {index}"
+        );
+    }
 }
 
 /// The code that grades never uses the integrity module or its table, nor

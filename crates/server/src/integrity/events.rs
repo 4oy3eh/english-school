@@ -12,6 +12,11 @@ pub const MAX_BATCH: usize = 200;
 /// the database.
 pub const MAX_PER_ATTEMPT: i64 = 20_000;
 
+/// Most view events (moves between parts, questions opened) kept for one
+/// attempt; past it they are skipped and the rest of the batch is kept, so
+/// they never crowd out the events the rules read.
+pub const MAX_VIEWS_PER_ATTEMPT: i64 = 8_000;
+
 /// The latest `page_ms` taken: two days after the page opened.
 const MAX_PAGE_MS: i64 = 48 * 60 * 60 * 1000;
 
@@ -20,6 +25,15 @@ const MAX_INPUT_TYPE: usize = 48;
 
 /// Most characters counted in one paste or insert (a whole essay fits).
 const MAX_CHARS: i32 = 1_000_000;
+
+/// Longest device model kept, in characters.
+const MAX_MODEL: usize = 64;
+
+/// Largest screen side taken, in CSS pixels.
+const MAX_SCREEN: i32 = 10_000;
+
+/// The pixel ratios taken, in percent.
+const DPR_PCT: std::ops::RangeInclusive<i16> = 50..=800;
 
 /// What the page recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
@@ -43,6 +57,34 @@ pub enum Kind {
     PasteBlocked,
     /// Text came into an item without typing (not a paste).
     Insert,
+    /// A part is on screen (`section_id`), or the review (none).
+    Part,
+    /// The student opened a question: a field or a button of it took the
+    /// focus, or its gap's chooser opened.
+    Open,
+    /// This browser's screen and model, once per browser.
+    DeviceInfo,
+}
+
+/// The view kinds: where the student was. They have their own budget
+/// ([`MAX_VIEWS_PER_ATTEMPT`]).
+pub const VIEW_KINDS: [Kind; 2] = [Kind::Part, Kind::Open];
+
+/// The kinds no rule reads: where the student was and on which device.
+pub const NOT_FOR_RULES: [Kind; 3] = [Kind::Part, Kind::Open, Kind::DeviceInfo];
+
+impl Kind {
+    /// Whether it is a view kind (its own budget).
+    #[must_use]
+    pub fn is_view(self) -> bool {
+        VIEW_KINDS.contains(&self)
+    }
+
+    /// Whether a rule reads it.
+    #[must_use]
+    pub fn for_rules(self) -> bool {
+        !NOT_FOR_RULES.contains(&self)
+    }
 }
 
 /// One event as the page sends it.
@@ -55,8 +97,8 @@ pub struct EventInput {
     pub kind: Kind,
     /// When, in milliseconds since the page opened (its monotonic clock).
     pub page_ms: i64,
-    /// `answer`, `insert` (and `paste`, `paste_blocked` in an answer): the
-    /// item.
+    /// `answer`, `insert`, `open` (and `paste`, `paste_blocked` in an
+    /// answer): the item.
     pub item_id: Option<i64>,
     /// `paste`, `paste_blocked`, `insert`: how many characters.
     pub chars: Option<i32>,
@@ -64,8 +106,18 @@ pub struct EventInput {
     pub input_type: Option<String>,
     /// `insert`: whether a script made the input.
     pub scripted: Option<bool>,
-    /// `page_load`: the browser's id kept in its storage.
+    /// `page_load`, `device_info`: the browser's id kept in its storage.
     pub device: Option<String>,
+    /// `part`: the part on screen; absent for the review.
+    pub section_id: Option<i64>,
+    /// `device_info`: the device's model, when the browser tells it.
+    pub model: Option<String>,
+    /// `device_info`: the screen's width in CSS pixels.
+    pub screen_w: Option<i32>,
+    /// `device_info`: the screen's height in CSS pixels.
+    pub screen_h: Option<i32>,
+    /// `device_info`: the device's pixel ratio, in percent.
+    pub dpr_pct: Option<i16>,
 }
 
 /// Events of one page load.
@@ -98,62 +150,152 @@ fn is_id(id: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
-/// Which optional fields an event of a kind must have; the rest must be
-/// absent.
-struct Fields {
-    /// `item_id`: required (`Some(true)`), optional (`None`) or absent.
-    item: Option<bool>,
-    /// `chars`.
-    chars: bool,
-    /// `input_type` and `scripted`.
-    input: bool,
-    /// `device`.
-    device: bool,
+/// Whether a kind needs an optional field, may have it, or must not.
+#[derive(Clone, Copy)]
+enum Need {
+    /// Must be absent.
+    Absent,
+    /// May be there.
+    Optional,
+    /// Must be there.
+    Required,
 }
+
+impl Need {
+    /// Whether a field that is `present` or not meets the need.
+    const fn met(self, present: bool) -> bool {
+        match self {
+            Self::Absent => !present,
+            Self::Optional => true,
+            Self::Required => present,
+        }
+    }
+}
+
+/// Which optional fields an event of a kind needs.
+struct Fields {
+    /// `item_id`.
+    item: Need,
+    /// `section_id`.
+    section: Need,
+    /// `chars`.
+    chars: Need,
+    /// `input_type` and `scripted`.
+    input: Need,
+    /// `device`.
+    device: Need,
+    /// `screen_w`, `screen_h` and `dpr_pct` (with `model` optional).
+    screen: Need,
+}
+
+/// No optional field.
+const NOTHING: Fields = Fields {
+    item: Need::Absent,
+    section: Need::Absent,
+    chars: Need::Absent,
+    input: Need::Absent,
+    device: Need::Absent,
+    screen: Need::Absent,
+};
 
 /// The fields of `kind`.
 const fn fields_of(kind: Kind) -> Fields {
-    let (item, chars, input, device) = match kind {
-        Kind::PageLoad => (Some(false), false, false, true),
-        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus => {
-            (Some(false), false, false, false)
+    use Need::{Optional, Required};
+    match kind {
+        Kind::PageLoad => Fields {
+            device: Required,
+            ..NOTHING
+        },
+        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus => NOTHING,
+        Kind::Answer | Kind::Open => Fields {
+            item: Required,
+            ..NOTHING
+        },
+        Kind::Paste | Kind::PasteBlocked => Fields {
+            item: Optional,
+            chars: Required,
+            ..NOTHING
+        },
+        Kind::Insert => Fields {
+            item: Required,
+            chars: Required,
+            input: Required,
+            ..NOTHING
+        },
+        Kind::Part => Fields {
+            section: Optional,
+            ..NOTHING
+        },
+        Kind::DeviceInfo => Fields {
+            device: Required,
+            screen: Required,
+            ..NOTHING
+        },
+    }
+}
+
+/// Whether the input type and `scripted` of `event` meet `need`, in range.
+fn input_ok(event: &EventInput, need: Need) -> bool {
+    match (&event.input_type, event.scripted) {
+        (Some(input_type), Some(_)) => need.met(true) && input_type.len() <= MAX_INPUT_TYPE,
+        (None, None) => need.met(false),
+        _ => false,
+    }
+}
+
+/// Whether the screen, pixel ratio and model of `event` meet `need`, in
+/// range: the three numbers together, the model only with them.
+fn screen_ok(event: &EventInput, need: Need) -> bool {
+    let side = |value: i32| (1..=MAX_SCREEN).contains(&value);
+    match (event.screen_w, event.screen_h, event.dpr_pct) {
+        (Some(width), Some(height), Some(dpr)) => {
+            need.met(true)
+                && side(width)
+                && side(height)
+                && DPR_PCT.contains(&dpr)
+                && (event.model.as_deref())
+                    .is_none_or(|model| (1..=MAX_MODEL).contains(&model.chars().count()))
         }
-        Kind::Answer => (Some(true), false, false, false),
-        Kind::Paste | Kind::PasteBlocked => (None, true, false, false),
-        Kind::Insert => (Some(true), true, true, false),
-    };
-    Fields {
-        item,
-        chars,
-        input,
-        device,
+        (None, None, None) => need.met(false) && event.model.is_none(),
+        _ => false,
     }
 }
 
 /// Whether `event` carries what its kind needs and nothing else, in range.
 fn is_valid(event: &EventInput) -> bool {
     let fields = fields_of(event.kind);
-    let item_ok = fields
-        .item
-        .is_none_or(|required| required == event.item_id.is_some());
-    let chars_ok = event.chars.map_or(!fields.chars, |chars| {
-        fields.chars && (0..=MAX_CHARS).contains(&chars)
-    });
-    let input_ok = match (&event.input_type, event.scripted) {
-        (Some(input_type), Some(_)) => fields.input && input_type.len() <= MAX_INPUT_TYPE,
-        (None, None) => !fields.input,
-        _ => false,
-    };
-    let device_ok = event
-        .device
-        .as_deref()
-        .map_or(!fields.device, |device| fields.device && is_id(device));
+    let chars_ok = fields.chars.met(event.chars.is_some())
+        && event
+            .chars
+            .is_none_or(|chars| (0..=MAX_CHARS).contains(&chars));
+    let device_ok =
+        fields.device.met(event.device.is_some()) && event.device.as_deref().is_none_or(is_id);
     event.seq >= 0
         && (0..=MAX_PAGE_MS).contains(&event.page_ms)
-        && item_ok
+        && fields.item.met(event.item_id.is_some())
+        && fields.section.met(event.section_id.is_some())
         && chars_ok
-        && input_ok
+        && input_ok(event, fields.input)
         && device_ok
+        && screen_ok(event, fields.screen)
+}
+
+/// The events of a batch to keep when the attempt already holds
+/// `held_views` view events: every event the rules read, and the view
+/// events in order while they fit in [`MAX_VIEWS_PER_ATTEMPT`].
+#[must_use]
+pub fn within_view_budget(events: &[EventInput], held_views: i64) -> Vec<&EventInput> {
+    let mut room = (MAX_VIEWS_PER_ATTEMPT - held_views).max(0);
+    events
+        .iter()
+        .filter(|event| {
+            if !event.kind.is_view() {
+                return true;
+            }
+            room -= 1;
+            room >= 0
+        })
+        .collect()
 }
 
 /// Checks a batch: its page id, its size and every event.

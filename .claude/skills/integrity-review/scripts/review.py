@@ -5,7 +5,10 @@
     python -X utf8 review.py DIR writing ATTEMPT    # typing runs and pauses
     python -X utf8 review.py DIR replay ATTEMPT [ITEM]  # every revision of a text
     python -X utf8 review.py DIR listening ATTEMPT  # answers during or after the recording
-    python -X utf8 review.py DIR timeline ATTEMPT   # every event with its gap
+    python -X utf8 review.py DIR timeline ATTEMPT   # every event with its gap, part and question
+    python -X utf8 review.py DIR where ATTEMPT --from 10:41:05 --to 10:45:47
+                                                    # where the student was between two times
+    python -X utf8 review.py DIR devices            # every browser: its attempts, screen, model
 
 Times are printed in local time (`--utc-offset`, hours, default 2: Kyiv in
 winter). An event's time is its page's clock (`page_ms`, exact between events
@@ -29,6 +32,8 @@ from pathlib import Path
 
 LEAVE = {"hidden": "visible", "blur": "focus"}
 TEXT_IN = {"paste", "paste_blocked", "insert"}
+# The part a page shows right after a reload or a return comes within this.
+SETTLE = dt.timedelta(seconds=1)
 
 
 @dataclass
@@ -37,10 +42,15 @@ class Event:
 
     Attributes:
         at: When it happened.
-        kind: `page_load`, `hidden`, `answer`, `paste_blocked`, ….
+        kind: `page_load`, `hidden`, `answer`, `paste_blocked`, `part`,
+            `open`, `device_info`, ….
         item_id: The item it concerns, or "".
         chars: Characters of a paste or an insert, or "".
         detail: Device id and browser of a page load, input type of an insert.
+        page: The page load it happened on.
+        section_id: The part a `part` event shows, "" for the review screen
+            (and for every other kind).
+        device: The browser's id of a page load or a device's info.
     """
 
     at: dt.datetime
@@ -48,6 +58,9 @@ class Event:
     item_id: str
     chars: str
     detail: str
+    page: str = ""
+    section_id: str = ""
+    device: str = ""
 
 
 @dataclass
@@ -89,6 +102,9 @@ class Data:
         revisions: (attempt id, item id) to its revision rows in order;
             empty for an export made before `revisions.csv` existed.
         has_revisions: Whether the export has `revisions.csv`.
+        titles: Section id to the part's title.
+        devices: Device id to what is known of it across the attempts:
+            `attempts`, `loads`, `agents` and the `device_info` row.
     """
 
     items: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -102,6 +118,8 @@ class Data:
     tracks: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)
     revisions: dict[tuple[str, str], list[dict[str, str]]] = field(default_factory=dict)
     has_revisions: bool = False
+    titles: dict[str, str] = field(default_factory=dict)
+    devices: dict[str, dict] = field(default_factory=dict)
 
 
 def rows(folder: Path, name: str) -> list[dict[str, str]]:
@@ -150,8 +168,10 @@ def place_events(raw: list[dict[str, str]]) -> dict[str, list[Event]]:
     for row in raw:
         at = anchors[row["page"]] + dt.timedelta(milliseconds=int(row["page_ms"]))
         detail = f"{row['device'][:8]} {row['user_agent'][:70]}".strip() or row["input_type"]
+        # Exports before step 3.5b have no `section_id` column.
+        section = row.get("section_id", "")
         placed[row["attempt_id"]].append(
-            Event(at, row["kind"], row["item_id"], row["chars"], detail)
+            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"])
         )
     for events in placed.values():
         events.sort(key=lambda event: event.at)
@@ -171,7 +191,17 @@ def load(folder: Path) -> Data:
     for row in rows(folder, "items"):
         data.items[row["item_id"]] = row
         data.own.setdefault(row["attempt_id"], []).append(row["item_id"])
-    data.events = place_events(rows(folder, "events"))
+        data.titles[row["section_id"]] = row["title"]
+    raw = rows(folder, "events")
+    data.events = place_events(raw)
+    data.devices = gather_devices(raw)
+    # A browser's info recorded in an attempt outside the export (exports
+    # before step 3.5b have no `devices.csv`).
+    if (folder / "devices.csv").exists():
+        for row in rows(folder, "devices"):
+            known = data.devices.get(row["device"])
+            if known is not None and known["info"] is None:
+                known["info"] = row
     for row in rows(folder, "history"):
         data.history.setdefault(row["attempt_id"], []).append(row)
     for row in rows(folder, "answers"):
@@ -237,7 +267,7 @@ def truncation(data: Data, attempt: str, item: str, steps: list[Step]) -> str:
     )
 
 
-def where(data: Data, item_id: str) -> str:
+def question_name(data: Data, item_id: str) -> str:
     """Names an item by its part and question number.
 
     Args:
@@ -253,8 +283,144 @@ def where(data: Data, item_id: str) -> str:
     return f"{item['title'][:34]} q{int(item['ipos']) + 1}"
 
 
+def gather_devices(raw: list[dict[str, str]]) -> dict[str, dict]:
+    """Collects every browser of the export by its device id.
+
+    A browser records its screen and model once (`device_info`), on the
+    first page load with its id, which may be in another attempt: joined
+    by the id, each attempt still shows its device.
+
+    Args:
+        raw: Rows of `events.csv`.
+
+    Returns:
+        Device id to `attempts` (a set), `loads` (page loads), `agents`
+        (a set of User-Agents) and `info` (the `device_info` row or None).
+    """
+    devices: dict[str, dict] = {}
+    for row in raw:
+        if not row["device"]:
+            continue
+        device = devices.setdefault(row["device"], {"attempts": set(), "loads": 0, "agents": set(), "info": None})
+        device["attempts"].add(row["attempt_id"])
+        if row["kind"] == "page_load":
+            device["loads"] += 1
+            device["agents"].add(row["user_agent"])
+        elif row["kind"] == "device_info":
+            device["info"] = row
+    return devices
+
+
+def part_name(data: Data, section_id: str) -> str:
+    """Names what a `part` event shows.
+
+    Args:
+        data: The export.
+        section_id: The part's section id, "" for the review screen.
+
+    Returns:
+        The part's title, or `review`.
+    """
+    return data.titles.get(section_id, f"part {section_id}")[:34] if section_id else "review"
+
+
+def part_at(data: Data, attempt: str, at: dt.datetime) -> str:
+    """The part on screen at a moment, by the last move before it.
+
+    A page load shows nothing until its own `part` event, which comes
+    within milliseconds; exports before step 3.5b have no moves at all.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        at: The moment.
+
+    Returns:
+        The part's title, `review`, `loading`, or "?" before any move.
+    """
+    shown = "?"
+    for event in data.events.get(attempt, []):
+        if event.at > at:
+            break
+        if event.kind == "part":
+            shown = part_name(data, event.section_id)
+        elif event.kind == "page_load":
+            shown = "loading"
+    return shown
+
+
+def visits(data: Data, attempt: str) -> list[tuple[str, dt.datetime, dt.datetime]]:
+    """Every stay on a part or the review, from its move to the next one.
+
+    A stay ends at the next move of its page, else at the page's last
+    event (the tab closed or the attempt ended).
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+
+    Returns:
+        (section id or "" for the review, start, end) in time order.
+    """
+    events = data.events.get(attempt, [])
+    last_of_page = {event.page: event.at for event in events}
+    stays: list[tuple[str, dt.datetime, dt.datetime]] = []
+    for index, event in enumerate(events):
+        if event.kind != "part":
+            continue
+        later = (e for e in events[index + 1 :] if e.page == event.page and e.kind == "part")
+        following = next(later, None)
+        end = following.at if following else last_of_page[event.page]
+        stays.append((event.section_id, event.at, end))
+    return stays
+
+
+def away_between(data: Data, attempt: str, start: dt.datetime, end: dt.datetime) -> float:
+    """Seconds of a span the page was hidden or the window had lost focus.
+
+    Away lasts until both are back, as the server's rules count it; a
+    reload ends an absence of the page before it.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        start: The span's start.
+        end: Its end.
+
+    Returns:
+        The seconds away within the span.
+    """
+    total = 0.0
+    pages: dict[str, dict] = {}
+
+    def close(page: dict, at: dt.datetime) -> None:
+        nonlocal total
+        if page["since"] is not None:
+            total += max(0.0, (min(at, end) - max(page["since"], start)).total_seconds())
+        page.update(hidden=False, blurred=False, since=None)
+
+    for event in data.events.get(attempt, []):
+        if event.kind == "page_load":
+            for page in pages.values():
+                close(page, event.at)
+        page = pages.setdefault(event.page, {"hidden": False, "blurred": False, "since": None})
+        flags = {"hidden": ("hidden", True), "visible": ("hidden", False), "blur": ("blurred", True), "focus": ("blurred", False)}
+        if event.kind not in flags:
+            continue
+        name, value = flags[event.kind]
+        page[name] = value
+        if (page["hidden"] or page["blurred"]) and page["since"] is None:
+            page["since"] = event.at
+        elif not (page["hidden"] or page["blurred"]):
+            close(page, event.at)
+    return total
+
+
 def report_timeline(data: Data, attempt: str, offset: dt.timedelta) -> None:
     """Prints every event of an attempt with the gap since the one before.
+
+    Each line names the part on screen and, for an event of an item, the
+    question.
 
     Args:
         data: The export.
@@ -262,14 +428,50 @@ def report_timeline(data: Data, attempt: str, offset: dt.timedelta) -> None:
         offset: Local time minus UTC.
     """
     before: dt.datetime | None = None
+    shown = "?"
     for event in data.events.get(attempt, []):
         gap = (event.at - before).total_seconds() if before else 0.0
         before = event.at
-        extra = event.detail if event.kind == "page_load" or event.kind == "insert" else ""
-        print(
-            f"{(event.at + offset):%H:%M:%S} {gap:7.1f}s {event.kind:13} "
-            f"{where(data, event.item_id):40} {event.chars:>5} {extra}"
-        )
+        if event.kind == "part":
+            shown = part_name(data, event.section_id)
+        elif event.kind == "page_load":
+            shown = "loading"
+        print(f"{(event.at + offset):%H:%M:%S} {gap:7.1f}s {event.kind:13} {shown:34} {describe(data, event)}")
+
+
+def describe(data: Data, event: Event) -> str:
+    """What an event concerns, for a timeline line.
+
+    Args:
+        data: The export.
+        event: The event.
+
+    Returns:
+        The question with its characters, the browser of a page load, the
+        screen of a device, or "".
+    """
+    if event.kind == "page_load":
+        return event.detail
+    if event.kind == "device_info":
+        info = data.devices.get(event.device, {}).get("info") or {}
+        return device_text(info)
+    text = f"{question_name(data, event.item_id):40} {event.chars:>5}"
+    return (text + (f" {event.detail}" if event.kind == "insert" else "")).rstrip()
+
+
+def device_text(info: dict[str, str]) -> str:
+    """A `device_info` row in words.
+
+    Args:
+        info: The row, or empty when the browser never sent one.
+
+    Returns:
+        Such as `412x915 @2.63 Pixel 7`, or `no device info`.
+    """
+    if not info:
+        return "no device info"
+    ratio = int(info["dpr_pct"]) / 100
+    return f"{info['screen_w']}x{info['screen_h']} @{ratio:g} {info['model'] or '(model not told)'}"
 
 
 def report_away(data: Data, attempt: str, offset: dt.timedelta) -> None:
@@ -299,10 +501,13 @@ def report_away(data: Data, attempt: str, offset: dt.timedelta) -> None:
         texts = [f"+{(e.at - back.at).total_seconds():.0f}s {e.kind} {e.chars}" for e in after if e.kind in TEXT_IN]
         answers = sum(1 for e in after if e.kind == "answer")
         last_answer = next((e for e in reversed(events[:index]) if e.kind == "answer"), None)
-        context = where(data, last_answer.item_id) if last_answer else "before any answer"
+        context = question_name(data, last_answer.item_id) if last_answer else "before any answer"
+        # The part before the leave, and the one shown on return (after a
+        # reload the new page shows its part within a second).
+        before, back_in = part_at(data, attempt, event.at), part_at(data, attempt, back.at + SETTLE)
         print(
             f"{(event.at + offset):%H:%M:%S} {event.kind:6} away {away:6.0f}s  in {context:40} "
-            f"next 60s: {answers} answer events {'; '.join(texts)}"
+            f"part {before} -> {back_in}  next 60s: {answers} answer events {'; '.join(texts)}"
         )
 
 
@@ -345,6 +550,7 @@ def part_lines(data: Data, attempt: str, section: str, offset: dt.timedelta) -> 
             first.setdefault(event.item_id, event.at)
     seen = data.seen.get((attempt, section))
     head = f"{data.items[ids[0]]['title'][:44]:44} seen {(seen + offset):%H:%M:%S}" if seen else f"{data.items[ids[0]]['title'][:44]:44} never seen"
+    head += stay_text(data, attempt, section)
     if not first:
         return [head + "  no answers"]
     order = sorted(first, key=lambda i: first[i])
@@ -361,6 +567,39 @@ def part_lines(data: Data, attempt: str, section: str, offset: dt.timedelta) -> 
     return lines
 
 
+def stay_text(data: Data, attempt: str, section: str) -> str:
+    """How often a part was on screen and for how long, from the moves.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        section: The part's section id, "" for the review screen.
+
+    Returns:
+        Such as `  visits 3, on screen 12:40 (away 0:35)`, or "" when the
+        export has no moves (before step 3.5b).
+    """
+    stays = [(start, end) for shown, start, end in visits(data, attempt) if shown == section]
+    if not any(event.kind == "part" for event in data.events.get(attempt, [])):
+        return ""
+    total = sum((end - start).total_seconds() for start, end in stays)
+    away = sum(away_between(data, attempt, start, end) for start, end in stays)
+    return f"  visits {len(stays)}, on screen {clock(total)} (away {clock(away)})"
+
+
+def clock(seconds: float) -> str:
+    """Seconds as minutes and seconds.
+
+    Args:
+        seconds: A duration.
+
+    Returns:
+        Such as `12:05`.
+    """
+    whole = round(seconds)
+    return f"{whole // 60}:{whole % 60:02d}"
+
+
 def report_parts(data: Data, attempt: str, offset: dt.timedelta) -> None:
     """Prints every part of the attempt with `part_lines`.
 
@@ -372,6 +611,9 @@ def report_parts(data: Data, attempt: str, offset: dt.timedelta) -> None:
     sections = dict.fromkeys(data.items[i]["section_id"] for i in data.own.get(attempt, []))
     for section in sections:
         print("\n".join(part_lines(data, attempt, section, offset)))
+    review = stay_text(data, attempt, "")
+    if review:
+        print(f"{'review':44}{review}")
 
 
 def flat(text: str) -> str:
@@ -425,7 +667,7 @@ def writing_by_revisions(data: Data, attempt: str, item: str, offset: dt.timedel
     largest = max(steps, key=lambda step: len(step.inserted))
     deleted = [step for step in steps if step.deleted]
     print(
-        f"\n== {where(data, item)}: {(steps[0].at + offset):%H:%M:%S}-{(steps[-1].at + offset):%H:%M:%S} "
+        f"\n== {question_name(data, item)}: {(steps[0].at + offset):%H:%M:%S}-{(steps[-1].at + offset):%H:%M:%S} "
         f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, {len(steps)} revisions\n"
         f"  largest single insert {len(largest.inserted)} chars at {(largest.at + offset):%H:%M:%S} "
         f"(r{largest.revision}): {shown(largest.inserted, 80)!r}\n"
@@ -453,8 +695,9 @@ def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float)
     is approximate. Learners pause between ideas and before hard words;
     retyping from another screen gives even runs with pauses in
     mid-sentence, at the seams of the source's chunks. The runner sends at
-    most one answer event per 2 s (`ANSWER_GAP_MS`), so gaps under that are
-    never seen in the events.
+    most one answer event per 2 s (`ANSWER_GAP_MS`), and since step 3.5b
+    one per 10 s in a text area (`LONG_ANSWER_GAP_MS`), so gaps under that
+    are never seen in the events.
 
     Args:
         data: The export.
@@ -471,12 +714,12 @@ def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float)
         answer = data.answers.get((attempt, item), {})
         text = answer.get("answer", "").replace("\r", "")
         if len(times) < 2:
-            print(f"\n== {where(data, item)}: {len(text)} chars, {len(times)} answer events")
+            print(f"\n== {question_name(data, item)}: {len(text)} chars, {len(times)} answer events")
             continue
         gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:], strict=False)]
         typing = sum(g for g in gaps if g < pause) or 1.0
         print(
-            f"\n== {where(data, item)}: {(times[0] + offset):%H:%M:%S}-{(times[-1] + offset):%H:%M:%S} "
+            f"\n== {question_name(data, item)}: {(times[0] + offset):%H:%M:%S}-{(times[-1] + offset):%H:%M:%S} "
             f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, "
             f"{answer.get('revision', '?')} saves"
         )
@@ -513,7 +756,7 @@ def report_replay(data: Data, attempt: str, item: str | None, offset: dt.timedel
     items = [item] if item else [i for i in data.own.get(attempt, []) if (attempt, i) in data.revisions]
     for one in items:
         steps = replay(data.revisions.get((attempt, one), []))
-        print(f"\n== {where(data, one) or one}: {len(steps)} revisions, {len(steps[-1].text) if steps else 0} chars")
+        print(f"\n== {question_name(data, one) or one}: {len(steps)} revisions, {len(steps[-1].text) if steps else 0} chars")
         before: Step | None = None
         for step in steps:
             gap = (step.at - before.at).total_seconds() if before else 0.0
@@ -565,23 +808,95 @@ def report_listening(data: Data, attempt: str, offset: dt.timedelta) -> None:
         )
 
 
+def local_moment(data: Data, attempt: str, text: str, offset: dt.timedelta) -> dt.datetime:
+    """A local `HH:MM:SS` on the day of the attempt, as an aware UTC time.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        text: Such as `10:41:05`.
+        offset: Local time minus UTC.
+
+    Returns:
+        The moment.
+    """
+    events = data.events.get(attempt, [])
+    day = (events[0].at + offset).date() if events else dt.date.today()
+    clock_time = dt.time.fromisoformat(text)
+    return dt.datetime.combine(day, clock_time, tzinfo=dt.UTC) - offset
+
+
+def report_where(data: Data, attempt: str, offset: dt.timedelta, span: tuple[str, str]) -> None:
+    """Prints where the student was between two local times.
+
+    The part on screen at the start, every move, question opened, answer
+    and leave in between, and how long each part was on screen.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        offset: Local time minus UTC.
+        span: The local times `HH:MM:SS` of the start and the end.
+    """
+    start, end = (local_moment(data, attempt, text, offset) for text in span)
+    print(f"{span[0]}-{span[1]}: on screen at the start: {part_at(data, attempt, start)}")
+    for event in data.events.get(attempt, []):
+        if start <= event.at <= end and event.kind not in ("device_info",):
+            what = part_name(data, event.section_id) if event.kind == "part" else describe(data, event)
+            print(f"  {(event.at + offset):%H:%M:%S} {event.kind:13} {what}")
+    shares: dict[str, float] = collections.defaultdict(float)
+    for shown, stay_start, stay_end in visits(data, attempt):
+        overlap = (min(stay_end, end) - max(stay_start, start)).total_seconds()
+        if overlap > 0:
+            shares[part_name(data, shown)] += overlap
+    for name, seconds in shares.items():
+        print(f"  {name:34} on screen {clock(seconds)}")
+    print(f"  away (hidden or another window): {clock(away_between(data, attempt, start, end))}")
+
+
+def report_devices(data: Data) -> None:
+    """Prints every browser of the export with its attempts, screen and model.
+
+    Args:
+        data: The export.
+    """
+    for device, known in data.devices.items():
+        students = ", ".join(f"{a} ({data.names.get(a, '?')})" for a in sorted(known["attempts"], key=int))
+        print(f"{device[:12]}  {device_text(known['info'] or {})}  {known['loads']} page loads  attempts {students}")
+        for agent in sorted(known["agents"]):
+            print(f"    {agent[:110]}")
+
+
 def main() -> None:
     """Parses the command line and prints the chosen report."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("report", choices=["away", "parts", "writing", "replay", "listening", "timeline"])
-    parser.add_argument("attempt")
+    parser.add_argument(
+        "report", choices=["away", "parts", "writing", "replay", "listening", "timeline", "where", "devices"]
+    )
+    parser.add_argument("attempt", nargs="?", default="")
     parser.add_argument("item", nargs="?", help="replay: one item id (default: every item)")
     parser.add_argument("--utc-offset", type=float, default=2.0)
     parser.add_argument("--pause", type=float, default=8.0, help="writing, replay: seconds that make a pause")
+    parser.add_argument("--from", dest="start", help="where: local time HH:MM:SS")
+    parser.add_argument("--to", dest="end", help="where: local time HH:MM:SS")
     args = parser.parse_args()
     data = load(args.folder)
     offset = dt.timedelta(hours=args.utc_offset)
+    if args.report == "devices":
+        report_devices(data)
+        return
+    if not args.attempt:
+        parser.error(f"{args.report} needs an attempt")
     print(f"attempt {args.attempt} ({data.names.get(args.attempt, '?')})")
     if args.report == "writing":
         report_writing(data, args.attempt, offset, args.pause)
     elif args.report == "replay":
         report_replay(data, args.attempt, args.item, offset, args.pause)
+    elif args.report == "where":
+        if not (args.start and args.end):
+            parser.error("where needs --from and --to")
+        report_where(data, args.attempt, offset, (args.start, args.end))
     else:
         reports = {"away": report_away, "parts": report_parts, "listening": report_listening, "timeline": report_timeline}
         reports[args.report](data, args.attempt, offset)

@@ -99,13 +99,17 @@ struct Page {
 }
 
 /// Walks the page loads of `events` (each page's events together, in its
-/// order).
+/// order). Kinds no rule reads (moves, opens, a device's info) are left
+/// out, so they change neither a leave nor the time the test was open.
 pub(super) fn walk(events: &[RecordedEvent]) -> Walk {
     let mut walk = Walk::default();
     let mut answered = HashSet::new();
-    for page in events.chunk_by(|left, right| left.page == right.page) {
+    let read: Vec<&RecordedEvent> = (events.iter())
+        .filter(|event| event.kind.for_rules())
+        .collect();
+    for page in read.chunk_by(|left, right| left.page == right.page) {
         let mut state = Page::default();
-        for event in page {
+        for &event in page {
             state.step(event, &mut walk);
             if let (Kind::Answer, Some(item)) = (event.kind, event.item_id)
                 && answered.insert(item)
@@ -145,7 +149,14 @@ impl Page {
                 *self = Self::default();
                 return;
             }
-            Kind::PageLoad | Kind::Answer | Kind::Paste | Kind::PasteBlocked | Kind::Insert => {}
+            Kind::PageLoad
+            | Kind::Answer
+            | Kind::Paste
+            | Kind::PasteBlocked
+            | Kind::Insert
+            | Kind::Part
+            | Kind::Open
+            | Kind::DeviceInfo => {}
         }
         let away = self.hidden || self.blurred;
         if away && self.open.is_none() {

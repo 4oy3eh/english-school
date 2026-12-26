@@ -6,7 +6,9 @@
 // reload does not give a play back, and a recording that fails twice is
 // skipped. Each test makes its own student and test, named for its
 // viewport. The runner records the student's behaviour (step 3.4a): leaving
-// the page, answers and pastes; a paste from outside the test is refused.
+// the page, answers and pastes; a paste from outside the test is refused;
+// and where they were (step 3.5b): every part shown, the review too, every
+// question opened, and the device's screen once per browser.
 import { type Browser, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -268,6 +270,17 @@ interface Recorded {
   page: string;
   chars: number | null;
   device: string | null;
+  item_id: number | null;
+  section_id: number | null;
+  screen_w: number | null;
+}
+
+/** The events the teacher's route lists for a student's attempt at a test. */
+async function recordedEvents(page: Page, testId: number, studentId: number): Promise<Recorded[]> {
+  const response = await page.request.get(
+    `/api/assignments/${testId}/students/${studentId}/behaviour`,
+  );
+  return ((await response.json()) as { events: Recorded[] }).events;
 }
 
 test("the runner records leaving, pastes and answers; a refused paste is a signal for the teacher", async ({
@@ -294,12 +307,7 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
   await student.reload();
   await expect(student.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-  const events = async (): Promise<Recorded[]> => {
-    const response = await page.request.get(
-      `/api/assignments/${testId}/students/${studentId}/behaviour`,
-    );
-    return ((await response.json()) as { events: Recorded[] }).events;
-  };
+  const events = () => recordedEvents(page, testId, studentId);
   // Every kind, and a page load before and after the reload.
   const kinds = ["page_load", "answer", "hidden", "visible", "paste_blocked", "paste"];
   await expect
@@ -334,6 +342,101 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
   await expect(
     flag.getByText(`A paste of ${outside.length} characters from outside was refused`),
   ).toBeVisible();
+});
+
+test("the runner records every part shown, the questions opened and the device once", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("yulia", testInfo);
+  const title = nameOf("Runner places", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(browser, username);
+  await startTest(student, title);
+  await openPart(student, "Reading Part 2");
+  await student.getByRole("combobox", { name: "Who likes tea?" }).focus();
+  await openPart(student, "Reading Part 1");
+  await student.getByRole("banner").getByRole("button", { name: "Review and hand in" }).click();
+  await expect(student.getByRole("heading", { name: "Review your answers" })).toBeVisible();
+
+  // Part 1, Part 2, Part 1 again and the review, on the first page load.
+  const firstPage = async () => {
+    const events = await recordedEvents(page, testId, studentId);
+    return events.filter((event) => event.page === events[0]?.page);
+  };
+  await expect
+    .poll(async () => (await firstPage()).filter((event) => event.kind === "part").length, {
+      timeout: 30_000,
+    })
+    .toBe(4);
+  const first = await firstPage();
+  const parts = first.filter((event) => event.kind === "part").map((event) => event.section_id);
+  expect(parts[0], "Part 1 is a part").not.toBeNull();
+  expect(parts, "Part 1, Part 2, Part 1, the review").toEqual([parts[0], parts[1], parts[0], null]);
+  expect(parts[1]).not.toBe(parts[0]);
+  const opened = first.filter((event) => event.kind === "open");
+  expect(opened.length, "the select of Part 2 opened its question").toBe(1);
+  expect(opened[0]?.item_id).not.toBeNull();
+  await expect
+    .poll(async () => (await firstPage()).filter((event) => event.kind === "device_info").length)
+    .toBe(1);
+  // The page notes it only once the server took it.
+  await expect
+    .poll(() => student.evaluate(() => localStorage.getItem("integrity:device-info")))
+    .not.toBeNull();
+
+  // A reload is another page load of the same browser: no device info again.
+  await student.reload();
+  await expect(student.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await recordedEvents(page, testId, studentId)).filter(
+          (event) => event.kind === "page_load",
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBe(2);
+  const all = await recordedEvents(page, testId, studentId);
+  const infos = all.filter((event) => event.kind === "device_info");
+  expect(infos.length, "one device info for the browser").toBe(1);
+  expect(infos[0]?.screen_w).toBeGreaterThan(0);
+
+  // The teacher sees the moves only after the switch.
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await page.getByRole("link", { name: username }).click();
+  await page.getByRole("button", { name: /Everything recorded/ }).click();
+  await expect(page.getByText("Went to the review of the answers")).toHaveCount(0);
+  await page.getByRole("switch", { name: /Show moves between parts/ }).click();
+  await expect(page.getByText("Went to the review of the answers")).toBeVisible();
+});
+
+test("typing on right after leaving the window is recorded, though Writing's answers are thinned", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("kira", testInfo);
+  const title = nameOf("Runner thinning", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(browser, username);
+  await startTest(student, title);
+  await openPart(student, "Writing Part 1");
+  const text = student.getByRole("textbox", { name: "Write 25 words." });
+  await text.pressSequentially("See you");
+  // Another window takes the focus; the typing goes on within 10 s.
+  await student.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await text.pressSequentially(" soon");
+
+  const afterBlur = async () => {
+    const events = await recordedEvents(page, testId, studentId);
+    const blur = events.findIndex((event) => event.kind === "blur");
+    return blur >= 0 && events.slice(blur + 1).some((event) => event.kind === "answer");
+  };
+  await expect.poll(afterBlur, { timeout: 30_000 }).toBe(true);
 });
 
 /** A WAV file of `seconds` of silence: a recording the browser plays. */

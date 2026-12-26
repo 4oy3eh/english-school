@@ -15,7 +15,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG, internal_error,
-    read::{RecordedEvent, Scope, answer_lengths, events_of},
+    read::{Kinds, RecordedEvent, Scope, answer_lengths, events_of},
     rules::{Flag, evaluate},
 };
 use crate::{
@@ -70,7 +70,7 @@ async fn get_behaviour(
             return Ok(None);
         };
         let scope = Scope::Attempt(attempt);
-        let events = (events_of(&mut connection, scope).await?)
+        let events = (events_of(&mut connection, scope, Kinds::All).await?)
             .remove(&attempt)
             .unwrap_or_default();
         let lengths = (answer_lengths(&mut connection, scope).await?)

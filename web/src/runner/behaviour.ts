@@ -4,6 +4,8 @@
  * text that came in without typing. Text copied inside the test may be
  * pasted, as in Cambridge's digital exam; text from outside is refused.
  * No typed text, clipboard text or key is ever recorded, only lengths.
+ * Where the student was (step 3.5b): every part shown (the review too) and
+ * every question opened.
  */
 import { useEffect, useRef, useState } from "react";
 import { EventRecorder, type Recorded } from "./recorder.ts";
@@ -20,19 +22,39 @@ const INSERT_MIN_CHARS = 12;
 /** An item's answer moments closer than this are one. */
 const ANSWER_GAP_MS = 2000;
 
+/**
+ * The same for a text typed in a text area (Writing): its revisions on the
+ * server tell how it was written, the events only that it was being
+ * written. The rules read an item's first answer, always recorded, and an
+ * answer during a leave, which shows the student is back: the first answer
+ * after leaving or coming back is recorded whatever the gap.
+ */
+const LONG_ANSWER_GAP_MS = 10_000;
+
+/** What a click or a focus opens a question by: its fields, buttons and a gap's chooser. */
+const CONTROL =
+  "input, textarea, select, button, label, [role=radio], [role=checkbox], [role=combobox], [contenteditable=true], [data-item]";
+
 /** How long the note about a refused paste stays. */
 const NOTE_MS = 5000;
 
 /** Most texts copied in the test that are remembered. */
 const MAX_COPIED = 50;
 
-/** The item of the question that holds `target`, if any. */
+/**
+ * The item of the question that holds `target`, if any: a gap in a text
+ * names its item (`data-item`), a question's block has its id.
+ */
 function itemOf(target: EventTarget | null): number | undefined {
   if (!(target instanceof Element)) {
     return undefined;
   }
-  const question = target.closest('[id^="question-"]');
-  const id = Number(question?.id.slice("question-".length));
+  const holder = target.closest('[data-item], [id^="question-"]');
+  const id = Number(
+    holder instanceof HTMLElement && holder.dataset.item !== undefined
+      ? holder.dataset.item
+      : holder?.id.slice("question-".length),
+  );
   return Number.isInteger(id) && id > 0 ? id : undefined;
 }
 
@@ -63,6 +85,14 @@ interface Memory {
   lengths: WeakMap<EventTarget, number>;
   /** The last answer moment recorded per item. */
   answered: Map<number, number>;
+  /** Items answered in a text area, whose answer moments are thinner. */
+  long: Set<number>;
+  /** The item of the last question opened on this page. */
+  opened: number | undefined;
+  /** The part last recorded as shown (`null`: the review), `undefined` before any. */
+  shown: number | null | undefined;
+  /** The page was left or came back since the last answer recorded: the next one is kept. */
+  moved: boolean;
 }
 
 /** Whether pasted `text` comes from inside the test. */
@@ -79,8 +109,10 @@ function fromInside(text: string, memory: Memory): boolean {
 function answer(recorder: EventRecorder, memory: Memory, item: number): void {
   const now = performance.now();
   const last = memory.answered.get(item);
-  if (last === undefined || now - last >= ANSWER_GAP_MS) {
+  const gap = memory.long.has(item) ? LONG_ANSWER_GAP_MS : ANSWER_GAP_MS;
+  if (last === undefined || now - last >= gap || memory.moved) {
     memory.answered.set(item, now);
+    memory.moved = false;
     recorder.record({ kind: "answer", item_id: item });
   }
 }
@@ -125,9 +157,13 @@ function lengthOf(target: EventTarget | null): number | undefined {
 }
 
 /** The listeners of page visibility and window focus. */
-function presence(recorder: EventRecorder): Array<[EventTarget, string, EventListener]> {
+function presence(
+  recorder: EventRecorder,
+  memory: Memory,
+): Array<[EventTarget, string, EventListener]> {
   const visibility = () => {
     recorder.record({ kind: document.hidden ? "hidden" : "visible" });
+    memory.moved = true;
     if (document.hidden) {
       recorder.sendNow();
     }
@@ -137,6 +173,7 @@ function presence(recorder: EventRecorder): Array<[EventTarget, string, EventLis
   const of = (kind: "blur" | "focus") => (event: Event) => {
     if (event.target === window) {
       recorder.record({ kind });
+      memory.moved = true;
     }
   };
   return [
@@ -217,6 +254,9 @@ function typing(
     if (item === undefined || length === undefined || !(event instanceof InputEvent)) {
       return;
     }
+    if (event.target instanceof HTMLTextAreaElement) {
+      memory.long.add(item);
+    }
     const added = length - (memory.lengths.get(event.target ?? document) ?? length);
     const unusual = unusualInput(event, added, item);
     if (unusual !== undefined) {
@@ -231,47 +271,125 @@ function typing(
 }
 
 /**
- * Records the behaviour of the student on the runner page while it is
- * mounted. Returns `answered` (call it when an item's answer changes) and
- * whether a paste from outside the test was just refused, for a note.
+ * The listeners of opening a question: a focus on one of its controls, or
+ * a press on one (a button takes no focus on a click in Safari). Only a
+ * question other than the last one opened counts.
  */
-export function useBehaviour(attemptId: number): {
+function opens(
+  recorder: EventRecorder,
+  memory: Memory,
+): Array<[EventTarget, string, EventListener]> {
+  const open = (event: Event) => {
+    const control = event.target instanceof Element ? event.target.closest(CONTROL) : null;
+    const item = itemOf(control);
+    if (item !== undefined && item !== memory.opened) {
+      memory.opened = item;
+      recorder.record({ kind: "open", item_id: item });
+    }
+  };
+  return [
+    [document, "focusin", open],
+    [document, "pointerdown", open],
+  ];
+}
+
+/** Records the part shown (`null`: the review) unless it is the one recorded last. */
+function show(recorder: EventRecorder, memory: Memory, part: number | null): void {
+  if (part !== memory.shown) {
+    memory.shown = part;
+    recorder.record(part === null ? { kind: "part" } : { kind: "part", section_id: part });
+  }
+}
+
+/** What a new page load remembers: nothing yet. */
+function newMemory(): Memory {
+  return {
+    copied: [],
+    dragging: false,
+    lengths: new WeakMap(),
+    answered: new Map(),
+    long: new Set(),
+    opened: undefined,
+    shown: undefined,
+    moved: false,
+  };
+}
+
+/** Adds every listener of the page while capturing; returns what removes them. */
+function listen(recorder: EventRecorder, memory: Memory, refused: () => void): () => void {
+  const listeners = [
+    ...presence(recorder, memory),
+    ...clipboard(recorder, memory, refused),
+    ...typing(recorder, memory),
+    ...opens(recorder, memory),
+  ];
+  for (const [target, type, listener] of listeners) {
+    target.addEventListener(type, listener, true);
+  }
+  return () => {
+    for (const [target, type, listener] of listeners) {
+      target.removeEventListener(type, listener, true);
+    }
+  };
+}
+
+/** The recorder of a page load and what it remembers. */
+interface Recording {
+  /** The recorder. */
+  recorder: EventRecorder;
+  /** What the listeners remember. */
+  memory: Memory;
+}
+
+/**
+ * Records the behaviour of the student on the runner page while it is
+ * mounted, and `part`, the part on screen (its section id; `null` for the
+ * review), each time it changes. Returns `answered` (call it when an item's
+ * answer changes) and whether a paste from outside the test was just
+ * refused, for a note.
+ */
+export function useBehaviour(
+  attemptId: number,
+  part: number | null,
+): {
   answered: (itemId: number) => void;
   pasteRefused: boolean;
 } {
   const [pasteRefused, setPasteRefused] = useState(false);
-  const answeredRef = useRef<(itemId: number) => void>(() => {});
+  const recording = useRef<Recording | null>(null);
+  const partRef = useRef(part);
   useEffect(() => {
     const recorder = new EventRecorder(attemptId);
-    const memory: Memory = {
-      copied: [],
-      dragging: false,
-      lengths: new WeakMap(),
-      answered: new Map(),
-    };
+    const memory = newMemory();
     let note: ReturnType<typeof setTimeout> | undefined;
     const refused = () => {
       setPasteRefused(true);
       clearTimeout(note);
       note = setTimeout(() => setPasteRefused(false), NOTE_MS);
     };
-    const listeners = [
-      ...presence(recorder),
-      ...clipboard(recorder, memory, refused),
-      ...typing(recorder, memory),
-    ];
-    for (const [target, type, listener] of listeners) {
-      target.addEventListener(type, listener, true);
-    }
-    answeredRef.current = (itemId) => answer(recorder, memory, itemId);
+    const unlisten = listen(recorder, memory, refused);
+    recording.current = { recorder, memory };
+    show(recorder, memory, partRef.current);
     return () => {
-      for (const [target, type, listener] of listeners) {
-        target.removeEventListener(type, listener, true);
-      }
+      unlisten();
       clearTimeout(note);
+      recording.current = null;
       recorder.sendNow();
       recorder.stop();
     };
   }, [attemptId]);
-  return { answered: (itemId) => answeredRef.current(itemId), pasteRefused };
+  useEffect(() => {
+    partRef.current = part;
+    const current = recording.current;
+    if (current !== null) {
+      show(current.recorder, current.memory, part);
+    }
+  }, [part]);
+  const answered = (itemId: number) => {
+    const current = recording.current;
+    if (current !== null) {
+      answer(current.recorder, current.memory, itemId);
+    }
+  };
+  return { answered, pasteRefused };
 }

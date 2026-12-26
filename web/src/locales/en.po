@@ -109,6 +109,10 @@ msgstr "{count, plural, one {# file chosen, {size} in all} other {# files chosen
 msgid "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
 msgstr "{count, plural, one {It holds # exam.} other {It holds # exams.}}"
 
+#: src/results/Behaviour.tsx
+msgid "{count, plural, one {Show moves between parts and questions opened (# event)} other {Show moves between parts and questions opened (# events)}}"
+msgstr "{count, plural, one {Show moves between parts and questions opened (# event)} other {Show moves between parts and questions opened (# events)}}"
+
 #: src/results/MarkPanel.tsx
 msgid "{count} words with the key word: {fewest} to {most} are allowed."
 msgstr "{count} words with the key word: {fewest} to {most} are allowed."
@@ -267,6 +271,10 @@ msgstr "a mark for each half"
 #: src/students/PasswordDialog.tsx
 msgid "A new password for {username}"
 msgstr "A new password for {username}"
+
+#: src/results/Behaviour.tsx
+msgid "a part"
+msgstr "a part"
 
 #: src/results/MarkPanel.tsx
 msgid "A partial answer of the key."
@@ -634,6 +642,14 @@ msgstr "below {lowest}"
 #: src/results/TestHeader.tsx
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Browser {browser} runs on {model}: a screen of {width} × {height}, pixel ratio {ratio}"
+msgstr "Browser {browser} runs on {model}: a screen of {width} × {height}, pixel ratio {ratio}"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Browser {browser}: a screen of {width} × {height}, pixel ratio {ratio}"
+msgstr "Browser {browser}: a screen of {width} × {height}, pixel ratio {ratio}"
 
 #: src/explanations/ExplanationStats.tsx
 msgid "By the length asked for"
@@ -2124,6 +2140,10 @@ msgid "Open the preview"
 msgstr "Open the preview"
 
 #: src/results/BehaviourEvent.tsx
+msgid "Opened {question}"
+msgstr "Opened {question}"
+
+#: src/results/BehaviourEvent.tsx
 msgid "Opened the test in browser {browser}"
 msgstr "Opened the test in browser {browser}"
 
@@ -3590,8 +3610,16 @@ msgid "Weak signal"
 msgstr "Weak signal"
 
 #: src/results/BehaviourEvent.tsx
+msgid "Went to {part}"
+msgstr "Went to {part}"
+
+#: src/results/BehaviourEvent.tsx
 msgid "Went to another window"
 msgstr "Went to another window"
+
+#: src/results/BehaviourEvent.tsx
+msgid "Went to the review of the answers"
+msgstr "Went to the review of the answers"
 
 #: src/explanations/MarkForm.tsx
 msgid "What is wrong, in your words"

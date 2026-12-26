@@ -79,6 +79,7 @@ Seconds, median of three runs.
 | 4.2a writing by AI | 5.7 |
 | 4.2b feedback by skill | 11.7 ⚠ |
 | 3.5a answer revisions | 38.5 ⚠ |
+| 3.5b moves, opens, device | 22.6 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -218,6 +219,12 @@ Seconds, median of three runs.
   small modules in `server` (`attempts/splice.rs`, pure; `attempts/answers.rs`,
   five `sqlx` queries in place of one), no dependency. Measure again on a
   quiet machine before reading anything into it.
+- Step 3.5b: runs 30.4, 19.8, 22.6 s, measured while other agents built
+  and tested other branches on the same PC (more than 50 Postgres
+  processes running), so the number is the machine's, not the step's;
+  `main` was not measured for the same reason. The step adds no module
+  and no dependency: it grows `integrity/` (`events.rs`, `ingest.rs`,
+  `read.rs`) by a few functions and queries.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.

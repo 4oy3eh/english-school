@@ -10,8 +10,14 @@ The runner records behaviour events (`integrity_events`, migration
 the page (`hidden`, `blur`) and coming back, every change of an answer,
 pastes from inside the test (allowed), pastes and drops from outside
 (`paste_blocked`, refused, only the length kept) and text that came in
-without typing (`insert`). Each event has the page's monotonic clock, so the
-gaps between events of one page are exact to the millisecond.
+without typing (`insert`). Since step 3.5b (migration
+`0028_behaviour_views.sql`) it also records where the student was: every
+part shown, the review screen too (`part` with `section_id`; empty for the
+review), every question opened (`open`: a focus or a press on one of its
+controls), and once per browser its screen and pixel ratio, with the model
+where the browser tells it (`device_info`; no model on the classroom's plain
+`http`). Each event has the page's monotonic clock, so the gaps between
+events of one page are exact to the millisecond.
 
 Since step 3.5a the server also keeps every save of every answer
 (`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
@@ -52,8 +58,11 @@ bash .claude/skills/integrity-review/scripts/export.sh <scratchpad>/integrity 13
 ```
 
 `export.sh` opens a read-only transaction and writes `attempts`, `items`,
-`events`, `history`, `revisions`, `answers`, `seen`, `marks`, `tracks` and
-`time` as CSV. An older export without `revisions.csv` still loads.
+`events`, `devices`, `history`, `revisions`, `answers`, `seen`, `marks`,
+`tracks` and `time` as CSV. An older export without `revisions.csv` or
+`devices.csv` still loads. `devices` holds the `device_info` of the
+attempts' browsers recorded in other attempts: a browser records it only
+once.
 
 ## 2. Reports
 
@@ -64,9 +73,22 @@ python -X utf8 $R <dir> parts <attempt>     # per part: first seen, pace, marks,
 python -X utf8 $R <dir> writing <attempt>   # Writing: speed, saves, pauses placed in the text
 python -X utf8 $R <dir> replay <attempt> [<item>]  # every save: deleted, inserted, text at each pause
 python -X utf8 $R <dir> listening <attempt> # answers while the recording played or after
-python -X utf8 $R <dir> timeline <attempt>  # every event with the gap before it
+python -X utf8 $R <dir> timeline <attempt>  # every event with the gap, the part on screen, the question
+python -X utf8 $R <dir> where <attempt> --from 10:41:05 --to 10:45:47
+                                            # the part on screen, moves, opens, answers, leaves between
+python -X utf8 $R <dir> devices             # every browser: its attempts, page loads, screen, model
 ```
 
+- `away` shows the part on screen before each leave and the one on return:
+  a leave from Writing that comes back to Reading Part 5 tells where the
+  student went next.
+- `parts` adds each part's visits and its time on screen (with the time
+  away during it), and the review screen's, from the moves. A stay ends at
+  the next move of its page or at the page's last event. Attempts before
+  step 3.5b have no moves: the line shows only the first view.
+- `where` answers "where was the student in this pause": the part at the
+  start, every event in the window, the time on screen per part and the
+  time away.
 - `parts` uses the current marks: after a teacher annulled a part, its answers
   show 0. The key's own result is `by_key` in `marks.csv`.
 - `writing` places each pause exactly, where the save after it changed the
@@ -94,7 +116,9 @@ elsewhere.
   answer lands in the open item. Then that text is typed in even runs: the
   student copies by hand what the paste refused.
 - **A second device.** A new `page_load` with another device id during the
-  attempt, or two at once.
+  attempt, or two at once. `devices` shows each browser's screen: a phone
+  beside a computer is a second device; a new id with the same screen and
+  User-Agent is more likely the same phone with its storage cleared.
 - **`insert` with `scripted`,** or `insertReplacementText` that brings whole
   phrases: an extension or a script typed for them.
 
@@ -107,9 +131,11 @@ elsewhere.
 - **Writing typed too evenly.** Typing much faster than the peers, long
   runs without a pause, pauses in the middle of a word or a phrase instead
   of between ideas, and few corrections. Retyping from another screen
-  looks like this. The runner sends at most one answer event per 2 s, so
-  short gaps are invisible in the events; the revisions (one save after
-  each pause of a second) show the rhythm: `writing`, `replay`.
+  looks like this. The runner sends at most one answer event per 2 s
+  (per 10 s in a Writing text area since step 3.5b, except the first
+  answer after a leave or a return), so short gaps are invisible in the
+  events; the revisions (one save after each pause of a second) show the
+  rhythm: `writing`, `replay`.
 - **The level does not match.** Writing far above the student's Listening,
   their earlier work, or their Reading of the same grammar. AI text at B1
   is fluent, error-free and generic. A learner's text has calques from the
@@ -149,9 +175,17 @@ elsewhere.
 - A phone photo of the screen leaves nothing in the data. Only the burst
   pattern and the content can hint at it.
 - The text of a paste is never stored, only its length.
-- Only the first view of each part is saved (`attempt_sections_seen`).
-  Going back to a part leaves no event, so how long a student spent on a
-  part is known only from its answer events.
+- Before step 3.5b only the first view of each part is saved
+  (`attempt_sections_seen`): going back to a part left no event, so how
+  long a student spent on a part is known only from its answer events.
+  Since then every move is a `part` event.
+- A question opened (`open`) is a focus or a press on its controls: reading
+  a question without touching it leaves nothing. Only a question other
+  than the last one opened on the page is recorded.
+- The device's model comes only from Chromium in a secure context: on the
+  classroom's `http`, on Safari, iOS and Firefox only the screen and the
+  pixel ratio. Two phones of one model and screen look the same; a new
+  `device` id with another screen is another device.
 - Revisions are saves, not keystrokes: a save comes a second after typing
   stops. Saves made offline reach the server as one save, one bigger
   splice: check the events for a lost connection before reading a big
