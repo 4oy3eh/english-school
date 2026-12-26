@@ -49,6 +49,16 @@ reading the answers and recording the decision go through MCP tools.
   (<https://www.anthropic.com/engineering/writing-tools-for-agents>),
   <https://www.philschmid.de/mcp-best-practices>,
   <https://dev.to/arthurpro/mcp-after-year-one-six-design-lessons-the-industry-is-still-learning-1bdb>.
+- **Small tools that chain** (owner, 2026-12-26: "find classmates, then
+  their results: no separate tool for the results of classmates"). Claude
+  combines small tools itself. A combined tool is added only when the
+  same chain keeps coming back (the third time), and a tool that would be
+  called once per student takes a list or a group instead.
+- **Every answer naming a test and a student carries its web link**,
+  `<app>/teacher/tests/{test}/results/{student}`, the page the teacher
+  opens (owner, 2026-12-26). `<app>` is the address the server listens on
+  (`SERVER_ADDR`, `http://127.0.0.1:8080` by default): MCP runs on the
+  teacher's PC, so that address opens in the teacher's browser.
 - **Writes go in batches the owner approves once** (owner, 2026-12-26):
   "not every time, but in groups: all the students who handed in during
   the last hour, Claude checks and writes the feedback, the owner reads,
@@ -111,7 +121,9 @@ Name, level, what goes in and out, what it replaces today, status.
 | `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | proposed |
 | `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | proposed |
 | `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed |
-| `list_students` | 0 | name part → students with their groups and tests | `GET /api/students`, `GET /api/groups` | proposed |
+| `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | proposed (owner: "find classmates") |
+| `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | proposed (owner: "Alexander's winter test, or his last one") |
+| `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | proposed |
 | `apply_changes` | 1 | a batch: changes, each with its `reason` → each change's result and the batch id; all or nothing | the screens, one click at a time | proposed |
 | `undo_action` | 1 | a change or a batch → the values restored | nothing (new) | proposed |
 

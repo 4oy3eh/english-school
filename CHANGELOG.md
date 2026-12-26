@@ -18,6 +18,10 @@ followed by bullet points.
   is for the object the key names; a small neighbour caught in the colour
   gives 0.5); adding a forgotten student without a password, and to a
   group.
+- Small tools that chain (classmates, then their results), every answer
+  with a test and a student carries the link of its results page, and the
+  tools `student_tests` (every test of a student, newest first) and
+  `test_results`; `list_students` finds a student's classmates.
 - `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
 
 ## 2026-12-26 — integrity-review learns from the owner
