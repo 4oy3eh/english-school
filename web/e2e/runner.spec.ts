@@ -382,6 +382,10 @@ test("the runner records every part shown, the questions opened and the device o
   await expect
     .poll(async () => (await firstPage()).filter((event) => event.kind === "device_info").length)
     .toBe(1);
+  // The page notes it only once the server took it.
+  await expect
+    .poll(() => student.evaluate(() => localStorage.getItem("integrity:device-info")))
+    .not.toBeNull();
 
   // A reload is another page load of the same browser: no device info again.
   await student.reload();
@@ -407,6 +411,32 @@ test("the runner records every part shown, the questions opened and the device o
   await expect(page.getByText("Went to the review of the answers")).toHaveCount(0);
   await page.getByRole("switch", { name: /Show moves between parts/ }).click();
   await expect(page.getByText("Went to the review of the answers")).toBeVisible();
+});
+
+test("typing on right after leaving the window is recorded, though Writing's answers are thinned", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("kira", testInfo);
+  const title = nameOf("Runner thinning", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(browser, username);
+  await startTest(student, title);
+  await openPart(student, "Writing Part 1");
+  const text = student.getByRole("textbox", { name: "Write 25 words." });
+  await text.pressSequentially("See you");
+  // Another window takes the focus; the typing goes on within 10 s.
+  await student.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await text.pressSequentially(" soon");
+
+  const afterBlur = async () => {
+    const events = await recordedEvents(page, testId, studentId);
+    const blur = events.findIndex((event) => event.kind === "blur");
+    return blur >= 0 && events.slice(blur + 1).some((event) => event.kind === "answer");
+  };
+  await expect.poll(afterBlur, { timeout: 30_000 }).toBe(true);
 });
 
 /** A WAV file of `seconds` of silence: a recording the browser plays. */

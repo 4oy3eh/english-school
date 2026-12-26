@@ -132,9 +132,10 @@ elsewhere.
   runs without a pause, pauses in the middle of a word or a phrase instead
   of between ideas, and few corrections. Retyping from another screen
   looks like this. The runner sends at most one answer event per 2 s
-  (per 10 s in a Writing text area since step 3.5b), so short gaps are
-  invisible in the events; the revisions (one save after each pause of a
-  second) show the rhythm: `writing`, `replay`.
+  (per 10 s in a Writing text area since step 3.5b, except the first
+  answer after a leave or a return), so short gaps are invisible in the
+  events; the revisions (one save after each pause of a second) show the
+  rhythm: `writing`, `replay`.
 - **The level does not match.** Writing far above the student's Listening,
   their earlier work, or their Reading of the same grammar. AI text at B1
   is fluent, error-free and generic. A learner's text has calques from the

@@ -65,7 +65,7 @@ export function needsDeviceInfo(device: string): boolean {
   }
 }
 
-/** Notes that the info of `device` is recorded. */
+/** Notes that the server took the info of `device`. */
 export function deviceInfoRecorded(device: string): void {
   try {
     localStorage.setItem(DEVICE_INFO_KEY, device);

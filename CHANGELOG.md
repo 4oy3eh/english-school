@@ -16,8 +16,12 @@ followed by bullet points.
   and the leaves are still kept.
 - The recorder writes its queue at most once a second (at once when the
   page is hidden) and drops moves and opens first when the queue is full.
-  A text area's answer moments come at most every 10 s instead of 2 s:
-  the rules read only an item's first answer.
+  A text area's answer moments come at most every 10 s instead of 2 s,
+  except the first answer after leaving or coming back, which is always
+  kept: the rules read an item's first answer and an answer during a
+  leave (it shows the student is back). A device's info counts as
+  recorded only once the server took it, so a lost one is sent again on
+  the next load.
 - The teacher's behaviour list names the new events in English, Russian
   and Ukrainian; moves and opens show after a switch.
 - `integrity-review`: `events.csv` carries the new columns; `timeline`

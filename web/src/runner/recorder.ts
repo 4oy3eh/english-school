@@ -76,6 +76,18 @@ function trimmed(queue: Queued[]): Queued[] {
   return kept.slice(kept.length - MAX_QUEUE);
 }
 
+/**
+ * Notes the device info in a batch the server took, so the next page load
+ * does not record it again; one lost on the way is recorded again.
+ */
+function noteDeviceInfo(batch: Queued[]): void {
+  for (const { event } of batch) {
+    if (event.kind === "device_info" && event.device) {
+      deviceInfoRecorded(event.device);
+    }
+  }
+}
+
 /** This browser's id, kept in its storage; a new one when storage fails. */
 function deviceId(): string {
   try {
@@ -149,12 +161,14 @@ export class EventRecorder {
     this.persist();
   }
 
-  /** Records the device's info once its model is known (or not), unless stopped meanwhile. */
+  /**
+   * Records the device's info once its model is known (or not), unless
+   * stopped meanwhile. It counts as recorded once the server took it.
+   */
   private async recordDevice(device: string): Promise<void> {
     const info = await deviceInfo(device);
     if (!this.stopped) {
       this.record(info);
-      deviceInfoRecorded(device);
     }
   }
 
@@ -207,6 +221,9 @@ export class EventRecorder {
       console.error("The server refused integrity events with", status);
     }
     this.failures = 0;
+    if (status === 204) {
+      noteDeviceInfo(batch);
+    }
     const sent = new Set(batch);
     this.queue = this.queue.filter((each) => !sent.has(each));
     this.persistSoon();

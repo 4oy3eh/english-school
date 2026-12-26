@@ -25,8 +25,9 @@ const ANSWER_GAP_MS = 2000;
 /**
  * The same for a text typed in a text area (Writing): its revisions on the
  * server tell how it was written, the events only that it was being
- * written. The rules read only an item's first answer, which is always
- * recorded.
+ * written. The rules read an item's first answer, always recorded, and an
+ * answer during a leave, which shows the student is back: the first answer
+ * after leaving or coming back is recorded whatever the gap.
  */
 const LONG_ANSWER_GAP_MS = 10_000;
 
@@ -90,6 +91,8 @@ interface Memory {
   opened: number | undefined;
   /** The part last recorded as shown (`null`: the review), `undefined` before any. */
   shown: number | null | undefined;
+  /** The page was left or came back since the last answer recorded: the next one is kept. */
+  moved: boolean;
 }
 
 /** Whether pasted `text` comes from inside the test. */
@@ -107,8 +110,9 @@ function answer(recorder: EventRecorder, memory: Memory, item: number): void {
   const now = performance.now();
   const last = memory.answered.get(item);
   const gap = memory.long.has(item) ? LONG_ANSWER_GAP_MS : ANSWER_GAP_MS;
-  if (last === undefined || now - last >= gap) {
+  if (last === undefined || now - last >= gap || memory.moved) {
     memory.answered.set(item, now);
+    memory.moved = false;
     recorder.record({ kind: "answer", item_id: item });
   }
 }
@@ -153,9 +157,13 @@ function lengthOf(target: EventTarget | null): number | undefined {
 }
 
 /** The listeners of page visibility and window focus. */
-function presence(recorder: EventRecorder): Array<[EventTarget, string, EventListener]> {
+function presence(
+  recorder: EventRecorder,
+  memory: Memory,
+): Array<[EventTarget, string, EventListener]> {
   const visibility = () => {
     recorder.record({ kind: document.hidden ? "hidden" : "visible" });
+    memory.moved = true;
     if (document.hidden) {
       recorder.sendNow();
     }
@@ -165,6 +173,7 @@ function presence(recorder: EventRecorder): Array<[EventTarget, string, EventLis
   const of = (kind: "blur" | "focus") => (event: Event) => {
     if (event.target === window) {
       recorder.record({ kind });
+      memory.moved = true;
     }
   };
   return [
@@ -302,13 +311,14 @@ function newMemory(): Memory {
     long: new Set(),
     opened: undefined,
     shown: undefined,
+    moved: false,
   };
 }
 
 /** Adds every listener of the page while capturing; returns what removes them. */
 function listen(recorder: EventRecorder, memory: Memory, refused: () => void): () => void {
   const listeners = [
-    ...presence(recorder),
+    ...presence(recorder, memory),
     ...clipboard(recorder, memory, refused),
     ...typing(recorder, memory),
     ...opens(recorder, memory),
