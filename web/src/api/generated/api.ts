@@ -2766,7 +2766,17 @@ export interface ProviderSetting {
  * One provider, in the teacher's order.
  */
 export interface ProviderState {
-  /** The teacher turned it on: it gets jobs when it is ready. */
+  /**
+   * It can be turned on: `claude_code` always (its jobs wait for the
+   * skill), an API when its key and model are set in the server's
+   * environment.
+   */
+  configured: boolean;
+  /**
+   * The teacher turned it on and it can be on: it gets jobs when it is
+   * ready. One that cannot be on (`configured` is false) is off,
+   * whatever was saved for it.
+   */
   enabled: boolean;
   /** Which provider. */
   name: ProviderName;
@@ -2782,6 +2792,14 @@ export interface ProviderState {
    * @nullable
    */
   seen_seconds_ago?: number | null;
+}
+
+/**
+ * Why the server did not take a change.
+ */
+export interface Refusal {
+  /** A sentence for the teacher. */
+  reason: string;
 }
 
 /**
@@ -3903,7 +3921,7 @@ export type setProvidersResponse403 = {
 };
 
 export type setProvidersResponse422 = {
-  data: void;
+  data: Refusal;
   status: 422;
 };
 
@@ -3926,7 +3944,8 @@ export const getSetProvidersUrl = () => {
 
 /**
  * @summary Sets the providers' order and turns each on or off. The list names
-every provider once, first one first.
+every provider once, first one first; one that cannot be on (an API
+without its key or model) cannot be turned on.
  */
 export const setProviders = async (
   providerSetting: ProviderSetting[],
@@ -3947,7 +3966,10 @@ export const setProviders = async (
 
 export const getSetProvidersMutationKey = () => ["setProviders"] as const;
 
-export const getSetProvidersMutationOptions = <TError = void, TContext = unknown>(options?: {
+export const getSetProvidersMutationOptions = <
+  TError = void | Refusal,
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof setProviders>>,
     TError,
@@ -3982,14 +4004,15 @@ export const getSetProvidersMutationOptions = <TError = void, TContext = unknown
 
 export type SetProvidersMutationResult = NonNullable<Awaited<ReturnType<typeof setProviders>>>;
 export type SetProvidersMutationBody = ProviderSetting[];
-export type SetProvidersMutationError = void;
+export type SetProvidersMutationError = void | Refusal;
 export type SetProvidersMutationVariables = { data: ProviderSetting[] };
 
 /**
  * @summary Sets the providers' order and turns each on or off. The list names
-every provider once, first one first.
+every provider once, first one first; one that cannot be on (an API
+without its key or model) cannot be turned on.
  */
-export const useSetProviders = <TError = void, TContext = unknown>(
+export const useSetProviders = <TError = void | Refusal, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof setProviders>>,

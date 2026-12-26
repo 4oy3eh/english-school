@@ -58,4 +58,11 @@ impl Ai {
     pub fn is_available(&self, name: ProviderName) -> bool {
         worker::is_available(&self.providers, name)
     }
+
+    /// Whether `name` can be turned on: Claude Code always, an API when its
+    /// key and model are configured (`provider::can_be_on`).
+    #[must_use]
+    pub fn can_be_on(&self, name: ProviderName) -> bool {
+        provider::can_be_on(name, |api| self.is_available(api))
+    }
 }

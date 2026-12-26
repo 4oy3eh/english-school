@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_jobs j\n         SET status = CASE WHEN o.again THEN 'pending' ELSE 'failed' END,\n             error = CASE WHEN o.again THEN NULL ELSE $2 END,\n             finished_at = CASE WHEN o.again THEN NULL ELSE clock_timestamp() END,\n             lease_until = NULL\n         FROM (SELECT (SELECT count(*) FROM ai_calls c\n                       WHERE c.job_id = $1 AND c.outcome = 'failed') < $4\n                  AND EXISTS (\n                      SELECT 1 FROM ai_providers p\n                      WHERE p.enabled AND p.name = ANY($3::text[]) AND NOT EXISTS (\n                          SELECT 1 FROM ai_calls c\n                          WHERE c.job_id = $1 AND c.provider = p.name\n                            AND c.outcome = 'failed'))\n               AS again) o\n         WHERE j.id = $1\n         RETURNING j.status",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6cffe2c8b4260e3016b9d0bccbadf08544a3b5eda9ee84e5d657eb3a23a19d69"
+}

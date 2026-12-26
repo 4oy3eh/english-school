@@ -30,9 +30,10 @@ pub fn is_available(providers: &[Arc<dyn Provider>], name: ProviderName) -> bool
 ///
 /// Fails when the database fails.
 pub async fn run_once(pool: &PgPool, providers: &[Arc<dyn Provider>]) -> Result<usize, db::Error> {
+    let available = |name: ProviderName| is_available(providers, name);
     let mut calls = 0;
     loop {
-        let order = load_order(pool, |name| is_available(providers, name)).await?;
+        let order = load_order(pool, available).await?;
         let mut took = false;
         for name in &order {
             let Some(provider) = providers.iter().find(|provider| provider.name() == *name) else {
@@ -50,11 +51,11 @@ pub async fn run_once(pool: &PgPool, providers: &[Arc<dyn Provider>]) -> Result<
                                 model_id: Some(reply.model_id),
                                 message: format!("the result was refused: {reason}"),
                             };
-                            fail(pool, job.id, *name, &failure).await?;
+                            fail(pool, job.id, *name, &failure, available).await?;
                         }
                     }
                     Err(failure) => {
-                        fail(pool, job.id, *name, &failure).await?;
+                        fail(pool, job.id, *name, &failure, available).await?;
                     }
                 }
             }
@@ -73,7 +74,7 @@ pub async fn work_forever(pool: PgPool, ai: Arc<Ai>) {
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         ticks.tick().await;
-        if let Err(error) = expire_leases(&pool).await {
+        if let Err(error) = expire_leases(&pool, |name: ProviderName| ai.is_available(name)).await {
             tracing::error!(%error, "AI: expiring the leases failed");
         }
         if let Err(error) = run_once(&pool, &ai.providers).await {

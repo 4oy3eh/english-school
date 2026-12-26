@@ -19,6 +19,7 @@ use axum::{
 use serde_json::{Value, json};
 use server::{
     AppState,
+    ai::Ai,
     auth::{self, Role},
     db,
     flashcards::Config,
@@ -74,6 +75,17 @@ impl App {
 
     /// [`App::start`] with the classroom network switch `network`.
     pub async fn start_with_network(network: Network) -> Result<Self, db::Error> {
+        Self::start_with(network, Ai::default()).await
+    }
+
+    /// [`App::start`] with the AI providers and worker token of `ai`.
+    #[allow(dead_code, reason = "only the AI tests start with providers")]
+    pub async fn start_with_ai(ai: Ai) -> Result<Self, db::Error> {
+        Self::start_with(Network::default(), ai).await
+    }
+
+    /// Starts the app with the network switch `network` and the AI of `ai`.
+    async fn start_with(network: Network, ai: Ai) -> Result<Self, db::Error> {
         let database = TestDatabase::migrated().await?;
         let pool = database.pool();
         let teacher_id =
@@ -88,6 +100,7 @@ impl App {
         ));
         let mut state = AppState::new(pool.clone(), Config::default(), assets_dir.clone())?;
         state.network = Arc::new(network);
+        state.ai = Arc::new(ai);
         let router = router(state);
         Ok(Self {
             database,
