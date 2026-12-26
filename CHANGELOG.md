@@ -3,6 +3,33 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — Backups: hourly dumps, retention, restore (step 6.1a)
+
+- The server dumps its database (`pg_dump -Fc`, the sessions' rows left
+  out) into `backups/` of its data folder a minute after the start and
+  then whenever the newest dump is over an hour old and the data changed
+  (the WAL position moved); and before migrations run on a database that
+  has some applied (`before-migration-00NN`). Each dump has an info file
+  with its size, SHA-256, last migration, Postgres version, WAL position
+  and every table's rows, taken in the snapshot it was dumped from.
+  Written as `.partial` and renamed; one log line per run; a failure is
+  kept in memory and in `backups/last-failure.json` and never stops the
+  server. With `DATABASE_URL` backups are off unless `PG_BIN_DIR` is set.
+- Retention keeps the newest dump of each of the last 24 hours, 14 days
+  and 12 months that have one (local time; a gap does not count), the
+  last 5 dumps before a migration, the last 3 before a restore and always
+  the newest.
+- `restore <file>` (server stopped) checks the dump against its info
+  file, refuses one of migrations this app does not have, dumps the
+  current database, restores into a database of its own, checks its
+  migrations and row counts, then puts it in place and keeps the replaced
+  one as `english_school_replaced_<time>`; the exam files' id sequence
+  moves past the files on disk. A dump of the exam server (no info file)
+  restores too. `backups` lists the dumps.
+- `tests/backup.rs` restores a filled database into an empty data folder;
+  a damaged dump and one of a newer app are refused. The exe smoke test
+  waits for the exe's first backup and restores it.
+
 ## 2026-12-26 — Behaviour logs: the paragraphs of a long text on screen (step 3.5c)
 
 - The runner records which paragraphs of a part's long text stayed on

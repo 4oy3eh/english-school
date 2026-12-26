@@ -39,8 +39,34 @@ data in `%LOCALAPPDATA%\EnglishSchool`, opens the browser):
 
 ```bash
 mise run exe              # dist/english-school.exe
-mise run exe-smoke-test   # start it on empty data, crash it, start again
+mise run exe-smoke-test   # start it on empty data, crash it, restore its backup, start again
 ```
+
+## Backups and restore
+
+The app dumps its database every hour while the data changes, and before
+every migration, into `backups` in its data folder
+(`%LOCALAPPDATA%\EnglishSchool\backups` for the exe, never a OneDrive
+folder). It keeps the newest dump of each of the last 24 hours, 14 days
+and 12 months (hours, days and months without a dump do not count), the last
+5 dumps before a migration and the last 3 before a restore. Each dump
+`english_school-<UTC time>-<kind>.dump` has an info file `.json` with its
+checksum and the rows of every table.
+
+To go back to a dump, close the app, then:
+
+```bash
+english-school.exe backups                   # the dumps, oldest first
+english-school.exe restore <file.dump>       # cargo run -p server -- restore <file.dump>
+```
+
+`restore` checks the dump (its checksum when it has an info file; a dump
+from another server, such as the exam server's `pg_dump -Fc`, has none),
+refuses one made by a newer app, dumps the current database first, restores
+into a database of its own and checks it, and only then puts it in place;
+the replaced database is kept as `english_school_replaced_<time>`. The next
+start applies the migrations the dump does not have. A manual emergency
+restore is in `crates/server/src/backup/README.md`.
 
 ## Quality gate
 
