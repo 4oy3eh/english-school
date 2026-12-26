@@ -82,6 +82,7 @@ Seconds, median of three runs.
 | 3.5b moves, opens, device | 22.6 ⚠ |
 | 3.5c paragraphs on screen | 20.4 ⚠ |
 | 6.1a backups | 14.0 ⚠ |
+| AI provider without its key | 55.7 ⚠ |
 
 - Step 2: probably the router behind the generic session and login layers,
   which `server` compiles on every edit.
@@ -237,6 +238,11 @@ Seconds, median of three runs.
   module of five files in `server` (`backup/`, a few `sqlx` queries) and
   two direct dependencies the tree already built (`sha2`, `time` with
   `local-offset`, which on Windows compiles no new crate).
+- AI provider without its key: runs 152.1, 55.7, 25.3 s, not a
+  measurement of the step: another agent's build and browser tests ran
+  on the same machine at the time (CPU at 100 %). The step adds about 60
+  lines to `server/src/ai/` and no dependency; to be measured again on a
+  quiet machine.
 - The measurements run cargo with `--config` overrides; the linker is
   not part of cargo's artifact hash, so alternating `rust-lld` with
   `link.exe` in one `target/` rebuilds every build script each time.
