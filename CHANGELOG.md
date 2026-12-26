@@ -3,6 +3,18 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — README for recruiters
+
+- `README.md` rewritten for people reviewing the project: what it is and
+  the exam it ran, iteration 1 in Python and what it taught us, why Rust
+  and TypeScript, the school's problems and what the product does for
+  each, tests built per class, catching cheating (what is recorded, the
+  flags, the `integrity-review` skill, generic example patterns, what is
+  deliberately not treated as cheating), finding weak spots (done and
+  planned kept apart), how Claude Code writes the code under the spec and
+  the gate, engineering highlights, status. The commands and the backups
+  section moved under "Run it".
+
 ## 2026-12-26 — Backups: hourly dumps, retention, restore (step 6.1a)
 
 - The server dumps its database (`pg_dump -Fc`, the sessions' rows left
