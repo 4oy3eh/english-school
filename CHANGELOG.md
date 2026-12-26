@@ -22,6 +22,15 @@ followed by bullet points.
   with a test and a student carries the link of its results page, and the
   tools `student_tests` (every test of a student, newest first) and
   `test_results`; `list_students` finds a student's classmates.
+- Changes for a test's times (open or close now), a new test, a lesson
+  room, a password reset that frees the name (no password through
+  Claude), lifting a login wait; lessons and new tests from the bank or
+  generated (`find_exam_parts`, `compose_exam_draft`, generation by a
+  skill into the content repository); mistakes, explanations and cards
+  split into a skill and two draft tools; TODO for cards; Claude's ideas
+  (`inbox`, `lesson_status`, `app_address`).
+- `docs/IDEAS.md`: feedback in the student's own language, logins from
+  the student's name.
 - `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
 
 ## 2026-12-26 — integrity-review learns from the owner
