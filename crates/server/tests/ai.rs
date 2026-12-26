@@ -556,21 +556,26 @@ async fn assert_the_queue_follows_the_new_order(pool: &PgPool) -> Result<(), db:
     Ok(())
 }
 
-#[tokio::test]
-async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db::Error> {
+/// The app with every API set up (fakes with their key and model).
+async fn app_with_every_api() -> Result<App, db::Error> {
     let apis = [
         ProviderName::OpenAi,
         ProviderName::ClaudeApi,
         ProviderName::Gemini,
     ];
-    let app = App::start_with_ai(Ai {
+    App::start_with_ai(Ai {
         providers: apis
             .into_iter()
             .map(|name| Arc::new(Fake::new(name)) as Arc<dyn Provider>)
             .collect(),
         worker_token: String::new(),
     })
-    .await?;
+    .await
+}
+
+#[tokio::test]
+async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db::Error> {
+    let app = app_with_every_api().await?;
     let pool = app.database.pool();
     let teacher = app.login("teacher").await?;
 
