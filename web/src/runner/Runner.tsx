@@ -46,7 +46,7 @@ export function Runner({
   const shown = attempt.sections[place.part.current]?.id;
   const outsideLead = lead !== null && (place.reviewing || shown !== lead);
   const player = useListening(attempt);
-  const behaviour = useBehaviour(attempt.id);
+  const behaviour = useBehaviour(attempt.id, place.reviewing ? null : (shown ?? null));
   const marks: QuestionMarks = {
     answered: (itemId) => time.saver.answerOf(itemId) !== "",
     flags,

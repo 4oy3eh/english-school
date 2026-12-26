@@ -283,7 +283,10 @@ it (`activeOptions={{ exact: true }}`).
   test for 4 min 10 s in all (12 % of the time it was open) …") and "Its
   events", a button (`aria-expanded`) that lists the events it rests on.
   Then "Everything recorded (42 events)" and a muted note: a signal is a
-  reason to look, not a proof, and never changes the marks. Nothing found
+  reason to look, not a proof, and never changes the marks. Moves between
+  parts and questions opened are many: an opened list hides them until a
+  switch, "Show moves between parts and questions opened (120 events)",
+  is on. Nothing found
   says "Nothing unusual was recorded." with an icon. In the results table
   the strongest signal sits under where the work stands. The student never
   sees any of it.

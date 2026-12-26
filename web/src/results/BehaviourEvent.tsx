@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { RecordedEvent } from "../api/generated/api.ts";
 
 /** How the events name what they point at. */
@@ -9,6 +9,8 @@ export interface Naming {
   page: (page: string) => number;
   /** The number of a browser by its id, from 1 in the order they came. */
   browser: (device: string) => number;
+  /** A part by its section id: "Reading Part 2". */
+  part: (sectionId: number) => string;
 }
 
 /** Milliseconds as minutes and seconds: "3:05". */
@@ -75,5 +77,40 @@ function EventText({ event, naming }: { event: RecordedEvent; naming: Naming }) 
           {chars} characters came into {question} without typing
         </Trans>
       );
+    case "part":
+      return <PartText event={event} naming={naming} />;
+    case "open":
+      return <Trans>Opened {question}</Trans>;
+    case "device_info":
+      return <DeviceText event={event} naming={naming} />;
   }
+}
+
+/** A move: the part shown, or the review. */
+function PartText({ event, naming }: { event: RecordedEvent; naming: Naming }) {
+  if (event.section_id === null || event.section_id === undefined) {
+    return <Trans>Went to the review of the answers</Trans>;
+  }
+  const part = naming.part(event.section_id);
+  return <Trans>Went to {part}</Trans>;
+}
+
+/** A browser's device: its screen, its pixel ratio and its model when known. */
+function DeviceText({ event, naming }: { event: RecordedEvent; naming: Naming }) {
+  const { i18n } = useLingui();
+  const number = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 2 });
+  const browser = naming.browser(event.device ?? "");
+  const width = number.format(event.screen_w ?? 0);
+  const height = number.format(event.screen_h ?? 0);
+  const ratio = number.format((event.dpr_pct ?? 100) / 100);
+  const model = event.model;
+  return model ? (
+    <Trans>
+      Browser {browser} runs on {model}: a screen of {width} × {height}, pixel ratio {ratio}
+    </Trans>
+  ) : (
+    <Trans>
+      Browser {browser}: a screen of {width} × {height}, pixel ratio {ratio}
+    </Trans>
+  );
 }

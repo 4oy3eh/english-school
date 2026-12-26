@@ -1,9 +1,10 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, ChevronUp, Info, ShieldCheck } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Loading } from "@/components/states/Loading";
 import { Problem } from "@/components/states/Problem";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   type EventRef,
   type Flag,
@@ -13,6 +14,7 @@ import {
 } from "../api/generated/api.ts";
 import { EventRow, type Naming } from "./BehaviourEvent.tsx";
 import { FindingText, RuleTitle, SeverityMark } from "./flags.tsx";
+import { isView } from "./views.ts";
 
 /**
  * How the student behaved during the test: the flags the rules raised,
@@ -146,7 +148,10 @@ function same(ref: EventRef, event: RecordedEvent): boolean {
   return ref.page === event.page && ref.seq === event.seq;
 }
 
-/** A button that shows or hides a list of `events`. */
+/**
+ * A button that shows or hides a list of `events`. Moves between parts and
+ * questions opened are many: they show only after a switch.
+ */
 function Toggle({
   label,
   events,
@@ -157,7 +162,10 @@ function Toggle({
   naming: Naming;
 }) {
   const [open, setOpen] = useState(false);
+  const [withViews, setWithViews] = useState(false);
   const Icon = open ? ChevronUp : ChevronDown;
+  const views = events.filter(isView).length;
+  const shown = withViews ? events : events.filter((event) => !isView(event));
   return (
     <div className="flex flex-col gap-2">
       <Button
@@ -170,13 +178,41 @@ function Toggle({
         <Icon aria-hidden />
         {label}
       </Button>
+      {open && views > 0 ? (
+        <ViewsSwitch count={views} checked={withViews} onChange={setWithViews} />
+      ) : null}
       {open ? (
         <ol className="flex flex-col gap-1 text-sm">
-          {events.map((event) => (
+          {shown.map((event) => (
             <EventRow key={`${event.page}:${event.seq}`} event={event} naming={naming} />
           ))}
         </ol>
       ) : null}
+    </div>
+  );
+}
+
+/** The switch that shows the moves between parts and the questions opened in a list. */
+function ViewsSwitch({
+  count,
+  checked,
+  onChange,
+}: {
+  count: number;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <Switch aria-labelledby={labelId} checked={checked} onCheckedChange={onChange} />
+      <span id={labelId}>
+        <Plural
+          value={count}
+          one="Show moves between parts and questions opened (# event)"
+          other="Show moves between parts and questions opened (# events)"
+        />
+      </span>
     </div>
   );
 }
@@ -192,10 +228,12 @@ function useNaming(sections: Section[], events: RecordedEvent[]): Naming {
       questions.set(item.id, t`${title}, question ${number}`);
     });
   }
+  const parts = new Map(sections.map((section) => [section.id, section.title]));
   const pages = numbered(events.map((event) => event.page));
   const browsers = numbered(events.flatMap((event) => (event.device ? [event.device] : [])));
   return {
     question: (itemId) => questions.get(itemId) ?? t`a question`,
+    part: (sectionId) => parts.get(sectionId) ?? t`a part`,
     page: (page) => pages.get(page) ?? 0,
     browser: (device) => browsers.get(device) ?? 0,
   };

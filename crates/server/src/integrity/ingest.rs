@@ -11,7 +11,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG,
-    events::{Batch, EventInput, MAX_PER_ATTEMPT, validate},
+    events::{Batch, EventInput, MAX_PER_ATTEMPT, VIEW_KINDS, validate, within_view_budget},
     internal_error,
 };
 use crate::{
@@ -34,17 +34,19 @@ pub fn routes() -> OpenApiRouter<AppState> {
 enum Outcome {
     /// Kept (events sent before are kept once).
     Kept,
-    /// Not the student's attempt, or an item outside its exam.
+    /// Not the student's attempt, or an item or a part outside its exam.
     NotFound,
-    /// The attempt holds too many events already.
+    /// The attempt holds too many events the rules read already.
     Full,
 }
 
 /// Keeps what the runner page recorded during the attempt: leaving the
 /// tab, losing focus, answer moments, pastes, text that came in without
-/// typing, page loads. An event sent again (same page and number) is kept
+/// typing, page loads, moves between parts, questions opened and the
+/// device's screen. An event sent again (same page and number) is kept
 /// once. Taken also after the time stopped: the page sends what it could
-/// not send before.
+/// not send before. Past 8 000 moves and opens, those are skipped and the
+/// rest of the batch is kept.
 #[utoipa::path(
     post,
     path = "/api/my/attempts/{id}/events",
@@ -55,8 +57,8 @@ enum Outcome {
         (status = NO_CONTENT, description = "Kept"),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
-        (status = NOT_FOUND, description = "No such attempt of the student, or an item outside its exam"),
-        (status = PAYLOAD_TOO_LARGE, description = "The attempt holds 20 000 events already"),
+        (status = NOT_FOUND, description = "No such attempt of the student, or an item or a part outside its exam"),
+        (status = PAYLOAD_TOO_LARGE, description = "The attempt holds 20 000 events other than moves and opens already"),
         (status = UNPROCESSABLE_ENTITY, description = "An event breaks the rules of its kind"),
     ),
 )]
@@ -88,8 +90,8 @@ async fn record_events(
     }
 }
 
-/// Writes `batch` to attempt `id` when it is `student`'s, its items are of
-/// the attempt's exam and the attempt has room.
+/// Writes `batch` to attempt `id` when it is `student`'s, its items and
+/// parts are of the attempt's exam and the attempt has room.
 async fn keep(
     state: &AppState,
     id: i64,
@@ -108,21 +110,55 @@ async fn keep(
     else {
         return Ok(Outcome::NotFound);
     };
-    if !items_of_version(&mut transaction, version, &batch.events).await? {
+    if !items_of_version(&mut transaction, version, &batch.events).await?
+        || !sections_of_version(&mut transaction, version, &batch.events).await?
+    {
         return Ok(Outcome::NotFound);
     }
-    let held = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM integrity_events WHERE attempt_id = $1"#,
-        id
-    )
-    .fetch_one(&mut *transaction)
-    .await?;
-    if held + i64::try_from(batch.events.len())? > MAX_PER_ATTEMPT {
+    let Some(events) = with_room(&mut transaction, id, &batch.events).await? else {
         return Ok(Outcome::Full);
+    };
+    if !events.is_empty() {
+        insert(&mut transaction, id, &batch.page, &events, user_agent).await?;
     }
-    insert(&mut transaction, id, batch, user_agent).await?;
     transaction.commit().await?;
     Ok(Outcome::Kept)
+}
+
+/// The events of `events` attempt `id` has room for: none (`None`) when
+/// the events the rules read would pass [`MAX_PER_ATTEMPT`], else all but
+/// the view events past their own budget.
+async fn with_room<'batch>(
+    connection: &mut PgConnection,
+    id: i64,
+    events: &'batch [EventInput],
+) -> Result<Option<Vec<&'batch EventInput>>, db::Error> {
+    let views = VIEW_KINDS
+        .iter()
+        .map(to_text)
+        .collect::<Result<Vec<_>, _>>()?;
+    let held = sqlx::query!(
+        r#"SELECT count(*) FILTER (WHERE kind = ANY($2)) AS "views!",
+                  count(*) FILTER (WHERE NOT kind = ANY($2)) AS "others!"
+           FROM integrity_events WHERE attempt_id = $1"#,
+        id,
+        &views
+    )
+    .fetch_one(connection)
+    .await?;
+    let others = events.iter().filter(|event| !event.kind.is_view()).count();
+    if held.others + i64::try_from(others)? > MAX_PER_ATTEMPT {
+        return Ok(None);
+    }
+    let kept = within_view_budget(events, held.views);
+    if kept.len() < events.len() {
+        tracing::warn!(
+            attempt = id,
+            skipped = events.len() - kept.len(),
+            "integrity: view events past their budget skipped"
+        );
+    }
+    Ok(Some(kept))
 }
 
 /// Whether every item the events name is an item of exam `version`.
@@ -149,50 +185,76 @@ async fn items_of_version(
     Ok(usize::try_from(found).is_ok_and(|found| found == items.len()))
 }
 
-/// Inserts the events of `batch`; one already kept (same page and number)
-/// is skipped. The User-Agent goes with the page loads only.
+/// Whether every part the events name is a section of exam `version`.
+async fn sections_of_version(
+    connection: &mut PgConnection,
+    version: i64,
+    events: &[EventInput],
+) -> Result<bool, sqlx::Error> {
+    let mut sections: Vec<i64> = events.iter().filter_map(|event| event.section_id).collect();
+    sections.sort_unstable();
+    sections.dedup();
+    if sections.is_empty() {
+        return Ok(true);
+    }
+    let found = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM exam_sections
+           WHERE version_id = $1 AND id = ANY($2)"#,
+        version,
+        &sections
+    )
+    .fetch_one(connection)
+    .await?;
+    Ok(usize::try_from(found).is_ok_and(|found| found == sections.len()))
+}
+
+/// The column of `field` over `events`.
+fn column<T>(events: &[&EventInput], field: impl Fn(&EventInput) -> T) -> Vec<T> {
+    events.iter().map(|event| field(event)).collect()
+}
+
+/// Inserts `events` of page `page`; one already kept (same page and
+/// number) is skipped. The User-Agent goes with the page loads only.
 async fn insert(
     connection: &mut PgConnection,
     attempt: i64,
-    batch: &Batch,
+    page: &str,
+    events: &[&EventInput],
     user_agent: Option<&str>,
 ) -> Result<(), db::Error> {
-    let events = &batch.events;
     let kinds = events
         .iter()
         .map(|event| to_text(&event.kind))
         .collect::<Result<Vec<_>, _>>()?;
-    let seqs: Vec<i32> = events.iter().map(|event| event.seq).collect();
-    let page_ms: Vec<i64> = events.iter().map(|event| event.page_ms).collect();
-    let items: Vec<Option<i64>> = events.iter().map(|event| event.item_id).collect();
-    let chars: Vec<Option<i32>> = events.iter().map(|event| event.chars).collect();
-    let input_types: Vec<Option<String>> = events
-        .iter()
-        .map(|event| event.input_type.clone())
-        .collect();
-    let scripted: Vec<Option<bool>> = events.iter().map(|event| event.scripted).collect();
-    let devices: Vec<Option<String>> = events.iter().map(|event| event.device.clone()).collect();
     sqlx::query!(
         "INSERT INTO integrity_events
              (attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
-              device, user_agent, received_at)
+              device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, received_at)
          SELECT $1, $2, e.seq, e.kind, e.page_ms, e.item_id, e.chars, e.input_type, e.scripted,
-                e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, now()
+                e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, e.section_id, e.model,
+                e.screen_w, e.screen_h, e.dpr_pct, now()
          FROM unnest($4::int[], $5::text[], $6::bigint[], $7::bigint[], $8::int[], $9::text[],
-                     $10::bool[], $11::text[])
-              AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device)
+                     $10::bool[], $11::text[], $12::bigint[], $13::text[], $14::int[],
+                     $15::int[], $16::smallint[])
+              AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device,
+                   section_id, model, screen_w, screen_h, dpr_pct)
          ON CONFLICT (attempt_id, page, seq) DO NOTHING",
         attempt,
-        batch.page,
+        page,
         user_agent,
-        &seqs,
+        &column(events, |event| event.seq),
         &kinds,
-        &page_ms,
-        &items as &[Option<i64>],
-        &chars as &[Option<i32>],
-        &input_types as &[Option<String>],
-        &scripted as &[Option<bool>],
-        &devices as &[Option<String>],
+        &column(events, |event| event.page_ms),
+        &column(events, |event| event.item_id) as &[Option<i64>],
+        &column(events, |event| event.chars) as &[Option<i32>],
+        &column(events, |event| event.input_type.clone()) as &[Option<String>],
+        &column(events, |event| event.scripted) as &[Option<bool>],
+        &column(events, |event| event.device.clone()) as &[Option<String>],
+        &column(events, |event| event.section_id) as &[Option<i64>],
+        &column(events, |event| event.model.clone()) as &[Option<String>],
+        &column(events, |event| event.screen_w) as &[Option<i32>],
+        &column(events, |event| event.screen_h) as &[Option<i32>],
+        &column(events, |event| event.dpr_pct) as &[Option<i16>],
     )
     .execute(connection)
     .await?;

@@ -3,6 +3,29 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — Behaviour logs: parts, questions opened, the device
+
+- The runner records every part shown, the review screen too (`part`),
+  every question opened (`open`: a focus or a press on one of its
+  controls, or on a gap of a text), and once per browser its device's
+  screen and pixel ratio, with the model where the browser tells it
+  (`device_info`; never on the classroom's plain `http`). Migration
+  `0028_behaviour_views.sql`. No rule reads them: the flags stay the same
+  whatever moves are recorded (a test interleaves them). Moves and opens
+  have their own budget of 8 000 per attempt; past it they are skipped
+  and the leaves are still kept.
+- The recorder writes its queue at most once a second (at once when the
+  page is hidden) and drops moves and opens first when the queue is full.
+  A text area's answer moments come at most every 10 s instead of 2 s:
+  the rules read only an item's first answer.
+- The teacher's behaviour list names the new events in English, Russian
+  and Ukrainian; moves and opens show after a switch.
+- `integrity-review`: `events.csv` carries the new columns; `timeline`
+  names the part and the question, `parts` shows each part's visits and
+  time on it, `where` tells where the student was between two times,
+  `away` the part before and after each leave, `devices` each browser's
+  screen and model across the attempts.
+
 ## 2026-12-26 — Every save of an answer kept (step 3.5a)
 
 - `answer_revisions` (migration 0027): each save of any answer stored as

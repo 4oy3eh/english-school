@@ -12,18 +12,18 @@ in `web/src/results/` (`Behaviour.tsx`).
 | Item | Where | What it does |
 |---|---|---|
 | `routes()` | `mod.rs` | The routes below with their OpenAPI operations. |
-| `Kind`, `EventInput`, `Batch`, `validate`, `Invalid` | `events.rs` | The events a page sends and the checks of a batch: what each kind must carry and nothing else, ids of 8–64 letters, digits and dashes, 1–200 events, times within two days of the page load. Tests: `events_tests.rs`. |
-| `record_events` | `ingest.rs` | Keeps a batch of the student's own attempt; an event sent again is skipped. |
-| `RecordedEvent`, `events_of`, `answer_lengths`, `strongest_flags` | `read.rs` | The events of one attempt or of every attempt of a test, page load by page load; the length of each saved answer; the strongest flag of each attempt for the results table. |
+| `Kind`, `EventInput`, `Batch`, `validate`, `Invalid`, `within_view_budget`, `VIEW_KINDS`, `NOT_FOR_RULES` | `events.rs` | The events a page sends and the checks of a batch: what each kind must carry and nothing else, ids of 8–64 letters, digits and dashes, 1–200 events, times within two days of the page load, a device's screen and pixel ratio in range; which kinds are views (their own budget) and which no rule reads. Tests: `events_tests.rs`. |
+| `record_events` | `ingest.rs` | Keeps a batch of the student's own attempt; an event sent again is skipped, moves and opens past their budget too. |
+| `RecordedEvent`, `events_of`, `Kinds`, `answer_lengths`, `strongest_flags` | `read.rs` | The events of one attempt or of every attempt of a test, page load by page load (every kind for the teacher, only the kinds the rules read for the flags); the length of each saved answer; the strongest flag of each attempt for the results table. |
 | `Severity`, `Finding`, `Flag`, `EventRef`, `evaluate` | `rules.rs` | The rules, pure: the events and the answers' lengths give the flags, strongest first, each with the attempt's own numbers and the events it rests on (at most 40). A second browser, large refused pastes, text that came without typing. Tests: `rules_tests.rs`. |
-| `walk`, `tab_switching`, `time_away` | `presence.rs` | Leaving the test and coming back: every leave and every question's first answer, and the two rules built on them. |
+| `walk`, `tab_switching`, `time_away` | `presence.rs` | Leaving the test and coming back: every leave and every question's first answer, and the two rules built on them. Moves, opens and a device's info are left out of the walk (a test interleaves them and expects the same flags). |
 | `get_behaviour`, `Behaviour` | `teacher.rs` | The flags and the events of a student's attempt for the teacher. |
 
 Routes:
 
 | Route | Who | Answer |
 |---|---|---|
-| `POST /api/my/attempts/{id}/events` | Its student | `{"page", "events": [{"seq", "kind", "page_ms", …}]}`; `204`, also for events kept before and after the time stopped (the page sends what it could not); `404` for another's attempt or an item outside its exam, `413` once the attempt holds 20 000 events, `422` when an event breaks the rules of its kind |
+| `POST /api/my/attempts/{id}/events` | Its student | `{"page", "events": [{"seq", "kind", "page_ms", …}]}`; `204`, also for events kept before and after the time stopped (the page sends what it could not); `404` for another's attempt or an item or a part outside its exam, `413` once the attempt holds 20 000 events other than moves and opens, `422` when an event breaks the rules of its kind; past 8 000 moves and opens those are skipped and the rest kept (`204`) |
 | `GET /api/assignments/{id}/students/{student_id}/behaviour` | Teacher | `{"flags": [{"severity", "finding": {"rule", …numbers}, "events": [{"page", "seq"}]}], "events": […]}`: the flags, strongest first, and the events of the student's attempt in the order of their page loads, each in the page's order; `404` when not started |
 
 The rules (thresholds from the old version):
@@ -58,7 +58,18 @@ allowed), `paste_blocked` (a paste or drop from outside, refused), `insert`
 (text that came into an item without typing: one input of 12 characters or
 more, or any made by a script). Lengths only, never the text.
 
-How it is stored (`0017_integrity_events.sql`):
+Where the student was and on which device (step 3.5b), read by no rule,
+only by the teacher's list and the `integrity-review` skill: `part` (a part
+on screen, `section_id`; none for the review screen), `open` (a question
+opened: a field or button of it took the focus or was pressed, or its gap's
+chooser), `device_info` (once per browser: `screen_w` and `screen_h` in CSS
+pixels, `dpr_pct` the pixel ratio in percent, and `model` only where the
+browser tells it, which needs a secure context: never on the classroom's
+plain `http`). `part` and `open` are views: their own budget of 8 000 per
+attempt, so they can never cause a `413` that loses a leave.
+
+How it is stored (`0017_integrity_events.sql`, the view kinds and the
+device's columns in `0028_behaviour_views.sql`):
 
 - `integrity_events`: one row per event, unique by attempt, page load and
   the event's number on the page, so a retry or the unsent events of a
