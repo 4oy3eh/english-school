@@ -10,7 +10,14 @@ followed by bullet points.
   token, goal-shaped tools), four levels of tools, the journal with undo,
   the dangers with their answers, the proposed tools for tests, checking
   (key mismatches, Movers colouring, Writing), AI jobs, content and
-  reports, open questions for the owner and the build order.
+  reports and the build order.
+- The owner's answers in it: writes go in batches the owner approves once
+  (`apply_changes`); a wrong answer that should count becomes a key
+  proposal the teacher approves in the app; Claude may approve and
+  rewrite feedback; the Movers colouring rules from real cases (the point
+  is for the object the key names; a small neighbour caught in the colour
+  gives 0.5); adding a forgotten student without a password, and to a
+  group.
 - `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
 
 ## 2026-12-26 — integrity-review learns from the owner
