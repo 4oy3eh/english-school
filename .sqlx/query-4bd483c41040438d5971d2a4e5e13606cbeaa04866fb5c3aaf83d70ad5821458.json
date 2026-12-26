@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE attempt_answers SET answer = $3, revision = $4, answered_at = clock_timestamp()\n         WHERE attempt_id = $1 AND item_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4bd483c41040438d5971d2a4e5e13606cbeaa04866fb5c3aaf83d70ad5821458"
+}
