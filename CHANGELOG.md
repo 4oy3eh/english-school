@@ -3,6 +3,14 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-26 — Plan after the exam days
+
+- `docs/PLAN.md`: the exam-day checklist marked done (the shutdown stays
+  open), and the owner's order of the next tasks: the integrity skill that
+  learns from the owner, AI providers without a key counted as off,
+  behaviour logs, an MCP server for the app, hourly backups; 5.2, 7.1 and
+  2.2b later.
+
 ## 2026-12-26 — class-test: random answer keys
 
 - `.claude/skills/class-test/`: the multiple-choice items Claude writes
