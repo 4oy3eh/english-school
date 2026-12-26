@@ -44,10 +44,13 @@ Update this table in the PR that finishes a step.
 
 After the exam days the owner set this order. One PR each, a session each.
 
-1. **The `integrity-review` skill learns from the owner.** It keeps the
-   owner's verdicts and reasoning on past cases (in the content repository:
-   they name students) and reads them before every review, so its signals
-   follow how the owner judges.
+1. Done. **The `integrity-review` skill learns from the owner.** It keeps
+   the owner's verdicts and reasoning on past cases (in the content
+   repository: they name students) and reads them before every review, so
+   its signals follow how the owner judges. The cases of the exam days and
+   the rules drawn from them are in
+   `../english-school-content/students/integrity/`; the skill appends each
+   new verdict there.
 2. **An AI provider without its key counts as off.** A job that fails at
    the Claude Code worker goes back to `pending` while any *enabled*
    provider has not failed on it (`requeue_or_fail` in

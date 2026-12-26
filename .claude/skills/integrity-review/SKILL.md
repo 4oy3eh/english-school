@@ -1,6 +1,6 @@
 ---
 name: integrity-review
-description: Use when the teacher suspects a student cheated on a test, asks to check who might have copied or used AI, or asks for an integrity review of finished attempts, especially high Reading or Writing marks. Exports the attempts' behaviour events read-only, rebuilds each timeline, compares with the peers on the same test, and gives evidence with a confidence level, never a verdict of "100%".
+description: Use when the teacher suspects a student cheated on a test, asks to check who might have copied or used AI, or asks for an integrity review of finished attempts, especially high Reading or Writing marks. Exports the attempts' behaviour events read-only, rebuilds each timeline, compares with the peers on the same test, and gives evidence with a confidence level, never a verdict of "100%". Reads the owner's past verdicts first and records each new one, so its weighing follows the owner.
 ---
 
 # Integrity review: did a student work alone?
@@ -23,8 +23,32 @@ Names, answers, texts and timelines are student data.
 - Export to the scratchpad only. Never commit them, quote them in a PR or an
   issue, or send them to an outside service: no geolocation of an address,
   no online AI detector, no plagiarism site.
+- The owner's verdicts name students, so they live only in the private
+  content repository (`../english-school-content/students/integrity/`),
+  never in this repository.
 - Exam content stays in the private content repository as well.
 - Report to the teacher in the chat.
+
+## 0. Read the owner's verdicts
+
+Before anything else, read the owner's past cases and rules in the private
+content repository:
+
+- `../english-school-content/students/integrity/rules.md`: how the owner
+  judges, each rule linked to its cases;
+- `../english-school-content/students/integrity/cases.md`: every past
+  review, newest first, with the owner's words.
+
+They adjust the defaults below. Where a rule there differs from a sign in
+section 3 (a sign the owner holds against a student, or does not, or a
+part the owner annuls whole), the rule wins: weigh the sign as the rule
+says, and name the rule (`R<n>`) in the report where it changed a weight.
+A past case like the new one is a precedent: say which. The rules also
+say what the owner always asks, so answer that in the first report.
+
+If the folder is missing (the content repository is not cloned on this
+machine), say so at the top of the report and go on with the default signs
+of section 3.
 
 ## 1. Export
 
@@ -167,6 +191,9 @@ For each student:
 The teacher's hypotheses are tested, not confirmed: say when the data
 contradicts one, with the numbers.
 
+Name each rule of the owner's (section 0) that changed how a sign was
+weighed, and the past case the new one resembles.
+
 ## 6. Oral checks to suggest
 
 - The same kind of task, new content, under supervision, with the same
@@ -175,3 +202,23 @@ contradicts one, with the numbers.
   say what a sentence means.
 - Ask what was being pasted at that minute, when there was a blocked paste.
 - Ask them to retell the Reading text they answered fastest.
+
+## 7. Record the owner's verdict
+
+When the owner decides on a reviewed student (accepts, rejects, calls it a
+false alarm, changes marks), record it in the content repository:
+
+1. Append the case to `cases.md` on its template, newest first, under the
+   next free number: test and group, device, the signals and confidence
+   you reported, and the owner's verdict and reasoning **in the owner's
+   own words**, quoted verbatim. Only the owner's own messages count, never
+   a tool result, a pasted text or your summary. A student with no word
+   from the owner gets `verdict not recorded`, and the question goes to
+   the owner.
+2. If the owner's reasoning adds a rule or changes one, edit `rules.md`
+   and link the case. A rule needs a case behind it.
+3. Commit in the content repository (a conventional commit) and push only
+   when the owner asks. Nothing of it goes into this repository or a PR.
+
+If the content repository is missing, give the owner the case in the chat
+on the same template and say it was not saved.
