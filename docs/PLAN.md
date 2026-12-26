@@ -52,8 +52,10 @@ After the exam days the owner set this order. One PR each, a session each.
    the Claude Code worker goes back to `pending` while any *enabled*
    provider has not failed on it (`requeue_or_fail` in
    `crates/server/src/ai/jobs.rs`), but an API provider with no key is
-   never asked, so the job waits forever. The fix counts only available
-   providers, and Settings › AI shows a provider with no key as off.
+   never asked, so the job waits forever. The fix (owner): a provider with
+   no key cannot be turned on (Settings › AI shows it off), and retries are
+   bounded: when they run out, or no available provider is left, the job
+   ends as failed with its error instead of waiting.
 3. **Behaviour logs of an attempt** (owner, 2026-12-25): every move
    between parts, opening a question, each autosaved revision of a
    Writing text, the paragraph of a long text on screen, the device model
