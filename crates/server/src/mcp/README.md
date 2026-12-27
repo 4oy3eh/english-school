@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 5): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 5 and 8): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -17,6 +17,8 @@ at once and journalled the same way. Step 4b has `behaviour_timeline`, the
 numbers of the integrity review (`integrity::timeline`), and the parts to
 review in `inbox`. Step 5 has the key's check (`key/`): the wrong gap
 answers and Claude Code's proposals for the key, which wait for the teacher.
+Step 8 has group D: exam drafts imported and edited (`drafts/`, level 2:
+drafts only) and the data of a student's report (`report/`).
 
 | Item | Where | What it does |
 |---|---|---|
@@ -43,8 +45,10 @@ answers and Claude Code's proposals for the key, which wait for the teacher.
 | `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time` is never undone (its ledger is never rewritten): alone it is refused, in a batch it is kept and the answer says so. `add_student` is undone only while nobody claimed the name or started a test. |
 | `flag_student`, `withdraw_flag` | `flags/` | Claude Code's integrity review of a part or a whole attempt: its signs as flags with a confidence and evidence, none when clean; a later review of the part replaces them; a flag withdrawn with a reason. Journalled in `mcp_actions`, undone by `undo_action`. Its README lists the files. |
 | `key_mismatches`, `propose_key_answer` | `key/` | The gap answers the key marked wrong, grouped across students, and Claude Code's key check: proposals waiting for the teacher (`results::proposals`), none when nothing should count; journalled, undone by `undo_action` while they wait. `KeyState` gives `pipeline_status` whether a work's key gaps were checked. Its README lists the files. |
+| `import_exam_draft`, `edit_exam_draft` | `drafts/` | An exam of the content folder imported as a draft by its folder's name; operations on an exam's draft (made from its current version when there is none), all or none, answered with the draft's outline. Journalled, never undone. Its README lists the files. |
+| `student_report_data` | `report/` | What the `student-report` skill writes one student's report from: the next step of the checking (`pipeline::row`), marks per skill and per paper (the section titles before " Part"), minutes allotted and used, the mistakes (answered, less than full marks, typed answers fenced), Writing's subscale marks and the AI's notes, the feedback, the rules' flags and Claude Code's with their evidence. `facts.rs` builds the pieces. |
 | `TimeView`, `FlagView`, `ClaudeFlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share; the status tools show Claude's current flags beside the rules'. |
-| `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages; times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
+| `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages (a work, a test's results, an exam's preview); times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
 
 How answers are made:
 

@@ -17,6 +17,7 @@
 mod ai_jobs;
 mod ai_picture;
 mod changes;
+mod drafts;
 mod flags;
 mod guard;
 mod inbox;
@@ -24,6 +25,7 @@ mod key;
 mod lesson_status;
 mod list_tests;
 mod pipeline;
+mod report;
 mod server;
 mod shared;
 mod student_tests;

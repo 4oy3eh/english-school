@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\",\n                  t.minutes, s.extra_minutes,\n                  (extract(epoch FROM a.closes_at) * 1000)::bigint AS closes_ms,\n                  (SELECT coalesce(sum(e.minutes), 0) FROM attempt_time_events e\n                   WHERE e.attempt_id = t.id AND e.kind = 'grant')::bigint AS \"granted!\"\n           FROM exam_attempts t\n           JOIN assignments a ON a.id = t.assignment_id\n           JOIN assignment_students s\n               ON s.assignment_id = t.assignment_id AND s.student_id = t.student_id\n           WHERE t.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "started_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "extra_minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "extra_minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "closes_ms",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "granted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "c3c098044d1d89210b012af9a4edfbcce78f344a44e3064bebe084ebc2b51f2a"
+}

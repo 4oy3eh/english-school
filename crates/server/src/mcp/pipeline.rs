@@ -219,20 +219,20 @@ pub async fn students_of(
 }
 
 /// Claude Code's integrity review and key check of one attempt.
-struct Review {
+pub struct Review {
     /// The whole attempt was reviewed after its time stopped.
-    done: bool,
+    pub done: bool,
     /// Its current flags.
-    flags: Vec<ClaudeFlag>,
+    pub flags: Vec<ClaudeFlag>,
     /// Its key gaps were checked after it was marked, or it has none.
-    key_checked: bool,
+    pub key_checked: bool,
     /// Proposals on its answers waiting for the teacher.
-    key_waiting: u32,
+    pub key_waiting: u32,
 }
 
 /// The row of `student` (id, username) whose `work` is read, with the
 /// rules' `flags` and Claude Code's `review`.
-fn row(
+pub fn row(
     student: (i64, String),
     work: Option<&Work>,
     (flags, review): (&[Flag], &Review),

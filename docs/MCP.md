@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 5 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 5 and 8 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -257,6 +257,40 @@ reading the answers and recording the decision go through MCP tools.
   last proposal. `undo_action` on a check withdraws its waiting proposals
   and is refused once the teacher decided one.
 
+## Step 8: what was found (2026-12-27)
+
+- **An edit of an exam without a draft makes one** copied from its current
+  version (`locked_draft`, as the editor and "Add this answer to the key"
+  do): the published version never changes. The draft's ids are new, so
+  `edit_exam_draft` with no operations gives the outline with them, and an
+  id that is not the draft's is refused with that hint.
+- **The operations are the editor's**: `set_item`, `add_item`,
+  `remove_item`, `order_items`, `set_section`, `add_section`,
+  `remove_section`, `order_sections`, through the same functions as its
+  routes (`exams/draft.rs`). The exam's title, level and year stay in the
+  editor (not in the step's row). `set_item` sets the top-level fields
+  given over the stored item (a list is sent whole) and checks the result
+  is an item; `show` gives an item whole first.
+- **The draft tools are never undone**: a draft reaches no student; the
+  teacher discards it or deletes the exam in the app, and deleting stays
+  in the "never" level. They are journalled (migration 0033) and
+  `undo_action` keeps them, saying why.
+- **The import journals in its own transaction**: `stage_exam` stores the
+  exam in the caller's transaction, and the copied files are removed when
+  the journal or the commit fails.
+- **`student_report_data` takes one student**, against the owner's rule
+  that a per-student tool takes a list: one answer is some thousands of
+  characters (mistakes, Writing notes, flags with evidence), and a group's
+  would pass Claude Code's 50,000. `pipeline_status` gives the students.
+  Its `next` is `pipeline_status`'s, so the skill's four checks before a
+  report read one field. Papers are grouped by the section title before
+  " Part" or a dash, as the skill's `gather.py` did; that script and
+  `export.sh` were removed (the droplet, an older build, has no such tool
+  until it is deployed again).
+- **The `class-test` skill imports into the app** with `import_exam_draft`
+  (a refused import stores nothing); its throwaway-database check stays
+  only for when the app's MCP is not connected.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -392,9 +426,9 @@ the transport: Claude takes the job through group C instead of curl.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `import_exam_draft` | 2 | folder name in the content folder → the draft and its preview link | the `class-test` skill's import by hand | proposed |
-| `edit_exam_draft` | 2 | exam, operations (set item, add, remove, reorder) → the draft | the editor's routes one by one | proposed |
-| `student_report_data` | 0 | test, student → what the `student-report` skill (PR #78) needs: marks per part, mistakes, Writing feedback, integrity notes | reading the work and results by hand | proposed |
+| `import_exam_draft` | 2 | folder name in the content folder → the draft and its preview link | the `class-test` skill's import by hand | built (step 8) |
+| `edit_exam_draft` | 2 | exam, operations (set item, add, remove, reorder) → the draft | the editor's routes one by one | built (step 8): items and sections; an exam without a draft gets one |
+| `student_report_data` | 0 | test, student → what the `student-report` skill (PR #78) needs: marks per part, mistakes, Writing feedback, integrity notes | reading the work and results by hand | built (step 8): one student a call |
 
 ### E. Lessons and new tests from the bank or generated
 
@@ -533,7 +567,8 @@ None now. The owner is thinking of more tools; each is added here as
    `pipeline_status` and `inbox` show the key check.
 6. `colouring_work` with the rasteriser.
 7. `reset_attempt` (a new route and migration).
-8. Group D.
+8. Built (2026-12-27): group D; the `class-test` and `student-report`
+   skills moved to it.
 9. Group E: `find_exam_parts`, `compose_exam_draft`; `create_test` and
    `open_lesson` come with step 3's batch.
 10. Group F after its skill.

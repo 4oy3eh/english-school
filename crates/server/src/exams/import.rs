@@ -151,11 +151,27 @@ pub async fn import_exam(
     file: &Path,
     assets_dir: &Path,
 ) -> Result<Imported, ImportError> {
+    let mut transaction = pool.begin().await?;
+    let staged = stage_exam(&mut transaction, file, assets_dir).await?;
+    staged.commit(transaction).await
+}
+
+/// [`import_exam`] in `transaction`, for the caller to commit with what
+/// else it writes.
+///
+/// # Errors
+///
+/// Fails when `file` cannot be read, and as [`stage_text`] does.
+pub async fn stage_exam(
+    transaction: &mut Transaction<'_, Postgres>,
+    file: &Path,
+    assets_dir: &Path,
+) -> Result<Staged, ImportError> {
     let text = tokio::fs::read_to_string(file)
         .await
         .map_err(|error| ImportError::File(file.to_owned(), error))?;
     let folder = file.parent().unwrap_or(Path::new(".")).join("assets");
-    import_text(pool, &text, AssetFiles::Folder(&folder), assets_dir).await
+    stage_text(transaction, &text, AssetFiles::Folder(&folder), assets_dir).await
 }
 
 /// Imports the exam in `text` as a draft and copies the files it refers to
@@ -163,36 +179,92 @@ pub async fn import_exam(
 ///
 /// # Errors
 ///
-/// Refuses a text that is not a valid exam, an asset that is missing or has
-/// an extension outside [`ASSET_EXTENSIONS`], and an exam imported before;
-/// fails when a file cannot be copied or the database fails.
+/// As [`stage_text`]; fails when the commit fails, the copies removed.
 pub async fn import_text(
     pool: &PgPool,
     text: &str,
     files: AssetFiles<'_>,
     assets_dir: &Path,
 ) -> Result<Imported, ImportError> {
+    let mut transaction = pool.begin().await?;
+    let staged = stage_text(&mut transaction, text, files, assets_dir).await?;
+    staged.commit(transaction).await
+}
+
+/// An import stored in a transaction not yet committed, its files copied
+/// already: [`Staged::commit`] keeps it, [`Staged::discard`] removes the
+/// files when the caller rolls the transaction back.
+#[must_use = "commit or discard it, or the copied files stay without their rows"]
+pub struct Staged {
+    /// What was stored.
+    imported: Imported,
+    /// The files copied into the assets directory.
+    copies: Vec<Copy>,
+}
+
+impl Staged {
+    /// What the import stored.
+    #[must_use]
+    pub const fn imported(&self) -> &Imported {
+        &self.imported
+    }
+
+    /// Commits `transaction`; on a failure removes the copied files.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the commit fails.
+    pub async fn commit(
+        self,
+        transaction: Transaction<'_, Postgres>,
+    ) -> Result<Imported, ImportError> {
+        if let Err(error) = transaction.commit().await {
+            remove_copies(&self.copies).await;
+            return Err(error.into());
+        }
+        Ok(self.imported)
+    }
+
+    /// Removes the copied files: the caller rolls its transaction back.
+    pub async fn discard(self) {
+        remove_copies(&self.copies).await;
+    }
+}
+
+/// Checks the exam in `text` and stores it as a draft in `transaction`,
+/// copying the files it refers to from `files` into `assets_dir`, for the
+/// caller to commit with what else it writes.
+///
+/// # Errors
+///
+/// Refuses a text that is not a valid exam, an asset that is missing or has
+/// an extension outside [`ASSET_EXTENSIONS`], and an exam imported before;
+/// fails when a file cannot be copied or the database fails.
+pub async fn stage_text(
+    transaction: &mut Transaction<'_, Postgres>,
+    text: &str,
+    files: AssetFiles<'_>,
+    assets_dir: &Path,
+) -> Result<Staged, ImportError> {
     let exam: SourceExam = serde_json::from_str(text).map_err(ImportError::Format)?;
     let names = check_exam(&exam)?;
     let minutes = exam_minutes(&exam)?;
     let assets = locate_assets(files, &names)?;
 
-    let mut transaction = pool.begin().await?;
-    let (id, version) = insert_exam(&mut transaction, &exam).await?;
-    insert_papers(&mut transaction, id, &minutes).await?;
-    let items = insert_sections(&mut transaction, version, &exam.sections).await?;
-    let copies = insert_assets(&mut transaction, id, &assets, assets_dir).await?;
+    let (id, version) = insert_exam(transaction, &exam).await?;
+    insert_papers(transaction, id, &minutes).await?;
+    let items = insert_sections(transaction, version, &exam.sections).await?;
+    let copies = insert_assets(transaction, id, &assets, assets_dir).await?;
     copy_assets(&copies).await?;
-    if let Err(error) = transaction.commit().await {
-        remove_copies(&copies).await;
-        return Err(error.into());
-    }
-    Ok(Imported {
-        id,
-        sections: exam.sections.len(),
-        items,
-        assets: copies.len(),
-        unused: unused_files(files, &names),
+    Ok(Staged {
+        imported: Imported {
+            id,
+            sections: exam.sections.len(),
+            items,
+            assets: copies.len(),
+            unused: unused_files(files, &names),
+        },
+        copies,
     })
 }
 

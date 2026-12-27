@@ -3,6 +3,29 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 8: exam drafts and report data
+
+- `import_exam_draft` imports an exam of the school's content folder as a
+  draft by its folder's name (never a path), as the bank page does, and
+  gives its id, what stops it from being published and the preview's
+  link. A wrong name lists the folders not in the bank yet.
+- `edit_exam_draft` changes an exam's draft, never a published version:
+  an item's fields set, items and sections added, removed and reordered,
+  all or none. An exam without a draft gets one copied from its current
+  version, as in the editor. With no operations it gives the draft's
+  outline. Both are journalled and never undone; a teacher publishes the
+  draft in the app (domain rule 1).
+- `student_report_data` gives what a student's report is written from:
+  the next step of the checking, marks per part and per paper, minutes
+  allotted and used, the mistakes, the Writing marks and the AI's notes,
+  the feedback and the integrity flags with Claude's evidence.
+- The `class-test` skill imports and fixes its exams with these tools; the
+  `student-report` skill gathers with `student_report_data`, and its
+  `export.sh` and `gather.py` are gone.
+- The editor's draft changes moved to `exams/draft.rs` and the import can
+  run in a caller's transaction (`stage_exam`), so the routes and the
+  tools share them. Migration 0033 adds the journal's two kinds.
+
 ## 2026-12-27 — MCP server, step 5: the key's wrong answers and proposals
 
 - `key_mismatches` lists the gap answers the key marked wrong at a test

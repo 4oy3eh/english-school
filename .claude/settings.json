@@ -21,6 +21,9 @@
       "mcp__school__behaviour_timeline",
       "mcp__school__key_mismatches",
       "mcp__school__propose_key_answer",
+      "mcp__school__student_report_data",
+      "mcp__school__import_exam_draft",
+      "mcp__school__edit_exam_draft",
       "mcp__school-server__inbox",
       "mcp__school-server__lesson_status",
       "mcp__school-server__list_tests",
@@ -39,7 +42,10 @@
       "mcp__school-server__withdraw_flag",
       "mcp__school-server__behaviour_timeline",
       "mcp__school-server__key_mismatches",
-      "mcp__school-server__propose_key_answer"
+      "mcp__school-server__propose_key_answer",
+      "mcp__school-server__student_report_data",
+      "mcp__school-server__import_exam_draft",
+      "mcp__school-server__edit_exam_draft"
     ]
   },
   "hooks": {

@@ -15,11 +15,12 @@
 //! - `teacher`: the `/api/exams` routes that read;
 //!   `manage`: those that unpublish, delete and set the minutes;
 //!   `versions`: start a draft, publish it, copy an exam;
-//!   `edit`: change the draft;
+//!   `edit`: change the draft, through [`draft`];
 //!   `files`: list an exam's files and upload a new one.
 //! - `folder`: the content folder, its exams listed and imported by name.
 
 pub mod content;
+pub mod draft;
 pub mod drawing;
 mod edit;
 pub mod exam;
@@ -38,7 +39,10 @@ use axum::http::StatusCode;
 use utoipa_axum::router::OpenApiRouter;
 
 pub use exam::{Exam, ExamItem, Problem, Section, Which, load_exam};
-pub use import::{AssetFiles, ImportError, Imported, import_exam, import_text};
+pub use folder::{Lookup, find_exam};
+pub use import::{
+    AssetFiles, ImportError, Imported, Staged, import_exam, import_text, stage_exam, stage_text,
+};
 pub use upload::{FILE_LIMIT, UPLOAD_LIMIT};
 pub use versions::{locked_draft, publish_draft};
 

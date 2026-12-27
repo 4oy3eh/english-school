@@ -49,6 +49,13 @@ pub fn work_link(app: &str, test: i64, student: i64) -> String {
     format!("{app}/teacher/tests/{test}/results/{student}")
 }
 
+/// The teacher's preview of an exam: the version a draft's edits show in,
+/// with the answers, and the "Publish" button.
+#[must_use]
+pub fn exam_link(app: &str, exam: i64) -> String {
+    format!("{app}/teacher/exams/{exam}")
+}
+
 /// `ms` since the epoch in the PC's local time with its offset, such as
 /// `2026-12-27 14:05 +02:00`: the PC is the school's, so its zone is the
 /// school's. UTC when the offset cannot be read.

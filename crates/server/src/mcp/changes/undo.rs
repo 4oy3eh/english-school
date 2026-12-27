@@ -3,7 +3,9 @@
 //! something else altered since is refused. `give_time` is never undone;
 //! in a batch it is kept and the answer says so. The flags' writes
 //! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`, a
-//! key check (`propose_key_answer`) by `mcp::key::undo`.
+//! key check (`propose_key_answer`) by `mcp::key::undo`. The drafts' writes
+//! (`import_exam_draft`, `edit_exam_draft`) are never undone: a draft
+//! reaches no student, and it is edited again or discarded.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -183,6 +185,14 @@ fn kept_why(action: &Action) -> Option<&'static str> {
         Some("was undone already")
     } else if action.kind == "give_time" {
         Some("gave time, which cannot be undone: the minutes given stay")
+    } else if matches!(
+        action.kind.as_str(),
+        "import_exam_draft" | "edit_exam_draft"
+    ) {
+        Some(
+            "made or changed a draft, which undo leaves as it is: edit the draft again, or the \
+             teacher discards it in the app",
+        )
     } else {
         None
     }
