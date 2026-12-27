@@ -105,10 +105,13 @@ test.describe("teacher", () => {
     await page.goto("/teacher/explanations");
     await expect(page.getByRole("heading", { level: 1, name: "Explanations" })).toBeVisible();
     await page.getByRole("button", { name: "Ask for drafts on 10 random questions" }).click();
-    // Only Reading and Use of English without pictures, from published exams.
+    // Only Reading and Use of English without pictures, from published exams:
+    // the made-up ones and the copies other tests publish, drawn at random.
     await expect(page.getByText("Waiting for the AI to write it.").first()).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 3, name: /^Made-up A2 test, / }).first(),
+      page
+        .getByRole("heading", { level: 3, name: /^Made-up .+, .+ Part \d+, question \d+$/ })
+        .first(),
     ).toBeVisible();
   });
 
