@@ -124,6 +124,13 @@ impl Network {
         }
     }
 
+    /// The address the server listens on, once [`Network::set_local`] set
+    /// it.
+    #[must_use]
+    pub fn local(&self) -> Option<SocketAddr> {
+        self.local.get().copied()
+    }
+
     /// Whether the app is open, and on which addresses.
     #[must_use]
     pub fn status(&self) -> Status {
