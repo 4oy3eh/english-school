@@ -3,9 +3,9 @@
 // new password, makes, edits and deletes a group, and lets in a student
 // whose logins wait after wrong passwords. Each test uses names of its own
 // viewport, so the viewports can run side by side.
-import { type Page, expect, request, test } from "@playwright/test";
+import { type Page, expect, request } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { logInAs, nameOf } from "./accounts.ts";
+import { logInAs, nameOf, test } from "./accounts.ts";
 import { WEB_URL, storageStateOf } from "./env.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -41,13 +41,13 @@ async function createStudent(page: Page, username: string, password: string): Pr
 
 test("a teacher creates a student who logs in, then gives a new password", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   const username = nameOf("vera", testInfo);
   await page.goto("/teacher/students");
   await createStudent(page, username, FIRST);
 
-  const student = await logInAs(browser, username, FIRST);
+  const student = await logInAs(anonymousPage, username, FIRST);
   await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
 
   await rowOf(page, "Accounts", username)
@@ -62,7 +62,7 @@ test("a teacher creates a student who logs in, then gives a new password", async
   // The old session has ended.
   await student.reload();
   await expect(student.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
-  const again = await logInAs(browser, username, SECOND);
+  const again = await logInAs(anonymousPage, username, SECOND);
   await expect(again.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
 });
 
@@ -98,6 +98,10 @@ test("a group is made, edited and deleted", async ({ page }, testInfo) => {
   dialog = page.getByRole("dialog", { name: "Edit the group" });
   await dialog.getByLabel("Name").fill(renamed);
   await dialog.getByRole("button", { name: "Save the group" }).click();
+  // A dialog stays on the page while it fades out: the menu is opened again
+  // only once it is gone (a failure in CI on 2026-12-27 opened no dialog
+  // after that overlap; its cause is not known).
+  await expect(dialog).toBeHidden();
   await expect(rowOf(page, "Groups", renamed)).toBeVisible();
 
   await rowOf(page, "Groups", renamed)
@@ -106,6 +110,7 @@ test("a group is made, edited and deleted", async ({ page }, testInfo) => {
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const ask = page.getByRole("alertdialog", { name: `Delete the group ${renamed}?` });
   await ask.getByRole("button", { name: "Keep the group" }).click();
+  await expect(ask).toBeHidden();
   await expect(rowOf(page, "Groups", renamed)).toBeVisible();
   await rowOf(page, "Groups", renamed)
     .getByRole("button", { name: `Actions for ${renamed}` })
@@ -117,7 +122,7 @@ test("a group is made, edited and deleted", async ({ page }, testInfo) => {
 
 test("wrong passwords make a login wait until the teacher lets the student in", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   // Twelve password checks: Argon2 in the debug server takes 2–4 s each
   // while the whole gate runs, more than the default 30 s in all.
@@ -136,7 +141,7 @@ test("wrong passwords make a login wait until the teacher lets the student in", 
   }
   await anonymous.dispose();
 
-  const student = await logInAs(browser, username, FIRST);
+  const student = await logInAs(anonymousPage, username, FIRST);
   await expect(student.getByText("Too many wrong passwords.")).toBeVisible();
 
   await page.goto("/teacher/students");

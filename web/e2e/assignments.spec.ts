@@ -5,9 +5,15 @@
 // test (step 5.1d) waits for the teacher's "Start now", and then its start
 // and minutes stay. Each test uses names of its own viewport, so the
 // viewports can run side by side.
-import { type Browser, type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createStudent as createAccount, logInAs as logIn, nameOf } from "./accounts.ts";
+import {
+  type AnonymousPage,
+  createStudent as createAccount,
+  logInAs as logIn,
+  nameOf,
+  test,
+} from "./accounts.ts";
 import { storageStateOf } from "./env.ts";
 import { EXAM_TITLE } from "./exam.ts";
 
@@ -30,8 +36,8 @@ async function createGroup(page: Page, name: string, studentIds: number[]): Prom
 }
 
 /** Logs in with {@link PASSWORD} in a browser of its own; the student's first page. */
-async function logInAs(browser: Browser, username: string): Promise<Page> {
-  const page = await logIn(browser, username, PASSWORD);
+async function logInAs(anonymousPage: AnonymousPage, username: string): Promise<Page> {
+  const page = await logIn(anonymousPage, username, PASSWORD);
   await expect(page.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   return page;
 }
@@ -77,7 +83,7 @@ async function startTest(page: Page, title: string): Promise<void> {
 
 test("two students of a group start a test and another student is refused", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   // Three accounts made and three logins: each checks a password with
   // Argon2, which takes seconds on the debug server under the full gate.
@@ -93,9 +99,9 @@ test("two students of a group start a test and another student is refused", asyn
   await giveTest(page, title, group);
 
   for (const username of [anna, boris]) {
-    await startTest(await logInAs(browser, username), title);
+    await startTest(await logInAs(anonymousPage, username), title);
   }
-  const outsider = await logInAs(browser, clara);
+  const outsider = await logInAs(anonymousPage, clara);
   await outsider.getByRole("link", { name: "My tests" }).click();
   await expect(outsider.getByText("No tests for you now.")).toBeVisible();
   const tests = (await (await page.request.get("/api/assignments")).json()) as {
@@ -113,7 +119,7 @@ test("two students of a group start a test and another student is refused", asyn
 
 test("a test a student started keeps its exam and is not deleted", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(60_000);
   const dana = nameOf("dana", testInfo);
@@ -125,7 +131,7 @@ test("a test a student started keeps its exam and is not deleted", async ({
     await createStudent(page, egor),
   ]);
   await giveTest(page, title, group);
-  await startTest(await logInAs(browser, dana), title);
+  await startTest(await logInAs(anonymousPage, dana), title);
 
   await page.reload();
   await page.getByRole("link", { name: title }).click();
@@ -147,7 +153,7 @@ test("a test a student started keeps its exam and is not deleted", async ({
 
 test("an on-site test waits for Start now and then keeps its start", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(90_000);
   const fedor = nameOf("fedor", testInfo);
@@ -162,7 +168,7 @@ test("an on-site test waits for Start now and then keeps its start", async ({
   const row = page.getByRole("row").filter({ hasText: title });
   await expect(row).toContainText("On site, when you start it");
 
-  const student = await logInAs(browser, fedor);
+  const student = await logInAs(anonymousPage, fedor);
   await student.getByRole("link", { name: "My tests" }).click();
   const item = student.getByRole("listitem").filter({ hasText: title });
   await expect(item).toContainText("Everyone starts together when the teacher starts the test.");

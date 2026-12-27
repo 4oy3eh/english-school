@@ -3,6 +3,29 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — e2e: traces from CI, closed contexts, repeatable names
+
+- CI keeps `web/test-results` (the traces of the failed end-to-end tests)
+  as the `e2e-test-results` download when the gate fails. A failure of
+  `students.spec.ts` "a group is made, edited and deleted" [phone] in CI
+  (PR #80) left no trace: the dialog after the second "Delete" never
+  opened, and about 200 runs here (quiet, CPU slowed 6 times, 2 cores,
+  16 workers) did not repeat it.
+- That test waits for each dialog to close before it opens the group's
+  menu again. Its trace showed the menu clicked while "Edit the group" and
+  "Delete the group?" were still fading out (a click intercepted by the
+  closing dialog). This closes the overlap; it is not a proven fix.
+- `anonymousPage`, a fixture of `test` in `web/e2e/accounts.ts`, opens the
+  contexts of `logInAs` and of `pick.spec.ts` and closes them when the test
+  ends. Playwright closes only its own `context` fixture: each login left a
+  student's running test open in the worker's browser until the worker
+  ended, about 18 pages per worker in a full run.
+- `nameOf` adds the repeat's number under `--repeat-each`: repeats of a
+  test ran side by side with the same names, and the server refused the
+  second group ("Another group has this name"), so a test could not be run
+  many times at once. `cards.spec.ts` and `editor.spec.ts` name things
+  without `nameOf` and still collide under `--repeat-each`.
+
 ## 2026-12-27 — MCP server, step 1: read-only tools
 
 - `/mcp` on the app's port (`crates/server/src/mcp/`, SDK `rmcp` 3.17.0):
