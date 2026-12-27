@@ -127,7 +127,7 @@ pub async fn refused(app: &App, name: &str, arguments: Value) -> Result<String, 
 /// once with `mark`.
 #[allow(
     dead_code,
-    reason = "the timeline tests record their own events before the hand-in"
+    reason = "not every MCP test binary marks Writing: the timeline tests record their own events"
 )]
 pub fn marks(mark: u8) -> Value {
     let criteria: Vec<Value> = ["content", "organisation", "language"]

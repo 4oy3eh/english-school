@@ -1,7 +1,8 @@
 //! `undo_action`: one change or a whole batch put back to the values
 //! before it, the last change first, all or none. A change whose values
-//! something else altered since is refused. `give_time` is never undone;
-//! in a batch it is kept and the answer says so. The flags' writes
+//! something else altered since is refused. `give_time`,
+//! `free_student_name` and `unlock_student` are never undone; in a batch
+//! they are kept and the answer says so. The flags' writes
 //! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`, a
 //! key check (`propose_key_answer`) by `mcp::key::undo`. The drafts' writes
 //! (`import_exam_draft`, `edit_exam_draft`, `compose_exam_draft`) are never
@@ -16,7 +17,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 
 use super::{
-    Change, MAX_REASON, accounts, feedback,
+    Change, MAX_REASON, accounts, attempts, feedback,
     journal::{self, Action},
     marks, members,
     outcome::{Context, assistant, server},
@@ -89,6 +90,7 @@ pub async fn run(state: &AppState, params: UndoParams) -> ToolResult<UndoAnswer>
         app: app_address(state),
         assistant: assistant(&mut transaction).await?,
         lessons: state.lessons.clone(),
+        logins: state.login_throttle.clone(),
     };
     let actions = journal::actions(&mut transaction, params.change_id, params.batch_id)
         .await
@@ -203,6 +205,10 @@ fn kept_why(action: &Action) -> Option<&'static str> {
         )
     } else if action.kind == "set_test_times" && action.input["on_site"] == "stop" {
         Some("stopped a test, which cannot be undone: the work was handed in and marked")
+    } else if action.kind == "free_student_name" {
+        Some("freed a name, which cannot be undone: the old password is not kept")
+    } else if action.kind == "unlock_student" {
+        Some("lifted a login wait, which cannot be undone")
     } else {
         None
     }
@@ -242,8 +248,10 @@ async fn one(
         Change::AddStudent(_) => accounts::undo(connection, &change, after).await,
         Change::CreateTest(_) => tests::undo(connection, context, after).await,
         Change::SetTestTimes(input) => times::undo(connection, input.test, before, after).await,
-        Change::GiveTime(_) | Change::OpenLesson(_) => {
-            Err(format!("{} cannot be undone", change.kind()))
-        }
+        Change::ResetAttempt(_) => attempts::undo(connection, &change, after).await,
+        Change::GiveTime(_)
+        | Change::OpenLesson(_)
+        | Change::FreeStudentName(_)
+        | Change::UnlockStudent(_) => Err(format!("{} cannot be undone", change.kind())),
     }
 }

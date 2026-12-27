@@ -13,10 +13,13 @@
 //!   'assistant'`) and call the same functions as the teacher's routes.
 
 mod accounts;
+mod attempts;
 mod batch;
 mod feedback;
 pub(super) mod journal;
 mod lessons;
+
+mod logins;
 mod marks;
 mod members;
 pub(super) mod outcome;
@@ -99,6 +102,19 @@ pub enum Change {
     /// now or stopped. Shows how many students are writing now. A stop
     /// cannot be undone.
     SetTestTimes(SetTestTimes),
+
+    /// A new empty attempt for the student at the test: the current one
+    /// is kept, marked replaced, and stays readable (`student_work` with
+    /// `attempt`); the student starts again from their list of tests,
+    /// which must be open. Undone while the student has not started again.
+    ResetAttempt(WorkOf),
+    /// A forgotten password: it goes, the student's sessions end, and the
+    /// student picks the name again on a test's link and sets a new one.
+    /// No password is given or shown. Cannot be undone.
+    FreeStudentName(Named),
+    /// Lifts the wait of the student's logins after failed ones in a row.
+    /// Cannot be undone.
+    UnlockStudent(Named),
 }
 
 impl Change {
@@ -116,6 +132,10 @@ impl Change {
             Self::CreateTest(_) => "create_test",
             Self::OpenLesson(_) => "open_lesson",
             Self::SetTestTimes(_) => "set_test_times",
+
+            Self::ResetAttempt(_) => "reset_attempt",
+            Self::FreeStudentName(_) => "free_student_name",
+            Self::UnlockStudent(_) => "unlock_student",
         }
     }
 }

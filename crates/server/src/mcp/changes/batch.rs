@@ -6,9 +6,10 @@ use rmcp::Json;
 use sqlx::PgConnection;
 
 use super::{
-    Answer, Change, ChangeInput, Done, MAX_CHANGES, MAX_REASON, Params, accounts, feedback,
+    Answer, Change, ChangeInput, Done, MAX_CHANGES, MAX_REASON, Params, accounts, attempts,
+    feedback,
     journal::{self, Entry},
-    lessons, marks, members,
+    lessons, logins, marks, members,
     outcome::{AfterCommit, Context, Outcome, assistant, server},
     tests, time, times,
 };
@@ -46,6 +47,7 @@ async fn run(state: &AppState, params: Params, commit: bool) -> ToolResult<Answe
         app: app_address(state),
         assistant: assistant(&mut transaction).await?,
         lessons: state.lessons.clone(),
+        logins: state.login_throttle.clone(),
     };
     let batch = journal::new_batch(&mut transaction, params.model_id.trim())
         .await
@@ -146,7 +148,8 @@ fn checked(params: &Params) -> Result<(), String> {
 }
 
 /// What the app's memory does for `done` once committed: a stopped test
-/// told to its room, a lesson room opened (its link put in `done`).
+/// told to its room, a lesson room opened (its link put in `done`), a
+/// student's failed logins forgotten.
 fn made_after_commit(state: &AppState, app: &str, done: &mut Done, effect: AfterCommit) {
     match effect {
         AfterCommit::TestStopped(test) => state.lessons.test_stopped(test),
@@ -157,6 +160,7 @@ fn made_after_commit(state: &AppState, app: &str, done: &mut Done, effect: After
             done.what = format!("{}; the room is open: {link}", done.what);
             done.link = Some(link);
         }
+        AfterCommit::ClearLogin(username) => state.login_throttle.clear(&username),
     }
 }
 
@@ -213,5 +217,9 @@ async fn made(
         Change::CreateTest(input) => tests::create(connection, context, input).await,
         Change::OpenLesson(input) => lessons::open(connection, context, input).await,
         Change::SetTestTimes(input) => times::set(connection, context, input).await,
+
+        Change::ResetAttempt(work) => attempts::reset(connection, context, work).await,
+        Change::FreeStudentName(who) => logins::free(connection, who).await,
+        Change::UnlockStudent(who) => logins::unlock(connection, context, who).await,
     }
 }

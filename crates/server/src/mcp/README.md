@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 5 and 8): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 5, 7, 8 and 9): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -17,8 +17,10 @@ at once and journalled the same way. Step 4b has `behaviour_timeline`, the
 numbers of the integrity review (`integrity::timeline`), and the parts to
 review in `inbox`. Step 5 has the key's check (`key/`): the wrong gap
 answers and Claude Code's proposals for the key, which wait for the teacher.
-Step 8 has group D: exam drafts imported and edited (`drafts/`, level 2:
-drafts only) and the data of a student's report (`report/`).
+Step 7 adds the changes `reset_attempt`, `free_student_name` and
+`unlock_student`. Step 8 has group D: exam drafts imported and edited
+(`drafts/`, level 2: drafts only) and the data of a student's report
+(`report/`).
 
 | Item | Where | What it does |
 |---|---|---|
@@ -31,18 +33,18 @@ drafts only) and the data of a student's report (`report/`).
 | `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
 | `test_status` | `test_status.rs` | One test per student: time, the part on screen, handed in when, flags; `handed_in_since_minutes` filters. |
 | `pipeline_status` | `pipeline.rs` | One test per student, from the work page's own reading (`results::work::read_work`): stage, questions waiting for a person, Writing's AI state, the integrity review, the key check (`key::state`) and the proposals waiting, the feedback's state, flags and the next step. `test_rows` serves `inbox` too. |
-| `student_work` | `student_work.rs` | One work: each question with the answer, the key and the marks (the words of `results::feedback_prompt`), the Writing texts with their subscales, the feedback. |
+| `student_work` | `student_work.rs` | One work: each question with the answer, the key and the marks (the words of `results::feedback_prompt`), the Writing texts with their subscales, the feedback; the attempts a reset replaced, and one of them with `attempt`. |
 | `list_students` | `students.rs` | Students by a part of the name, a group or as the classmates of a student, with their groups; every group. |
 | `student_tests` | `student_tests.rs` | Every test of a student (an id, or a part of the name: several matches come back as candidates), newest first, with state and marks. |
 | `test_results` | `test_results.rs` | The marks of a test per part and in total, for everyone, some students or a group (`results::table::test_results`). |
 | `next_ai_job`, `finish_ai_job`, `fail_ai_job` | `ai_jobs.rs` | The oldest job whose turn is Claude Code's, held for its lease (`ai::jobs::claim`); its result, checked by its kind (`ai::jobs::complete`); or its failure, passed to the next provider or ended as failed (`ai::jobs::fail`). An answer the job refuses, or a job no longer held, comes back as a message that says what to do next. |
 | `ai_job_picture` | `ai_picture.rs` | A picture named in the input of a job Claude Code holds, as an MCP image and nothing else (Claude Code drops images beside `structuredContent`), so a job can be done when the app runs on a server. |
 | `apply_changes`, `check_changes` | `changes/batch.rs` | A batch of changes in one transaction, in order: the first refusal rolls all back and names the change. `check_changes` runs the same batch and rolls it back, for the owner to read before approving; it only reads, so it is allowed without asking, while `apply_changes` and `undo_action` ask each time. |
-| `Change`, `Params`, `Answer` | `changes/mod.rs` | The changes: `set_mark` and `clear_mark` (an item, or a Writing subscale), `approve_feedback`, `give_time` (1 to 60 minutes), `set_test_students`, `set_group_students`, `add_student`, `create_test`, `open_lesson`, `set_test_times` (step 9). A change that names a student gives `expect_name`, checked case ignored. |
-| `marks`, `feedback`, `time`, `members`, `accounts` | `changes/*.rs` | Each change and its undo. They call the teacher's own functions in the batch's transaction (`results::change::change_in`, `results::feedback::approve_in`, `attempts::teacher::grant_in`, `auth::create_unclaimed_student`), as Claude Code's account (`role = 'assistant'`, migration 0030), and read the value before for the journal. |
+| `Change`, `Params`, `Answer` | `changes/mod.rs` | The changes: `set_mark` and `clear_mark` (an item, or a Writing subscale), `approve_feedback`, `give_time` (1 to 60 minutes), `set_test_students`, `set_group_students`, `add_student`, `reset_attempt`, `free_student_name`, `unlock_student` (step 7), `create_test`, `open_lesson`, `set_test_times` (step 9). A change that names a student gives `expect_name`, checked case ignored. |
+| `marks`, `feedback`, `time`, `members`, `accounts`, `attempts`, `logins` | `changes/*.rs` | Each change and its undo. They call the teacher's own functions in the batch's transaction (`results::change::change_in`, `results::feedback::approve_in`, `attempts::teacher::grant_in`, `auth::create_unclaimed_student`, `attempts::reset::reset_in`, `auth::free_student_name`), as Claude Code's account (`role = 'assistant'`, migration 0030), and read the value before for the journal. |
 | `similar()`, `edits()` | `changes/similar.rs` | Names that may be one student: a shared word of 3 letters or more, or at most 2 letters apart. `add_student` lists such students. Tested in `similar_tests.rs`. |
 | journal | `changes/journal.rs` | `mcp_batches` and `mcp_actions`: the batch's model id, each change with its input, reason, values before and after, and when it was undone, by which model and why. |
-| `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time` is never undone (its ledger is never rewritten): alone it is refused, in a batch it is kept and the answer says so. `add_student` is undone only while nobody claimed the name or started a test. |
+| `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time`, `free_student_name` and `unlock_student` are never undone (the time's ledger is never rewritten, the old password is not kept, the failed logins live in memory): alone they are refused, in a batch they are kept and the answer says so. `reset_attempt` is undone while the student has not started again; a mark or feedback change is refused once a reset replaced its attempt. `add_student` is undone only while nobody claimed the name or started a test. |
 | `flag_student`, `withdraw_flag` | `flags/` | Claude Code's integrity review of a part or a whole attempt: its signs as flags with a confidence and evidence, none when clean; a later review of the part replaces them; a flag withdrawn with a reason. Journalled in `mcp_actions`, undone by `undo_action`. Its README lists the files. |
 | `find_exam_parts` | `exam_parts.rs` | Sections of the bank's published exams by level (or its first part, `B2`), skill (or `use_of_english`), part (words of the title) and topic words (any, in the title, stimulus or questions; most matched first), 30 at most. |
 | `key_mismatches`, `propose_key_answer` | `key/` | The gap answers the key marked wrong, grouped across students, and Claude Code's key check: proposals waiting for the teacher (`results::proposals`), none when nothing should count; journalled, undone by `undo_action` while they wait. `KeyState` gives `pipeline_status` whether a work's key gaps were checked. Its README lists the files. |

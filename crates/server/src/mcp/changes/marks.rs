@@ -7,7 +7,7 @@ use sqlx::PgConnection;
 
 use super::{
     Change, ClearMark, SetMark, WorkOf,
-    outcome::{Context, Outcome, checked_name, server},
+    outcome::{Context, Outcome, checked_name, journalled_attempt, server},
 };
 use crate::{
     mcp::shared::work_link,
@@ -99,7 +99,7 @@ async fn marked(
     let attempt = started(connection, item.work).await?;
     let before = state(connection, attempt, item).await?;
     changed(connection, context, item, change).await?;
-    let after = state(connection, attempt, item).await?;
+    let mut after = state(connection, attempt, item).await?;
     let what = format!(
         "{name}: item {}{}, {} → {} marks",
         item.id,
@@ -109,6 +109,8 @@ async fn marked(
         shown(&after)
     );
     let link = work_link(&context.app, item.work.test, item.work.who.student);
+    // The undo checks the attempt is still this one (a reset since).
+    after["attempt"] = attempt.into();
     Ok(Outcome::new(what, Some(link), before, after))
 }
 
@@ -225,7 +227,7 @@ pub async fn undo(
         Change::ClearMark(input) => item_of(&input.work, input.item, input.subscale.as_deref()),
         _ => return Err("not a mark change".to_owned()),
     };
-    let attempt = started(connection, item.work).await?;
+    let attempt = journalled_attempt(connection, item.work, after).await?;
     let now = state(connection, attempt, item).await?;
     if now["hand_mark"].as_f64() != after["hand_mark"].as_f64() {
         return Err(format!(

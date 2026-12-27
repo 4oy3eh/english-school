@@ -2,7 +2,8 @@
 //! with the answer, the key and the marks, the Writing texts with their
 //! subscales, the feedback. The words of questions, answers and keys are
 //! the feedback prompt's own (`results::feedback_prompt`), so a choice is
-//! named by its words, never by a letter the student did not see.
+//! named by its words, never by a letter the student did not see. An
+//! attempt a reset replaced is listed, and read with `attempt`.
 
 use std::collections::HashMap;
 
@@ -10,12 +11,13 @@ use rmcp::Json;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sqlx::PgConnection;
 
 use super::{
     pipeline::feedback_state,
     shared::{
-        ToolResult, app_address, failed, fence_id, fenced, student_name, test_title, wire_name,
-        work_link,
+        ToolResult, app_address, failed, fence_id, fenced, local_time, student_name, test_title,
+        wire_name, work_link,
     },
     views::{SkillView, TimeView, Total},
 };
@@ -38,6 +40,9 @@ pub struct Params {
     pub test_id: i64,
     /// The student's id, from `list_students` or `test_status`.
     pub student_id: i64,
+    /// An attempt a reset replaced, from `replaced_attempts`; none for the
+    /// current attempt.
+    pub attempt: Option<i64>,
 }
 
 /// The answer of `student_work`.
@@ -47,6 +52,15 @@ pub struct Answer {
     pub title: String,
     /// The username.
     pub username: String,
+    /// The attempt shown.
+    pub attempt: i64,
+    /// It is an attempt a reset replaced, kept for the integrity review: its
+    /// marks are not the student's result.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub replaced: bool,
+    /// The attempts at this test that resets replaced, oldest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub replaced_attempts: Vec<ReplacedAttempt>,
     /// The id in the `<student-text-ID>` tags around the student's texts.
     pub fence: String,
     /// Where the student's time stands.
@@ -69,6 +83,19 @@ pub struct Answer {
     pub feedback: Option<FeedbackRow>,
     /// The teacher's page of the work.
     pub link: String,
+}
+
+/// An attempt a reset replaced.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ReplacedAttempt {
+    /// Its id, for `attempt`.
+    pub attempt: i64,
+    /// When it started, local time.
+    pub started: String,
+    /// When the reset replaced it, local time.
+    pub replaced: String,
+    /// Who reset it.
+    pub by: String,
 }
 
 /// One question with the student's answer and its marks.
@@ -147,9 +174,8 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
     let mut connection = (state.pool.acquire().await).map_err(|e| failed("read a work", &e))?;
     let title = test_title(&mut connection, params.test_id).await?;
     let username = student_name(&mut connection, params.student_id).await?;
-    let attempt = (attempt_of(&mut connection, params.test_id, params.student_id).await)
-        .map_err(|error| failed("read a work", &error))?
-        .ok_or_else(|| format!("{username} has not started test {}", params.test_id))?;
+    let replaced_attempts = replaced(&mut connection, params.test_id, params.student_id).await?;
+    let attempt = chosen(&mut connection, &params, &username, &replaced_attempts).await?;
     drop(connection);
     let work = read(state, attempt)
         .await
@@ -172,9 +198,77 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
         skills: SkillView::all(&work.skills),
         title,
         username,
+        attempt,
+        replaced: params.attempt.is_some(),
+        replaced_attempts,
         fence,
         link,
     }))
+}
+
+/// The attempt `params` asks for: the replaced one named, else the
+/// current one.
+async fn chosen(
+    connection: &mut PgConnection,
+    params: &Params,
+    username: &str,
+    replaced: &[ReplacedAttempt],
+) -> Result<i64, String> {
+    if let Some(asked) = params.attempt {
+        return (replaced.iter().any(|each| each.attempt == asked))
+            .then_some(asked)
+            .ok_or_else(|| {
+                format!("attempt {asked} is not one of {username}'s replaced attempts at this test")
+            });
+    }
+    (attempt_of(connection, params.test_id, params.student_id).await)
+        .map_err(|error| failed("read a work", &error))?
+        .ok_or_else(|| not_started(username, params.test_id, replaced))
+}
+
+/// The message for a student with no current attempt at test `test`.
+fn not_started(username: &str, test: i64, replaced: &[ReplacedAttempt]) -> String {
+    if replaced.is_empty() {
+        return format!("{username} has not started test {test}");
+    }
+    let ids: Vec<String> = replaced
+        .iter()
+        .map(|each| each.attempt.to_string())
+        .collect();
+    format!(
+        "{username}'s attempt at test {test} was reset and no new one started yet; the replaced          attempts {} are read with `attempt`",
+        ids.join(", ")
+    )
+}
+
+/// The attempts of `student` at test `test` that resets replaced, oldest
+/// first.
+async fn replaced(
+    connection: &mut PgConnection,
+    test: i64,
+    student: i64,
+) -> Result<Vec<ReplacedAttempt>, String> {
+    let rows = sqlx::query!(
+        r#"SELECT t.id, u.username,
+                  (extract(epoch FROM t.started_at) * 1000)::bigint AS "started_ms!",
+                  (extract(epoch FROM t.replaced_at) * 1000)::bigint AS "replaced_ms!"
+           FROM exam_attempts t JOIN users u ON u.id = t.replaced_by
+           WHERE t.assignment_id = $1 AND t.student_id = $2 AND t.replaced_at IS NOT NULL
+           ORDER BY t.id"#,
+        test,
+        student
+    )
+    .fetch_all(connection)
+    .await
+    .map_err(|error| failed("read the replaced attempts", &error))?;
+    Ok((rows.into_iter())
+        .map(|row| ReplacedAttempt {
+            attempt: row.id,
+            started: local_time(row.started_ms),
+            replaced: local_time(row.replaced_ms),
+            by: row.username,
+        })
+        .collect())
 }
 
 /// The work of `attempt`, graded first if its time just ran out.
