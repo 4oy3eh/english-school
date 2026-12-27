@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM group_members WHERE group_id = $1 AND student_id = $2\n             RETURNING 0::smallint AS \"extra!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "extra!",
+        "type_info": "Int2",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f5fe044981a6812d4f3101ef9b67bcc83f2610256644bcfb1e76e0c9fbe5698a"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE mcp_actions SET undone_at = now(), undo_reason = $2, undo_model_id = $3\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ade4153e4fd049fc38e9160996c0f06dd444f7eefca8dffd5771781d0be768f6"
+}

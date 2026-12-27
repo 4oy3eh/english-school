@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM assignment_students WHERE assignment_id = $1 AND student_id = $2\n             RETURNING extra_minutes",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "extra_minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "extra_minutes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e5b560c910a34252590f0a0751a67e4aef13fb7b23d93f031c8ec601ceac7bce"
+}
