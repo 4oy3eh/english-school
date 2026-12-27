@@ -14,3 +14,12 @@ seeked = "seeked"
 # "nd" is the ordinal suffix of 2nd and 22nd (`grading/numbers.rs`); the
 # autofix turned it into "and" and broke the number rule.
 nd = "nd"
+
+[default]
+# The student-report skill shows made-up misspelt answers as examples of
+# what a misspelling looks like; only these exact phrases are skipped, so
+# the words are still caught everywhere else.
+extend-ignore-re = [
+  '"recieve" for "receive"',
+  '"goverment" for\s+"government"',
+]
