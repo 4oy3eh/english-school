@@ -3,6 +3,23 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 2: AI jobs, also on a server
+
+- Four MCP tools for the app's AI jobs: `next_ai_job` takes the oldest job
+  whose turn is Claude Code's, `ai_job_picture` gives a picture of the job
+  as an image, `finish_ai_job` sends the result (a result of the wrong
+  shape comes back with the reason, and the job stays held) and
+  `fail_ai_job` passes the job to the next provider. They call the queue's
+  own functions, so the lease, the result checks and the `ai_calls` rows
+  are as before.
+- The `ai-worker` skill takes its jobs through these tools instead of curl.
+  The HTTP routes stay for a build without the tools, and the skill keeps a
+  section for them.
+- `school-server` in `.mcp.json` reaches the app on a server through an ssh
+  tunnel, with the server's token copied to a file outside the repository
+  (`.claude/mcp/README.md`). `/mcp` stays loopback only.
+- `DECISIONS.md`: "a skill takes its jobs over HTTP with curl" is replaced.
+
 ## 2026-12-27 — e2e: traces from CI, closed contexts, repeatable names
 
 - CI keeps `web/test-results` (the traces of the failed end-to-end tests)
