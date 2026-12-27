@@ -10,13 +10,13 @@ use std::time::Instant;
 use rmcp::{
     Json, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{Implementation, ServerCapabilities, ServerConfig},
+    model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
 };
 
 use super::{
-    ai_jobs, inbox, lesson_status, list_tests, pipeline, student_tests, student_work, students,
-    test_results, test_status,
+    ai_jobs, ai_picture, inbox, lesson_status, list_tests, pipeline, student_tests, student_work,
+    students, test_results, test_status,
 };
 use crate::AppState;
 
@@ -214,6 +214,22 @@ impl School {
         let started = Instant::now();
         let answer = ai_jobs::next(&self.state).await;
         log_call("next_ai_job", started);
+        answer
+    }
+
+    #[tool(
+        description = "One picture of an AI job you hold, as an image: `name` is one of the \
+                       file names in the job's `input.pictures`. Look at each before marking a \
+                       Writing task that refers to them.",
+        annotations(read_only_hint = true)
+    )]
+    async fn ai_job_picture(
+        &self,
+        Parameters(params): Parameters<ai_picture::Params>,
+    ) -> Result<CallToolResult, String> {
+        let started = Instant::now();
+        let answer = ai_picture::run(&self.state, params).await;
+        log_call("ai_job_picture", started);
         answer
     }
 

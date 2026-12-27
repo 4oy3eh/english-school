@@ -64,7 +64,8 @@ async fn call(app: &App, method: &str, params: Value) -> Result<Value, db::Error
 }
 
 /// Every tool, by name.
-const TOOLS: [&str; 12] = [
+const TOOLS: [&str; 13] = [
+    "ai_job_picture",
     "fail_ai_job",
     "finish_ai_job",
     "inbox",
@@ -207,7 +208,10 @@ async fn lists_the_tools_read_only_but_the_ai_jobs() -> Result<(), db::Error> {
         if writes {
             assert_eq!(tool["annotations"]["destructiveHint"], false, "{tool}");
         }
-        assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
+        // A picture is an image only: no structured part, so no output schema.
+        if tool["name"] != "ai_job_picture" {
+            assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
+        }
         assert!(
             tool["description"]
                 .as_str()
@@ -424,7 +428,6 @@ async fn claude_code_marks_a_writing_through_the_job_tools() -> Result<(), db::E
     let job = tool(&app, "next_ai_job", json!({})).await?["job"].clone();
     assert_eq!(job["kind"], "writing.grade");
     assert_eq!(job["lease_seconds"], 900);
-    assert_eq!(job["assets_dir"], app.assets_dir.display().to_string());
     let id = job["job_id"].clone();
     let send =
         |result: Value, model: &str| json!({ "job_id": id, "result": result, "model_id": model });
@@ -497,5 +500,43 @@ async fn a_job_given_back_or_kept_too_long_goes_on() -> Result<(), db::Error> {
 
     // Both failed on Claude Code, so neither comes back to it.
     assert_eq!(next().await?["job"], Value::Null);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_jobs_picture_comes_as_an_image_only_to_its_holder() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let png = [0x89, b'P', b'N', b'G', 1, 2, 3];
+    std::fs::create_dir_all(&app.assets_dir)?;
+    std::fs::write(app.assets_dir.join("7.png"), png)?;
+    std::fs::write(app.assets_dir.join("8.png"), png)?;
+    let input = json!({ "pictures": ["7.png"] });
+    let job = jobs::enqueue(app.database.pool(), "test.echo", &input).await?;
+    let ask = |name: &str| json!({ "job_id": job, "name": name });
+
+    let not_held = refused(&app, "ai_job_picture", ask("7.png")).await?;
+    assert!(not_held.contains("you do not hold job"), "{not_held}");
+    tool(&app, "next_ai_job", json!({})).await?;
+    let other = refused(&app, "ai_job_picture", ask("8.png")).await?;
+    assert!(other.contains("no picture named"), "{other}");
+
+    let result = call(
+        &app,
+        "tools/call",
+        json!({ "name": "ai_job_picture", "arguments": ask("7.png") }),
+    )
+    .await?;
+    assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(
+        result.get("structuredContent"),
+        None,
+        "Claude Code drops images beside it"
+    );
+    let image = &result["content"][0];
+    assert_eq!(
+        (image["type"].clone(), image["mimeType"].clone()),
+        (json!("image"), json!("image/png"))
+    );
+    assert_eq!(image["data"], "iVBORwECAw==");
     app.stop().await
 }

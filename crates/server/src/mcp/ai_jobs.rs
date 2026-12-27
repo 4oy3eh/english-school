@@ -41,9 +41,6 @@ pub struct TakenJob {
     /// Seconds Claude Code holds the job; after that it goes to the next
     /// provider and its result is refused.
     pub lease_seconds: u64,
-    /// The folder of the exams' pictures on this PC: the files `input`
-    /// names (`pictures`) are in it.
-    pub assets_dir: String,
 }
 
 /// The input of `finish_ai_job`.
@@ -97,15 +94,12 @@ pub async fn next(state: &AppState) -> ToolResult<NextAnswer> {
     else {
         return Ok(Json(NextAnswer { job: None }));
     };
-    let assets_dir = std::path::absolute(&state.assets_dir)
-        .map_err(|error| failed("find the assets folder", &error))?;
     Ok(Json(NextAnswer {
         job: Some(TakenJob {
             job_id: job.id,
             kind: job.kind,
             input: job.input,
             lease_seconds: SKILL_LEASE.as_secs(),
-            assets_dir: assets_dir.display().to_string(),
         }),
     }))
 }
