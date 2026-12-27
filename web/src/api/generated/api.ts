@@ -871,6 +871,74 @@ export interface Batch {
 }
 
 /**
+ * How sure Claude is of a sign; never "certain".
+ */
+export type Confidence = (typeof Confidence)[keyof typeof Confidence];
+
+export const Confidence = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+/**
+ * A sign of cheating, as the `integrity-review` skill names it (its
+ * section 3).
+ */
+export type Sign = (typeof Sign)[keyof typeof Sign];
+
+export const Sign = {
+  blocked_paste_after_return: "blocked_paste_after_return",
+  second_device: "second_device",
+  answers_known_before_return: "answers_known_before_return",
+  scripted_input: "scripted_input",
+  silence_then_burst: "silence_then_burst",
+  even_typing: "even_typing",
+  level_mismatch: "level_mismatch",
+  long_even_inserts: "long_even_inserts",
+  deleted_foreign_text: "deleted_foreign_text",
+  pace_inversion: "pace_inversion",
+  faster_than_native: "faster_than_native",
+  text_before_reading: "text_before_reading",
+  answers_without_text: "answers_without_text",
+  prompt_injection: "prompt_injection",
+  other: "other",
+} as const;
+
+/**
+ * A current flag of Claude Code's review.
+ */
+export interface ClaudeFlag {
+  /** When, RFC 3339 in UTC. */
+  at: string;
+  /** How sure. */
+  confidence: Confidence;
+  /**
+   * Raised while the attempt's time still ran, before the peers were
+   * done.
+   */
+  during_test: boolean;
+  /** What was seen, with the numbers, in Claude's words. */
+  evidence: string;
+  /** The flag's id. */
+  id: number;
+  /** The model that raised it. */
+  model_id: string;
+  /**
+   * The part's title.
+   * @nullable
+   */
+  part?: string | null;
+  /**
+   * The part the sign is in; none for the whole attempt.
+   * @nullable
+   */
+  section_id?: number | null;
+  /** The sign. */
+  sign: Sign;
+}
+
+/**
  * An event the runner page recorded.
  */
 export interface RecordedEvent {
@@ -1074,6 +1142,11 @@ export interface Flag {
  * How a student behaved during their attempt.
  */
 export interface Behaviour {
+  /**
+   * The current flags of Claude Code's integrity review, strongest
+   * first; empty when none.
+   */
+  claude_flags: ClaudeFlag[];
   /**
    * What the runner page recorded, page load by page load in the order
    * they came, each in the page's order.
@@ -3105,6 +3178,7 @@ export const WorkState = {
  */
 export interface StudentResult {
   attempt?: AttemptTime | null;
+  claude_flag?: Confidence | null;
   flag?: Severity | null;
   /** Marks by skill, in exam order; empty until marked. */
   skills: SkillMarks[];

@@ -1,5 +1,6 @@
 //! Pieces several tools answer with: an attempt's time, a flag of the
-//! integrity rules and the marks of a skill, each compact.
+//! integrity rules or of Claude Code's review and the marks of a skill,
+//! each compact.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -7,7 +8,10 @@ use serde::Serialize;
 use super::shared::{minutes_left, wire_name};
 use crate::{
     attempts::time::AttemptTime,
-    integrity::rules::{Flag, Severity},
+    integrity::{
+        reviews::{ClaudeFlag, Confidence, Sign},
+        rules::{Flag, Severity},
+    },
     results::table::SkillMarks,
 };
 
@@ -79,6 +83,39 @@ impl FlagView {
                     .ok()
                     .and_then(|finding| finding["rule"].as_str().map(str::to_owned))
                     .unwrap_or_default(),
+            })
+            .collect()
+    }
+}
+
+/// A current flag of Claude Code's own integrity review (`flag_student`).
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ClaudeFlagView {
+    /// The flag, for `withdraw_flag`.
+    pub flag_id: i64,
+    /// The sign.
+    pub sign: Sign,
+    /// `low`, `medium` or `high`.
+    pub confidence: Confidence,
+    /// The part; none for the whole attempt.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
+    /// Raised while the attempt's time still ran.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub during_test: bool,
+}
+
+impl ClaudeFlagView {
+    /// The views of `flags`, strongest first as they are read.
+    #[must_use]
+    pub fn all(flags: &[ClaudeFlag]) -> Vec<Self> {
+        (flags.iter())
+            .map(|flag| Self {
+                flag_id: flag.id,
+                sign: flag.sign,
+                confidence: flag.confidence,
+                part: flag.part.clone(),
+                during_test: flag.during_test,
             })
             .collect()
     }

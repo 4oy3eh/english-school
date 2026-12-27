@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE integrity_reviews SET undone_at = now() WHERE id = $1 AND undone_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "358181e9415185560edb9f438c84eedc246a3f676ae78f040531cf9ff98c8903"
+}

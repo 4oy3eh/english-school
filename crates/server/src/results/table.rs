@@ -24,7 +24,11 @@ use crate::{
     auth::{AuthSession, Role},
     db,
     exams::content::{ReportedSkill, from_text},
-    integrity::{read::strongest_flags, rules::Severity},
+    integrity::{
+        read::strongest_flags,
+        reviews::{Confidence, strongest_of_test},
+        rules::Severity,
+    },
     login,
 };
 
@@ -82,6 +86,9 @@ pub struct StudentResult {
     /// The strongest flag of the student's behaviour, if any; it never
     /// changes the marks.
     pub flag: Option<Severity>,
+    /// The strongest flag of Claude Code's integrity review, if any; it
+    /// never changes the marks either.
+    pub claude_flag: Option<Confidence>,
 }
 
 impl StudentResult {
@@ -158,6 +165,7 @@ pub async fn test_results(
     let mut marks = skill_marks(&mut connection, id).await?;
     let (times, now_ms) = times(&mut connection, Attempts::All).await?;
     let flags = strongest_flags(&mut connection, id).await?;
+    let claude = strongest_of_test(&mut connection, id).await?;
     let results = (students.into_iter())
         .map(|row| {
             let time = row
@@ -167,11 +175,10 @@ pub async fn test_results(
                 .and_then(|attempt| marks.remove(&attempt))
                 .unwrap_or_default();
             let student = (row.student_id, row.username);
-            let flag = row
-                .attempt_id
-                .and_then(|attempt| flags.get(&attempt).copied());
+            let attempt = row.attempt_id;
             StudentResult {
-                flag,
+                flag: attempt.and_then(|attempt| flags.get(&attempt).copied()),
+                claude_flag: attempt.and_then(|attempt| claude.get(&attempt).copied()),
                 ..result_of(
                     student,
                     time.map(|time| (time, now_ms)),
@@ -213,6 +220,7 @@ fn result_of(
         skills: if marked { skills } else { Vec::new() },
         waiting: if marked { waiting } else { 0 },
         flag: None,
+        claude_flag: None,
     }
 }
 

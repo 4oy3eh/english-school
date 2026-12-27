@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.sign, r.attempt_id, a.assignment_id, a.student_id, u.username,\n                  f.withdrawn_at IS NOT NULL AS \"withdrawn!\"\n           FROM review_flags f\n           JOIN integrity_reviews r ON r.id = f.review_id\n           JOIN exam_attempts a ON a.id = r.attempt_id\n           JOIN users u ON u.id = a.student_id\n           WHERE f.id = $1\n           FOR UPDATE OF f",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sign",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_flags",
+            "name": "sign"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "integrity_reviews",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "assignment_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "assignment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "withdrawn!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "48e815a8b1df3ee76e9b9e9cfd6934b9fb9f0c1a4b396f55c9dded08df9cb8ec"
+}

@@ -53,6 +53,10 @@ pub struct ResultRow {
     /// The strongest integrity flag: `weak`, `medium` or `strong`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flag: Option<String>,
+    /// The strongest flag of your own integrity review: `low`, `medium` or
+    /// `high`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claude_flag: Option<String>,
     /// The teacher's page of the work.
     pub link: String,
 }
@@ -83,6 +87,7 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
             skills: SkillView::all(&result.skills),
             total: Total::of(&result.skills),
             flag: result.flag.map(|flag| wire_name(&flag)),
+            claude_flag: result.claude_flag.map(|flag| wire_name(&flag)),
             student_id: result.student_id,
             username: result.username,
         })

@@ -272,6 +272,14 @@ msgstr "Файл завеликий."
 msgid "A lesson on this exam is open. End the lesson first."
 msgstr "За цим іспитом іде урок. Спершу завершіть урок."
 
+#: src/results/ClaudeFlags.tsx
+msgid "A level unlike the student's other work"
+msgstr "Рівень не такий, як в інших роботах учня"
+
+#: src/results/ClaudeFlags.tsx
+msgid "A long silence, then a burst of answers"
+msgstr "Довга тиша, потім шквал відповідей"
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "a mark for each half"
 msgstr "по балу за кожну половину"
@@ -296,9 +304,17 @@ msgstr "Відхилено вставку ззовні, символів: {chars
 msgid "a question"
 msgstr "питання"
 
+#: src/results/ClaudeFlags.tsx
+msgid "A refused paste right after coming back"
+msgstr "Відхилена вставка одразу після повернення"
+
 #: src/results/BehaviourEvent.tsx
 msgid "A script put {chars} characters into {question}"
 msgstr "{question}: скрипт вставив символів: {chars}"
+
+#: src/results/ClaudeFlags.tsx
+msgid "A second device"
+msgstr "Другий пристрій"
 
 #: src/results/Behaviour.tsx
 msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
@@ -494,6 +510,10 @@ msgstr "Група з такою назвою вже є. Виберіть інш
 msgid "Another name"
 msgstr "Інше ім'я"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Another sign"
+msgstr "Інша ознака"
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Відповідь {number}, перша половина {entry}"
@@ -530,6 +550,10 @@ msgstr "Відповіли"
 msgid "Answered {question}"
 msgstr "Відповідь: {question}"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Answered before the text could be read"
+msgstr "Відповідь раніше, ніж можна прочитати текст"
+
 #: src/pages/LessonPage.tsx
 msgid "Answering together."
 msgstr "Відповідаємо разом."
@@ -538,6 +562,14 @@ msgstr "Відповідаємо разом."
 #: src/lesson/StudentRows.tsx
 msgid "answering, {left} left"
 msgstr "відповідає, залишилося {left}"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Answers about text never on screen"
+msgstr "Відповіді про текст, якого не було на екрані"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Answers known before coming back"
+msgstr "Відповіді відомі до повернення"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
@@ -811,6 +843,22 @@ msgstr "Виберіть причину."
 msgid "Classroom network"
 msgstr "Мережа класу"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: high confidence"
+msgstr "Claude: висока впевненість"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: low confidence"
+msgstr "Claude: низька впевненість"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: medium confidence"
+msgstr "Claude: середня впевненість"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude's review"
+msgstr "Перевірка Claude"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
 msgstr "Очистити"
@@ -1010,6 +1058,10 @@ msgstr "Видалити тест"
 #: src/assignments/TestTable.tsx
 msgid "Delete the test {title}?"
 msgstr "Видалити тест «{title}»?"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Deleted text from elsewhere"
+msgstr "Видалений текст зі сторони"
 
 #: src/bank/ExamDialogs.tsx
 msgid "Deleting failed. Reload the page."
@@ -1439,6 +1491,10 @@ msgstr "Інструкції"
 #: src/editor/StimulusFields.tsx
 msgid "Instructions clip before it"
 msgstr "Інструкція перед ним"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Instructions to an AI in an answer"
+msgstr "Вказівки для ШІ у відповіді"
 
 #: src/bank/ExamDialogs.tsx
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
@@ -2380,6 +2436,18 @@ msgstr "Питання вибираються випадково з Reading і U
 msgid "Questions of {partTitle}"
 msgstr "Питання: {partTitle}"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Raised by {model} on {when}, during the test: the others had not finished, so the comparison with them is weaker."
+msgstr "Позначив {model} {when}, під час тесту: інші ще не закінчили, тому порівняння з ними слабше."
+
+#: src/results/ClaudeFlags.tsx
+msgid "Raised by {model} on {when}."
+msgstr "Позначив {model} {when}."
+
+#: src/results/ClaudeFlags.tsx
+msgid "Read faster than a native speaker"
+msgstr "Прочитано швидше за носія мови"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Reading"
@@ -2624,6 +2692,10 @@ msgstr "Перемішувати варіанти для кожного учня
 msgid "Skill"
 msgstr "Навичка"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Slow on short questions, fast on long texts"
+msgstr "Повільно на коротких питаннях, швидко на довгих текстах"
+
 #: src/runner/ReviewScreen.tsx
 msgid "Some answers are not saved yet. Check the connection and try again."
 msgstr "Частина відповідей ще не збережена. Перевірте з'єднання і спробуйте знову."
@@ -2810,6 +2882,10 @@ msgstr "Текст (залиште порожнім для окремих зап
 msgid "Text above the options"
 msgstr "Текст над варіантами"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Text added in long pieces, never revised"
+msgstr "Текст додано довгими шматками, без правок"
+
 #: src/editor/names.tsx
 msgid "Text or questions"
 msgstr "Текст або запитання"
@@ -2817,6 +2893,10 @@ msgstr "Текст або запитання"
 #: src/results/flags.tsx
 msgid "Text that came without typing"
 msgstr "Текст без набору"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Text typed by a script"
+msgstr "Текст набрано скриптом"
 
 #: src/editor/names.tsx
 msgid "Text with gaps"
@@ -3746,6 +3826,10 @@ msgstr "Слів у чернетках (медіана)"
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Письмо"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Writing typed too evenly"
+msgstr "Письмо набрано надто рівно"
 
 #: src/explanations/DraftItem.tsx
 msgid "Written by AI ({model}):"

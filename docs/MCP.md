@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 3 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 3 and 4a built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -164,6 +164,32 @@ reading the answers and recording the decision go through MCP tools.
   allowed without asking; `apply_changes` and `undo_action` are not in
   `.claude/settings.json`, so Claude Code asks each time.
 
+## Step 4a: what was found (2026-12-27)
+
+- **A review is its own row** (`integrity_reviews`, migration 0031), its
+  signs the flags (`review_flags`). A review with no sign says the part was
+  reviewed clean (owner, 2026-12-27): without it `pipeline_status` could
+  not tell a clean attempt from one never reviewed.
+- **Replacing without rewriting**: a flag is current while its review is
+  not undone, the flag is not withdrawn, and no later review covers its
+  part (the same part, or the whole attempt). So a review at the end of
+  the test replaces the flags raised during it, and `undo_action` on that
+  review brings them back by marking it undone, nothing deleted.
+- **A part is a section** (`part_id`, now on each question of
+  `student_work`). A Cambridge part spread over several sections
+  (`Reading Part 1 – Question 3`) is flagged by its first section; step 4b
+  decides whether a part needs a list.
+- **"Integrity reviewed"** in `pipeline_status` is a whole review after the
+  attempt's time stopped. Its next step `review_integrity` comes before the
+  feedback (the owner's order of the checking) unless the feedback is
+  approved already.
+- **The web lesson screen shows no flags** today, the rules' included, so
+  Claude's are on the results table and the work's behaviour only;
+  `lesson_status` lists them for Claude.
+- **The flags are journalled** in `mcp_actions` as batches of one change
+  (kinds `flag_student`, `withdraw_flag`), so `undo_action` serves them
+  without a second journal.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -213,13 +239,13 @@ Name, level, what goes in and out, what it replaces today, status.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1), without the parts to review and the key proposals: they come with their tables in steps 4 and 5 |
+| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1); a work not yet reviewed whole and Claude's medium or high flags since step 4a; the parts to review come in step 4b, the key proposals in step 5 |
 | `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | built (step 1) |
 | `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | built (step 1) |
 | `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | built (step 1) |
-| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and key gaps checked join in steps 4 and 5, the report once it is stored |
+| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and Claude's flags since step 4a (`review_integrity` comes before the feedback); key gaps checked in step 5, the report once it is stored |
 | `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | built (step 1) |
-| `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed; step 4 (owner, 2026-12-27: the raw events overflow an answer, its useful shape is group G's) |
+| `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed; step 4b (owner, 2026-12-27: the raw events overflow an answer, its useful shape is group G's) |
 | `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | built (step 1) |
 | `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | built (step 1) |
 | `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | built (step 1) |
@@ -367,14 +393,16 @@ before Claude judges.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `behaviour_timeline` (group A) | 0 | gains `part`, and the numbers `review.py` computes now, done by the server: time per question, returns and what was answered after one, pace against the student's own and the peers' | `export.sh` over ssh and most of `review.py` | proposed |
-| `flag_student` | flags | test, student, expect_name, part, the sign, confidence (low, medium, high, never "certain"), the evidence (events and numbers) → the flag; again on the same part replaces it | the skill's report as text | proposed |
-| `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | proposed |
+| `behaviour_timeline` (group A) | 0 | gains `part`, and the numbers `review.py` computes now, done by the server: time per question, returns and what was answered after one, pace against the student's own and the peers' | `export.sh` over ssh and most of `review.py` | proposed; step 4b |
+| `flag_student` | flags | test, student, expect_name, part (or none: the whole attempt), the signs, each with its confidence (low, medium, high, never "certain") and evidence → the flags; no sign: reviewed and clean; again on the same part replaces its flags, a whole review replaces all | the skill's report as text | built (step 4a) |
+| `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | built (step 4a) |
 
-- **Claude's flags are their own rows** (`review_flags`, new table: part,
-  sign, confidence, evidence, model id, time), shown beside the rules'
-  flags on the results and in the lesson screen, marked as Claude's.
-  Only teachers see them; the student never does.
+- **Claude's flags are their own rows** (`review_flags` under
+  `integrity_reviews`: part, sign, confidence, evidence, model id, time),
+  shown beside the rules' flags on the results table and the work's
+  behaviour, marked as Claude's, and in `lesson_status` (the web lesson
+  screen shows no flags yet). Only teachers see them; the student never
+  does.
 - **During the test the peers are not done yet**, so a comparison with
   them is weaker: a flag raised mid-test says so, and the skill reviews
   the whole attempt again at the end with every peer, raising, keeping
@@ -424,9 +452,14 @@ None now. The owner is thinking of more tools; each is added here as
 3. Built (2026-12-27): the journal, `apply_changes` with `set_mark`,
    `approve_feedback`, `give_time`, the students of a test and a group,
    `add_student`; `check_changes`; and `undo_action`.
-4. Group G: `review_flags`, `flag_student`, `withdraw_flag`,
-   `behaviour_timeline` with the timeline numbers; the `integrity-review`
-   skill moves to them.
+4. Group G, in two PRs (owner, 2026-12-27). 4a built (2026-12-27):
+   `review_flags`, `flag_student`, `withdraw_flag`, Claude's flags on the
+   teacher's pages, and the `integrity-review` skill records its verdict
+   with them. 4b: `behaviour_timeline` with the timeline numbers (`away`,
+   `parts`, `returns`, `pace` of `review.py`, peers from other tests
+   included), the parts finished and not reviewed in `inbox`; the skill
+   moves off `export.sh` for those reports. `writing`, `replay`,
+   `listening` and `devices` stay in `review.py` until later.
 5. `key_mismatches`, `propose_key_answer` and the teacher's list of
    proposals in the app.
 6. `colouring_work` with the rasteriser.

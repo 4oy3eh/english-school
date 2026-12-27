@@ -3,6 +3,29 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 4a: Claude's integrity flags
+
+- `flag_student` records Claude Code's integrity review of one part of a
+  student's attempt, or of the whole attempt: each sign of cheating with
+  its confidence (low, medium, high, never "certain") and its evidence. A
+  review with no sign says the part was reviewed and is clean. A later
+  review of the same part, or of the whole attempt, replaces the flags
+  before it; a review during the test says so.
+- `withdraw_flag` takes a flag back with a reason. Both are journalled like
+  the changes, and `undo_action` puts either back. Claude Code calls them
+  without asking: a flag never changes a mark or stops an attempt.
+- The teacher sees Claude's flags in a work's "Behaviour" ("Claude's
+  review": the sign, how sure, the part, the evidence, the model and the
+  day) and Claude's strongest flag in the results table. The student
+  never sees them.
+- `test_status`, `pipeline_status`, `lesson_status`, `test_results` and
+  `inbox` show Claude's flags beside the rules'. `pipeline_status` says
+  whether the whole attempt was reviewed, and its next step
+  `review_integrity` comes before the feedback. `student_work` gives each
+  question's `part_id`.
+- The `integrity-review` skill records each review with these tools.
+- New tables `integrity_reviews` and `review_flags` (migration 0031).
+
 ## 2026-12-27 — MCP server, step 3: changes in batches, journalled, undone
 
 - `apply_changes` makes a batch of changes the owner approved, in order and

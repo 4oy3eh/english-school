@@ -16,6 +16,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use super::{
     TAG, internal_error,
     read::{Kinds, RecordedEvent, Scope, answer_lengths, events_of},
+    reviews::{ClaudeFlag, current_flags},
     rules::{Flag, evaluate},
 };
 use crate::{
@@ -35,6 +36,9 @@ pub fn routes() -> OpenApiRouter<AppState> {
 pub struct Behaviour {
     /// What the rules found, strongest first; empty when nothing.
     flags: Vec<Flag>,
+    /// The current flags of Claude Code's integrity review, strongest
+    /// first; empty when none.
+    claude_flags: Vec<ClaudeFlag>,
     /// What the runner page recorded, page load by page load in the order
     /// they came, each in the page's order.
     events: Vec<RecordedEvent>,
@@ -77,7 +81,14 @@ async fn get_behaviour(
             .remove(&attempt)
             .unwrap_or_else(HashMap::new);
         let flags = evaluate(&events, &lengths);
-        Ok(Some(Behaviour { flags, events }))
+        let claude_flags = (current_flags(&mut connection, Some(attempt), None).await?)
+            .remove(&attempt)
+            .unwrap_or_default();
+        Ok(Some(Behaviour {
+            flags,
+            claude_flags,
+            events,
+        }))
     };
     read.await
         .map_err(|error: db::Error| internal_error("read behaviour", &*error))?

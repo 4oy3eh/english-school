@@ -289,9 +289,16 @@ it (`activeOptions={{ exact: true }}`).
   opened and paragraphs on screen (120 events)", is on; a paragraph row
   reads "Reading Part 5: paragraphs 3–5 on screen", counted from 1.
   Nothing found
-  says "Nothing unusual was recorded." with an icon. In the results table
-  the strongest signal sits under where the work stands. The student never
-  sees any of it.
+  says "Nothing unusual was recorded." with an icon. Above the rules'
+  signals, when Claude's integrity review raised any (step 4a of
+  `docs/MCP.md`), an `h3` "Claude's review" and each of its flags in a
+  muted block: how sure as an icon (`Bot`) and words ("Claude: high
+  confidence", medium, low: the colour only repeats the word), the sign's
+  title, the part in muted text, the evidence in Claude's words, and
+  "Raised by claude-… on 27 Dec." in muted text, which says so when it was
+  during the test, before the others finished. In the results table the
+  strongest signal sits under where the work stands, and Claude's
+  strongest under it. The student never sees any of it.
 - **The report to print** ("Print the report" on the work page): its own
   page outside the shell, the teacher's theme, a column as wide as A4.
   On screen a bar ("Back to the work", "Print", the language: the report

@@ -304,6 +304,38 @@ contradicts one, with the numbers.
 Name each rule of the owner's (section 0) that changed how a sign was
 weighed, and the past case the new one resembles.
 
+## 5a. Record the review in the app
+
+After the report, write each student's result into the app with the MCP
+tool `flag_student` (`school` on this PC, `school-server` for the app on a
+server through its tunnel; `.claude/mcp/README.md`). The teacher then sees
+it on the results table and in the work's "Behaviour", marked as Claude's;
+the student never does, and no mark changes.
+
+- **One call per review**: the test, the student and `expect_name`, the
+  `part` reviewed (its `part_id` from `student_work`) or none for the whole
+  attempt, and the signs. Each sign takes its name (section 3; `other`
+  when none fits, the evidence saying which), its confidence and its
+  evidence. **No sign means "reviewed, nothing found"**: record a clean
+  student too, because `pipeline_status` counts the attempt as reviewed
+  only after a whole review.
+- **Confidence**: the report's strong is `high`, moderate `medium`, weak
+  `low`; "none" is no sign. Never more than `high`.
+- **Evidence**, in the language the owner writes to you: the moments in
+  local time, the numbers, the peers' numbers and how many peers, and any
+  rule of the owner's (`R<n>`) that changed the weight. The teacher reads it
+  in the app without this chat.
+- **During a test**: review each part once the student finished it and
+  call with that `part`; the answer says `during_test`. Once the test ends,
+  review the whole attempt again with every peer and call without `part`,
+  each sign with its own `part` (none for a sign of the whole attempt, such
+  as a second device). That whole review replaces every earlier flag of
+  the attempt: carry over each sign that still holds.
+- **A sign that did not hold**, or one the owner rejects in section 7:
+  `withdraw_flag` with the reason (the owner's own words when it is the
+  owner's verdict). `undo_action` undoes a review or a withdrawal recorded
+  by mistake; it asks the owner first.
+
 ## 6. Oral checks to suggest
 
 - The same kind of task, new content, under supervision, with the same
@@ -316,7 +348,8 @@ weighed, and the past case the new one resembles.
 ## 7. Record the owner's verdict
 
 When the owner decides on a reviewed student (accepts, rejects, calls it a
-false alarm, changes marks), record it in the content repository:
+false alarm, changes marks), withdraw the flags the owner rejects
+(section 5a), and record the verdict in the content repository:
 
 1. Append the case to `cases.md` on its template, newest first, under the
    next free number: test and group, device, the signals and confidence

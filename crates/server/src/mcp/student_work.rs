@@ -76,6 +76,8 @@ pub struct Answer {
 pub struct QuestionRow {
     /// The item's id.
     pub item_id: i64,
+    /// The part it is in: its section id, which `flag_student` takes.
+    pub part_id: i64,
     /// Where it is, such as "Reading Part 3, question 2".
     pub place: String,
     /// The question, shortened.
@@ -192,6 +194,7 @@ fn questions(work: &Work, texts: &HashMap<i64, &str>, fence: &str) -> Vec<Questi
             let answer = answer_words(&exam_item.item, texts.get(&exam_item.id).unwrap_or(&""));
             rows.push(QuestionRow {
                 item_id: exam_item.id,
+                part_id: section.id,
                 place: format!("{}, question {number}", section.title),
                 question: question(&exam_item.item),
                 answer: shown_answer(&exam_item.item, &answer, fence),

@@ -181,6 +181,7 @@ mod tests {
             skills,
             waiting: 0,
             flag: None,
+            claude_flag: None,
         }
     }
 
