@@ -116,6 +116,10 @@ followed by bullet points.
 - Fix: time away no longer counts while another page of the test is in
   front. A second tab left hidden in the background made the whole span
   "away" in `parts`, `where` and the new reports.
+- "Known limits" moves from `SKILL.md` to `limits.md` beside it, which
+  the skill reads before the report: with the owner's verdicts (steps 0
+  and 7) and the new reports, `SKILL.md` went over the 5000 tokens the
+  Agent Skills spec recommends (agnix).
 
 ## 2026-12-26 — MCP server spec (draft)
 
