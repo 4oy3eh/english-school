@@ -81,8 +81,9 @@ After the exam days the owner set this order. One PR each, a session each.
    `apply_changes` and `undo_action` with the journal, as Claude Code's
    own account. Step 4 split in two (owner, 2026-12-27): 4a built
    (2026-12-27): `flag_student` and `withdraw_flag`, Claude's flags on the
-   results and the behaviour of a work; 4b (`behaviour_timeline` with the
-   numbers `review.py` computes) next.
+   results and the behaviour of a work; 4b built (2026-12-27):
+   `behaviour_timeline` with the numbers `review.py` computed, the parts
+   finished and not reviewed in `inbox`. Step 5 next.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),

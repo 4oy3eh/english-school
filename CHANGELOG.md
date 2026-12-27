@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 4b: the behaviour timeline
+
+- `behaviour_timeline` gives the numbers of one student's behaviour at a
+  test that the `integrity-review` skill read from `review.py`, computed by
+  the server: each leave and the minute after it (`away`), each part's
+  visits, time on screen and answer pace (`parts`), read questions answered
+  within 2 s of a return against reading time (`returns`), each read
+  part's pace against the peers and the pace inversion (`pace`), and where
+  the student was between two local times (`from`, `to`). The peers are
+  the test's other attempts and the attempts of other tests that share its
+  questions by content. The constants are `review.py`'s; on the same data
+  both give the same numbers.
+- `inbox` lists the parts students finished (moved on after answering, or
+  handed in) that Claude has not reviewed for cheating yet.
+- The `integrity-review` skill reads those reports through the tool, on
+  this PC and on a server; the export and `review.py` stay for Writing,
+  replays, Listening, the full timeline and the devices.
+
 ## 2026-12-27 — MCP server, step 4a: Claude's integrity flags
 
 - `flag_student` records Claude Code's integrity review of one part of a
