@@ -124,6 +124,13 @@ reading the answers and recording the decision go through MCP tools.
 - **The job inputs fit Claude Code's limit.** On the exam server's 162
   jobs (2026-12-27) the largest `attempt.feedback` input was 24,908
   characters and the largest `writing.grade` 7,607, against 50,000.
+- **Tried live with Claude Code on 2026-12-27.** On the exam server,
+  deployed with this branch: through the tunnel `school-server` listed the
+  13 tools, `inbox` answered and `next_ai_job` gave `{"job": null}`; without
+  the token `/mcp` answers `401`, and from the internet it never reaches the
+  app (Caddy passes only `/api/*`). On this PC a picture reached the model
+  as an image, not as base64 text, as some users had reported
+  (<https://claudeissues.com/issue/31208-bug-mcp-imagecontent-returned-as-text-in-tool-results-instead-of-native-image-bl>).
 - **The tools call the queue's own functions** (`ai::jobs`), so the lease,
   the check of a result's shape by its kind and the `ai_calls` row are the
   same as for the HTTP routes and the API providers.
