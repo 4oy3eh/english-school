@@ -3,6 +3,17 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — e2e: one test per exam section
+
+- `exam-items.spec.ts` checks each section of the made-up exam (sideways
+  scroll, axe, Impeccable) in a test of its own, with the default 30 s,
+  instead of all eight in one test with 120 s. That test took 53 s alone
+  and timed out in the local gate under load (2026-12-27, phone and
+  desktop). Its trace showed where the time went: Impeccable's detector,
+  about 5.5 s a section, in a process of its own and so outside the trace;
+  axe took under 1 s. The detector's time grows with the page's DOM and
+  CSS, so the sections now spread over the workers instead.
+
 ## 2026-12-27 — MCP server, step 2: AI jobs, also on a server
 
 - Four MCP tools for the app's AI jobs: `next_ai_job` takes the oldest job
