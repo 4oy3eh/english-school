@@ -251,8 +251,8 @@ pub async fn given_wrong(
          JOIN exam_attempts t ON t.id = a.attempt_id
          JOIN exam_items i ON i.id = a.item_id
          JOIN attempt_marks m ON m.attempt_id = a.attempt_id AND m.item_id = a.item_id
-         WHERE t.assignment_id = $1 AND COALESCE(i.lineage, i.id) = $2
-           AND m.by_key < m.max_marks
+         WHERE t.assignment_id = $1 AND t.replaced_at IS NULL
+           AND COALESCE(i.lineage, i.id) = $2 AND m.by_key < m.max_marks
          ORDER BY t.id",
         test,
         line

@@ -131,7 +131,7 @@ pub async fn stop_in(connection: &mut PgConnection, id: i64) -> Result<Option<u3
         return Ok(None);
     }
     let attempts = sqlx::query_scalar!(
-        "SELECT id FROM exam_attempts WHERE assignment_id = $1 ORDER BY id",
+        "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND replaced_at IS NULL ORDER BY id",
         id
     )
     .fetch_all(&mut *connection)

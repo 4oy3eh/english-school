@@ -17,7 +17,7 @@ pub enum Attempts {
     OfStudent(i64),
     /// This attempt.
     One(i64),
-    /// The attempts at this test.
+    /// The current attempts at this test: none a reset replaced.
     OfTest(i64),
 }
 
@@ -51,7 +51,7 @@ pub async fn times(
            JOIN assignment_students s
                ON s.assignment_id = t.assignment_id AND s.student_id = t.student_id
            WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)
-               AND ($3::bigint IS NULL OR t.assignment_id = $3)"#,
+               AND ($3::bigint IS NULL OR (t.assignment_id = $3 AND t.replaced_at IS NULL))"#,
         attempt,
         student,
         test
@@ -91,7 +91,7 @@ async fn events(
            FROM attempt_time_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
            WHERE ($1::bigint IS NULL OR t.id = $1) AND ($2::bigint IS NULL OR t.student_id = $2)
-               AND ($3::bigint IS NULL OR t.assignment_id = $3)
+               AND ($3::bigint IS NULL OR (t.assignment_id = $3 AND t.replaced_at IS NULL))
            ORDER BY e.attempt_id, e.id"#,
         attempt,
         student,

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT g.attempt_id, g.stopped_ms FROM attempt_gradings g\n             JOIN exam_attempts t ON t.id = g.attempt_id WHERE t.assignment_id = $1",
+  "query": "SELECT g.attempt_id, g.stopped_ms FROM attempt_gradings g\n             JOIN exam_attempts t ON t.id = g.attempt_id\n             WHERE t.assignment_id = $1 AND t.replaced_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "242c2109e5a7f2a212a7be63eff857501685c94144c3acdbf1dfc07ec96fbc55"
+  "hash": "109668a7ebd42076d6b6334cf5ee079f41ef8c1866aba40db23e598b674aae9c"
 }

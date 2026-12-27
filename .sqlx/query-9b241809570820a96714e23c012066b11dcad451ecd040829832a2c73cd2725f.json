@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.student_id, u.username\n         FROM exam_attempts a JOIN users u ON u.id = a.student_id\n         WHERE a.assignment_id = $1",
+  "query": "SELECT a.id, a.student_id, u.username\n         FROM exam_attempts a JOIN users u ON u.id = a.student_id\n         WHERE a.assignment_id = $1 AND a.replaced_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "01f2ed69bb1286bb4dc1b263144d7cb2091e416411ca437a90895727ce0c3ac5"
+  "hash": "9b241809570820a96714e23c012066b11dcad451ecd040829832a2c73cd2725f"
 }

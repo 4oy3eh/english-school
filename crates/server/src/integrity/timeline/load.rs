@@ -72,11 +72,13 @@ async fn peer_ids(
                WHERE a.id = $1)
            SELECT a.id AS "id!", a.assignment_id AS "test!" FROM exam_attempts a
            WHERE a.assignment_id = (SELECT assignment_id FROM exam_attempts WHERE id = $1)
+             AND (a.replaced_at IS NULL OR a.id = $1)
            UNION
            SELECT a.id, a.assignment_id FROM exam_attempts a
            JOIN exam_sections s ON s.version_id = a.version_id
            JOIN exam_items i ON i.section_id = s.id
            WHERE i.content - 'id' IN (SELECT content FROM mine)
+             AND (a.replaced_at IS NULL OR a.id = $1)
            ORDER BY 1"#,
         attempt
     )
@@ -246,7 +248,7 @@ async fn test_shape(connection: &mut PgConnection, test: i64) -> Result<TestShap
     let students = sqlx::query!(
         "SELECT a.id, a.student_id, u.username
          FROM exam_attempts a JOIN users u ON u.id = a.student_id
-         WHERE a.assignment_id = $1",
+         WHERE a.assignment_id = $1 AND a.replaced_at IS NULL",
         test
     )
     .fetch_all(&mut *connection)

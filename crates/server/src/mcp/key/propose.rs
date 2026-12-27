@@ -123,7 +123,8 @@ async fn prepared<'a>(
         r#"SELECT i.content, COALESCE(i.lineage, i.id) AS "line!" FROM exam_items i
            JOIN exam_sections s ON s.id = i.section_id
            WHERE i.id = $1 AND EXISTS (SELECT 1 FROM exam_attempts t
-                                       WHERE t.assignment_id = $2 AND t.version_id = s.version_id)"#,
+                                       WHERE t.assignment_id = $2 AND t.version_id = s.version_id
+                                         AND t.replaced_at IS NULL)"#,
         input.item,
         test
     )
