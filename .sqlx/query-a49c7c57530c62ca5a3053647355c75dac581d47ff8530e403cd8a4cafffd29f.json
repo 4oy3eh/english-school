@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_jobs (kind, input, status, provider, claimed_at, result, finished_at)\n         VALUES ($1, $2, 'done', 'claude_code', clock_timestamp(), $3, clock_timestamp())\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a49c7c57530c62ca5a3053647355c75dac581d47ff8530e403cd8a4cafffd29f"
+}

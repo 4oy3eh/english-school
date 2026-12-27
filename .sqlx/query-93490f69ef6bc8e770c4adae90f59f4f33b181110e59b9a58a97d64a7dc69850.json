@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.job_id, j.status FROM explanation_jobs e\n         JOIN ai_jobs j ON j.id = e.job_id\n         LEFT JOIN explanation_reviews r ON r.job_id = e.job_id\n         WHERE e.exam_id = $1 AND e.line = $2 AND e.withdrawn_at IS NULL\n           AND r.job_id IS NULL AND j.status <> 'failed'\n         ORDER BY e.job_id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "job_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "job_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_jobs",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "93490f69ef6bc8e770c4adae90f59f4f33b181110e59b9a58a97d64a7dc69850"
+}

@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.job_id, e.basis, r.approved AS \"approved!\"\n           FROM explanation_jobs e JOIN explanation_reviews r ON r.job_id = e.job_id\n           WHERE e.exam_id = $1 AND e.line = $2 AND r.approved IS NOT NULL\n           ORDER BY r.reviewed_at DESC, r.job_id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "job_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "job_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "basis",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_jobs",
+            "name": "basis"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "approved!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "explanation_reviews",
+            "name": "approved"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "c11a396f8153e74b52f6d4c16d64e43830f166a9163dfebf6d3a6488dcd3d394"
+}

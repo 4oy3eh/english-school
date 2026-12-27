@@ -76,7 +76,7 @@ async fn candidates(connection: &mut PgConnection) -> Result<Vec<Candidate>, db:
                  WHERE v.state = 'published') c
            WHERE NOT EXISTS (SELECT 1 FROM explanation_jobs e JOIN ai_jobs j ON j.id = e.job_id
                              WHERE e.exam_id = c.exam_id AND e.line = c.line
-                               AND j.status <> 'failed')
+                               AND j.status <> 'failed' AND e.withdrawn_at IS NULL)
            ORDER BY random()"#
     )
     .fetch_all(connection)
@@ -311,7 +311,8 @@ fn ai_state(status: &str) -> AiState {
 }
 
 /// The drafts not marked yet, oldest first, or draft `job` alone, marked or
-/// not. A failed draft leaves the queue once its item is drafted again.
+/// not. A failed draft leaves the queue once its item is drafted again; a
+/// withdrawn one (`proposed::withdraw`) is never listed.
 async fn read_drafts(
     connection: &mut PgConnection,
     job: Option<i64>,
@@ -324,11 +325,12 @@ async fn read_drafts(
          FROM explanation_jobs e
          JOIN ai_jobs j ON j.id = e.job_id
          LEFT JOIN explanation_reviews r ON r.job_id = e.job_id
-         WHERE ($1::bigint IS NULL AND r.job_id IS NULL
+         WHERE e.withdrawn_at IS NULL AND (($1::bigint IS NULL AND r.job_id IS NULL
                 AND NOT (j.status = 'failed' AND EXISTS (
                     SELECT 1 FROM explanation_jobs n
-                    WHERE n.exam_id = e.exam_id AND n.line = e.line AND n.job_id > e.job_id)))
-            OR e.job_id = $1
+                    WHERE n.exam_id = e.exam_id AND n.line = e.line AND n.job_id > e.job_id
+                      AND n.withdrawn_at IS NULL)))
+            OR e.job_id = $1)
          ORDER BY e.job_id",
         job
     )
@@ -531,13 +533,21 @@ pub fn review_of(request: &ExplanationMark, draft: &Texts) -> Option<Review> {
 }
 
 /// Stores the mark `request` of `teacher` on draft `job`, again when it was
-/// marked before; the draft, or the status of the refusal.
+/// marked before; the draft, or the status of the refusal. The draft's row
+/// is held first, as a withdrawal holds it, so a draft withdrawn meanwhile
+/// is not found.
 async fn mark(
     connection: &mut PgConnection,
     job: i64,
     request: &ExplanationMark,
     teacher: i64,
 ) -> Result<Result<Draft, StatusCode>, db::Error> {
+    sqlx::query!(
+        "SELECT job_id FROM explanation_jobs WHERE job_id = $1 FOR UPDATE",
+        job
+    )
+    .fetch_optional(&mut *connection)
+    .await?;
     let Some(draft) = read_drafts(connection, Some(job)).await?.pop() else {
         return Ok(Err(StatusCode::NOT_FOUND));
     };

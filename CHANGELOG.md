@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 10: explanations of mistakes
+
+- `propose_explanation` writes Claude Code's explanation of why the key of
+  one question is right, in English, Ukrainian and Russian, as a draft in
+  the teacher's Explanations review, beside the AI's drafts ("Written by
+  AI" with the model). Nobody else sees it until the teacher approves it.
+  It is refused while a draft of the question waits, while an approved
+  explanation is current, after the teacher's "not worth explaining", and
+  for questions the app does not explain (listening, pictures, writing,
+  colouring). Journalled; `undo_action` withdraws a draft the teacher has
+  not marked. Claude Code calls it without asking.
+- The `mistake-analysis` skill: read a student's or a group's work, group
+  the wrong answers by cause (a grammar point, a word, a trap of the
+  part), decide which deserve an explanation, and propose them.
+- Migration 0036: a withdrawn draft is kept, out of the queue.
+- Approved explanations still show only in the exam's preview; students
+  get them later, in homework.
+
 ## 2026-12-27 — MCP server, step 6: a student's colouring as a picture
 
 - `colouring_work` draws a student's colouring (Movers) as a PNG: the

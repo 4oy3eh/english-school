@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 9): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 10): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -21,7 +21,9 @@ Step 6 draws a student's colouring as a picture for Claude to mark
 (`colouring/`). Step 7 adds the changes `reset_attempt`, `free_student_name` and
 `unlock_student`. Step 8 has group D: exam drafts imported and edited
 (`drafts/`, level 2: drafts only) and the data of a student's report
-(`report/`).
+(`report/`). Step 10 writes Claude
+Code's explanation of a question as a draft in the teacher's review
+(`explain.rs`).
 
 | Item | Where | What it does |
 |---|---|---|
@@ -46,12 +48,13 @@ Step 6 draws a student's colouring as a picture for Claude to mark
 | `marks`, `feedback`, `time`, `members`, `accounts`, `attempts`, `logins` | `changes/*.rs` | Each change and its undo. They call the teacher's own functions in the batch's transaction (`results::change::change_in`, `results::feedback::approve_in`, `attempts::teacher::grant_in`, `auth::create_unclaimed_student`, `attempts::reset::reset_in`, `auth::free_student_name`), as Claude Code's account (`role = 'assistant'`, migration 0030), and read the value before for the journal. |
 | `similar()`, `edits()` | `changes/similar.rs` | Names that may be one student: a shared word of 3 letters or more, or at most 2 letters apart. `add_student` lists such students. Tested in `similar_tests.rs`. |
 | journal | `changes/journal.rs` | `mcp_batches` and `mcp_actions`: the batch's model id, each change with its input, reason, values before and after, and when it was undone, by which model and why. |
-| `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time`, `free_student_name` and `unlock_student` are never undone (the time's ledger is never rewritten, the old password is not kept, the failed logins live in memory): alone they are refused, in a batch they are kept and the answer says so. `reset_attempt` is undone while the student has not started again; a mark or feedback change is refused once a reset replaced its attempt. `add_student` is undone only while nobody claimed the name or started a test. |
+| `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time`, `free_student_name` and `unlock_student` are never undone (the time's ledger is never rewritten, the old password is not kept, the failed logins live in memory): alone they are refused, in a batch they are kept and the answer says so. `reset_attempt` is undone while the student has not started again; a mark or feedback change is refused once a reset replaced its attempt. `add_student` is undone only while nobody claimed the name or started a test. An explanation draft is withdrawn while unmarked (`explain::undo`). |
 | `flag_student`, `withdraw_flag` | `flags/` | Claude Code's integrity review of a part or a whole attempt: its signs as flags with a confidence and evidence, none when clean; a later review of the part replaces them; a flag withdrawn with a reason. Journalled in `mcp_actions`, undone by `undo_action`. Its README lists the files. |
 | `find_exam_parts` | `exam_parts.rs` | Sections of the bank's published exams by level (or its first part, `B2`), skill (or `use_of_english`), part (words of the title) and topic words (any, in the title, stimulus or questions; most matched first), 30 at most. |
 | `key_mismatches`, `propose_key_answer` | `key/` | The gap answers the key marked wrong, grouped across students, and Claude Code's key check: proposals waiting for the teacher (`results::proposals`), none when nothing should count; journalled, undone by `undo_action` while they wait. `KeyState` gives `pipeline_status` whether a work's key gaps were checked. Its README lists the files. |
 | `import_exam_draft`, `edit_exam_draft`, `compose_exam_draft` | `drafts/` | An exam of the content folder imported as a draft by its folder's name; a new exam's draft of bank sections of one level (`exams::compose`); operations on an exam's draft (made from its current version when there is none), all or none, answered with the draft's outline. Journalled, never undone. Its README lists the files. |
 | `student_report_data` | `report/` | What the `student-report` skill writes one student's report from: the next step of the checking (`pipeline::row`), marks per skill and per paper (the section titles before " Part"), minutes allotted and used, the mistakes (answered, less than full marks, typed answers fenced), Writing's subscale marks and the AI's notes, the feedback, the rules' flags and Claude Code's with their evidence. `facts.rs` builds the pieces. |
+| `propose_explanation` | `explain.rs` | Level 2: Claude Code's explanation of a question (three languages, within the length it gives) stored as a draft in the teacher's explanations review (`crate::explanations::proposed`) and journalled as a batch of one change; refused for a question the app does not explain, in an unpublished version, with a draft waiting, a current approved text or the teacher's "not worth explaining". `undo` withdraws it while no teacher marked it. |
 | `TimeView`, `FlagView`, `ClaudeFlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share; the status tools show Claude's current flags beside the rules'. |
 | `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages (a work, a test's results, an exam's preview); times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
 

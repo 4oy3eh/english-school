@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE explanation_jobs SET withdrawn_at = now() WHERE job_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "851fa90610bce70819b4a21abeae71a4e4fbb76eab00391477e8b29de7c9f04a"
+}

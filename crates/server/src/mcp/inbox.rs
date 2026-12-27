@@ -246,7 +246,8 @@ async fn explanations(connection: &mut PgConnection) -> Result<Explanations, sql
                         AND later.job_id > e.job_id)) AS "failed!"
            FROM explanation_jobs e
            JOIN ai_jobs j ON j.id = e.job_id
-           LEFT JOIN explanation_reviews r ON r.job_id = e.job_id"#
+           LEFT JOIN explanation_reviews r ON r.job_id = e.job_id
+           WHERE e.withdrawn_at IS NULL"#
     )
     .fetch_one(connection)
     .await?;
