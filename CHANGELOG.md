@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 5: the key's wrong answers and proposals
+
+- `key_mismatches` lists the gap answers the key marked wrong at a test
+  (and no teacher marked), grouped by question and by answer across the
+  students: the place, the question, the key and its accepted variants,
+  each wrong answer with how many and who gave it, and its proposal.
+- `propose_key_answer` records Claude Code's check of those answers: the
+  ones that should count, each with its reason, or none. A proposal never
+  changes the key; it waits for the teacher. An answer already proposed,
+  approved or rejected is refused; `undo_action` withdraws a check whose
+  proposals still wait.
+- On a test's results the teacher sees "Answers Claude proposes for the
+  key": the question, the answer, the key, how many students gave it and
+  Claude's reason, with "Add to the key" (the exam is published with the
+  answer and every student who gave it gets the mark, as "Add this answer
+  to the key" does) and "Reject". Both ask first.
+- `pipeline_status` says whether a work's key gaps were checked and how
+  many proposals on its answers wait; its next steps gain `check_key`
+  (after the integrity review, before the feedback) and
+  `wait_teacher_key`. `inbox` lists the proposals waiting.
+
 ## 2026-12-27 — MCP server, step 4b: the behaviour timeline
 
 - `behaviour_timeline` gives the numbers of one student's behaviour at a
