@@ -10,7 +10,10 @@
       "mcp__school__student_work",
       "mcp__school__list_students",
       "mcp__school__student_tests",
-      "mcp__school__test_results"
+      "mcp__school__test_results",
+      "mcp__school__next_ai_job",
+      "mcp__school__finish_ai_job",
+      "mcp__school__fail_ai_job"
     ]
   },
   "hooks": {
