@@ -19,6 +19,7 @@ use axum::{
 use serde_json::{Value, json};
 use server::{
     AppState,
+    ai::Ai,
     auth::{self, Role},
     db,
     flashcards::Config,
@@ -34,6 +35,11 @@ use test_database::TestDatabase;
 
 /// Password of every test account.
 pub const PASSWORD: &str = "correct horse battery";
+
+/// The worker token of every test app: what the AI skill and the MCP
+/// client sign in with.
+#[allow(dead_code, reason = "read by the MCP tests, not by every test binary")]
+pub const WORKER_TOKEN: &str = "test-worker-token";
 
 /// Numbers the assets directories of the apps of one test binary.
 static NEXT_APP: AtomicUsize = AtomicUsize::new(0);
@@ -92,6 +98,10 @@ impl App {
         ));
         let mut state = AppState::new(pool.clone(), Config::default(), assets_dir.clone())?;
         state.network = Arc::new(network);
+        state.ai = Arc::new(Ai {
+            providers: Vec::new(),
+            worker_token: WORKER_TOKEN.to_owned(),
+        });
         let router = router(state);
         Ok(Self {
             database,
