@@ -15,7 +15,7 @@ uses its default signs.
 
 | File | What it holds |
 |---|---|
-| `SKILL.md` | The steps: read the owner's past verdicts and rules first, export, the reports, the signs (strong, medium, honest work), a pointer to `limits.md`, the report with a confidence level, the oral checks, and recording the owner's verdict on a new case. |
+| `SKILL.md` | The steps: read the owner's past verdicts and rules first, export, the reports, the signs (strong, medium, honest work), a pointer to `limits.md`, the report with a confidence level, the review recorded in the app (`flag_student`, `withdraw_flag` through MCP), the oral checks, and recording the owner's verdict on a new case. |
 | `limits.md` | The known limits of the data, read before the report: what the events cannot show. |
 | `scripts/export.sh` | Exports some attempts' events, answers, answer events, answer revisions, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |
 | `scripts/review.py` | `Data`, `Event`, `Step` (a revision replayed) and the reports: `away` (each leave and the minute after return), `parts` (pace and marks against the peers), `writing` (speed, saves and pauses placed in the text, exactly from the revisions), `replay` (every save of an answer, the text at each pause), `listening` (answers while the recording played or after), `timeline`, `where`, `devices`, `returns` (answers right after a return, faster than the question can be read) and `pace` (each read part's time against the same part in other attempts, other groups and versions included, and a pace inversion). Peers are matched by a question's content without its id (`content_key`), a part by sharing half its questions (`same_parts`). |

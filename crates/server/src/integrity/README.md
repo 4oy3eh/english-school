@@ -17,14 +17,15 @@ in `web/src/results/` (`Behaviour.tsx`).
 | `RecordedEvent`, `events_of`, `Kinds`, `answer_lengths`, `strongest_flags` | `read.rs` | The events of one attempt or of every attempt of a test, page load by page load (every kind for the teacher, only the kinds the rules read for the flags); the length of each saved answer; the strongest flag of each attempt for the results table. |
 | `Severity`, `Finding`, `Flag`, `EventRef`, `evaluate` | `rules.rs` | The rules, pure: the events and the answers' lengths give the flags, strongest first, each with the attempt's own numbers and the events it rests on (at most 40). A second browser, large refused pastes, text that came without typing. Tests: `rules_tests.rs`. |
 | `walk`, `tab_switching`, `time_away` | `presence.rs` | Leaving the test and coming back: every leave and every question's first answer, and the two rules built on them. Moves, opens and a device's info are left out of the walk (a test interleaves them and expects the same flags). |
-| `get_behaviour`, `Behaviour` | `teacher.rs` | The flags and the events of a student's attempt for the teacher. |
+| `Sign`, `Confidence`, `ClaudeFlag`, `current_flags`, `strongest_of_test`, `reviewed_of_test` | `reviews.rs` | Claude Code's reviews (`integrity_reviews`, `review_flags`, migration 0031), written by MCP (`mcp::flags`): the current flags of an attempt or a test (a later review of the same part or of the whole attempt replaces a flag; a withdrawn flag or an undone review counts no more), the strongest per attempt for the results table, the attempts reviewed whole after their time stopped. |
+| `get_behaviour`, `Behaviour` | `teacher.rs` | The rules' flags, Claude Code's current flags and the events of a student's attempt for the teacher. |
 
 Routes:
 
 | Route | Who | Answer |
 |---|---|---|
 | `POST /api/my/attempts/{id}/events` | Its student | `{"page", "events": [{"seq", "kind", "page_ms", …}]}`; `204`, also for events kept before and after the time stopped (the page sends what it could not); `404` for another's attempt or an item or a part outside its exam, `413` once the attempt holds 20 000 events other than moves and opens, `422` when an event breaks the rules of its kind; past 8 000 moves and opens those are skipped and the rest kept (`204`) |
-| `GET /api/assignments/{id}/students/{student_id}/behaviour` | Teacher | `{"flags": [{"severity", "finding": {"rule", …numbers}, "events": [{"page", "seq"}]}], "events": […]}`: the flags, strongest first, and the events of the student's attempt in the order of their page loads, each in the page's order; `404` when not started |
+| `GET /api/assignments/{id}/students/{student_id}/behaviour` | Teacher | `{"flags": [{"severity", "finding": {"rule", …numbers}, "events": [{"page", "seq"}]}], "claude_flags": [{"id", "section_id", "part", "sign", "confidence", "evidence", "during_test", "model_id", "at"}], "events": […]}`: the flags, strongest first, Claude Code's current flags, and the events of the student's attempt in the order of their page loads, each in the page's order; `404` when not started |
 
 The rules (thresholds from the old version):
 

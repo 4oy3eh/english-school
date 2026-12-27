@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 3): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 3 and 4a): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -12,7 +12,8 @@ Step 1 has the level 0 tools of group A: they only read. Step 2 has the AI
 job tools of group C: Claude Code takes a job of the queue (`crate::ai::jobs`)
 and sends back its result or its failure. Step 3 has the writes of level 1
 (`changes/`): batches the owner approves once, journalled, undone by
-`undo_action`.
+`undo_action`. Step 4a has Claude Code's integrity flags (`flags/`), written
+at once and journalled the same way.
 
 | Item | Where | What it does |
 |---|---|---|
@@ -36,7 +37,8 @@ and sends back its result or its failure. Step 3 has the writes of level 1
 | `similar()`, `edits()` | `changes/similar.rs` | Names that may be one student: a shared word of 3 letters or more, or at most 2 letters apart. `add_student` lists such students. Tested in `similar_tests.rs`. |
 | journal | `changes/journal.rs` | `mcp_batches` and `mcp_actions`: the batch's model id, each change with its input, reason, values before and after, and when it was undone, by which model and why. |
 | `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time` is never undone (its ledger is never rewritten): alone it is refused, in a batch it is kept and the answer says so. `add_student` is undone only while nobody claimed the name or started a test. |
-| `TimeView`, `FlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share. |
+| `flag_student`, `withdraw_flag` | `flags/` | Claude Code's integrity review of a part or a whole attempt: its signs as flags with a confidence and evidence, none when clean; a later review of the part replaces them; a flag withdrawn with a reason. Journalled in `mcp_actions`, undone by `undo_action`. Its README lists the files. |
+| `TimeView`, `FlagView`, `ClaudeFlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share; the status tools show Claude's current flags beside the rules'. |
 | `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages; times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
 
 How answers are made:
@@ -59,6 +61,6 @@ How answers are made:
   page, `<app>/teacher/tests/{test}/results/{student}`, `<app>` being the
   address the server listens on.
 
-Not here yet: `behaviour_timeline` moved to step 4 with the timeline's
-numbers; the cheating review per part and the key's proposals join `inbox`
-and `pipeline_status` with their tables (steps 4 and 5).
+Not here yet: `behaviour_timeline` with the timeline's numbers and the
+parts finished and not reviewed in `inbox` (step 4b); the key's proposals
+join `inbox` and `pipeline_status` with their table (step 5).
