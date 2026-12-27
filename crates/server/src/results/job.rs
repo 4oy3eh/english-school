@@ -126,7 +126,9 @@ pub async fn mark(
     let events = answer_events(&items, &marks, &answers, &moments, &last);
     store_marks(connection, id, &marks).await?;
     store_events(connection, id, sat.student_id, &events).await?;
-    feedback::queue_first(connection, id, &sat).await?;
+    if !sat.replaced {
+        feedback::queue_first(connection, id, &sat).await?;
+    }
     Ok(Marked {
         items: marks.len(),
         events: events.len(),
@@ -246,6 +248,9 @@ pub(super) struct SatAttempt {
     pub(super) started_ms: i64,
     /// The sections of the papers sat, with their keys.
     pub(super) sections: Vec<Section>,
+    /// A reset replaced it: marked by the key for the record, but no AI
+    /// job is queued for it.
+    pub(super) replaced: bool,
 }
 
 /// The student, level, start and sections of the papers sat of attempt
@@ -256,7 +261,8 @@ pub(super) async fn sat_attempt(
 ) -> Result<SatAttempt, db::Error> {
     let row = sqlx::query!(
         r#"SELECT t.student_id, t.version_id, v.exam_id, v.level, a.papers,
-                  (extract(epoch FROM t.started_at) * 1000)::bigint AS "started_ms!"
+                  (extract(epoch FROM t.started_at) * 1000)::bigint AS "started_ms!",
+                  t.replaced_at IS NOT NULL AS "replaced!"
            FROM exam_attempts t
            JOIN exam_versions v ON v.id = t.version_id
            JOIN assignments a ON a.id = t.assignment_id
@@ -277,6 +283,7 @@ pub(super) async fn sat_attempt(
         level,
         started_ms: row.started_ms,
         sections,
+        replaced: row.replaced,
     })
 }
 

@@ -12,11 +12,13 @@
 //! - `answers`: an answer stored with its revision log;
 //! - `student`: reading the attempt, saving answers, the part on screen,
 //!   submit and "Start" again;
-//! - `teacher`: "Give time".
+//! - `teacher`: "Give time";
+//! - [`reset`]: a new empty attempt, the old one kept and marked replaced.
 
 mod answers;
 pub mod ledger;
 pub mod listening;
+pub mod reset;
 pub mod splice;
 mod stop;
 mod student;
@@ -55,6 +57,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
     (student::routes())
         .merge(tracks::routes())
         .merge(teacher::routes())
+        .merge(reset::routes())
         .merge(stop::routes())
 }
 

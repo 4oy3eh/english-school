@@ -149,6 +149,7 @@ async fn read(connection: &mut PgConnection, test: i64) -> Result<Read, db::Erro
            JOIN users u ON u.id = s.student_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+                   AND t.replaced_at IS NULL
            LEFT JOIN exam_sections p ON p.id = t.section_id
            WHERE s.assignment_id = $1
            ORDER BY lower(u.username)"#,

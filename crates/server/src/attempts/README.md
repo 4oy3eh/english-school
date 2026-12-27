@@ -18,6 +18,7 @@ The rules are in `docs/DECISIONS.md`, "Exam runner".
 | `store_answer` | `answers.rs` | An answer stored with its revision unless a newer one is, and its change logged in `answer_revisions`, in the same transaction. |
 | student routes | `student.rs` | Reading the attempt, saving an answer, the part on screen, submit, "Start" again. |
 | "Give time" | `teacher.rs` | Minutes for one student's attempt. |
+| `Reset`, `reset_in`, `Restore`, `restore_in`, the reset route | `reset.rs` | A student starts again (step 7 of `docs/MCP.md`): the current attempt is marked replaced, never deleted, and the next join makes a new empty one; `restore_in` puts a replaced attempt back while no new one exists (`undo_action`). |
 | "Stop the exam", `stop_in()` | `stop.rs` | Every running attempt of an on-site test handed in and graded, and the test closed: nobody joins after it. `stop_in` does it all in a caller's transaction (MCP's `set_test_times`). |
 
 Routes:
@@ -31,6 +32,7 @@ Routes:
 | `POST /api/my/attempts/{id}/tracks/{section_id}` | Its student | The player's report on the track starting at that part: `{"action": "start"}`, `resume`, `ended`, or `progress`, `stopped`, `error` with `position_ms`; `200` with every track, also for a late report that changes nothing; `404` when no track starts there, `409` when the time stopped or the rules refuse it (not its turn, no plays left, a start during a play), `422` for a position outside 0–24 h. On site (step 5.1c) every report is `409`: the recordings play from the teacher's screen |
 | `POST /api/my/attempts/{id}/resume` | Its student | The minutes given after the time stopped run from now: `200` with the time; `409` when none wait |
 | `POST /api/assignments/{id}/stop` | Teacher | "Stop the exam" of an on-site test that started: `200 {"handed_in"}`, the attempts whose time ran, each handed in and graded as by its student; the test closes (`stopped_at`), so nobody joins after it, and the room's snapshots say `stopped`; `404`, `409` for a test in a window or one not started |
+| `POST /api/assignments/{id}/students/{student_id}/reset` | Teacher | `204`: the attempt is replaced, and the student starts a new empty one from their list of tests; `404` when the student has not started, `409` when the student could not start again now (the window is not open, on site the test is stopped or the student's time from its start is over, the exam is not published) or while the test's mock exam is checked together |
 | `POST /api/assignments/{id}/students/{student_id}/time` | Teacher | `{"minutes"}` 1–600: while the attempt runs its end moves, after it stopped they wait for "Start"; `200` with the time, `404` when the student has not started, `409` while the test's mock exam is checked together (its answers are on screen), `422` |
 
 A change of an attempt (a save, the part shown, a submit, a resume,
@@ -68,6 +70,15 @@ How it is stored:
   stands, how far the play got and the load errors in a row; no row is a
   track never started. Written with the attempt's row locked, like a
   submit. A track is named by the part that starts it.
+- `exam_attempts.replaced_at` and `replaced_by` (step 7 of `docs/MCP.md`)
+  mark an attempt a reset replaced. At most one attempt per student and
+  test is current (`replaced_at IS NULL`, a partial unique index); every
+  reader of "the attempt of a student at a test" reads the current one. A
+  replaced attempt keeps everything: its student's routes answer `404` to
+  a read and `409` to a write (the open page stops and reads again), it is
+  marked by the key when its time stops (its answer events are recorded)
+  but no AI job is queued for it, and it is not a peer in the rules'
+  flags.
 - The time is never stored as a deadline: it is computed from the ledger
   on every read, so an attempt's time ends without any job running.
 

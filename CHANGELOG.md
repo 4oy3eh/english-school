@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 7: reset an attempt, free a name, lift a login wait
+
+- `reset_attempt` (a change of `apply_changes`) gives a student a new
+  empty attempt at a test: the current one is kept, marked replaced, with
+  its answers, events, marks and flags; the student starts again from
+  their list of tests. Refused when the student could not start again now
+  (the test closed or stopped) or while a mock exam's answers are shown.
+  Undone while the student has not started again. The teacher's route
+  `POST /api/assignments/{id}/students/{student_id}/reset` does the same.
+- Every reader of a student's attempt at a test reads the current one;
+  a replaced attempt answers its student `404` and `409`, is still marked
+  by the key when its time stops, but gets no AI job. `student_work` lists
+  the replaced attempts and reads one with `attempt`.
+- `free_student_name` (a forgotten password: the student picks the name
+  again and sets a new one; no password passes through Claude) and
+  `unlock_student` (lifts the wait after failed logins), never undone.
+- An undo of a mark or a feedback approval is refused once a reset
+  replaced the attempt it was made on.
+- Migration 0035: `exam_attempts.replaced_at`, `replaced_by`, one current
+  attempt per student and test.
+
 ## 2026-12-27 — MCP server, step 9: tests, lessons and exams of parts
 
 - `find_exam_parts` finds sections of the bank's published exams by

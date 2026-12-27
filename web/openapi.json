@@ -1524,6 +1524,52 @@
         }
       }
     },
+    "/api/assignments/{id}/students/{student_id}/reset": {
+      "post": {
+        "tags": ["attempts"],
+        "summary": "Resets the attempt of a student of a test: the next time the student\nopens the test, a new empty attempt starts. The old attempt is kept,\nmarked replaced.",
+        "operationId": "reset_attempt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "description": "The student's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reset: the student starts again from their list of tests"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "The student has not started the test"
+          },
+          "409": {
+            "description": "The student could not start again now (the test is closed or stopped, their time from its start is over, or its exam is not published), or the test's mock exam is being checked together"
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/students/{student_id}/time": {
       "post": {
         "tags": ["attempts"],
@@ -3940,7 +3986,7 @@
             "description": "Not a student"
           },
           "404": {
-            "description": "No such attempt of the student"
+            "description": "No such attempt of the student, or a reset replaced it"
           }
         }
       }
@@ -4003,7 +4049,7 @@
             "description": "No such attempt of the student, or the item is not in its papers"
           },
           "409": {
-            "description": "The time ran out or the student submitted"
+            "description": "The time ran out or the student submitted, or a reset replaced the attempt"
           },
           "413": {
             "description": "The answer is over 256 KiB"
@@ -4104,7 +4150,7 @@
             "description": "No such attempt of the student"
           },
           "409": {
-            "description": "No minutes wait: the time runs, or nothing was given"
+            "description": "No minutes wait: the time runs, or nothing was given, or a reset replaced the attempt"
           }
         }
       }
@@ -4157,7 +4203,7 @@
             "description": "No such attempt of the student, or the part is not in its papers"
           },
           "409": {
-            "description": "The time ran out or the student submitted"
+            "description": "The time ran out or the student submitted, or a reset replaced the attempt"
           }
         }
       }
@@ -4200,7 +4246,7 @@
             "description": "No such attempt of the student"
           },
           "409": {
-            "description": "Its time is not running: it ran out or was submitted"
+            "description": "Its time is not running: it ran out or was submitted, or a reset replaced the attempt"
           }
         }
       }
@@ -4266,7 +4312,7 @@
             "description": "No such attempt of the student, or no track starts at the part"
           },
           "409": {
-            "description": "Refused: the test is on site (the teacher's player plays), the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"
+            "description": "Refused: the test is on site (the teacher's player plays), a reset replaced the attempt, the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"
           },
           "422": {
             "description": "The position is outside 0 to 24 hours"

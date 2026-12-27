@@ -42,7 +42,8 @@ impl KeyState {
         .await?;
         let stops = sqlx::query!(
             "SELECT g.attempt_id, g.stopped_ms FROM attempt_gradings g
-             JOIN exam_attempts t ON t.id = g.attempt_id WHERE t.assignment_id = $1",
+             JOIN exam_attempts t ON t.id = g.attempt_id
+             WHERE t.assignment_id = $1 AND t.replaced_at IS NULL",
             test
         )
         .fetch_all(&mut *connection)
@@ -51,7 +52,8 @@ impl KeyState {
             r#"SELECT i.id, COALESCE(i.lineage, i.id) AS "line!" FROM exam_items i
                JOIN exam_sections s ON s.id = i.section_id
                WHERE s.version_id IN
-                   (SELECT version_id FROM exam_attempts WHERE assignment_id = $1)"#,
+                   (SELECT version_id FROM exam_attempts
+                    WHERE assignment_id = $1 AND replaced_at IS NULL)"#,
             test
         )
         .fetch_all(&mut *connection)

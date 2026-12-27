@@ -200,7 +200,7 @@ mod tests {
     }
 
     /// Every route of the API, in the OpenAPI document's order.
-    const API_ROUTES: [&str; 79] = [
+    const API_ROUTES: [&str; 80] = [
         "/api/ai/feedback-language",
         "/api/ai/jobs/claim",
         "/api/ai/jobs/{id}/failure",
@@ -226,6 +226,7 @@ mod tests {
         "/api/assignments/{id}/students/{student_id}/marks/{item_id}/ai",
         "/api/assignments/{id}/students/{student_id}/marks/{item_id}/key",
         "/api/assignments/{id}/students/{student_id}/marks/{item_id}/subscales/{name}",
+        "/api/assignments/{id}/students/{student_id}/reset",
         "/api/assignments/{id}/students/{student_id}/time",
         "/api/assignments/{id}/students/{student_id}/work",
         "/api/cards/due",

@@ -207,6 +207,7 @@ pub async fn students_of(
            JOIN users u ON u.id = s.student_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+                   AND t.replaced_at IS NULL
            WHERE s.assignment_id = $1
            ORDER BY lower(u.username)"#,
         test

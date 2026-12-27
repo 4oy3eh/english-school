@@ -142,7 +142,8 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
 /// The student's attempt at the test, or the message when not started.
 async fn attempt_of(connection: &mut PgConnection, test: i64, student: i64) -> Result<i64, String> {
     sqlx::query_scalar!(
-        "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND student_id = $2",
+        "SELECT id FROM exam_attempts
+         WHERE assignment_id = $1 AND student_id = $2 AND replaced_at IS NULL",
         test,
         student
     )

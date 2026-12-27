@@ -24,8 +24,8 @@ use crate::AppState;
 const INSTRUCTIONS: &str = "The English School app on this PC: its tests, students, lessons and \
      the checking of their work. These tools only read, except the AI job tools, which take a \
      job of the app's queue and send back its result or its failure, and `apply_changes` and \
-     `undo_action`, which change marks, feedback, time, students, tests and lessons in \
-     batches: run a batch through `check_changes` first and show the owner what it would do. `flag_student` and \
+     `undo_action`, which change marks, feedback, time, students, attempts, logins, tests and \
+     lessons in batches: run a batch through `check_changes` first and show the owner what it would do. `flag_student` and \
      `withdraw_flag` record your integrity review of a student's attempt: signs of cheating, \
      advisory, seen only by teachers, never a verdict. `propose_key_answer` records your check of \
      a test's wrong answers: proposals the teacher approves or rejects in the app; it never \
@@ -148,7 +148,8 @@ impl School {
 
     #[tool(
         description = "One student's work at one test: each question with the answer, the key and \
-                       the marks; the Writing texts with their subscales; the feedback.",
+                       the marks; the Writing texts with their subscales; the feedback. Lists \
+                       the attempts a reset replaced; `attempt` reads one of them.",
         annotations(read_only_hint = true)
     )]
     async fn student_work(
@@ -369,7 +370,8 @@ impl School {
     #[tool(
         description = "Makes a batch of changes the owner approved, in order, all or none: \
                        marks, feedback for the report, minutes, the students of a test or a \
-                       group, a new student, a new test, a lesson room, a test's times. Each change has its reason; one that names a \
+                       group, a new student, a reset attempt, a freed name, a lifted login \
+                       wait, a new test, a lesson room, a test's times. Each change has its reason; one that names a \
                        student gives the expected name, and a mismatch refuses the batch. \
                        Every change is journalled with the values before it, for \
                        `undo_action`.",

@@ -170,7 +170,7 @@ async fn tests(state: &AppState, hours: u32, fence: &str) -> Result<Vec<TestInbo
            WHERE EXISTS (
                SELECT 1 FROM exam_attempts t
                LEFT JOIN attempt_gradings g ON g.attempt_id = t.id
-               WHERE t.assignment_id = a.id
+               WHERE t.assignment_id = a.id AND t.replaced_at IS NULL
                  AND (t.started_at >= now() - make_interval(hours => $1)
                       OR g.graded_at >= now() - make_interval(hours => $1)))
            ORDER BY a.id DESC"#,

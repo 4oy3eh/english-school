@@ -85,7 +85,10 @@ async fn a_checked_batch_changes_nothing_and_an_applied_one_is_undone() -> Resul
     );
     let gap = &checked["changes"][0];
     assert_eq!(gap["before"], json!({ "hand_mark": null, "awarded": 1.0 }));
-    assert_eq!(gap["after"], json!({ "hand_mark": 2.0, "awarded": 2.0 }));
+    assert_eq!(
+        gap["after"],
+        json!({ "hand_mark": 2.0, "awarded": 2.0, "attempt": started.attempt })
+    );
     assert_eq!(gap["change_id"], Value::Null);
     assert_eq!(
         total(&app, &started).await?,

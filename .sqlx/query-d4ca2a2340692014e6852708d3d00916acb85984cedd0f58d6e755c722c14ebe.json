@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, COALESCE(i.lineage, i.id) AS \"line!\" FROM exam_items i\n               JOIN exam_sections s ON s.id = i.section_id\n               WHERE s.version_id IN\n                   (SELECT version_id FROM exam_attempts\n                    WHERE assignment_id = $1 AND replaced_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "line!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "d4ca2a2340692014e6852708d3d00916acb85984cedd0f58d6e755c722c14ebe"
+}

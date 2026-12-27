@@ -627,6 +627,7 @@ async fn set_students(
                SELECT 1 FROM assignment_students s
                JOIN exam_attempts t
                    ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+                       AND t.replaced_at IS NULL
                JOIN UNNEST($2::bigint[], $3::smallint[]) AS given (student_id, extra_minutes)
                    ON given.student_id = s.student_id
                WHERE s.assignment_id = $1 AND given.extra_minutes <> s.extra_minutes

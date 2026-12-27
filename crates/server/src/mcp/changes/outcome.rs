@@ -6,10 +6,12 @@ use std::{fmt::Display, sync::Arc};
 use serde_json::Value;
 use sqlx::PgConnection;
 
-use super::Named;
+use super::{Named, WorkOf};
 use crate::{
     lessons::{Rooms, room::RoomSetup},
     mcp::shared::{failed, student_name},
+    results::work::attempt_of,
+    throttle::LoginThrottle,
 };
 
 /// What a change runs with.
@@ -21,6 +23,8 @@ pub struct Context {
     pub assistant: i64,
     /// The open lesson rooms.
     pub lessons: Arc<Rooms>,
+    /// The failed logins of each username.
+    pub logins: Arc<LoginThrottle>,
 }
 
 /// What a change did, before it is journalled.
@@ -52,6 +56,8 @@ pub enum AfterCommit {
     TestStopped(i64),
     /// A lesson room opens.
     OpenRoom(Box<RoomSetup>),
+    /// The failed logins of this username are forgotten.
+    ClearLogin(String),
 }
 
 impl Outcome {
@@ -110,4 +116,40 @@ pub async fn checked_name(connection: &mut PgConnection, who: &Named) -> Result<
             who.student, who.expect_name
         ))
     }
+}
+
+/// The current attempt of `work`, which a change journalled with `after`
+/// was made on: refused when a reset replaced that attempt since, so an
+/// undo never lands on the new one. A change journalled before resets
+/// existed names no attempt: refused when the student has a replaced one.
+///
+/// # Errors
+///
+/// The message for the model: reset since, not started, or the server's
+/// failure.
+pub async fn journalled_attempt(
+    connection: &mut PgConnection,
+    work: &WorkOf,
+    after: &Value,
+) -> Result<i64, String> {
+    let current = attempt_of(connection, work.test, work.who.student)
+        .await
+        .map_err(server("read an attempt"))?;
+    let reset_since = match after["attempt"].as_i64() {
+        Some(journalled) => current != Some(journalled),
+        None => sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM exam_attempts
+                              WHERE assignment_id = $1 AND student_id = $2
+                                AND replaced_at IS NOT NULL) AS "reset!""#,
+            work.test,
+            work.who.student
+        )
+        .fetch_one(&mut *connection)
+        .await
+        .map_err(server("read an attempt"))?,
+    };
+    if reset_since {
+        return Err("the student's attempt was reset since: the change was on the old one".into());
+    }
+    current.ok_or_else(|| "the student's attempt is gone".to_owned())
 }

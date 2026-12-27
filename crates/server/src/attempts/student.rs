@@ -65,6 +65,9 @@ pub(super) struct Owned {
     pub(super) papers: Vec<Paper>,
     /// The part last on the student's screen.
     section_id: Option<i64>,
+    /// A reset replaced it: the student reads it no more and it takes no
+    /// answers (`reset`).
+    pub(super) replaced: bool,
 }
 
 /// Attempt `id` when it is `student`'s; `None` otherwise.
@@ -75,7 +78,8 @@ pub(super) async fn owned(
 ) -> Result<Option<Owned>, db::Error> {
     let Some(row) = sqlx::query!(
         r#"SELECT t.assignment_id, a.kind = 'on_site' AS "on_site!", t.version_id, t.section_id,
-                v.exam_id, v.level, a.title, a.papers
+                v.exam_id, v.level, a.title, a.papers,
+                t.replaced_at IS NOT NULL AS "replaced!"
          FROM exam_attempts t
          JOIN exam_versions v ON v.id = t.version_id
          JOIN assignments a ON a.id = t.assignment_id
@@ -99,6 +103,7 @@ pub(super) async fn owned(
             .map(|paper| from_text(paper))
             .collect::<Result<_, _>>()?,
         section_id: row.section_id,
+        replaced: row.replaced,
     }))
 }
 
@@ -152,7 +157,7 @@ struct SavedAnswer {
         (status = OK, description = "The attempt", body = AttemptView),
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
-        (status = NOT_FOUND, description = "No such attempt of the student"),
+        (status = NOT_FOUND, description = "No such attempt of the student, or a reset replaced it"),
     ),
 )]
 async fn get_attempt(
@@ -178,6 +183,9 @@ async fn attempt_view(
     let Some(attempt) = owned(&mut connection, id, student).await? else {
         return Ok(None);
     };
+    if attempt.replaced {
+        return Ok(None);
+    }
     let (mut times, now_ms) = times(&mut connection, Attempts::One(id)).await?;
     let Some(time) = times.remove(&id) else {
         return Ok(None);
@@ -267,7 +275,7 @@ fn respond(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or the item is not in its papers"),
-        (status = CONFLICT, description = "The time ran out or the student submitted"),
+        (status = CONFLICT, description = "The time ran out or the student submitted, or a reset replaced the attempt"),
         (status = LOCKED, description = "A mock exam runs teacher-paced and the item is outside the part the teacher shows"),
         (status = PAYLOAD_TOO_LARGE, description = "The answer is over 256 KiB"),
         (status = UNPROCESSABLE_ENTITY, description = "The revision is not positive"),
@@ -317,7 +325,7 @@ struct SectionInput {
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or the part is not in its papers"),
-        (status = CONFLICT, description = "The time ran out or the student submitted"),
+        (status = CONFLICT, description = "The time ran out or the student submitted, or a reset replaced the attempt"),
     ),
 )]
 async fn show_section(
@@ -364,6 +372,10 @@ async fn change(
     let Some(attempt) = owned(&mut transaction, id, student).await? else {
         return Ok(Outcome::NotFound);
     };
+    // A reset replaced it: the page still open stops and reads again.
+    if attempt.replaced {
+        return Ok(Outcome::Refused);
+    }
     if !is_sat(&mut transaction, &attempt, target).await? {
         return Ok(Outcome::NotFound);
     }
@@ -484,7 +496,7 @@ async fn store_section(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student"),
-        (status = CONFLICT, description = "Its time is not running: it ran out or was submitted"),
+        (status = CONFLICT, description = "Its time is not running: it ran out or was submitted, or a reset replaced the attempt"),
     ),
 )]
 async fn submit_attempt(
@@ -509,7 +521,7 @@ async fn submit_attempt(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student"),
-        (status = CONFLICT, description = "No minutes wait: the time runs, or nothing was given"),
+        (status = CONFLICT, description = "No minutes wait: the time runs, or nothing was given, or a reset replaced the attempt"),
     ),
 )]
 async fn resume_attempt(
@@ -534,6 +546,10 @@ async fn stop_or_start(
     let Some(attempt) = owned(&mut transaction, id, student).await? else {
         return Ok(Outcome::NotFound);
     };
+    // A reset replaced it: the page still open stops and reads again.
+    if attempt.replaced {
+        return Ok(Outcome::Refused);
+    }
     let Some((time, _)) = locked_time(&mut transaction, id, true).await? else {
         return Ok(Outcome::NotFound);
     };

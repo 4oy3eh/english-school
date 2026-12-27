@@ -27,7 +27,8 @@ pub async fn progress(
     students: &[i64],
 ) -> Result<(Vec<StudentProgress>, Option<Duration>), db::Error> {
     let attempts = sqlx::query!(
-        "SELECT student_id, id, section_id FROM exam_attempts WHERE assignment_id = $1",
+        "SELECT student_id, id, section_id FROM exam_attempts
+         WHERE assignment_id = $1 AND replaced_at IS NULL",
         assignment_id
     )
     .fetch_all(&mut *connection)
@@ -65,7 +66,7 @@ async fn answered_parts(
            FROM attempt_answers a
            JOIN exam_attempts t ON t.id = a.attempt_id
            JOIN exam_items i ON i.id = a.item_id
-           WHERE t.assignment_id = $1 AND a.answer <> ''
+           WHERE t.assignment_id = $1 AND t.replaced_at IS NULL AND a.answer <> ''
            GROUP BY t.student_id, i.section_id
            ORDER BY t.student_id, i.section_id"#,
         assignment_id
@@ -125,7 +126,8 @@ pub async fn review_answers(
         r#"SELECT t.student_id, a.item_id, a.answer
            FROM attempt_answers a
            JOIN exam_attempts t ON t.id = a.attempt_id
-           WHERE t.assignment_id = $1 AND a.item_id = ANY($2) AND a.answer <> ''
+           WHERE t.assignment_id = $1 AND t.replaced_at IS NULL AND a.item_id = ANY($2)
+             AND a.answer <> ''
              AND ($3::bigint IS NULL OR t.student_id = $3)
            ORDER BY a.item_id, t.student_id"#,
         assignment_id,

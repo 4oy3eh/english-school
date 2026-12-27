@@ -8,7 +8,7 @@ use sqlx::PgConnection;
 
 use super::{
     ApproveFeedback, Change,
-    outcome::{Context, Outcome, checked_name, server},
+    outcome::{Context, Outcome, checked_name, journalled_attempt, server},
 };
 use crate::{
     mcp::shared::work_link,
@@ -48,7 +48,9 @@ pub async fn approve(
     .await
     .map_err(server("approve feedback"))?;
     approved.map_err(refused)?;
-    let after = approval(connection, attempt).await?;
+    let mut after = approval(connection, attempt).await?;
+    // The undo checks the attempt is still this one (a reset since).
+    after["attempt"] = attempt.into();
     let link = work_link(&context.app, work.test, work.who.student);
     let what = format!("{name}: feedback approved for the report");
     Ok(Outcome::new(what, Some(link), before, after))
@@ -109,10 +111,7 @@ pub async fn undo(
         return Err("not a feedback approval".to_owned());
     };
     let work = &input.work;
-    let attempt = attempt_of(connection, work.test, work.who.student)
-        .await
-        .map_err(server("read an attempt"))?
-        .ok_or_else(|| "the student's attempt is gone".to_owned())?;
+    let attempt = journalled_attempt(connection, work, after).await?;
     let now = approval(connection, attempt).await?;
     if now["approved"] != after["approved"] || now["job_id"] != after["job_id"] {
         return Err("the feedback was approved again since".to_owned());

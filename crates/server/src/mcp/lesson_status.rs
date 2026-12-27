@@ -216,7 +216,7 @@ async fn attempts_of(
     test: i64,
 ) -> Result<HashMap<i64, i64>, sqlx::Error> {
     let rows = sqlx::query!(
-        "SELECT student_id, id FROM exam_attempts WHERE assignment_id = $1",
+        "SELECT student_id, id FROM exam_attempts WHERE assignment_id = $1 AND replaced_at IS NULL",
         test
     )
     .fetch_all(connection)

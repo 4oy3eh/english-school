@@ -153,8 +153,8 @@ pub async fn test_results(
         r#"SELECT s.student_id, u.username, t.id AS "attempt_id?", g.stopped_ms AS "graded_ms?"
            FROM assignment_students s
            JOIN users u ON u.id = s.student_id
-           LEFT JOIN exam_attempts t
-               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+           LEFT JOIN exam_attempts t ON t.assignment_id = s.assignment_id
+               AND t.student_id = s.student_id AND t.replaced_at IS NULL
            LEFT JOIN attempt_gradings g ON g.attempt_id = t.id
            WHERE s.assignment_id = $1
            ORDER BY lower(u.username)"#,
@@ -238,7 +238,8 @@ async fn skill_marks(
            JOIN exam_attempts t ON t.id = m.attempt_id
            JOIN exam_items i ON i.id = m.item_id
            JOIN exam_sections s ON s.id = i.section_id
-           WHERE t.assignment_id = $1 AND (m.choice IS NULL OR m.choice = 'counts')
+           WHERE t.assignment_id = $1 AND t.replaced_at IS NULL
+             AND (m.choice IS NULL OR m.choice = 'counts')
            GROUP BY m.attempt_id, COALESCE(s.reported_skill, s.skill)
            ORDER BY m.attempt_id, min(s.position)"#,
         id
