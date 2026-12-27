@@ -95,6 +95,31 @@ followed by bullet points.
   web and exe steps.
 - New check in both gates: no file over 500 KB (`mise run large-files`).
 
+## 2026-12-26 — The student-report skill
+
+- `.claude/skills/student-report/`: Claude Code writes the short Russian
+  reports the owner sends each student or parent by Telegram after a
+  test, grouped by group, one copyable block per student under Telegram's
+  4096 characters: the marks per skill, what went well, what to work on,
+  how the time was used and, only when it happened, copying and not
+  trying.
+- The skill writes a report only after Writing is graded, the owner's
+  integrity verdicts are applied, the answers right but missing from the
+  key are credited with the owner's consent, and the feedback is done and
+  not stale.
+- The key-gap check judges a misspelt answer by Cambridge's rule for the
+  level and the paper, from the official handbooks: in Listening a word
+  spelled out on the recording must be exact; other misspellings are
+  allowed in A1 Movers and minor ones in B2 First, never in A2 Key, a
+  borderline case for the owner in B1 Preliminary; C1 Advanced wants
+  correct spelling, US or British; Reading and Use of English want correct
+  spelling at every level. The credits are only proposed to the owner,
+  after checking the recording's transcript.
+- `_typos.toml` skips the skill's two made-up misspelt examples, those
+  exact phrases only.
+- `export.sh` exports the tests' attempts, marked items and newest feedback
+  in a read-only transaction; `gather.py` builds one JSON per attempt.
+
 ## 2026-12-26 — integrity-review: answers known before the return, pace inversion
 
 - `returns`: each read question answered within 2 s after a return from
