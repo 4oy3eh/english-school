@@ -90,6 +90,11 @@ from exam_attempts a join users u on u.id = a.student_id
 order by a.assignment_id, a.id;
 ```
 
+An attempt a reset replaced (`exam_attempts.replaced_at` set, step 7 of
+`docs/MCP.md`) is kept for this review: review it on its own when asked,
+but leave it out of the peers, it is no finished work. `student_work` with
+`attempt` reads its answers.
+
 Other groups often took the same Cambridge parts in a test of their own,
 whose items have other ids. Add them to the export: they make the baseline
 larger (nine peers instead of two). The attempts that share questions with
