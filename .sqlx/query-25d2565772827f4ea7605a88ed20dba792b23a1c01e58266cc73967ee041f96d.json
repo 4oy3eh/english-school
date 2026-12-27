@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.exam_id, v.title AS exam, v.level, s.id, s.title, s.skill,\n                  coalesce(s.stimulus->>'kind', '') AS \"stimulus!\",\n                  (SELECT count(*) FROM exam_items i WHERE i.section_id = s.id) AS \"questions!\",\n                  lower(s.title || ' ' || s.stimulus::text || ' ' ||\n                        coalesce((SELECT string_agg(i.content::text, ' ') FROM exam_items i\n                                  WHERE i.section_id = s.id), '')) AS \"text!\"\n           FROM exam_versions v JOIN exam_sections s ON s.version_id = v.id\n           WHERE v.state = 'published'\n             AND ($1::text IS NULL OR v.level = $1 OR v.level LIKE $4)\n             AND ($2::text IS NULL OR s.skill = $2 OR s.reported_skill = $2)\n             AND ($3::text IS NULL OR s.title ILIKE $3)\n           ORDER BY lower(v.title), v.exam_id, s.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exam_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "exam_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "exam",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_versions",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "skill"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "stimulus!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "questions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "text!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "25d2565772827f4ea7605a88ed20dba792b23a1c01e58266cc73967ee041f96d"
+}

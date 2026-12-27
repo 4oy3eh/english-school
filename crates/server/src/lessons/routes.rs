@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     AppState,
-    assignments::{OnSiteTest, create_on_site},
+    assignments::{NewTest, create_on_site},
     auth::{AuthSession, Role, User},
     exams::{Exam, Which, content::from_text, load_exam, papers::Paper},
     login,
@@ -67,12 +67,13 @@ async fn open_lesson(
     let (assignment_id, pace) = match new.answer_mode {
         AnswerMode::Shared => (None, Pace::Student),
         AnswerMode::Individual => {
-            let test = OnSiteTest {
+            let test = NewTest {
                 teacher: teacher.id,
                 title: &exam.title,
                 exam_id: exam.id,
                 papers: &new.papers,
                 minutes: new.minutes,
+                window: None,
                 student_ids: &new.student_ids,
             };
             let id = create_on_site(&state.pool, test)

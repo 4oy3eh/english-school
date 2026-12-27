@@ -1,14 +1,16 @@
-//! `import_exam_draft` and `edit_exam_draft`: Claude Code's level 2 writes
-//! (`docs/MCP.md`, group D). They make and change **drafts only**: an exam
-//! imported from the content folder is a draft, and an edit goes to the
-//! exam's draft, made from its current version when it has none, as the
-//! editor does. A published version never changes, and nothing reaches a
+//! `import_exam_draft`, `edit_exam_draft` and `compose_exam_draft`: Claude
+//! Code's level 2 writes (`docs/MCP.md`, groups D and E). They make and
+//! change **drafts only**: an exam imported from the content folder or
+//! composed of bank sections is a draft, and an edit goes to the exam's
+//! draft, made from its current version when it has none, as the editor
+//! does. A published version never changes, and nothing reaches a
 //! student before a teacher publishes the draft in the app (domain rule 1).
 //!
 //! Each call is journalled in `mcp_actions` as a batch of one change and
 //! is never undone: the teacher edits, discards or deletes a draft in the
 //! app, and Claude Code can edit it again.
 
+mod compose;
 mod edit;
 mod import;
 mod outline;
@@ -24,6 +26,7 @@ use super::changes::{
 };
 use crate::ai::jobs::MAX_MODEL_ID;
 
+pub use compose::run as compose_exam_draft;
 pub use edit::run as edit_exam_draft;
 pub use import::run as import_exam_draft;
 pub use outline::{DraftView, ProblemView, outline};
@@ -167,6 +170,34 @@ pub struct Created {
     pub operation: usize,
     /// The new item's or section's id.
     pub id: i64,
+}
+
+/// The input of `compose_exam_draft`.
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ComposeParams {
+    /// Your exact model id, as your system prompt names it.
+    pub model_id: String,
+    /// The new exam's title.
+    pub title: String,
+    /// Its level, such as `B2_FIRST`; every section comes from an exam of
+    /// this level.
+    pub level: String,
+    /// Sections of the bank's published exams, by the ids
+    /// `find_exam_parts` gives, in the order wanted.
+    pub sections: Vec<i64>,
+}
+
+/// The answer of `compose_exam_draft`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ComposeAnswer {
+    /// The journal's change.
+    pub change_id: i64,
+    /// Pictures and recordings copied into the new exam.
+    pub files: usize,
+    /// The minutes its papers get.
+    pub minutes: String,
+    /// The new draft: `edit_exam_draft` changes it, a teacher publishes it.
+    pub draft: DraftView,
 }
 
 /// Refuses a missing or long model id.

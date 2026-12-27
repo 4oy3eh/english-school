@@ -25,6 +25,7 @@ pub mod time;
 mod tracks;
 mod view;
 
+pub use stop::stop_in;
 pub use tracks::{TrackView, track_views};
 
 #[cfg(test)]

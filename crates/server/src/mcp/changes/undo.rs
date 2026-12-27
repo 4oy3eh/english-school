@@ -4,8 +4,10 @@
 //! in a batch it is kept and the answer says so. The flags' writes
 //! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`, a
 //! key check (`propose_key_answer`) by `mcp::key::undo`. The drafts' writes
-//! (`import_exam_draft`, `edit_exam_draft`) are never undone: a draft
-//! reaches no student, and it is edited again or discarded.
+//! (`import_exam_draft`, `edit_exam_draft`, `compose_exam_draft`) are never
+//! undone: a draft reaches no student, and it is edited again or discarded.
+//! Nor are `open_lesson` (the teacher ends the room) and a `set_test_times`
+//! that stopped a test.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -18,6 +20,7 @@ use super::{
     journal::{self, Action},
     marks, members,
     outcome::{Context, assistant, server},
+    tests, times,
 };
 use crate::{
     AppState,
@@ -187,12 +190,19 @@ fn kept_why(action: &Action) -> Option<&'static str> {
         Some("gave time, which cannot be undone: the minutes given stay")
     } else if matches!(
         action.kind.as_str(),
-        "import_exam_draft" | "edit_exam_draft"
+        "import_exam_draft" | "edit_exam_draft" | "compose_exam_draft"
     ) {
         Some(
             "made or changed a draft, which undo leaves as it is: edit the draft again, or the \
              teacher discards it in the app",
         )
+    } else if action.kind == "open_lesson" {
+        Some(
+            "opened a lesson room, which undo leaves open: the teacher ends it in the app, and \
+             deletes an unused mock exam's test in Tests",
+        )
+    } else if action.kind == "set_test_times" && action.input["on_site"] == "stop" {
+        Some("stopped a test, which cannot be undone: the work was handed in and marked")
     } else {
         None
     }
@@ -230,6 +240,10 @@ async fn one(
             members::undo(connection, &change, before, after).await
         }
         Change::AddStudent(_) => accounts::undo(connection, &change, after).await,
-        Change::GiveTime(_) => Err("minutes given cannot be undone".to_owned()),
+        Change::CreateTest(_) => tests::undo(connection, context, after).await,
+        Change::SetTestTimes(input) => times::undo(connection, input.test, before, after).await,
+        Change::GiveTime(_) | Change::OpenLesson(_) => {
+            Err(format!("{} cannot be undone", change.kind()))
+        }
     }
 }

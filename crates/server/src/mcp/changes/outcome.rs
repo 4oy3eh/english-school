@@ -8,7 +8,7 @@ use sqlx::PgConnection;
 
 use super::Named;
 use crate::{
-    lessons::Rooms,
+    lessons::{Rooms, room::RoomSetup},
     mcp::shared::{failed, student_name},
 };
 
@@ -40,6 +40,18 @@ pub struct Outcome {
     pub undoable: bool,
     /// A test whose lesson room is told once committed.
     pub test_changed: Option<i64>,
+    /// What the app's memory does once committed: never in a batch only
+    /// checked.
+    pub after_commit: Option<AfterCommit>,
+}
+
+/// What a change does in the app's memory once its batch is committed.
+#[derive(Debug)]
+pub enum AfterCommit {
+    /// The lesson room of this test is told the test stopped.
+    TestStopped(i64),
+    /// A lesson room opens.
+    OpenRoom(Box<RoomSetup>),
 }
 
 impl Outcome {
@@ -54,6 +66,7 @@ impl Outcome {
             similar_names: Vec::new(),
             undoable: true,
             test_changed: None,
+            after_commit: None,
         }
     }
 }

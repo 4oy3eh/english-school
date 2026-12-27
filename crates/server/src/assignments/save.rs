@@ -15,14 +15,14 @@ use axum::{
     http::StatusCode,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{PgConnection, PgPool};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG, TestKind, internal_error,
     link::{give_link, level_name, readable_name},
-    published_exams,
+    published_exams, read_papers,
 };
 use crate::{
     AppState,
@@ -101,7 +101,8 @@ struct Created {
 }
 
 /// What saving a test came to.
-enum Saved {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Saved {
     /// Saved; the test's id.
     Assignment(i64),
     /// No test has the id.
@@ -212,10 +213,11 @@ async fn delete_assignment(
     }
 }
 
-/// The on-site test of a lesson's mock exam (step 5.1b).
+/// A new test made outside the Tests screen: the on-site test of a
+/// lesson's mock exam (step 5.1b), or a test Claude Code makes (`mcp`).
 #[derive(Debug, Clone, Copy)]
-pub struct OnSiteTest<'fields> {
-    /// The teacher who opens the lesson.
+pub struct NewTest<'fields> {
+    /// Who makes it: the teacher, or Claude Code's account.
     pub teacher: i64,
     /// The test's title.
     pub title: &'fields str,
@@ -225,8 +227,22 @@ pub struct OnSiteTest<'fields> {
     pub papers: &'fields [Paper],
     /// The minutes; `None` for the exam's minutes of the papers.
     pub minutes: Option<u16>,
+    /// In a window: its times and link name; `None` on site, waiting for
+    /// "Start now".
+    pub window: Option<Window<'fields>>,
     /// The students, without extra minutes.
     pub student_ids: &'fields [i64],
+}
+
+/// The window of a new test.
+#[derive(Debug, Clone, Copy)]
+pub struct Window<'fields> {
+    /// Students join from this time, RFC 3339.
+    pub opens_at: &'fields str,
+    /// Until before this time, RFC 3339.
+    pub closes_at: &'fields str,
+    /// The readable part of the link; `None` for the exam's level.
+    pub link_name: Option<&'fields str>,
 }
 
 /// Creates the on-site test of a mock exam, waiting for "Start now"; its
@@ -235,17 +251,46 @@ pub struct OnSiteTest<'fields> {
 /// # Errors
 ///
 /// Fails when the database fails.
-pub async fn create_on_site(pool: &PgPool, test: OnSiteTest<'_>) -> Result<Option<i64>, db::Error> {
+pub async fn create_on_site(pool: &PgPool, test: NewTest<'_>) -> Result<Option<i64>, db::Error> {
+    let mut transaction = pool.begin().await?;
+    let Saved::Assignment(id) = create_in(&mut transaction, test).await? else {
+        return Ok(None);
+    };
+    transaction.commit().await?;
+    tracing::info!(
+        assignment = id,
+        teacher = test.teacher,
+        "lesson test created"
+    );
+    Ok(Some(id))
+}
+
+/// Creates `test` in the caller's transaction, checked as the test routes
+/// check it; the caller rolls back when it is not `Saved::Assignment`.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn create_in(
+    connection: &mut PgConnection,
+    test: NewTest<'_>,
+) -> Result<Saved, db::Error> {
     let input = AssignmentInput {
         title: test.title.to_owned(),
         exam_id: test.exam_id,
         papers: test.papers.to_vec(),
         minutes: test.minutes,
-        kind: TestKind::OnSite,
-        opens_at: None,
-        closes_at: None,
+        kind: if test.window.is_some() {
+            TestKind::Window
+        } else {
+            TestKind::OnSite
+        },
+        opens_at: test.window.map(|window| window.opens_at.to_owned()),
+        closes_at: test.window.map(|window| window.closes_at.to_owned()),
         starts_at: None,
-        link_name: None,
+        link_name: test
+            .window
+            .and_then(|window| window.link_name.map(str::to_owned)),
         students: (test.student_ids.iter())
             .map(|&student_id| StudentInput {
                 student_id,
@@ -253,17 +298,58 @@ pub async fn create_on_site(pool: &PgPool, test: OnSiteTest<'_>) -> Result<Optio
             })
             .collect(),
     };
-    match save(pool, Target::New(test.teacher), &input).await? {
-        Saved::Assignment(id) => {
-            tracing::info!(
-                assignment = id,
-                teacher = test.teacher,
-                "lesson test created"
-            );
-            Ok(Some(id))
-        }
-        Saved::NotFound | Saved::Invalid | Saved::Joined => Ok(None),
+    save_in(connection, Target::New(test.teacher), &input).await
+}
+
+/// Sets the window of test `id` in the caller's transaction, every other
+/// field as it is, as the teacher's "Save" with new times; `Invalid` for
+/// an on-site test or times the routes refuse.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn set_window_in(
+    connection: &mut PgConnection,
+    id: i64,
+    opens_at: &str,
+    closes_at: &str,
+) -> Result<Saved, db::Error> {
+    let Some(test) = sqlx::query!(
+        "SELECT title, exam_id, papers, minutes, kind FROM assignments WHERE id = $1 FOR UPDATE",
+        id
+    )
+    .fetch_optional(&mut *connection)
+    .await?
+    else {
+        return Ok(Saved::NotFound);
+    };
+    if test.kind != "window" {
+        return Ok(Saved::Invalid);
     }
+    let students = sqlx::query!(
+        "SELECT student_id, extra_minutes FROM assignment_students WHERE assignment_id = $1",
+        id
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    let input = AssignmentInput {
+        title: test.title,
+        exam_id: test.exam_id,
+        papers: read_papers(&test.papers)?,
+        minutes: test.minutes.and_then(|minutes| u16::try_from(minutes).ok()),
+        kind: TestKind::Window,
+        opens_at: Some(opens_at.to_owned()),
+        closes_at: Some(closes_at.to_owned()),
+        starts_at: None,
+        link_name: None,
+        students: (students.into_iter())
+            .map(|student| StudentInput {
+                student_id: student.student_id,
+                extra_minutes: u16::try_from(student.extra_minutes).unwrap_or_default(),
+            })
+            .collect(),
+    };
+    save_in(connection, Target::Existing(id), &input).await
 }
 
 /// The status of a save that did not succeed, or the test's id.
@@ -308,11 +394,27 @@ struct Row<'input> {
 /// Saves the test in one transaction; nothing is written unless all of it
 /// is.
 async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<Saved, db::Error> {
+    let mut transaction = pool.begin().await?;
+    let saved = save_in(&mut transaction, target, input).await?;
+    // Dropping the transaction rolls a refused save back.
+    if matches!(saved, Saved::Assignment(_)) {
+        transaction.commit().await?;
+    }
+    Ok(saved)
+}
+
+/// Saves the test in the caller's transaction. Anything but
+/// `Saved::Assignment` may leave part of it written, or the transaction
+/// aborted: the caller rolls back then.
+async fn save_in(
+    transaction: &mut PgConnection,
+    target: Target,
+    input: &AssignmentInput,
+) -> Result<Saved, db::Error> {
     let Some(row) = checked(input)? else {
         return Ok(Saved::Invalid);
     };
-    let mut transaction = pool.begin().await?;
-    let exam = published_exams(&mut transaction, Some(input.exam_id)).await?;
+    let exam = published_exams(&mut *transaction, Some(input.exam_id)).await?;
     let Some(exam) = exam.first() else {
         return Ok(Saved::Invalid);
     };
@@ -321,17 +423,16 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
     }
     let level = level_name(exam.level);
     let written = match target {
-        Target::New(teacher) => insert(&mut transaction, teacher, input, &row).await,
-        Target::Existing(id) => update(&mut transaction, id, input, &row).await,
+        Target::New(teacher) => insert(transaction, teacher, input, &row).await,
+        Target::Existing(id) => update(transaction, id, input, &row).await,
     };
     let id = match written {
         Ok(Saved::Assignment(id)) => id,
         Ok(other) => return Ok(other),
         Err(error) => return refused(error),
     };
-    match set_students(&mut transaction, id, &row).await {
+    match set_students(transaction, id, &row).await {
         Ok(None) => {}
-        // Dropping the transaction rolls the test back.
         Ok(Some(refusal)) => return Ok(refusal),
         Err(error) => return refused(error),
     }
@@ -340,15 +441,8 @@ async fn save(pool: &PgPool, target: Target, input: &AssignmentInput) -> Result<
             .link_name
             .as_deref()
             .map(|name| if name.is_empty() { level } else { name });
-        keep_link(
-            &mut transaction,
-            id,
-            wanted.unwrap_or(level),
-            wanted.is_some(),
-        )
-        .await?;
+        keep_link(transaction, id, wanted.unwrap_or(level), wanted.is_some()).await?;
     }
-    transaction.commit().await?;
     Ok(Saved::Assignment(id))
 }
 
@@ -428,7 +522,7 @@ fn refused(error: sqlx::Error) -> Result<Saved, db::Error> {
 
 /// Inserts a new test without its students.
 async fn insert(
-    transaction: &mut Transaction<'_, Postgres>,
+    transaction: &mut PgConnection,
     teacher: i64,
     input: &AssignmentInput,
     row: &Row<'_>,
@@ -449,7 +543,7 @@ async fn insert(
         input.starts_at,
         teacher
     )
-    .fetch_one(&mut **transaction)
+    .fetch_one(&mut *transaction)
     .await
     .map(Saved::Assignment)
 }
@@ -458,7 +552,7 @@ async fn insert(
 /// kind only while no student joined, nor an on-site test's start and
 /// minutes. An on-site test loses its link.
 async fn update(
-    transaction: &mut Transaction<'_, Postgres>,
+    transaction: &mut PgConnection,
     id: i64,
     input: &AssignmentInput,
     row: &Row<'_>,
@@ -473,7 +567,7 @@ async fn update(
         id,
         input.starts_at
     )
-    .fetch_optional(&mut **transaction)
+    .fetch_optional(&mut *transaction)
     .await?;
     let Some(current) = current else {
         return Ok(Saved::NotFound);
@@ -505,7 +599,7 @@ async fn update(
         input.closes_at,
         input.starts_at
     )
-    .execute(&mut **transaction)
+    .execute(&mut *transaction)
     .await?;
     Ok(Saved::Assignment(id))
 }
@@ -515,7 +609,7 @@ async fn update(
 /// of a student who started would change (the teacher gives time instead).
 /// Removing a student who started fails on the attempt's foreign key.
 async fn set_students(
-    transaction: &mut Transaction<'_, Postgres>,
+    transaction: &mut PgConnection,
     id: i64,
     row: &Row<'_>,
 ) -> Result<Option<Saved>, sqlx::Error> {
@@ -523,7 +617,7 @@ async fn set_students(
         r#"SELECT count(*) AS "count!" FROM users WHERE id = ANY($1) AND role = 'student'"#,
         &row.student_ids
     )
-    .fetch_one(&mut **transaction)
+    .fetch_one(&mut *transaction)
     .await?;
     if usize::try_from(students).ok() != Some(row.student_ids.len()) {
         return Ok(Some(Saved::Invalid));
@@ -541,7 +635,7 @@ async fn set_students(
         &row.student_ids,
         &row.extra_minutes
     )
-    .fetch_one(&mut **transaction)
+    .fetch_one(&mut *transaction)
     .await?;
     if started_changed {
         return Ok(Some(Saved::Joined));
@@ -551,7 +645,7 @@ async fn set_students(
         id,
         &row.student_ids
     )
-    .execute(&mut **transaction)
+    .execute(&mut *transaction)
     .await?;
     sqlx::query!(
         "INSERT INTO assignment_students (assignment_id, student_id, extra_minutes)
@@ -563,7 +657,7 @@ async fn set_students(
         &row.student_ids,
         &row.extra_minutes
     )
-    .execute(&mut **transaction)
+    .execute(&mut *transaction)
     .await?;
     Ok(None)
 }
@@ -571,13 +665,13 @@ async fn set_students(
 /// Gives test `id`, in a window, a link named `name` when it has none, or
 /// when `renamed` and its name is another: a new name draws new words.
 async fn keep_link(
-    transaction: &mut Transaction<'_, Postgres>,
+    transaction: &mut PgConnection,
     id: i64,
     name: &str,
     renamed: bool,
 ) -> Result<(), db::Error> {
     let current = sqlx::query_scalar!("SELECT link_name FROM assignments WHERE id = $1", id)
-        .fetch_one(&mut **transaction)
+        .fetch_one(&mut *transaction)
         .await?;
     let stays = current
         .as_deref()

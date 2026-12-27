@@ -3,6 +3,25 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 9: tests, lessons and exams of parts
+
+- `find_exam_parts` finds sections of the bank's published exams by
+  level, skill, part and topic words, with their exam, paper and number
+  of questions.
+- `compose_exam_draft` makes a new exam of copies of such sections of one
+  level, with their pictures and recordings (a name used by two sources
+  is numbered), as a draft only: a teacher previews and publishes it.
+- Three new changes of `apply_changes`: `create_test` (a test on a
+  published exam for students or a group, in a window or on site, undone
+  while nobody joined), `open_lesson` (a lesson room run by a teacher, a
+  mock exam or answered together, opened once the batch is applied, never
+  undone) and `set_test_times` (a window's times, or an on-site start now
+  or stop). Times go in and come back in the school's local time with its
+  offset; closing early or stopping says how many students are writing.
+- The test routes' save, "Start now" and "Stop the exam" can run in a
+  caller's transaction, so the routes and the tools share them. Migration
+  0034 adds the journal's kinds.
+
 ## 2026-12-27 — MCP server, step 8: exam drafts and report data
 
 - `import_exam_draft` imports an exam of the school's content folder as a

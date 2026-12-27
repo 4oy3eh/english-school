@@ -8,9 +8,9 @@ use sqlx::PgConnection;
 use super::{
     Answer, Change, ChangeInput, Done, MAX_CHANGES, MAX_REASON, Params, accounts, feedback,
     journal::{self, Entry},
-    marks, members,
-    outcome::{Context, Outcome, assistant, server},
-    time,
+    lessons, marks, members,
+    outcome::{AfterCommit, Context, Outcome, assistant, server},
+    tests, time, times,
 };
 use crate::{
     AppState,
@@ -50,10 +50,63 @@ async fn run(state: &AppState, params: Params, commit: bool) -> ToolResult<Answe
     let batch = journal::new_batch(&mut transaction, params.model_id.trim())
         .await
         .map_err(server("journal a batch"))?;
-    let mut changes = Vec::with_capacity(params.changes.len());
-    let mut tests_changed = Vec::new();
+    let mut made = made_all(&mut transaction, &context, batch, &params).await?;
+    if !commit {
+        for done in &mut made.changes {
+            done.change_id = None;
+        }
+        return Ok(Json(Answer {
+            applied: false,
+            batch_id: None,
+            changes: made.changes,
+        }));
+    }
+    transaction
+        .commit()
+        .await
+        .map_err(server("commit a batch"))?;
+    for test in made.tests_changed {
+        state.lessons.test_changed(test);
+    }
+    for (position, effect) in made.after_commit {
+        if let Some(done) = made.changes.get_mut(position) {
+            made_after_commit(state, &context.app, done, effect);
+        }
+    }
+    let changes = made.changes;
+    tracing::info!(batch, changes = changes.len(), model = %params.model_id, "MCP batch applied");
+    Ok(Json(Answer {
+        applied: true,
+        batch_id: Some(batch),
+        changes,
+    }))
+}
+
+/// What the changes of a batch did, before it is committed.
+struct Made {
+    /// Each change, in order.
+    changes: Vec<Done>,
+    /// The tests whose lesson rooms are told once committed.
+    tests_changed: Vec<i64>,
+    /// What the app's memory does once committed, by the change's place.
+    after_commit: Vec<(usize, AfterCommit)>,
+}
+
+/// Makes and journals every change of `params` in order; the first
+/// refusal names the change.
+async fn made_all(
+    connection: &mut PgConnection,
+    context: &Context,
+    batch: i64,
+    params: &Params,
+) -> Result<Made, String> {
+    let mut made = Made {
+        changes: Vec::with_capacity(params.changes.len()),
+        tests_changed: Vec::new(),
+        after_commit: Vec::new(),
+    };
     for (position, input) in params.changes.iter().enumerate() {
-        let (done, test) = one(&mut transaction, &context, batch, position, input)
+        let (done, test, effect) = one(connection, context, batch, position, input)
             .await
             .map_err(|message| {
                 format!(
@@ -61,32 +114,12 @@ async fn run(state: &AppState, params: Params, commit: bool) -> ToolResult<Answe
                     input.change.kind()
                 )
             })?;
-        changes.push(done);
-        tests_changed.extend(test);
+        made.changes.push(done);
+        made.tests_changed.extend(test);
+        made.after_commit
+            .extend(effect.map(|effect| (position, effect)));
     }
-    if !commit {
-        for done in &mut changes {
-            done.change_id = None;
-        }
-        return Ok(Json(Answer {
-            applied: false,
-            batch_id: None,
-            changes,
-        }));
-    }
-    transaction
-        .commit()
-        .await
-        .map_err(server("commit a batch"))?;
-    for test in tests_changed {
-        state.lessons.test_changed(test);
-    }
-    tracing::info!(batch, changes = changes.len(), model = %params.model_id, "MCP batch applied");
-    Ok(Json(Answer {
-        applied: true,
-        batch_id: Some(batch),
-        changes,
-    }))
+    Ok(made)
 }
 
 /// Refuses an empty or oversized batch, a missing model id or reason.
@@ -112,15 +145,31 @@ fn checked(params: &Params) -> Result<(), String> {
     Ok(())
 }
 
+/// What the app's memory does for `done` once committed: a stopped test
+/// told to its room, a lesson room opened (its link put in `done`).
+fn made_after_commit(state: &AppState, app: &str, done: &mut Done, effect: AfterCommit) {
+    match effect {
+        AfterCommit::TestStopped(test) => state.lessons.test_stopped(test),
+        AfterCommit::OpenRoom(setup) => {
+            let room = state.lessons.open(*setup);
+            let link = format!("{app}/lessons/{}", room.id);
+            tracing::info!(lesson = room.id, exam = room.exam.id, "MCP lesson opened");
+            done.what = format!("{}; the room is open: {link}", done.what);
+            done.link = Some(link);
+        }
+    }
+}
+
 /// Makes and journals change `input` at `position` of `batch`: what it did,
-/// and the test whose lesson room is told once committed.
+/// the test whose lesson room is told once committed, and what the app's
+/// memory does then.
 async fn one(
     connection: &mut PgConnection,
     context: &Context,
     batch: i64,
     position: usize,
     input: &ChangeInput,
-) -> Result<(Done, Option<i64>), String> {
+) -> Result<(Done, Option<i64>, Option<AfterCommit>), String> {
     let outcome = made(connection, context, &input.change).await?;
     let given = serde_json::to_value(&input.change).map_err(server("journal a change"))?;
     let entry = Entry {
@@ -144,7 +193,7 @@ async fn one(
         similar_names: outcome.similar_names,
         undoable: outcome.undoable,
     };
-    Ok((done, outcome.test_changed))
+    Ok((done, outcome.test_changed, outcome.after_commit))
 }
 
 /// Makes `change`.
@@ -161,5 +210,8 @@ async fn made(
         Change::SetTestStudents(input) => members::of_test(connection, context, input).await,
         Change::SetGroupStudents(input) => members::of_group(connection, input).await,
         Change::AddStudent(input) => accounts::add(connection, input).await,
+        Change::CreateTest(input) => tests::create(connection, context, input).await,
+        Change::OpenLesson(input) => lessons::open(connection, context, input).await,
+        Change::SetTestTimes(input) => times::set(connection, context, input).await,
     }
 }

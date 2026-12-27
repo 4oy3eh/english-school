@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 5 and 8 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 5, 8 and 9 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -291,6 +291,43 @@ reading the answers and recording the decision go through MCP tools.
   (a refused import stores nothing); its throwaway-database check stays
   only for when the app's MCP is not connected.
 
+## Step 9: what was found (2026-12-27)
+
+- **A lesson room lives in the app's memory**, so `open_lesson` opens it
+  only once the batch is committed: `check_changes` and a refused batch
+  open nothing, and a mock exam's on-site test is made in the batch's
+  transaction. The room is run by a teacher account (`teacher`, left out
+  for the only one): its teacher alone controls and ends it, and Claude
+  Code's account could not. It is never undone: room ids start again
+  after a restart, so an undo by id could close another lesson.
+- **Times** go in as `now`, or `YYYY-MM-DD HH:MM` in the PC's local time
+  (the school's), or with an offset (`+02:00`), and every answer gives
+  them back local with the offset. On Linux with threads the `time` crate
+  cannot read the offset and takes UTC; the offset in the answer shows it.
+  A close in the past other than `now` is refused.
+- **Closing a window early cuts the writing**: an attempt's time is
+  computed from the close, so `set_test_times` says how many students are
+  writing now and that their time ends at the close plus their extra
+  minutes; the undo puts the times back and their time with them. An
+  on-site stop hands the work in, says how many, and is never undone.
+- **The teacher's own functions in the batch's transaction**: the test
+  routes' save (`assignments::create_in`, `set_window_in`, every other
+  field sent back as it is), "Start now" (`start_in`) and "Stop the exam"
+  (`attempts::stop_in`, all hand-ins in one transaction).
+- **`create_test` is undone by deleting the test** while nobody joined it
+  and no lesson room runs on it; a start of an on-site test is put back
+  while nobody joined. Tests Claude makes are created by Claude Code's
+  account. A group's students are copied when the test or lesson is made.
+- **`find_exam_parts` reads published versions only**, any topic word in
+  a section's title, stimulus or questions, most words first, 30 at most.
+- **`compose_exam_draft` takes sections of one level** (a section's paper
+  depends on the level), copies them with their items (`lineage` kept, as
+  "Copy exam" does, so approved explanations follow) and the files they
+  name; a file name used by two sources is numbered (`sign-2.png`) and the
+  copies name the new one. The new exam has no minutes of its own: the
+  official ones count until the teacher sets them, so a test or lesson of
+  one part sets `minutes`. Journalled (migration 0034), never undone.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -300,7 +337,7 @@ Claude Code asks before calling it (permissions in
 | Level | May | Claude Code | Journal |
 |---|---|---|---|
 | 0, read | only read | allowed without asking | no |
-| 1, reversible write | the changes listed under `apply_changes`: marks, time, feedback, students of a test or group, a new student | `apply_changes` asks once per batch | yes, with the old value: undone by `undo_action` |
+| 1, reversible write | the changes listed under `apply_changes`: marks, time, feedback, students of a test or group, a new student, a new test, a lesson room, a test's times | `apply_changes` asks once per batch | yes, with the old value: undone by `undo_action` |
 | AI jobs | take, finish or fail a job of the queue | allowed, as the curl calls are today; the server checks every result | the existing `ai_calls` rows |
 | flags | flag a student's attempt with a sign of cheating, or withdraw the flag; a flag never changes a mark or stops an attempt | allowed, at once (owner, 2026-12-27) | yes: undone by `undo_action` |
 | 2, drafts and proposals | create or edit content **only as a draft**; propose a key answer | allowed | yes |
@@ -361,15 +398,15 @@ The changes `apply_changes` takes:
 | `set_mark` / `clear_mark` | an item of a student's work, over the key's or the AI's; with `subscale`, a subscale of a Writing task | `PUT`/`DELETE …/marks/{item}`, `…/subscales/{name}` | built (step 3) |
 | `approve_feedback` | the feedback for the report, as Claude wrote or rewrote it; again whenever new data comes (owner: "rewriting it a second time is no harm") | `PUT …/feedback` | built (step 3) |
 | `give_time` | minutes to a student's attempt; the attempt can be resumed; never undone | `POST …/time` | built (step 3) |
-| `set_test_times` | a test in a window: when it opens and closes, "now" allowed (open or close it at once); on site: start now or stop | `PUT /api/assignments/{id}`, `POST …/start`, `POST …/stop` | proposed (owner, 2026-12-27) |
-| `create_test` | a test on a **published** exam for students or a group: in a window or on site, papers, minutes, link name | `POST /api/assignments` | proposed (owner, 2026-12-27) |
+| `set_test_times` | a test in a window: when it opens and closes, "now" allowed (open or close it at once); on site: start now or stop | `PUT /api/assignments/{id}`, `POST …/start`, `POST …/stop` | built (step 9): says how many are writing now; a window's times and a start are undone, a stop never |
+| `create_test` | a test on a **published** exam for students or a group: in a window or on site, papers, minutes, link name | `POST /api/assignments` | built (step 9): undone while nobody joined |
 | `reset_attempt` | a new empty attempt; the old kept, marked replaced | nothing (new route and migration) | proposed |
 | `set_test_students` | add or remove students of a test | the Tests screen | built (step 3) |
 | `add_student` | a new account **without a password**: the student sets it when picking their name, as the app allows already; optionally into groups and tests | `POST /api/students` | built (step 3) |
 | `set_group_students` | add or remove students of a group | `PUT /api/groups/{id}` | built (step 3) |
 | `free_student_name` | a password reset: the password goes, the student's sessions end, and the student picks a new one from the test's list; no password passes through Claude | `DELETE /api/students/{id}/password` | proposed (owner: "reset a password with confirmation"; the batch is the confirmation) |
 | `unlock_student` | lifts the wait of a student's logins after failures in a row: a child locked out during a lesson | `DELETE /api/students/{id}/lock` | proposed (Claude) |
-| `open_lesson` | a lesson room on a **published** exam for students or a group: a mock exam (papers, minutes, pace) or answered together | `POST /api/lessons` | proposed (owner, 2026-12-27) |
+| `open_lesson` | a lesson room on a **published** exam for students or a group: a mock exam (papers, minutes, pace) or answered together | `POST /api/lessons` | built (step 9): run by a teacher account, opens once applied, never undone |
 
 ### B. Checking answers
 
@@ -440,8 +477,8 @@ imported.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `find_exam_parts` | 0 | level, skill, part, topic words → sections of the bank's exams that fit, with their exam, part and length | looking through the bank by hand | proposed (owner, 2026-12-27) |
-| `compose_exam_draft` | 2 | title, level, sections taken from bank exams → a new draft exam of copies, and its preview link | copying sections in the editor | proposed (owner, 2026-12-27) |
+| `find_exam_parts` | 0 | level, skill, part, topic words → sections of the bank's exams that fit, with their exam, part and length | looking through the bank by hand | built (step 9): published exams only, any topic word |
+| `compose_exam_draft` | 2 | title, level, sections taken from bank exams → a new draft exam of copies, and its preview link | copying sections in the editor | built (step 9): sections of one level, files copied |
 
 The owner's requests as chains:
 
@@ -569,6 +606,6 @@ None now. The owner is thinking of more tools; each is added here as
 7. `reset_attempt` (a new route and migration).
 8. Built (2026-12-27): group D; the `class-test` and `student-report`
    skills moved to it.
-9. Group E: `find_exam_parts`, `compose_exam_draft`; `create_test` and
-   `open_lesson` come with step 3's batch.
+9. Built (2026-12-27): group E, `find_exam_parts`, `compose_exam_draft`,
+   and the changes `create_test`, `open_lesson` and `set_test_times`.
 10. Group F after its skill.

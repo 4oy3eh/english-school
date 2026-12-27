@@ -18,8 +18,8 @@ start waits for the teacher's "Start now".
 | `TestKind`, `on_site_over()` | `mod.rs` | In a window or on site; whether an on-site test is over for a student's minutes. |
 | `PublishedExam`, `published_exams()`, `papers_minutes()` | `mod.rs` | The published version of an exam with its papers; the minutes of chosen papers together (the exam's, else the official ones). |
 | `Assignment`, `AssignedStudent`, `ExamOption` | `teacher.rs` | A test as the teacher lists it, a student of it (joined or not), an exam a test may use. |
-| `AssignmentInput`, `StudentInput` | `save.rs` | A test as it is saved: every field at once. |
-| "Start now" | `start.rs` | An on-site test's start moved to now. |
+| `AssignmentInput`, `StudentInput`, `NewTest`, `Window`, `Saved`, `create_in()`, `set_window_in()`, `create_on_site()` | `save.rs` | A test as it is saved: every field at once. `create_in` (a new test) and `set_window_in` (new times, every other field as it is) run the same save in the caller's transaction, for a lesson's mock exam and MCP's `create_test` and `set_test_times`. |
+| "Start now", `start_in()` | `start.rs` | An on-site test's start moved to now; `start_in` on a caller's connection (MCP's `set_test_times`). |
 | `season()`, `level_name()`, `readable_name()`, `two_words()`, `give_link()`, `give_missing_links()` | `link.rs` | A test's link (owner, 2026-12-25): the season of its window, the teacher's readable name (the exam's level when none) and two different words drawn with the operating system's random numbers from `words.txt` (1,250 words); the tests saved before links get one at the server's start. |
 | `words.txt` | `words.txt` | Our own list of simple, friendly English words, 3–7 letters, nothing rude, sad or scary, no word that sounds like a rude one or like another on the list. |
 | `Names`, `ListedStudent`, `Claim` | `pick.rs` | A test's list of names, found by its link, while its window is open, and a free name taken with a new password (step 5.1i); unknown links count against the client's address (`crate::link_throttle`). |

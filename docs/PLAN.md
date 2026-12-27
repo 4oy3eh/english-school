@@ -88,7 +88,9 @@ After the exam days the owner set this order. One PR each, a session each.
    Claude's key proposals on a test's results, approved or rejected. Step 8
    built (2026-12-27): group D, `import_exam_draft` and `edit_exam_draft`
    (drafts only) and `student_report_data`; the `class-test` and
-   `student-report` skills on them.
+   `student-report` skills on them. Step 9 built (2026-12-27): group E,
+   `find_exam_parts`, `compose_exam_draft` (a draft of bank sections), and
+   the changes `create_test`, `open_lesson` and `set_test_times`.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),

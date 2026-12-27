@@ -18,7 +18,9 @@
 //!   `edit`: change the draft, through [`draft`];
 //!   `files`: list an exam's files and upload a new one.
 //! - `folder`: the content folder, its exams listed and imported by name.
+//! - [`compose`]: a new exam's draft made of copies of bank sections.
 
+pub mod compose;
 pub mod content;
 pub mod draft;
 pub mod drawing;

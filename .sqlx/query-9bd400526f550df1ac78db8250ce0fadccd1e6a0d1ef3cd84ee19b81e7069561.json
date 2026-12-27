@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT student_id, extra_minutes FROM assignment_students WHERE assignment_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "student_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "extra_minutes",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "assignment_students",
+            "name": "extra_minutes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9bd400526f550df1ac78db8250ce0fadccd1e6a0d1ef3cd84ee19b81e7069561"
+}
