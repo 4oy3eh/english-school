@@ -95,6 +95,32 @@ followed by bullet points.
   web and exe steps.
 - New check in both gates: no file over 500 KB (`mise run large-files`).
 
+## 2026-12-26 — integrity-review: answers known before the return, pace inversion
+
+- `returns`: each read question answered within 2 s after a return from
+  2 s or more away, with the time the student had for it before leaving
+  against the time a fast reader (250 words a minute) needs for its prompt
+  and options. Three or more right and too fast is a strong sign: the
+  answers came from where the student went (owner's rule, 2026-12-26).
+- `pace`: each read part's time against the same part in the other
+  attempts, as an index and in words a minute; a part of separate
+  questions is timed by the median gap between answers, a long text from
+  first seen to its last question. Slower than the peers on the separate
+  questions, much faster on the long texts and faster than a native reader
+  is a pace inversion: another reader or process did the long parts.
+- Peers come from other groups and versions too: a question is matched by
+  its content without the id, a part by sharing half its questions
+  (`parts` and `returns` count peers right the same way). `SKILL.md` gives
+  the query that finds them; the skill reads the owner's rules and cases in
+  the content repository first.
+- Fix: time away no longer counts while another page of the test is in
+  front. A second tab left hidden in the background made the whole span
+  "away" in `parts`, `where` and the new reports.
+- "Known limits" moves from `SKILL.md` to `limits.md` beside it, which
+  the skill reads before the report: with the owner's verdicts (steps 0
+  and 7) and the new reports, `SKILL.md` went over the 5000 tokens the
+  Agent Skills spec recommends (agnix).
+
 ## 2026-12-26 — MCP server spec (draft)
 
 - `docs/MCP.md`: what MCP is, the decisions so far (protocol 2026-07-28,
