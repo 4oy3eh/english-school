@@ -8,6 +8,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::Deserialize;
+use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -98,24 +99,41 @@ async fn grant(
     change: Change,
 ) -> Result<Option<AttemptTime>, db::Error> {
     let mut transaction = state.pool.begin().await?;
+    let after = grant_in(&mut transaction, id, student, change).await?;
+    if after.is_some() {
+        transaction.commit().await?;
+    }
+    Ok(after)
+}
+
+/// Records `change` on the student's attempt at test `id` in the caller's
+/// transaction, which commits it; the time after it, or `None` when the
+/// student has not started. The caller tells the test's lesson room once
+/// committed, and refuses minutes while a mock exam's answers are shown.
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn grant_in(
+    connection: &mut PgConnection,
+    id: i64,
+    student: i64,
+    change: Change,
+) -> Result<Option<AttemptTime>, db::Error> {
     let attempt = sqlx::query_scalar!(
         "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND student_id = $2",
         id,
         student
     )
-    .fetch_optional(&mut *transaction)
+    .fetch_optional(&mut *connection)
     .await?;
     let Some(attempt) = attempt else {
         return Ok(None);
     };
-    if locked_time(&mut transaction, attempt, true)
-        .await?
-        .is_none()
-    {
+    if locked_time(connection, attempt, true).await?.is_none() {
         return Ok(None);
     }
-    record(&mut transaction, attempt, change).await?;
-    let after = locked_time(&mut transaction, attempt, true).await?;
-    transaction.commit().await?;
+    record(connection, attempt, change).await?;
+    let after = locked_time(connection, attempt, true).await?;
     Ok(after.map(|(time, now_ms)| AttemptTime::new(time, now_ms)))
 }
