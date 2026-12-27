@@ -1692,14 +1692,25 @@ reviewing #47–#53.
   takes its jobs over HTTP, and a job falls through the teacher's order
   of providers; neither crate does that. `underway` and `sqlxmq` stopped
   in 2025.
-- **A Claude Code skill takes its jobs over HTTP with curl**, not through
-  an MCP server. For one user on one PC, a skill calling a local API is
-  the lighter way: no protocol layer, and easy to debug
-  (<https://builder.aws.com/content/3AXTTz6IRsrQPbzMamElxly8F0J/agent-skills-and-cli-tools-ditch-the-mcp-overhead>,
-  <https://agentsroom.dev/blog/skills-over-mcp-claude-code-tested>). It
-  signs in with a worker token that the server writes to its data
-  directory at the first start (`ai-worker-token`), never with a
-  teacher's account. Only a process on the same PC can read that file.
+- **A Claude Code skill takes its jobs through the app's MCP server**
+  (replaced 2026-12-27; before, over HTTP with curl). The tools
+  `next_ai_job`, `ai_job_picture`, `finish_ai_job` and `fail_ai_job`
+  (`docs/MCP.md`, group C) are one call each with a checked input, where
+  curl took a token in a shell variable, a body written to a file and a
+  status code to read. The reason curl was chosen, the token cost of tool
+  schemas, mostly went away with Claude Code's tool search, which loads a
+  schema only when a tool is needed. The skill signs in with the worker
+  token that the server writes to its data directory at the first start
+  (`ai-worker-token`), never with a teacher's account.
+  - **An app on a server is reached through an ssh tunnel** (owner,
+    2026-12-27): `/mcp` stays loopback only, and the second MCP server of
+    `.mcp.json`, `school-server`, points at the tunnel's local end with the
+    server's token copied to a file outside the repository. A picture comes
+    as an MCP image (`ai_job_picture`) because the server's files are out of
+    reach.
+  - **The HTTP routes stay** (owner, 2026-12-27): `/api/ai/jobs/claim`,
+    `…/result` and `…/failure` serve a build without the MCP job tools, and
+    the skill keeps a section for them.
 - **The skill reports no tokens: an exception to domain rule 4** (owner OK
   2026-12-23). A skill cannot see its own token counts. Claude Code's
   official route is the OpenTelemetry metric `claude_code.token.usage`,

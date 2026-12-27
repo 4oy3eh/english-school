@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Step 1 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 and 2 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -66,11 +66,14 @@ reading the answers and recording the decision go through MCP tools.
   approves, and it is written in". Every level 1 write is a *change* in
   one call, `apply_changes`; Claude Code asks before that call and shows
   the whole list. If the owner dislikes working this way, it changes.
-- **This replaces "a skill takes its jobs over HTTP with curl"** in
-  `DECISIONS.md` (AI layer, 2026-12-23) once the AI job tools are built.
-  The reason it was chosen then, the token cost of tool schemas, mostly
-  went away with Claude Code's tool search, which loads a tool's schema
-  only when needed.
+- **This replaced "a skill takes its jobs over HTTP with curl"** in
+  `DECISIONS.md` (AI layer) with step 2. The reason it was chosen then,
+  the token cost of tool schemas, mostly went away with Claude Code's tool
+  search, which loads a tool's schema only when needed. The HTTP routes
+  stay for a build without the job tools (owner, 2026-12-27).
+- **An app on a server is reached through an ssh tunnel** (owner,
+  2026-12-27): `/mcp` stays loopback only; `school-server` in `.mcp.json`
+  points at the tunnel's local end (`.claude/mcp/README.md`).
 
 ## Step 1: what was found (2026-12-27)
 
@@ -109,6 +112,28 @@ reading the answers and recording the decision go through MCP tools.
   interactive session, before it uses a server from `.mcp.json`. The level
   0 tools are allowed by name in `.claude/settings.json`, never as
   `mcp__school__*`, so a later tool that writes still asks.
+
+## Step 2: what was found (2026-12-27)
+
+- **A picture goes in a result of its own.** Claude Code drops the image
+  blocks of a result that also has `structuredContent`
+  (<https://claudeissues.com/issue/54737-bug-mcp-tool-results-image-content-blocks-dropped-when-structuredcontent-is-also>),
+  so `ai_job_picture` answers with the image alone and lists no output
+  schema. It serves only a picture named in the input of a job Claude Code
+  holds, never a path.
+- **The job inputs fit Claude Code's limit.** On the exam server's 162
+  jobs (2026-12-27) the largest `attempt.feedback` input was 24,908
+  characters and the largest `writing.grade` 7,607, against 50,000.
+- **Tried live with Claude Code on 2026-12-27.** On the exam server,
+  deployed with this branch: through the tunnel `school-server` listed the
+  13 tools, `inbox` answered and `next_ai_job` gave `{"job": null}`; without
+  the token `/mcp` answers `401`, and from the internet it never reaches the
+  app (Caddy passes only `/api/*`). On this PC a picture reached the model
+  as an image, not as base64 text, as some users had reported
+  (<https://claudeissues.com/issue/31208-bug-mcp-imagecontent-returned-as-text-in-tool-results-instead-of-native-image-bl>).
+- **The tools call the queue's own functions** (`ai::jobs`), so the lease,
+  the check of a result's shape by its kind and the `ai_calls` row are the
+  same as for the HTTP routes and the API providers.
 
 ## Levels
 
@@ -235,9 +260,10 @@ the transport: Claude takes the job through group C instead of curl.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `next_ai_job` | AI | — → the oldest job whose turn is Claude Code's, held for its lease | `POST /api/ai/jobs/claim` | proposed |
-| `finish_ai_job` | AI | job, result, model id → done | `POST …/result` | proposed |
-| `fail_ai_job` | AI | job, error, model id → passed to the next provider | `POST …/failure` | proposed |
+| `next_ai_job` | AI | — → the oldest job whose turn is Claude Code's, held for its lease | `POST /api/ai/jobs/claim` | built (step 2) |
+| `ai_job_picture` | 0 | job, picture name from its input → the picture as an image | reading the assets folder | built (step 2) |
+| `finish_ai_job` | AI | job, result, model id → done | `POST …/result` | built (step 2) |
+| `fail_ai_job` | AI | job, error, model id → passed to the next provider | `POST …/failure` | built (step 2) |
 
 ### D. Content and reports
 
@@ -337,8 +363,8 @@ before Claude judges.
   picking their name, and a reset frees the name (`free_student_name`).
 - Decks of flashcards: creating one gives it to the students at once, so a
   tool would publish without approval. Later, as a draft deck, if wanted.
-- The exam server on the droplet: it shuts down after 2026-12-28; MCP is
-  for the app on the teacher's PC.
+- A server of its own: an app on a server gets no MCP of its own; Claude
+  Code reaches its `/mcp` through an ssh tunnel (`school-server`).
 
 ## TODO (not built in the app yet)
 
@@ -362,8 +388,9 @@ None now. The owner is thinking of more tools; each is added here as
    token, `.mcp.json`; the level 0 tools of group A, `inbox` and
    `lesson_status` included, `behaviour_timeline` moved to step 4. What
    was checked is under "Step 1: what was found".
-2. Group C; the `ai-worker` skill moves to it, and the curl decision in
-   `DECISIONS.md` is replaced.
+2. Built: group C; the `ai-worker` skill moved to it, and the curl
+   decision in `DECISIONS.md` was replaced. `school-server` reaches an app
+   on a server through an ssh tunnel.
 3. The journal, `apply_changes` with `set_mark`, `approve_feedback`,
    `give_time`, the students of a test and a group, `add_student`; and
    `undo_action`.

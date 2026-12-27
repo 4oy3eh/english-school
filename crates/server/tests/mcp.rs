@@ -1,6 +1,7 @@
-//! Integration tests of the MCP server (`docs/MCP.md`, step 1): who may
-//! call `/mcp`, the tools it lists, and each tool's answer on the made-up
-//! exam, sent as Claude Code sends them (JSON-RPC over HTTP POST).
+//! Integration tests of the MCP server (`docs/MCP.md`, steps 1 and 2): who
+//! may call `/mcp`, the tools it lists, each tool's answer on the made-up
+//! exam, and the AI jobs taken and finished through it, sent as Claude Code
+//! sends them (JSON-RPC over HTTP POST).
 
 mod assignment_fixture;
 mod attempt_fixture;
@@ -16,7 +17,10 @@ use axum::{
 };
 use common::{App, WORKER_TOKEN};
 use serde_json::{Value, json};
-use server::db;
+use server::{
+    ai::jobs::{self, LEASE_RAN_OUT},
+    db,
+};
 
 /// The address Claude Code calls from: this PC.
 const LOOPBACK: &str = "127.0.0.1:50000";
@@ -60,11 +64,15 @@ async fn call(app: &App, method: &str, params: Value) -> Result<Value, db::Error
 }
 
 /// Every tool, by name.
-const TOOLS: [&str; 9] = [
+const TOOLS: [&str; 13] = [
+    "ai_job_picture",
+    "fail_ai_job",
+    "finish_ai_job",
     "inbox",
     "lesson_status",
     "list_students",
     "list_tests",
+    "next_ai_job",
     "pipeline_status",
     "student_tests",
     "student_work",
@@ -182,7 +190,7 @@ async fn a_page_in_a_browser_is_refused() -> Result<(), db::Error> {
 }
 
 #[tokio::test]
-async fn lists_the_tools_as_read_only() -> Result<(), db::Error> {
+async fn lists_the_tools_read_only_but_the_ai_jobs() -> Result<(), db::Error> {
     let app = App::start().await?;
     let listed = call(&app, "tools/list", json!({})).await?;
     let tools = listed["tools"].as_array().ok_or("no tools")?;
@@ -193,8 +201,17 @@ async fn lists_the_tools_as_read_only() -> Result<(), db::Error> {
     names.sort_unstable();
     assert_eq!(names, TOOLS);
     for tool in tools {
-        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{tool}");
-        assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
+        let writes = tool["name"]
+            .as_str()
+            .is_some_and(|name| name.ends_with("_ai_job"));
+        assert_eq!(tool["annotations"]["readOnlyHint"], !writes, "{tool}");
+        if writes {
+            assert_eq!(tool["annotations"]["destructiveHint"], false, "{tool}");
+        }
+        // A picture is an image only: no structured part, so no output schema.
+        if tool["name"] != "ai_job_picture" {
+            assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
+        }
         assert!(
             tool["description"]
                 .as_str()
@@ -373,5 +390,153 @@ async fn an_open_lesson_and_its_students() -> Result<(), db::Error> {
     );
     let inbox = tool(&app, "inbox", json!({})).await?;
     assert_eq!(inbox["lessons"][0]["lesson_id"], opened["id"]);
+    app.stop().await
+}
+
+/// The `writing.grade` result for the made-up exam's scale: every subscale
+/// once with `mark`.
+fn marks(mark: u8) -> Value {
+    let criteria: Vec<Value> = ["content", "organisation", "language"]
+        .iter()
+        .map(|name| json!({ "name": name, "reason": "As the scale says.", "mark": mark }))
+        .collect();
+    json!({ "criteria": criteria, "feedback": "A short email." })
+}
+
+/// The provider, model id and outcome of each call of job `id`, in order.
+async fn calls_of(
+    app: &App,
+    id: &Value,
+) -> Result<Vec<(String, Option<String>, String)>, db::Error> {
+    Ok(sqlx::query_as(
+        "SELECT provider, model_id, outcome FROM ai_calls WHERE job_id = $1 ORDER BY id",
+    )
+    .bind(id.as_i64().ok_or("no job id")?)
+    .fetch_all(app.database.pool())
+    .await?)
+}
+
+#[tokio::test]
+async fn claude_code_marks_a_writing_through_the_job_tools() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    assert_eq!(
+        tool(&app, "next_ai_job", json!({})).await?["job"],
+        Value::Null
+    );
+    let started = handed_in(&app).await?;
+
+    let job = tool(&app, "next_ai_job", json!({})).await?["job"].clone();
+    assert_eq!(job["kind"], "writing.grade");
+    assert_eq!(job["lease_seconds"], 900);
+    let id = job["job_id"].clone();
+    let send =
+        |result: Value, model: &str| json!({ "job_id": id, "result": result, "model_id": model });
+
+    let no_model = refused(&app, "finish_ai_job", send(marks(3), " ")).await?;
+    assert!(no_model.contains("model_id"), "{no_model}");
+    let wrong_shape = refused(&app, "finish_ai_job", send(json!({}), "claude-opus-5-5")).await?;
+    assert!(
+        wrong_shape.contains("You still hold the job"),
+        "{wrong_shape}"
+    );
+    let done = tool(&app, "finish_ai_job", send(marks(3), "claude-opus-5-5")).await?;
+    assert_eq!(done["job_id"], id);
+    let again = refused(&app, "finish_ai_job", send(marks(3), "claude-opus-5-5")).await?;
+    assert!(again.contains("you do not hold job"), "{again}");
+
+    assert_eq!(
+        calls_of(&app, &id).await?,
+        [(
+            "claude_code".to_owned(),
+            Some("claude-opus-5-5".to_owned()),
+            "done".to_owned()
+        )]
+    );
+    let results = tool(&app, "test_results", json!({ "test_id": started.test_id })).await?;
+    let total = &results["students"][0]["total"];
+    assert_eq!(
+        total["awarded"], 12.0,
+        "3 by the key, then 3 + 3 + 3: {total}"
+    );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_job_given_back_or_kept_too_long_goes_on() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let pool = app.database.pool();
+    let given_back = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+    let forgotten = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+    let next = || tool(&app, "next_ai_job", json!({}));
+
+    assert_eq!(next().await?["job"]["job_id"], given_back);
+    let fail = |error: &str| json!({ "job_id": given_back, "error": error, "model_id": "claude-opus-5-5" });
+    let empty = refused(&app, "fail_ai_job", fail(" ")).await?;
+    assert!(empty.contains("`error`"), "{empty}");
+    assert_eq!(
+        tool(&app, "fail_ai_job", fail("not in English")).await?["job_id"],
+        given_back
+    );
+    let failed = calls_of(&app, &json!(given_back)).await?;
+    assert_eq!(failed[0].2, "failed");
+
+    assert_eq!(next().await?["job"]["job_id"], forgotten);
+    sqlx::query("UPDATE ai_jobs SET lease_until = now() - interval '1 second' WHERE id = $1")
+        .bind(forgotten)
+        .execute(pool)
+        .await?;
+    assert_eq!(jobs::expire_leases(pool).await?, 1);
+    let late = json!({ "job_id": forgotten, "result": {}, "model_id": "claude-opus-5-5" });
+    assert!(
+        refused(&app, "finish_ai_job", late)
+            .await?
+            .contains("lease ran out")
+    );
+    let error: Option<String> = sqlx::query_scalar("SELECT error FROM ai_calls WHERE job_id = $1")
+        .bind(forgotten)
+        .fetch_one(pool)
+        .await?;
+    assert_eq!(error.as_deref(), Some(LEASE_RAN_OUT));
+
+    // Both failed on Claude Code, so neither comes back to it.
+    assert_eq!(next().await?["job"], Value::Null);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_jobs_picture_comes_as_an_image_only_to_its_holder() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let png = [0x89, b'P', b'N', b'G', 1, 2, 3];
+    std::fs::create_dir_all(&app.assets_dir)?;
+    std::fs::write(app.assets_dir.join("7.png"), png)?;
+    std::fs::write(app.assets_dir.join("8.png"), png)?;
+    let input = json!({ "pictures": ["7.png"] });
+    let job = jobs::enqueue(app.database.pool(), "test.echo", &input).await?;
+    let ask = |name: &str| json!({ "job_id": job, "name": name });
+
+    let not_held = refused(&app, "ai_job_picture", ask("7.png")).await?;
+    assert!(not_held.contains("you do not hold job"), "{not_held}");
+    tool(&app, "next_ai_job", json!({})).await?;
+    let other = refused(&app, "ai_job_picture", ask("8.png")).await?;
+    assert!(other.contains("no picture named"), "{other}");
+
+    let result = call(
+        &app,
+        "tools/call",
+        json!({ "name": "ai_job_picture", "arguments": ask("7.png") }),
+    )
+    .await?;
+    assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(
+        result.get("structuredContent"),
+        None,
+        "Claude Code drops images beside it"
+    );
+    let image = &result["content"][0];
+    assert_eq!(
+        (image["type"].clone(), image["mimeType"].clone()),
+        (json!("image"), json!("image/png"))
+    );
+    assert_eq!(image["data"], "iVBORwECAw==");
     app.stop().await
 }

@@ -278,8 +278,8 @@ copies here.
   every AI task is a job in Postgres, so nothing is lost or paid twice. The
   teacher orders the providers; a job falls through to the next on failure.
   The first provider is Claude Code itself (the
-  [`ai-worker`](.claude/skills/ai-worker/SKILL.md) skill takes jobs over a
-  local API); the OpenAI, Claude and Gemini API providers are stubs until a
+  [`ai-worker`](.claude/skills/ai-worker/SKILL.md) skill takes jobs through
+  the app's MCP server); the OpenAI, Claude and Gemini API providers are stubs until a
   task needs them. Every call is logged with provider, model id, tokens
   where the provider reports them, and latency; model names come from
   configuration. Student text is fenced as data in prompts.
