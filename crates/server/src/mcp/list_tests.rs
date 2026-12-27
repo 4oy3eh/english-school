@@ -206,9 +206,10 @@ async fn stored_tests(connection: &mut PgConnection) -> Result<Vec<Stored>, sqlx
 async fn attempt_counts(
     connection: &mut PgConnection,
 ) -> Result<HashMap<i64, [u32; 3]>, sqlx::Error> {
-    let attempts = sqlx::query!("SELECT id, assignment_id FROM exam_attempts")
-        .fetch_all(&mut *connection)
-        .await?;
+    let attempts =
+        sqlx::query!("SELECT id, assignment_id FROM exam_attempts WHERE replaced_at IS NULL")
+            .fetch_all(&mut *connection)
+            .await?;
     let (times, _) = times(connection, Attempts::All).await?;
     let mut counts: HashMap<i64, [u32; 3]> = HashMap::new();
     for attempt in attempts {

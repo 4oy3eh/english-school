@@ -121,7 +121,8 @@ pub async fn grant_in(
     change: Change,
 ) -> Result<Option<AttemptTime>, db::Error> {
     let attempt = sqlx::query_scalar!(
-        "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND student_id = $2",
+        "SELECT id FROM exam_attempts
+         WHERE assignment_id = $1 AND student_id = $2 AND replaced_at IS NULL",
         id,
         student
     )

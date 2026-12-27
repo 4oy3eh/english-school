@@ -101,7 +101,8 @@ async fn keep(
 ) -> Result<Outcome, db::Error> {
     let mut transaction = state.pool.begin().await?;
     let Some(version) = sqlx::query_scalar!(
-        "SELECT version_id FROM exam_attempts WHERE id = $1 AND student_id = $2",
+        "SELECT version_id FROM exam_attempts
+         WHERE id = $1 AND student_id = $2 AND replaced_at IS NULL",
         id,
         student
     )

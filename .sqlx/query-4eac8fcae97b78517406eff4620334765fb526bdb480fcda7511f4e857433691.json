@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.student_id, u.username, t.id AS \"attempt_id?\", p.title AS \"part?\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           LEFT JOIN exam_sections p ON p.id = t.section_id\n           WHERE s.assignment_id = $1\n           ORDER BY lower(u.username)",
+  "query": "SELECT s.student_id, u.username, t.id AS \"attempt_id?\"\n           FROM assignment_students s\n           JOIN users u ON u.id = s.student_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n                   AND t.replaced_at IS NULL\n           WHERE s.assignment_id = $1\n           ORDER BY lower(u.username)",
   "describe": {
     "columns": [
       {
@@ -35,17 +35,6 @@
             "name": "id"
           }
         }
-      },
-      {
-        "ordinal": 3,
-        "name": "part?",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "exam_sections",
-            "name": "title"
-          }
-        }
       }
     ],
     "parameters": {
@@ -56,9 +45,8 @@
     "nullable": [
       false,
       false,
-      false,
       false
     ]
   },
-  "hash": "5440949f4e2cc45089041ea4148cac93a36676600d8d77b3276f807560050a4e"
+  "hash": "4eac8fcae97b78517406eff4620334765fb526bdb480fcda7511f4e857433691"
 }

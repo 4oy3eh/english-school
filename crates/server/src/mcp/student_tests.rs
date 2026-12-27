@@ -168,6 +168,7 @@ async fn tests_of(
            JOIN assignments a ON a.id = s.assignment_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+                   AND t.replaced_at IS NULL
            WHERE s.student_id = $1
            ORDER BY coalesce(t.started_at, a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC"#,
         student

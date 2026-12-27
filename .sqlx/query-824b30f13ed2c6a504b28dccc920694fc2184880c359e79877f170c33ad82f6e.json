@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.student_id, a.item_id, a.answer\n           FROM attempt_answers a\n           JOIN exam_attempts t ON t.id = a.attempt_id\n           WHERE t.assignment_id = $1 AND a.item_id = ANY($2) AND a.answer <> ''\n             AND ($3::bigint IS NULL OR t.student_id = $3)\n           ORDER BY a.item_id, t.student_id",
+  "query": "SELECT t.student_id, a.item_id, a.answer\n           FROM attempt_answers a\n           JOIN exam_attempts t ON t.id = a.attempt_id\n           WHERE t.assignment_id = $1 AND t.replaced_at IS NULL AND a.item_id = ANY($2)\n             AND a.answer <> ''\n             AND ($3::bigint IS NULL OR t.student_id = $3)\n           ORDER BY a.item_id, t.student_id",
   "describe": {
     "columns": [
       {
@@ -50,5 +50,5 @@
       false
     ]
   },
-  "hash": "f4734200d1f633fd26096690aebbef97e913cc7522473a929d296676cd41572b"
+  "hash": "824b30f13ed2c6a504b28dccc920694fc2184880c359e79877f170c33ad82f6e"
 }

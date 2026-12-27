@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT DISTINCT r.attempt_id\n         FROM integrity_reviews r JOIN exam_attempts a ON a.id = r.attempt_id\n         WHERE a.assignment_id = $1 AND r.section_id IS NULL\n           AND NOT r.during_test AND r.undone_at IS NULL",
+  "query": "SELECT DISTINCT r.attempt_id\n         FROM integrity_reviews r JOIN exam_attempts a ON a.id = r.attempt_id\n         WHERE a.assignment_id = $1 AND a.replaced_at IS NULL AND r.section_id IS NULL\n           AND NOT r.during_test AND r.undone_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "01fa6ec48d549fc075f4dc5c3f7fe8247878381da8320f2532751315d32b6045"
+  "hash": "e8bd2c434a3c81f6ebb1b8928f66efe4cc6b7a4919ef11cd19a491b766bec0ca"
 }

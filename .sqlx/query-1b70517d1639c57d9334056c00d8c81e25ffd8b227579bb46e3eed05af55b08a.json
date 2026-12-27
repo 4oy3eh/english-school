@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT n.id FROM exam_attempts n\n                   WHERE n.assignment_id = t.assignment_id AND n.student_id = t.student_id\n                     AND n.replaced_at IS NULL) AS \"newer?\"\n           FROM exam_attempts t\n           WHERE t.id = $1 AND t.replaced_at IS NOT NULL\n           FOR UPDATE OF t",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "newer?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1b70517d1639c57d9334056c00d8c81e25ffd8b227579bb46e3eed05af55b08a"
+}

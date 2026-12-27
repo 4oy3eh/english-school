@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.title FROM assignments a\n           WHERE EXISTS (\n               SELECT 1 FROM exam_attempts t\n               LEFT JOIN attempt_gradings g ON g.attempt_id = t.id\n               WHERE t.assignment_id = a.id\n                 AND (t.started_at >= now() - make_interval(hours => $1)\n                      OR g.graded_at >= now() - make_interval(hours => $1)))\n           ORDER BY a.id DESC",
+  "query": "SELECT a.id, a.title FROM assignments a\n           WHERE EXISTS (\n               SELECT 1 FROM exam_attempts t\n               LEFT JOIN attempt_gradings g ON g.attempt_id = t.id\n               WHERE t.assignment_id = a.id AND t.replaced_at IS NULL\n                 AND (t.started_at >= now() - make_interval(hours => $1)\n                      OR g.graded_at >= now() - make_interval(hours => $1)))\n           ORDER BY a.id DESC",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "1169415dec6816976229e1e26122f762ea2bcfdbfa7118058da8b06e8ab4f8cf"
+  "hash": "c15a9f9d57bc2e940b0b219317eb198d60fed380c8a2e2e9dac60dc5b501a7f5"
 }

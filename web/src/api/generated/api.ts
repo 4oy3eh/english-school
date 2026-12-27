@@ -7642,6 +7642,135 @@ export const useClearSubscale = <TError = void, TContext = unknown>(
   return useMutation(getClearSubscaleMutationOptions(options), queryClient);
 };
 
+export type resetAttemptResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type resetAttemptResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type resetAttemptResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type resetAttemptResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type resetAttemptResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type resetAttemptResponseSuccess = resetAttemptResponse204 & {
+  headers: Headers;
+};
+export type resetAttemptResponseError = (
+  | resetAttemptResponse401
+  | resetAttemptResponse403
+  | resetAttemptResponse404
+  | resetAttemptResponse409
+) & {
+  headers: Headers;
+};
+
+export type resetAttemptResponse = resetAttemptResponseSuccess | resetAttemptResponseError;
+
+export const getResetAttemptUrl = (id: number, studentId: number) => {
+  return `/api/assignments/${id}/students/${studentId}/reset`;
+};
+
+/**
+ * @summary Resets the attempt of a student of a test: the next time the student
+opens the test, a new empty attempt starts. The old attempt is kept,
+marked replaced.
+ */
+export const resetAttempt = async (
+  id: number,
+  studentId: number,
+  options?: RequestInit,
+): Promise<resetAttemptResponse> => {
+  const res = await fetch(getResetAttemptUrl(id, studentId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resetAttemptResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as resetAttemptResponse;
+};
+
+export const getResetAttemptMutationKey = () => ["resetAttempt"] as const;
+
+export const getResetAttemptMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetAttempt>>,
+    TError,
+    ResetAttemptMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetAttempt>>,
+  TError,
+  ResetAttemptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getResetAttemptMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetAttempt>>,
+    ResetAttemptMutationVariables
+  > = (props) => {
+    const { id, studentId } = props ?? {};
+
+    return resetAttempt(id, studentId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof resetAttempt>>>;
+
+export type ResetAttemptMutationError = void;
+export type ResetAttemptMutationVariables = { id: number; studentId: number };
+
+/**
+ * @summary Resets the attempt of a student of a test: the next time the student
+opens the test, a new empty attempt starts. The old attempt is kept,
+marked replaced.
+ */
+export const useResetAttempt = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resetAttempt>>,
+      TError,
+      ResetAttemptMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resetAttempt>>,
+  TError,
+  ResetAttemptMutationVariables,
+  TContext
+> => {
+  return useMutation(getResetAttemptMutationOptions(options), queryClient);
+};
+
 export type giveTimeResponse200 = {
   data: AttemptTime;
   status: 200;

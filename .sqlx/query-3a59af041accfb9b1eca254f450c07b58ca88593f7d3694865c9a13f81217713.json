@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, u.username,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\",\n                  (extract(epoch FROM t.replaced_at) * 1000)::bigint AS \"replaced_ms!\"\n           FROM exam_attempts t JOIN users u ON u.id = t.replaced_by\n           WHERE t.assignment_id = $1 AND t.student_id = $2 AND t.replaced_at IS NOT NULL\n           ORDER BY t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "started_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "replaced_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "3a59af041accfb9b1eca254f450c07b58ca88593f7d3694865c9a13f81217713"
+}

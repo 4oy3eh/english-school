@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.student_id, i.section_id, count(*) AS \"count!\"\n           FROM attempt_answers a\n           JOIN exam_attempts t ON t.id = a.attempt_id\n           JOIN exam_items i ON i.id = a.item_id\n           WHERE t.assignment_id = $1 AND a.answer <> ''\n           GROUP BY t.student_id, i.section_id\n           ORDER BY t.student_id, i.section_id",
+  "query": "SELECT t.student_id, i.section_id, count(*) AS \"count!\"\n           FROM attempt_answers a\n           JOIN exam_attempts t ON t.id = a.attempt_id\n           JOIN exam_items i ON i.id = a.item_id\n           WHERE t.assignment_id = $1 AND t.replaced_at IS NULL AND a.answer <> ''\n           GROUP BY t.student_id, i.section_id\n           ORDER BY t.student_id, i.section_id",
   "describe": {
     "columns": [
       {
@@ -43,5 +43,5 @@
       null
     ]
   },
-  "hash": "ed99d9522d8d5cb1ed29906fb02b4619d9c21c42a54597ccfbfe6e77883d9b9b"
+  "hash": "bba1d880e95bec280b744ea58a45f2e9c304e76d02e84213df5c0e34cff2289f"
 }

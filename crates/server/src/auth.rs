@@ -374,12 +374,15 @@ pub async fn claim_student(
 /// # Errors
 ///
 /// Fails when the database does.
-pub async fn free_student_name(pool: &PgPool, student_id: i64) -> Result<Option<String>, Error> {
+pub async fn free_student_name(
+    executor: impl PgExecutor<'_>,
+    student_id: i64,
+) -> Result<Option<String>, Error> {
     Ok(sqlx::query_scalar!(
         "UPDATE users SET password_hash = NULL WHERE id = $1 AND role = 'student' RETURNING username",
         student_id
     )
-    .fetch_optional(pool)
+    .fetch_optional(executor)
     .await?)
 }
 

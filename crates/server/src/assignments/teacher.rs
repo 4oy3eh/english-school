@@ -181,6 +181,7 @@ async fn assigned_students(
            JOIN users u ON u.id = s.student_id
            LEFT JOIN exam_attempts t
                ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id
+                   AND t.replaced_at IS NULL
            LEFT JOIN attempt_gradings g ON g.attempt_id = t.id
            ORDER BY lower(u.username)"#
     )

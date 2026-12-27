@@ -70,7 +70,7 @@ pub struct RecordedEvent {
 pub(super) enum Scope {
     /// One attempt.
     Attempt(i64),
-    /// Every attempt of a test.
+    /// Every current attempt of a test (a replaced one is read by its id).
     Test(i64),
 }
 
@@ -124,7 +124,7 @@ pub(super) async fn events_of(
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
            WHERE ($1::bigint IS NULL OR e.attempt_id = $1)
-             AND ($2::bigint IS NULL OR t.assignment_id = $2)
+             AND ($2::bigint IS NULL OR (t.assignment_id = $2 AND t.replaced_at IS NULL))
              AND NOT e.kind = ANY($3)
            ORDER BY e.attempt_id, min(e.received_at) OVER (PARTITION BY e.attempt_id, e.page),
                     e.page, e.page_ms, e.seq"#,
@@ -180,7 +180,7 @@ pub(super) async fn answer_lengths(
            FROM attempt_answers a
            JOIN exam_attempts t ON t.id = a.attempt_id
            WHERE ($1::bigint IS NULL OR a.attempt_id = $1)
-             AND ($2::bigint IS NULL OR t.assignment_id = $2)"#,
+             AND ($2::bigint IS NULL OR (t.assignment_id = $2 AND t.replaced_at IS NULL))"#,
         attempt,
         test
     )

@@ -162,7 +162,7 @@ pub(super) async fn text_marks(
 
 /// The marks of the scaled writing tasks of attempt `id` that have a mark
 /// for every subscale, by item; first queues a job for each written text
-/// the AI marks that has none yet.
+/// the AI marks that has none yet, unless a reset replaced the attempt.
 pub(super) async fn totals(
     connection: &mut PgConnection,
     id: i64,
@@ -170,7 +170,9 @@ pub(super) async fn totals(
     answers: &HashMap<i64, Answer>,
 ) -> Result<HashMap<i64, f64>, db::Error> {
     let tasks = scaled_tasks(&sat.sections, sat.level);
-    queue(connection, id, sat, answers, &tasks).await?;
+    if !sat.replaced {
+        queue(connection, id, sat, answers, &tasks).await?;
+    }
     let marks = text_marks(connection, id).await?;
     Ok((tasks.iter())
         .filter_map(|task| {

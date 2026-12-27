@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT f.id, r.attempt_id, f.section_id, s.title AS \"part?\", f.sign, f.confidence,\n                  f.evidence, r.during_test, r.model_id,\n                  (extract(epoch FROM r.at) * 1000)::bigint AS \"at_ms!\"\n           FROM review_flags f\n           JOIN integrity_reviews r ON r.id = f.review_id\n           JOIN exam_attempts a ON a.id = r.attempt_id\n           LEFT JOIN exam_sections s ON s.id = f.section_id\n           WHERE r.undone_at IS NULL AND f.withdrawn_at IS NULL\n             AND ($1::bigint IS NULL OR r.attempt_id = $1)\n             AND ($2::bigint IS NULL OR a.assignment_id = $2)\n             AND NOT EXISTS (\n                 SELECT 1 FROM integrity_reviews later\n                 WHERE later.attempt_id = r.attempt_id AND later.undone_at IS NULL\n                   AND later.id > r.id\n                   AND (later.section_id IS NULL OR later.section_id = f.section_id))\n           ORDER BY f.id",
+  "query": "SELECT f.id, r.attempt_id, f.section_id, s.title AS \"part?\", f.sign, f.confidence,\n                  f.evidence, r.during_test, r.model_id,\n                  (extract(epoch FROM r.at) * 1000)::bigint AS \"at_ms!\"\n           FROM review_flags f\n           JOIN integrity_reviews r ON r.id = f.review_id\n           JOIN exam_attempts a ON a.id = r.attempt_id\n           LEFT JOIN exam_sections s ON s.id = f.section_id\n           WHERE r.undone_at IS NULL AND f.withdrawn_at IS NULL\n             AND ($1::bigint IS NULL OR r.attempt_id = $1)\n             AND ($2::bigint IS NULL OR (a.assignment_id = $2 AND a.replaced_at IS NULL))\n             AND NOT EXISTS (\n                 SELECT 1 FROM integrity_reviews later\n                 WHERE later.attempt_id = r.attempt_id AND later.undone_at IS NULL\n                   AND later.id > r.id\n                   AND (later.section_id IS NULL OR later.section_id = f.section_id))\n           ORDER BY f.id",
   "describe": {
     "columns": [
       {
@@ -128,5 +128,5 @@
       null
     ]
   },
-  "hash": "9224b3a455ae9de922d06a8e312e04b387f55de02c644ba2b65c1cfb1acad494"
+  "hash": "116956ab619c5f41a99900bf01d96022ad3c440859c8607a0c239c4bf14cf71d"
 }

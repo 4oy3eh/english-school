@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.assignment_id, a.kind = 'on_site' AS \"on_site!\", t.version_id, t.section_id,\n                v.exam_id, v.level, a.title, a.papers\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
+  "query": "SELECT t.assignment_id, a.kind = 'on_site' AS \"on_site!\", t.version_id, t.section_id,\n                v.exam_id, v.level, a.title, a.papers,\n                t.replaced_at IS NOT NULL AS \"replaced!\"\n         FROM exam_attempts t\n         JOIN exam_versions v ON v.id = t.version_id\n         JOIN assignments a ON a.id = t.assignment_id\n         WHERE t.id = $1 AND t.student_id = $2",
   "describe": {
     "columns": [
       {
@@ -85,6 +85,12 @@
             "name": "papers"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "replaced!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -101,8 +107,9 @@
       false,
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "482ae00203b2c17f140a8ae37d5a6e9ff359a3d7270b5a43949212c730b3b3ee"
+  "hash": "1638aa6b19c6526abe4692a60dbbb23fbee35c6a5d681153a38c72107a054ef4"
 }

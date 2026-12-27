@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.attempt_id, a.item_id, a.answer FROM attempt_answers a\n         JOIN exam_attempts t ON t.id = a.attempt_id\n         JOIN exam_items i ON i.id = a.item_id\n         WHERE t.assignment_id = $1 AND t.id <> $2 AND COALESCE(i.lineage, i.id) = $3\n         ORDER BY a.attempt_id",
+  "query": "SELECT a.attempt_id, a.item_id, a.answer FROM attempt_answers a\n         JOIN exam_attempts t ON t.id = a.attempt_id\n         JOIN exam_items i ON i.id = a.item_id\n         WHERE t.assignment_id = $1 AND t.id <> $2 AND t.replaced_at IS NULL\n           AND COALESCE(i.lineage, i.id) = $3\n         ORDER BY a.attempt_id",
   "describe": {
     "columns": [
       {
@@ -50,5 +50,5 @@
       false
     ]
   },
-  "hash": "162728ac9d77bce7f7b9ce1846a73baaf5c3b50b3fee34e372f6b4ab081416ac"
+  "hash": "0ba5945e065fa64ec2b9c40f53a8b1efc4d2d9dbf0bd78b2a67ab679c2741d2e"
 }

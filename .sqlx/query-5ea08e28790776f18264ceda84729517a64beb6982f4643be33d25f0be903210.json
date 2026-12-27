@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes, started_at)\n         SELECT $1, $2, $3, $4, coalesce(a.starts_at, now()) FROM assignments a WHERE a.id = $1\n         ON CONFLICT (assignment_id, student_id) DO NOTHING\n         RETURNING id",
+  "query": "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes, started_at)\n         SELECT $1, $2, $3, $4, coalesce(a.starts_at, now()) FROM assignments a WHERE a.id = $1\n         ON CONFLICT (assignment_id, student_id) WHERE replaced_at IS NULL DO NOTHING\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -27,5 +27,5 @@
       false
     ]
   },
-  "hash": "2a32bef3b33c72faa25955fdec2e51d439af08a7ea9c6b497e81077a2fcaa701"
+  "hash": "5ea08e28790776f18264ceda84729517a64beb6982f4643be33d25f0be903210"
 }

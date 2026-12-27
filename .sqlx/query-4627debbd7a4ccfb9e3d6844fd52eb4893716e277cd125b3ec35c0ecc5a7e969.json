@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, assignment_id FROM exam_attempts",
+  "query": "SELECT id, assignment_id FROM exam_attempts WHERE replaced_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -34,5 +34,5 @@
       false
     ]
   },
-  "hash": "c30ee221f882abedc6618f717bc80a13bef89b5aa2e57fb96b34e4b022c09bbb"
+  "hash": "4627debbd7a4ccfb9e3d6844fd52eb4893716e277cd125b3ec35c0ecc5a7e969"
 }

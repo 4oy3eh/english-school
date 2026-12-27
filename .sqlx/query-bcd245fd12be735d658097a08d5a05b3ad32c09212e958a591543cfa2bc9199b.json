@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.student_id, t.version_id, v.exam_id, v.level, a.papers,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\"\n           FROM exam_attempts t\n           JOIN exam_versions v ON v.id = t.version_id\n           JOIN assignments a ON a.id = t.assignment_id\n           WHERE t.id = $1",
+  "query": "SELECT t.student_id, t.version_id, v.exam_id, v.level, a.papers,\n                  (extract(epoch FROM t.started_at) * 1000)::bigint AS \"started_ms!\",\n                  t.replaced_at IS NOT NULL AS \"replaced!\"\n           FROM exam_attempts t\n           JOIN exam_versions v ON v.id = t.version_id\n           JOIN assignments a ON a.id = t.assignment_id\n           WHERE t.id = $1",
   "describe": {
     "columns": [
       {
@@ -63,6 +63,12 @@
         "name": "started_ms!",
         "type_info": "Int8",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "replaced!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -76,8 +82,9 @@
       false,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "eb46e1c577dbbb3bd6b7e3f0686e1469382afa7244e7473451504a23a0651dc2"
+  "hash": "bcd245fd12be735d658097a08d5a05b3ad32c09212e958a591543cfa2bc9199b"
 }

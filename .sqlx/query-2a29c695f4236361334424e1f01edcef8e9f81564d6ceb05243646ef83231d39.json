@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM exam_attempts\n                              WHERE assignment_id = $1 AND student_id = $2\n                                AND replaced_at IS NOT NULL) AS \"reset!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reset!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2a29c695f4236361334424e1f01edcef8e9f81564d6ceb05243646ef83231d39"
+}

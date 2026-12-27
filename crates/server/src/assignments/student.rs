@@ -174,6 +174,7 @@ async fn student_rows(
            FROM assignment_students s
            JOIN assignments a ON a.id = s.assignment_id
            LEFT JOIN exam_attempts t ON t.assignment_id = a.id AND t.student_id = s.student_id
+                                     AND t.replaced_at IS NULL
            LEFT JOIN exam_versions j ON j.id = t.version_id
            LEFT JOIN exam_versions p ON p.exam_id = a.exam_id AND p.state = 'published'
            WHERE s.student_id = $1
@@ -324,7 +325,8 @@ async fn join_assignment(
 /// The student's attempt at test `id`, when there is one.
 async fn attempt_of(state: &AppState, id: i64, student: i64) -> Result<Option<i64>, db::Error> {
     Ok(sqlx::query_scalar!(
-        "SELECT id FROM exam_attempts WHERE assignment_id = $1 AND student_id = $2",
+        "SELECT id FROM exam_attempts
+         WHERE assignment_id = $1 AND student_id = $2 AND replaced_at IS NULL",
         id,
         student
     )
@@ -411,7 +413,7 @@ async fn start_attempt(state: &AppState, id: i64, student: i64) -> Result<Option
     let attempt = sqlx::query_scalar!(
         "INSERT INTO exam_attempts (assignment_id, student_id, version_id, minutes, started_at)
          SELECT $1, $2, $3, $4, coalesce(a.starts_at, now()) FROM assignments a WHERE a.id = $1
-         ON CONFLICT (assignment_id, student_id) DO NOTHING
+         ON CONFLICT (assignment_id, student_id) WHERE replaced_at IS NULL DO NOTHING
          RETURNING id",
         id,
         student,

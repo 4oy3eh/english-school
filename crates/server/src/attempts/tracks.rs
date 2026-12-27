@@ -182,7 +182,7 @@ async fn store(
         (status = UNAUTHORIZED, description = "No session"),
         (status = FORBIDDEN, description = "Not a student"),
         (status = NOT_FOUND, description = "No such attempt of the student, or no track starts at the part"),
-        (status = CONFLICT, description = "Refused: the test is on site (the teacher's player plays), the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"),
+        (status = CONFLICT, description = "Refused: the test is on site (the teacher's player plays), a reset replaced the attempt, the time stopped, the track is not open, it has no plays left, or the event does not fit where it stands"),
         (status = UNPROCESSABLE_ENTITY, description = "The position is outside 0 to 24 hours"),
     ),
 )]
@@ -227,8 +227,9 @@ async fn moved(
     let Some(attempt) = owned(&mut transaction, id, student).await? else {
         return Ok(Moved::NotFound);
     };
-    // On site the recordings play from the teacher's screen (step 5.1c).
-    if attempt.on_site {
+    // On site the recordings play from the teacher's screen (step 5.1c);
+    // a replaced attempt takes nothing.
+    if attempt.on_site || attempt.replaced {
         return Ok(Moved::Refused);
     }
     let Some((time, now_ms)) = locked_time(&mut transaction, id, true).await? else {

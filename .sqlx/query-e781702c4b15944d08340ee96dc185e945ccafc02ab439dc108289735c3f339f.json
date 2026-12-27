@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.title,\n                  (extract(epoch FROM coalesce(t.started_at, a.opens_at, a.starts_at))\n                   * 1000)::bigint AS when_ms\n           FROM assignment_students s\n           JOIN assignments a ON a.id = s.assignment_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n           WHERE s.student_id = $1\n           ORDER BY coalesce(t.started_at, a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC",
+  "query": "SELECT a.id, a.title,\n                  (extract(epoch FROM coalesce(t.started_at, a.opens_at, a.starts_at))\n                   * 1000)::bigint AS when_ms\n           FROM assignment_students s\n           JOIN assignments a ON a.id = s.assignment_id\n           LEFT JOIN exam_attempts t\n               ON t.assignment_id = s.assignment_id AND t.student_id = s.student_id\n                   AND t.replaced_at IS NULL\n           WHERE s.student_id = $1\n           ORDER BY coalesce(t.started_at, a.opens_at, a.starts_at) DESC NULLS FIRST, a.id DESC",
   "describe": {
     "columns": [
       {
@@ -43,5 +43,5 @@
       null
     ]
   },
-  "hash": "90a9fb879be82ff9edb9f3d980b176cd312dcd58c078823f342c0f5f770da297"
+  "hash": "e781702c4b15944d08340ee96dc185e945ccafc02ab439dc108289735c3f339f"
 }

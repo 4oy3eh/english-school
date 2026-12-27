@@ -117,7 +117,7 @@ pub async fn current_flags(
            LEFT JOIN exam_sections s ON s.id = f.section_id
            WHERE r.undone_at IS NULL AND f.withdrawn_at IS NULL
              AND ($1::bigint IS NULL OR r.attempt_id = $1)
-             AND ($2::bigint IS NULL OR a.assignment_id = $2)
+             AND ($2::bigint IS NULL OR (a.assignment_id = $2 AND a.replaced_at IS NULL))
              AND NOT EXISTS (
                  SELECT 1 FROM integrity_reviews later
                  WHERE later.attempt_id = r.attempt_id AND later.undone_at IS NULL
@@ -185,7 +185,7 @@ pub async fn reviewed_of_test(
     let rows = sqlx::query_scalar!(
         "SELECT DISTINCT r.attempt_id
          FROM integrity_reviews r JOIN exam_attempts a ON a.id = r.attempt_id
-         WHERE a.assignment_id = $1 AND r.section_id IS NULL
+         WHERE a.assignment_id = $1 AND a.replaced_at IS NULL AND r.section_id IS NULL
            AND NOT r.during_test AND r.undone_at IS NULL",
         test
     )

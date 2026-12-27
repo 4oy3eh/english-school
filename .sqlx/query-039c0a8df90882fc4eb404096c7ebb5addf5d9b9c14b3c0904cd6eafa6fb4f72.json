@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT student_id, id, section_id FROM exam_attempts WHERE assignment_id = $1",
+  "query": "SELECT student_id, id FROM exam_attempts WHERE assignment_id = $1 AND replaced_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -24,17 +24,6 @@
             "name": "id"
           }
         }
-      },
-      {
-        "ordinal": 2,
-        "name": "section_id",
-        "type_info": "Int8",
-        "origin": {
-          "Table": {
-            "table": "exam_attempts",
-            "name": "section_id"
-          }
-        }
       }
     ],
     "parameters": {
@@ -44,9 +33,8 @@
     },
     "nullable": [
       false,
-      false,
-      true
+      false
     ]
   },
-  "hash": "525ca09cd63ab52e1a643467fe90a86b5aee1ff50603c4b6cc01ca4f5cc26d0c"
+  "hash": "039c0a8df90882fc4eb404096c7ebb5addf5d9b9c14b3c0904cd6eafa6fb4f72"
 }

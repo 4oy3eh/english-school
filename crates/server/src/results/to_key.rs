@@ -364,7 +364,8 @@ async fn count_for_others(
         "SELECT a.attempt_id, a.item_id, a.answer FROM attempt_answers a
          JOIN exam_attempts t ON t.id = a.attempt_id
          JOIN exam_items i ON i.id = a.item_id
-         WHERE t.assignment_id = $1 AND t.id <> $2 AND COALESCE(i.lineage, i.id) = $3
+         WHERE t.assignment_id = $1 AND t.id <> $2 AND t.replaced_at IS NULL
+           AND COALESCE(i.lineage, i.id) = $3
          ORDER BY a.attempt_id",
         target.id,
         attempt,
