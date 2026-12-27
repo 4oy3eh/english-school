@@ -7,6 +7,18 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/results/KeyProposals.tsx
+msgid "“{answer}”"
+msgstr "“{answer}”"
+
+#: src/results/KeyProposals.tsx
+msgid "“{answer}” is in the key and published."
+msgstr "“{answer}” is in the key and published."
+
+#: src/results/KeyProposals.tsx
+msgid "“{answer}” rejected: the key stays as it is."
+msgstr "“{answer}” rejected: the key stays as it is."
+
 #: src/results/WritingMarks.tsx
 msgid "({counted} of {max})"
 msgstr "({counted} of {max})"
@@ -194,9 +206,21 @@ msgstr "{problems, plural, one {# problem to fix before publishing.} other {# pr
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#: src/results/KeyProposals.tsx
+msgid "{section}, question {number}"
+msgstr "{section}, question {number}"
+
 #: src/exam/PartStrip.tsx
 msgid "{state}, to review"
 msgstr "{state}, to review"
+
+#: src/results/KeyProposals.tsx
+msgid "{students, plural, one {Counted for # student.} other {Counted for # students.}}"
+msgstr "{students, plural, one {Counted for # student.} other {Counted for # students.}}"
+
+#: src/results/KeyProposals.tsx
+msgid "{students, plural, one {The # student of this test who gave it gets the mark.} other {The # students of this test who gave it get the mark.}}"
+msgstr "{students, plural, one {The # student of this test who gave it gets the mark.} other {The # students of this test who gave it get the mark.}}"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
@@ -365,6 +389,7 @@ msgid "Actions for {username}"
 msgstr "Actions for {username}"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Add “{answer}” to the key?"
 msgstr "Add “{answer}” to the key?"
 
@@ -422,6 +447,7 @@ msgid "Add an option"
 msgstr "Add an option"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Add and publish"
 msgstr "Add and publish"
 
@@ -440,6 +466,10 @@ msgstr "Add one with “Add a section”."
 #: src/results/AddToKey.tsx
 msgid "Add this answer to the key"
 msgstr "Add this answer to the key"
+
+#: src/results/KeyProposals.tsx
+msgid "Add to the key"
+msgstr "Add to the key"
 
 #: src/results/SkillsTable.tsx
 msgid "after the marking"
@@ -514,6 +544,10 @@ msgstr "Another name"
 msgid "Another sign"
 msgstr "Another sign"
 
+#: src/results/KeyProposals.tsx
+msgid "Answer"
+msgstr "Answer"
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Answer {number}, first half {entry}"
@@ -566,6 +600,10 @@ msgstr "answering, {left} left"
 #: src/results/ClaudeFlags.tsx
 msgid "Answers about text never on screen"
 msgstr "Answers about text never on screen"
+
+#: src/results/KeyProposals.tsx
+msgid "Answers Claude proposes for the key"
+msgstr "Answers Claude proposes for the key"
 
 #: src/results/ClaudeFlags.tsx
 msgid "Answers known before coming back"
@@ -843,6 +881,10 @@ msgstr "Choose why."
 msgid "Classroom network"
 msgstr "Classroom network"
 
+#: src/results/KeyProposals.tsx
+msgid "Claude read the answers the key marked wrong and thinks these should count. The key changes only when you add one."
+msgstr "Claude read the answers the key marked wrong and thinks these should count. The key changes only when you add one."
+
 #: src/results/ClaudeFlags.tsx
 msgid "Claude: high confidence"
 msgstr "Claude: high confidence"
@@ -854,6 +896,10 @@ msgstr "Claude: low confidence"
 #: src/results/ClaudeFlags.tsx
 msgid "Claude: medium confidence"
 msgstr "Claude: medium confidence"
+
+#: src/results/KeyProposals.tsx
+msgid "Claude’s proposals for the key did not load. Reload the page."
+msgstr "Claude’s proposals for the key did not load. Reload the page."
 
 #: src/results/ClaudeFlags.tsx
 msgid "Claude's review"
@@ -1581,6 +1627,7 @@ msgid "Keep the group"
 msgstr "Keep the group"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Keep the key as it is"
 msgstr "Keep the key as it is"
 
@@ -1591,6 +1638,10 @@ msgstr "Keep the lesson"
 #: src/students/PasswordDialog.tsx
 msgid "Keep the old password"
 msgstr "Keep the old password"
+
+#: src/results/KeyProposals.tsx
+msgid "Keep the proposal"
+msgstr "Keep the proposal"
 
 #: src/editor/ItemEditor.tsx
 msgid "Keep the question"
@@ -1603,6 +1654,10 @@ msgstr "Keep the section"
 #: src/assignments/TestTable.tsx
 msgid "Keep the test"
 msgstr "Keep the test"
+
+#: src/results/KeyProposals.tsx
+msgid "Key"
+msgstr "Key"
 
 #: src/editor/TaskFields.tsx
 msgid "Key word"
@@ -2010,6 +2065,10 @@ msgstr "No provider is on and ready. Tasks wait until one is."
 msgid "No sections yet"
 msgstr "No sections yet"
 
+#: src/results/KeyProposals.tsx
+msgid "No student’s answer is marked wrong for it now. Reject the proposal."
+msgstr "No student’s answer is marked wrong for it now. Reject the proposal."
+
 #: src/assignments/TestTable.tsx
 #: src/students/GroupTable.tsx
 msgid "no students"
@@ -2127,6 +2186,10 @@ msgstr "Not written."
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
 msgstr "Not yet"
+
+#: src/results/KeyProposals.tsx
+msgid "Nothing changed. Reload the page."
+msgstr "Nothing changed. Reload the page."
 
 #: src/pages/StudyPage.tsx
 msgid "Nothing to review now."
@@ -2387,6 +2450,10 @@ msgstr "Print"
 msgid "Print the report"
 msgstr "Print the report"
 
+#: src/results/KeyProposals.tsx
+msgid "Proposed by {model} on {when}."
+msgstr "Proposed by {model} on {when}."
+
 #: src/editor/VersionBar.tsx
 msgid "Publish"
 msgstr "Publish"
@@ -2474,6 +2541,18 @@ msgstr "Recording"
 #: src/editor/StimulusFields.tsx
 msgid "Recording of this part"
 msgstr "Recording of this part"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject"
+msgstr "Reject"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject “{answer}”?"
+msgstr "Reject “{answer}”?"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject it"
+msgstr "Reject it"
 
 #: src/bank/CopyFailedDialog.tsx
 msgid "Reload the page and copy the exam again."
@@ -2830,6 +2909,10 @@ msgstr "Students on the same Wi-Fi or network as this computer open the app at i
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Students stop seeing it. Their answers to it are kept."
 
+#: src/results/KeyProposals.tsx
+msgid "Students who gave it"
+msgstr "Students who gave it"
+
 #: src/assignments/PickLink.tsx
 #: src/assignments/TestTable.tsx
 msgid "Students' link"
@@ -3060,6 +3143,10 @@ msgstr "The exam is in the bank as a draft"
 msgid "The exam is not published any more. Choose another exam."
 msgstr "The exam is not published any more. Choose another exam."
 
+#: src/results/KeyProposals.tsx
+msgid "The exam is published again with this answer, so tests from now on count it. Changes waiting in the exam’s draft are published with it."
+msgstr "The exam is published again with this answer, so tests from now on count it. Changes waiting in the exam’s draft are published with it."
+
 #: src/results/AddToKey.tsx
 msgid "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
 msgstr "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
@@ -3075,6 +3162,10 @@ msgstr "The exam was not stopped. Try again."
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
+
+#: src/results/KeyProposals.tsx
+msgid "The exam’s draft has problems to fix before it is published. Fix them in the editor, then add the answer."
+msgstr "The exam’s draft has problems to fix before it is published. Fix them in the editor, then add the answer."
 
 #: src/results/AddToKey.tsx
 msgid "The exam’s draft has problems to fix before it is published. Fix them, then add the answer."
@@ -3131,6 +3222,10 @@ msgstr "The group was not saved. Reload the page and try again."
 #: src/results/AddToKey.tsx
 msgid "The key counts this answer already. Reload the page."
 msgstr "The key counts this answer already. Reload the page."
+
+#: src/results/KeyProposals.tsx
+msgid "The key stays as it is and the students keep their marks. Claude will not propose this answer again."
+msgstr "The key stays as it is and the students keep their marks. Claude will not propose this answer again."
 
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
@@ -3327,6 +3422,10 @@ msgstr "The student is logged out everywhere and logs in with the new password."
 msgid "The students cannot be loaded. Reload the page."
 msgstr "The students cannot be loaded. Reload the page."
 
+#: src/results/KeyProposals.tsx
+msgid "The students who gave this answer are answering again. Try once they hand in."
+msgstr "The students who gave this answer are answering again. Try once they hand in."
+
 #: src/network/NetworkPanel.tsx
 msgid "The switch did not change. Try again."
 msgstr "The switch did not change. Try again."
@@ -3456,6 +3555,14 @@ msgstr "This page is for teachers."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "This page is for users."
+
+#: src/results/KeyProposals.tsx
+msgid "This proposal was decided already. Reload the page."
+msgstr "This proposal was decided already. Reload the page."
+
+#: src/results/KeyProposals.tsx
+msgid "This question is no longer in the exam’s draft. Add the answer there, then reject the proposal."
+msgstr "This question is no longer in the exam’s draft. Add the answer there, then reject the proposal."
 
 #: src/results/AddToKey.tsx
 msgid "This question is no longer in the exam’s draft. Add the answer there."

@@ -12,14 +12,16 @@ import {
   useListAssignments,
   useListResults,
 } from "../api/generated/api.ts";
+import { KeyProposals } from "../results/KeyProposals.tsx";
 import { ResultsTable } from "../results/ResultsTable.tsx";
 import { TestBreadcrumb, TestHeader } from "../results/TestHeader.tsx";
 import { WorkView } from "../results/WorkView.tsx";
 import { NotFound } from "../shell/frames.tsx";
 
 /**
- * A test's results (`/teacher/tests/$testId/results`): a row per student,
- * the work that waits for the teacher first, and the results as CSV.
+ * A test's results (`/teacher/tests/$testId/results`): the answers Claude
+ * proposes for the key while any waits, a row per student, the work that
+ * waits for the teacher first, and the results as CSV.
  */
 export function TestResultsPage() {
   const { testId } = useParams({ from: "/app/teacher/tests/$testId/results" });
@@ -54,6 +56,7 @@ export function TestResultsPage() {
         />
       ) : (
         <>
+          <KeyProposals testId={id} />
           <div>
             <a
               href={getResultsCsvUrl(id)}

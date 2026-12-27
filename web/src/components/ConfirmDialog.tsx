@@ -48,7 +48,8 @@ export function ConfirmDialog({
           <AlertDialogDescription>{text}</AlertDialogDescription>
         </AlertDialogHeader>
         {problem === null ? null : <Problem>{problem}</Problem>}
-        <AlertDialogFooter>
+        {/* Two long outcomes (Russian, Ukrainian) wrap instead of leaving the dialog. */}
+        <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel>{keep}</AlertDialogCancel>
           <AlertDialogAction variant={variant} disabled={pending} onClick={onAct}>
             {act}
