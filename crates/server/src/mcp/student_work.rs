@@ -178,7 +178,7 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
 }
 
 /// The work of `attempt`, graded first if its time just ran out.
-async fn read(state: &AppState, attempt: i64) -> Result<Option<Work>, db::Error> {
+pub async fn read(state: &AppState, attempt: i64) -> Result<Option<Work>, db::Error> {
     job::sweep(&state.pool).await?;
     let mut connection = state.pool.acquire().await?;
     read_work(&mut connection, attempt).await
@@ -250,7 +250,7 @@ fn writing_row(task: &WritingWork, text: Option<&str>, fence: &str) -> WritingRo
 }
 
 /// The row of `feedback`.
-fn feedback_row(feedback: &FeedbackWork) -> FeedbackRow {
+pub fn feedback_row(feedback: &FeedbackWork) -> FeedbackRow {
     FeedbackRow {
         state: feedback_state(Some(feedback)),
         draft: (feedback.draft.as_ref()).and_then(|draft| serde_json::to_value(draft).ok()),

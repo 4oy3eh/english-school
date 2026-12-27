@@ -1,0 +1,19 @@
+# mcp/drafts
+
+Claude Code's level 2 writes (`docs/MCP.md`, group D, step 8): exam
+**drafts only**. An exam imported from the content folder is a draft; an
+edit goes to the exam's draft, made from its current version when it has
+none, as the editor does. A published version never changes, and nothing
+reaches a student before a teacher publishes the draft in the app (domain
+rule 1). Each call is journalled in `mcp_actions` (kinds `import_exam_draft`,
+`edit_exam_draft`, migration 0033) and is never undone: `undo_action` keeps
+it and says so.
+
+| Item | Where | What it does |
+|---|---|---|
+| `ImportParams`, `ImportAnswer`, `EditParams`, `Operation`, `EditAnswer`, `Created`, `MAX_OPERATIONS` | `mod.rs` | The inputs and answers; at most 100 operations a call. `journalled` writes one call as a batch of one change. |
+| `import_exam_draft` (`import::run`) | `import.rs` | A folder of the content folder by the name its listing gives (`exams::find_exam`, so no path leaves the folder), imported with `exams::stage_exam` in the same transaction as its journal entry; the copied files are removed when the journal fails. A wrong name lists the folders not in the bank yet; an exam in the bank already names its id. |
+| `edit_exam_draft` (`edit::run`) | `edit.rs` | `exams::locked_draft` (the draft, made from the current version when there is none, locked), then each operation through `exams::draft` in order, all or none: `set_item` (the fields given set over the stored item, checked to be an `Item`), `add_item`, `remove_item`, `order_items`, `set_section`, `add_section`, `remove_section`, `order_sections`. No operations: the outline only, journalled only when the call made the draft. `show` gives items whole. |
+| `outline`, `DraftView`, `ProblemView` | `outline.rs` | The current version compact: sections (id, title, skill, stimulus kind, fixed order) and items (id, type, question and key as words), the problems that stop publishing, the preview link. |
+
+Tests: `crates/server/tests/mcp_drafts.rs`.
