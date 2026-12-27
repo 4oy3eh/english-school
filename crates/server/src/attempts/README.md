@@ -18,7 +18,7 @@ The rules are in `docs/DECISIONS.md`, "Exam runner".
 | `store_answer` | `answers.rs` | An answer stored with its revision unless a newer one is, and its change logged in `answer_revisions`, in the same transaction. |
 | student routes | `student.rs` | Reading the attempt, saving an answer, the part on screen, submit, "Start" again. |
 | "Give time" | `teacher.rs` | Minutes for one student's attempt. |
-| "Stop the exam" | `stop.rs` | Every running attempt of an on-site test handed in and graded, and the test closed: nobody joins after it. |
+| "Stop the exam", `stop_in()` | `stop.rs` | Every running attempt of an on-site test handed in and graded, and the test closed: nobody joins after it. `stop_in` does it all in a caller's transaction (MCP's `set_test_times`). |
 
 Routes:
 

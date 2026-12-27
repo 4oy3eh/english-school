@@ -8,7 +8,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::Serialize;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -90,15 +90,7 @@ async fn stop_test(
 /// for an on-site test that started, `Ok(false)` for another test, `404`
 /// for no test.
 async fn close(pool: &PgPool, id: i64) -> Result<Result<bool, StatusCode>, db::Error> {
-    let closed = sqlx::query_scalar!(
-        r#"UPDATE assignments SET stopped_at = coalesce(stopped_at, now())
-           WHERE id = $1 AND kind = 'on_site' AND starts_at <= now()
-           RETURNING 1 AS "one!""#,
-        id
-    )
-    .fetch_optional(pool)
-    .await?;
-    if closed.is_some() {
+    if closed(&mut *pool.acquire().await?, id).await? {
         return Ok(Ok(true));
     }
     let exists = sqlx::query_scalar!(r#"SELECT 1 AS "one!" FROM assignments WHERE id = $1"#, id)
@@ -111,20 +103,68 @@ async fn close(pool: &PgPool, id: i64) -> Result<Result<bool, StatusCode>, db::E
     })
 }
 
+/// Marks test `id` stopped on `connection`, keeping the first stop's
+/// moment: whether it is an on-site test that started.
+async fn closed(connection: &mut PgConnection, id: i64) -> Result<bool, sqlx::Error> {
+    let closed = sqlx::query_scalar!(
+        r#"UPDATE assignments SET stopped_at = coalesce(stopped_at, now())
+           WHERE id = $1 AND kind = 'on_site' AND starts_at <= now()
+           RETURNING 1 AS "one!""#,
+        id
+    )
+    .fetch_optional(connection)
+    .await?;
+    Ok(closed.is_some())
+}
+
+/// Stops on-site test `id` in the caller's transaction, as "Stop the
+/// exam": closes it and hands in every attempt whose time runs. How many
+/// were handed in; `None`, and nothing changed, when it is not an on-site
+/// test that started. The caller tells the lesson room once committed
+/// (`Rooms::test_stopped`).
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn stop_in(connection: &mut PgConnection, id: i64) -> Result<Option<u32>, db::Error> {
+    if !closed(connection, id).await? {
+        return Ok(None);
+    }
+    let attempts = sqlx::query_scalar!(
+        "SELECT id FROM exam_attempts WHERE assignment_id = $1 ORDER BY id",
+        id
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    let mut handed_in = 0;
+    for attempt in attempts {
+        if hand_in_on(connection, attempt).await? {
+            handed_in += 1;
+        }
+    }
+    Ok(Some(handed_in))
+}
+
 /// Hands attempt `id` in and grades it when its time runs; whether it did.
 async fn hand_in(pool: &PgPool, id: i64) -> Result<bool, db::Error> {
     let mut transaction = pool.begin().await?;
-    let Some((time, _)) = locked_time(&mut transaction, id, true).await? else {
+    let handed_in = hand_in_on(&mut transaction, id).await?;
+    transaction.commit().await?;
+    Ok(handed_in)
+}
+
+/// [`hand_in`] in the caller's transaction.
+async fn hand_in_on(connection: &mut PgConnection, id: i64) -> Result<bool, db::Error> {
+    let Some((time, _)) = locked_time(connection, id, true).await? else {
         return Ok(false);
     };
     if !matches!(time, Time::Running { .. }) {
         return Ok(false);
     }
-    record(&mut transaction, id, Change::Submit).await?;
-    let Some((after, now_ms)) = locked_time(&mut transaction, id, true).await? else {
+    record(connection, id, Change::Submit).await?;
+    let Some((after, now_ms)) = locked_time(connection, id, true).await? else {
         return Ok(false);
     };
-    results::grade_if_due(&mut transaction, id, after, now_ms).await?;
-    transaction.commit().await?;
+    results::grade_if_due(connection, id, after, now_ms).await?;
     Ok(true)
 }
