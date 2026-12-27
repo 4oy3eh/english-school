@@ -1,6 +1,6 @@
 ---
 name: class-test
-description: Use when the owner gives a class's answer from the teacher's ChatGPT (a JSON about one group with its level, words, grammar and topics) and wants a test for that group, or asks to make, redo or check such a test. Saves the answer verbatim, reads what the class learnt, picks real Cambridge tasks at the level from the books in the private content repository, writes the short word-and-grammar tasks on the class's own words, draws notices as pictures, builds the exam JSON, imports it into a throwaway database to check it, and documents every task's source and key. Asks for books when a level has too few.
+description: Use when the owner gives a class's answer from the teacher's ChatGPT (a JSON about one group with its level, words, grammar and topics) and wants a test for that group, or asks to make, redo or check such a test. Saves the answer verbatim, reads what the class learnt, picks real Cambridge tasks at the level from the books in the private content repository, writes the short word-and-grammar tasks on the class's own words, draws notices as pictures, builds the exam JSON, imports it into the app as a draft with `import_exam_draft`, and documents every task's source and key. Asks for books when a level has too few.
 ---
 
 # A test for one class
@@ -131,19 +131,33 @@ the exam). The format is the importer's: sections with `skill`, a
 `crates/server/tests/exam_fixture` is a full example. The exam's `status`
 is `draft`. Ids carry a prefix of the group so two tests never share one.
 
-Check it: import it into a throwaway database. Build in this repository,
-but run the import from a new empty folder: `import-exam` copies the assets
-into `.data/assets` of the folder it runs in, named by their id, and a
-fresh database counts ids from 1, so a run from this repository overwrites
-the pictures and recordings of the local app's exams.
+Import it into the app as a draft with the MCP tool `import_exam_draft`
+(server `school`), giving the exam's folder name under `exams/` (never a
+path) and your model id. The import checks every section, item and file
+and stores nothing when it refuses: fix the file and call again. Its answer
+gives the exam's id, the counts (every section, item and file must be
+there), the `problems` that would stop publishing, and the preview's link
+for the teacher. A wrong folder name lists the folders not in the bank yet.
+
+After the import the content repository stays the source: a later fix goes
+into the file **and** into the draft with `edit_exam_draft` (the exam's
+id, a `reason`, and operations such as `set_item` with the fields to change;
+called with no operations it gives the draft's outline with every id, and
+`show` gives an item whole). It only ever changes the draft: the teacher
+previews and publishes it in the app. An exam already in the bank is
+refused by `import_exam_draft`, so a test redone from scratch gets a new id.
+
+Only when the app's MCP server is not connected, check by importing into a
+throwaway database instead, from a new empty folder (`import-exam` copies
+the assets into `.data/assets` of the folder it runs in, and a fresh
+database counts ids from 1, so a run from this repository overwrites the
+local app's pictures and recordings):
 
 ```bash
 cargo build -q -p server -p dev-db
 repo="$PWD"; check="$(mktemp -d)"
 (cd "$check" && "$repo/target/debug/dev-db" "$repo/target/debug/server" import-exam <absolute path to the json>)
 ```
-
-It must report every section, item and asset; fix and repeat until it does.
 
 ## 6. The exam's README
 
@@ -154,7 +168,8 @@ It must report every section, item and asset; fix and repeat until it does.
   the book with test and page, the key (**Claude's key** where Claude wrote
   or solved it), the class words and grammar it tests;
 - what of the class's material has no question yet;
-- how to import it (the bank page's content folder, as a draft).
+- the exam's id in the app from `import_exam_draft` (or, if it was not
+  imported, how: `import_exam_draft` or the bank page's content folder).
 
 Add the exam to the exams table of the content repository's README, then
 commit in the content repository (`feat(exams): …`), without pushing.
@@ -162,6 +177,6 @@ commit in the content repository (`feat(exams): …`), without pushing.
 ## 7. Hand-over
 
 Tell the owner, in Russian: the parts and where each comes from, which
-keys are Claude's, what was asked or is missing, and that the teacher
-checks it in the preview and publishes it. Nothing is published or given
+keys are Claude's, what was asked or is missing, and the preview's link
+where the teacher checks it and publishes it. Nothing is published or given
 to students by this skill.

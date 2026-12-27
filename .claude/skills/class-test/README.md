@@ -8,7 +8,7 @@ here.
 
 | File | What it holds |
 |---|---|
-| `SKILL.md` | The steps: the answer saved verbatim, books for the level (or a request for them), which parts Claude writes and which come from a book, the notice pictures, the exam file and its check by import, the exam's README, the hand-over. |
+| `SKILL.md` | The steps: the answer saved verbatim, books for the level (or a request for them), which parts Claude writes and which come from a book, the notice pictures, the exam file imported into the app as a draft with the MCP tools `import_exam_draft` and `edit_exam_draft` (a throwaway import only without the app), the exam's README, the hand-over. |
 | `scripts/render_pages.py` | `render`: PDF pages to PNG at 110 dpi, to read scanned books. |
 | `scripts/crop_pages.py` | `crop`: pictures cut from PDF pages at 220 dpi, boxes measured on the 110-dpi renders. |
 | `scripts/exam_items.py` | `Exam`: builds the importer's JSON (choice, a choice Claude wrote with its options in a seeded random order, gap, writing task, stimuli, sections) and writes it as a draft. |
