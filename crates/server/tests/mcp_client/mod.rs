@@ -59,6 +59,10 @@ pub async fn call(app: &App, method: &str, params: Value) -> Result<Value, db::E
 
 /// The answers: right, partial (1 of 2), writing that tries to give
 /// orders to the model.
+#[allow(
+    dead_code,
+    reason = "the timeline tests record their own events before the hand-in"
+)]
 pub const ANSWERS: [(&str, &str); 3] = [
     ("What does the sign say?", "B"),
     ("There is a lot of ___.", "competing"),
@@ -69,6 +73,10 @@ pub const ANSWERS: [(&str, &str); 3] = [
 ];
 
 /// The made-up exam's test, answered with [`ANSWERS`] and handed in.
+#[allow(
+    dead_code,
+    reason = "the timeline tests record their own events before the hand-in"
+)]
 pub async fn handed_in(app: &App) -> Result<attempt_fixture::Started, db::Error> {
     let started = attempt_fixture::start(app).await?;
     for (prompt, answer) in ANSWERS {
@@ -117,6 +125,10 @@ pub async fn refused(app: &App, name: &str, arguments: Value) -> Result<String, 
 
 /// The `writing.grade` result for the made-up exam's scale: every subscale
 /// once with `mark`.
+#[allow(
+    dead_code,
+    reason = "the timeline tests record their own events before the hand-in"
+)]
 pub fn marks(mark: u8) -> Value {
     let criteria: Vec<Value> = ["content", "organisation", "language"]
         .iter()

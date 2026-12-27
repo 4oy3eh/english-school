@@ -59,6 +59,10 @@ pub struct RecordedEvent {
     pub(super) para_to: Option<i16>,
     /// When the server got it, RFC 3339 in UTC.
     pub(super) received_at: String,
+    /// When the server got it, in milliseconds since the epoch: the
+    /// behaviour timeline places a page's events by it (`timeline`).
+    #[serde(skip)]
+    pub(super) received_ms: i64,
 }
 
 /// Which attempts to read.
@@ -154,6 +158,7 @@ pub(super) async fn events_of(
                 para_from: row.para_from,
                 para_to: row.para_to,
                 received_at: rfc3339(row.received_ms),
+                received_ms: row.received_ms,
             });
     }
     Ok(by_attempt)

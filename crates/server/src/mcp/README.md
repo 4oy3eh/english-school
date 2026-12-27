@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 3 and 4a): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 4b): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -13,14 +13,17 @@ job tools of group C: Claude Code takes a job of the queue (`crate::ai::jobs`)
 and sends back its result or its failure. Step 3 has the writes of level 1
 (`changes/`): batches the owner approves once, journalled, undone by
 `undo_action`. Step 4a has Claude Code's integrity flags (`flags/`), written
-at once and journalled the same way.
+at once and journalled the same way. Step 4b has `behaviour_timeline`, the
+numbers of the integrity review (`integrity::timeline`), and the parts to
+review in `inbox`.
 
 | Item | Where | What it does |
 |---|---|---|
 | `router()`, `PATH` | `mod.rs` | `/mcp` behind the guard: stateless (no session between requests, for protocol 2026-07-28 and older clients alike), plain JSON answers, `rmcp`'s checks of `Host` (loopback names only) and `Origin` (a browser page is refused). |
 | `guard()` | `guard.rs` | `403` unless the client is loopback (`crate::client::ClientAddr`, so a request through the reverse proxy counts as its real client), `401` without the worker token (`crate::ai::skill`). |
 | `School` | `server.rs` | The server: the tools with their descriptions and `readOnlyHint`, the instructions the model reads first, a log line per call with its time. |
-| `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the explanation drafts to review and those failed, the open lessons. |
+| `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the parts students finished and Claude has not reviewed (`integrity::timeline::load::unreviewed_parts`), the explanation drafts to review and those failed, the open lessons. |
+| `behaviour_timeline` | `timeline.rs` | One student's behaviour at a test against the peers (`integrity::timeline`): `away`, `parts`, `returns`, `pace` (all four unless `reports` names some), narrowed to a `part`, and with `from` and `to` (local times) the window between them; the answers shown fenced, times as the local time of day with the `day` and offset once. |
 | `lesson_status` | `lesson_status.rs` | The open lessons: mode, the part shown, per student online or not, the part on screen, answered, time left and flags in a mock exam. |
 | `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
 | `test_status` | `test_status.rs` | One test per student: time, the part on screen, handed in when, flags; `handed_in_since_minutes` filters. |
@@ -61,6 +64,5 @@ How answers are made:
   page, `<app>/teacher/tests/{test}/results/{student}`, `<app>` being the
   address the server listens on.
 
-Not here yet: `behaviour_timeline` with the timeline's numbers and the
-parts finished and not reviewed in `inbox` (step 4b); the key's proposals
-join `inbox` and `pipeline_status` with their table (step 5).
+Not here yet: the key's proposals join `inbox` and `pipeline_status` with
+their table (step 5).

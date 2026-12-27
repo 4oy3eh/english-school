@@ -26,9 +26,10 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 18] = [
+const TOOLS: [&str; 19] = [
     "ai_job_picture",
     "apply_changes",
+    "behaviour_timeline",
     "check_changes",
     "fail_ai_job",
     "finish_ai_job",

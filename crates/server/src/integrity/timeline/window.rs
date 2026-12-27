@@ -1,0 +1,148 @@
+//! `window`: where the student was between two moments: the part on screen
+//! at the start, the paragraphs last on screen before it, every event in
+//! between, the time on screen per part and the time away (`report_where`
+//! of `review.py`).
+
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use super::{
+    Data, Placed, Screen,
+    clock::{away_between, clock_field, screen_at, visits},
+    seconds, tenth,
+};
+use crate::integrity::events::Kind;
+
+/// Most events listed, so an answer stays within Claude Code's limit; a
+/// longer window says how many more there were.
+pub const MAX_EVENTS: usize = 300;
+
+/// The window.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Window {
+    /// Its start, local.
+    #[serde(serialize_with = "clock_field")]
+    #[schemars(with = "String")]
+    pub from: i64,
+    /// Its end, local.
+    #[serde(serialize_with = "clock_field")]
+    #[schemars(with = "String")]
+    pub to: i64,
+    /// What was on screen at the start.
+    pub part_at_start: String,
+    /// The paragraphs last on screen before the start, when the last view
+    /// before it was paragraphs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paragraphs_before: Option<Moment>,
+    /// Every event in the window but a device's info, at most 300.
+    pub events: Vec<Moment>,
+    /// Events past the 300 listed.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub more_events: usize,
+    /// Seconds on screen per part (or `review`) within the window.
+    pub on_screen: Vec<OnScreen>,
+    /// Seconds away (another tab or window) within the window.
+    pub away_s: f64,
+}
+
+/// An event of the window.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Moment {
+    /// When, local.
+    #[serde(serialize_with = "clock_field")]
+    #[schemars(with = "String")]
+    pub at: i64,
+    /// What happened.
+    pub kind: Kind,
+    /// What it concerns: the part shown, the question with its characters,
+    /// the paragraphs with their first words, the browser of a page load.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub what: String,
+}
+
+/// A part's time on screen in the window.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct OnScreen {
+    /// The part's title, or `review`.
+    pub part: String,
+    /// Seconds.
+    pub seconds: f64,
+}
+
+/// Whether `count` is zero, to leave it out.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's `skip_serializing_if` passes the field by reference"
+)]
+const fn is_zero(count: &usize) -> bool {
+    *count == 0
+}
+
+/// What `event` concerns, in words (`describe` of `review.py`).
+fn describe(data: &Data, event: &Placed) -> String {
+    match event.kind {
+        Kind::PageLoad => event.detail.clone(),
+        Kind::Part => data.screen_name(event.section_id.map_or(Screen::Review, Screen::Part)),
+        Kind::Para => data.para_text(event.section_id, event.paras.unwrap_or_default()),
+        _ => {
+            let question = event.item_id.map(|item| data.question_name(item));
+            let chars = event.chars.map(|chars| chars.to_string());
+            let input = (event.kind == Kind::Insert).then(|| event.detail.clone());
+            let parts: Vec<String> = [question, chars, input].into_iter().flatten().collect();
+            parts.join(" ").trim().to_owned()
+        }
+    }
+}
+
+/// The window `from`..=`to` of the attempt reviewed.
+#[must_use]
+pub fn report(data: &Data, from: i64, to: i64) -> Window {
+    let events = data.events(data.attempt);
+    let views_before = (events.iter()).rfind(|event| {
+        matches!(event.kind, Kind::Para | Kind::Part | Kind::PageLoad) && event.at < from
+    });
+    let paragraphs_before =
+        (views_before.filter(|event| event.kind == Kind::Para)).map(|event| Moment {
+            at: event.at,
+            kind: event.kind,
+            what: describe(data, event),
+        });
+    let inside: Vec<&Placed> = (events.iter())
+        .filter(|event| from <= event.at && event.at <= to && event.kind != Kind::DeviceInfo)
+        .collect();
+    let listed = (inside.iter().take(MAX_EVENTS))
+        .map(|event| Moment {
+            at: event.at,
+            kind: event.kind,
+            what: describe(data, event),
+        })
+        .collect();
+    let mut on_screen: Vec<OnScreen> = Vec::new();
+    for (shown, start, end) in visits(events) {
+        let overlap = end.min(to) - start.max(from);
+        if overlap <= 0 {
+            continue;
+        }
+        let part = shown.map_or_else(|| "review".to_owned(), |section| data.part_name(section));
+        match on_screen.iter_mut().find(|known| known.part == part) {
+            Some(known) => known.seconds += seconds(overlap),
+            None => on_screen.push(OnScreen {
+                part,
+                seconds: seconds(overlap),
+            }),
+        }
+    }
+    for known in &mut on_screen {
+        known.seconds = tenth(known.seconds);
+    }
+    Window {
+        from,
+        to,
+        part_at_start: data.screen_name(screen_at(events, from)),
+        paragraphs_before,
+        events: listed,
+        more_events: inside.len().saturating_sub(MAX_EVENTS),
+        on_screen,
+        away_s: tenth(seconds(away_between(events, from, to))),
+    }
+}
