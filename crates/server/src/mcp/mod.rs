@@ -14,6 +14,7 @@
 //! - `rmcp` also refuses a `Host` that is not loopback (DNS rebinding) and
 //!   any request a browser page sends (it carries an `Origin`).
 
+mod ai_jobs;
 mod guard;
 mod inbox;
 mod lesson_status;

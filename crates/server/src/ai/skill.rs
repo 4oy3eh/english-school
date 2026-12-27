@@ -18,19 +18,16 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG, internal_error,
-    jobs::{Finish, SKILL_LEASE, claim, complete, fail, load_order, mark_skill_seen},
+    jobs::{
+        Finish, MAX_ERROR, MAX_MODEL_ID, SKILL_LEASE, claim, complete, fail, load_order,
+        mark_skill_seen,
+    },
     provider::{Failure, ProviderName, Reply},
 };
 use crate::{AppState, db};
 
 /// File of the worker token in the data directory.
 pub const TOKEN_FILE: &str = "ai-worker-token";
-
-/// Longest model id taken, in characters (as `ai_calls` allows).
-const MAX_MODEL_ID: usize = 200;
-
-/// Longest failure message taken, in characters.
-const MAX_ERROR: usize = 2000;
 
 /// The routes of the Claude Code skill with their OpenAPI operations.
 pub(super) fn routes() -> OpenApiRouter<AppState> {
