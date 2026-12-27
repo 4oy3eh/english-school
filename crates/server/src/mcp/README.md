@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 5, 7, 8 and 9): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 9): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -17,7 +17,8 @@ at once and journalled the same way. Step 4b has `behaviour_timeline`, the
 numbers of the integrity review (`integrity::timeline`), and the parts to
 review in `inbox`. Step 5 has the key's check (`key/`): the wrong gap
 answers and Claude Code's proposals for the key, which wait for the teacher.
-Step 7 adds the changes `reset_attempt`, `free_student_name` and
+Step 6 draws a student's colouring as a picture for Claude to mark
+(`colouring/`). Step 7 adds the changes `reset_attempt`, `free_student_name` and
 `unlock_student`. Step 8 has group D: exam drafts imported and edited
 (`drafts/`, level 2: drafts only) and the data of a student's report
 (`report/`).
@@ -39,6 +40,7 @@ Step 7 adds the changes `reset_attempt`, `free_student_name` and
 | `test_results` | `test_results.rs` | The marks of a test per part and in total, for everyone, some students or a group (`results::table::test_results`). |
 | `next_ai_job`, `finish_ai_job`, `fail_ai_job` | `ai_jobs.rs` | The oldest job whose turn is Claude Code's, held for its lease (`ai::jobs::claim`); its result, checked by its kind (`ai::jobs::complete`); or its failure, passed to the next provider or ended as failed (`ai::jobs::fail`). An answer the job refuses, or a job no longer held, comes back as a message that says what to do next. |
 | `ai_job_picture` | `ai_picture.rs` | A picture named in the input of a job Claude Code holds, as an MCP image and nothing else (Claude Code drops images beside `structuredContent`), so a job can be done when the app runs on a server. |
+| `colouring_work` | `colouring/` | A student's colouring as a PNG of the strokes under the line art (tiny-skia), with the key's guidance, the palette, the mark now and counts: a text block and an image, no `structuredContent`. Its README lists the files. |
 | `apply_changes`, `check_changes` | `changes/batch.rs` | A batch of changes in one transaction, in order: the first refusal rolls all back and names the change. `check_changes` runs the same batch and rolls it back, for the owner to read before approving; it only reads, so it is allowed without asking, while `apply_changes` and `undo_action` ask each time. |
 | `Change`, `Params`, `Answer` | `changes/mod.rs` | The changes: `set_mark` and `clear_mark` (an item, or a Writing subscale), `approve_feedback`, `give_time` (1 to 60 minutes), `set_test_students`, `set_group_students`, `add_student`, `reset_attempt`, `free_student_name`, `unlock_student` (step 7), `create_test`, `open_lesson`, `set_test_times` (step 9). A change that names a student gives `expect_name`, checked case ignored. |
 | `marks`, `feedback`, `time`, `members`, `accounts`, `attempts`, `logins` | `changes/*.rs` | Each change and its undo. They call the teacher's own functions in the batch's transaction (`results::change::change_in`, `results::feedback::approve_in`, `attempts::teacher::grant_in`, `auth::create_unclaimed_student`, `attempts::reset::reset_in`, `auth::free_student_name`), as Claude Code's account (`role = 'assistant'`, migration 0030), and read the value before for the journal. |

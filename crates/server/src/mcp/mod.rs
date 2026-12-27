@@ -17,6 +17,7 @@
 mod ai_jobs;
 mod ai_picture;
 mod changes;
+mod colouring;
 mod drafts;
 mod exam_parts;
 mod flags;

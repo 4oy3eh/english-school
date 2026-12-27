@@ -1,5 +1,6 @@
 //! Integration tests of the MCP server (`docs/MCP.md`, steps 1 and 2; the
-//! changes of step 3 are in `mcp_changes.rs`): who
+//! changes of step 3 are in `mcp_changes.rs`, the colouring of step 6 in
+//! `mcp_colouring.rs`): who
 //! may call `/mcp`, the tools it lists, each tool's answer on the made-up
 //! exam, and the AI jobs taken and finished through it, sent as Claude Code
 //! sends them (JSON-RPC over HTTP POST).
@@ -26,11 +27,12 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 26] = [
+const TOOLS: [&str; 27] = [
     "ai_job_picture",
     "apply_changes",
     "behaviour_timeline",
     "check_changes",
+    "colouring_work",
     "compose_exam_draft",
     "edit_exam_draft",
     "fail_ai_job",
@@ -137,8 +139,9 @@ async fn lists_the_tools_read_only_but_the_ai_jobs_changes_and_flags() -> Result
             let destroys = name == "undo_action";
             assert_eq!(tool["annotations"]["destructiveHint"], destroys, "{tool}");
         }
-        // A picture is an image only: no structured part, so no output schema.
-        if tool["name"] != "ai_job_picture" {
+        // An answer with a picture has no structured part (Claude Code
+        // drops the image beside one), so no output schema.
+        if !["ai_job_picture", "colouring_work"].contains(&name) {
             assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
         }
         assert!(

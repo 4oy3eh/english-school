@@ -85,7 +85,9 @@ After the exam days the owner set this order. One PR each, a session each.
    `behaviour_timeline` with the numbers `review.py` computed, the parts
    finished and not reviewed in `inbox`. Step 5 built (2026-12-27):
    `key_mismatches`, `propose_key_answer`, and the teacher's list of
-   Claude's key proposals on a test's results, approved or rejected. Step 7
+   Claude's key proposals on a test's results, approved or rejected. Step 6
+   built (2026-12-27): `colouring_work`, a student's colouring drawn as a
+   PNG under its line art (tiny-skia) for Claude to mark. Step 7
    built (2026-12-27): `reset_attempt` (a new empty attempt, the old kept
    as replaced, a teacher's route), `free_student_name` and
    `unlock_student`. Step 8 built (2026-12-27): group D, `import_exam_draft`
