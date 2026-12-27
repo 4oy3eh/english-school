@@ -8,15 +8,19 @@
 // and tells the teacher so (approving it is tested in
 // `crates/server/tests/feedback.rs`). The results page and the work pass axe and the detector.
 // "Add this answer to the key" (step 3.3c2) runs on a copy of the seeded
-// exam, since it publishes the exam again. The report to print (step
+// exam, since it publishes the exam again; so does a proposal of Claude's
+// for the key (step 5 of `docs/MCP.md`), made through `/mcp` with the
+// server's worker token and approved on the results. The report to print (step
 // 3.3d): the marks by skill with the Cambridge scale and the writing, the
 // bar and the teacher's note off the paper. Each test makes its own
 // student and test, named for its viewport.
 import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createStudent, logInAs, nameOf } from "./accounts.ts";
 import { axeViolations } from "./axe.ts";
-import { readSeed, storageStateOf } from "./env.ts";
+import { SERVER_DIR, SERVER_PORT, readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -206,6 +210,72 @@ test("the teacher adds a student's answer to the key", async ({
     .flatMap((section) => section.items)
     .find((each) => each.item.prompt === "There is a lot of ___.");
   expect(gap?.item.accepted).toContain("rivalry");
+});
+
+/** The id of the item asking `prompt` in `studentId`'s work at test `testId`. */
+async function workItem(page: Page, testId: number, studentId: number, prompt: string) {
+  const work = `/api/assignments/${testId}/students/${studentId}/work`;
+  const { sections } = (await (await page.request.get(work)).json()) as {
+    sections: { items: ViewItem[] }[];
+  };
+  const item = sections
+    .flatMap((section) => section.items)
+    .find((each) => each.item.prompt === prompt);
+  expect(item, prompt).toBeDefined();
+  return item?.id;
+}
+
+/** Calls MCP tool `name` with `args` as Claude Code on this PC does; its structured answer. */
+async function mcpTool(page: Page, name: string, args: object): Promise<unknown> {
+  const token = readFileSync(path.join(SERVER_DIR, ".data", "ai-worker-token"), "utf8").trim();
+  const response = await page.request.post(`http://127.0.0.1:${SERVER_PORT}/mcp`, {
+    headers: {
+      authorization: `Bearer ${token}`,
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+  });
+  expect(response.status(), `MCP ${name}`).toBe(200);
+  const { result } = (await response.json()) as {
+    result: { isError: boolean; structuredContent: unknown };
+  };
+  expect(result.isError, `MCP ${name}: ${JSON.stringify(result)}`).toBe(false);
+  return result.structuredContent;
+}
+
+test("the teacher adds an answer Claude proposed to the key", async ({
+  page,
+  anonymousPage,
+  cdpPort,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const examId = await publishedCopy(page);
+  const username = nameOf("zoya", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, nameOf("Proposal", testInfo), studentId, examId);
+  const student = await logInAs(anonymousPage, username, PASSWORD);
+  await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
+  await handIn(student, testId, { "There is a lot of ___.": "rivalry" });
+  const item = await workItem(page, testId, studentId, "There is a lot of ___.");
+  await mcpTool(page, "propose_key_answer", {
+    model_id: "claude-opus-5-5",
+    test: testId,
+    proposals: [{ item, answer: "rivalry", reason: "A noun of competing that fits the gap." }],
+  });
+
+  await page.goto(`/teacher/tests/${testId}/results`);
+  const proposals = page.getByRole("region", { name: "Answers Claude proposes for the key" });
+  await expect(proposals).toBeVisible();
+  await expect(proposals.getByText("A noun of competing that fits the gap.")).toBeVisible();
+  await expectClean(page, cdpPort, "the key's proposals");
+  await proposals.getByRole("button", { name: "Add to the key" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Add “rivalry” to the key?" });
+  await expect(dialog).toBeVisible();
+  await expectClean(page, cdpPort, "the question before adding a proposal");
+  await dialog.getByRole("button", { name: "Add and publish" }).click();
+  await expect(page.getByText("“rivalry” is in the key and published.")).toBeVisible();
+  await expect(proposals.getByRole("button", { name: "Add to the key" })).toHaveCount(0);
 });
 
 /**

@@ -7,6 +7,18 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ru\n"
 
+#: src/results/KeyProposals.tsx
+msgid "“{answer}”"
+msgstr "«{answer}»"
+
+#: src/results/KeyProposals.tsx
+msgid "“{answer}” is in the key and published."
+msgstr "«{answer}» в ключе, экзамен опубликован."
+
+#: src/results/KeyProposals.tsx
+msgid "“{answer}” rejected: the key stays as it is."
+msgstr "«{answer}» отклонено: ключ остаётся как есть."
+
 #: src/results/WritingMarks.tsx
 msgid "({counted} of {max})"
 msgstr "({counted} из {max})"
@@ -194,9 +206,21 @@ msgstr "{problems, plural, one {# проблему нужно исправить
 msgid "{seconds} s"
 msgstr "{seconds} с"
 
+#: src/results/KeyProposals.tsx
+msgid "{section}, question {number}"
+msgstr "{section}, вопрос {number}"
+
 #: src/exam/PartStrip.tsx
 msgid "{state}, to review"
 msgstr "{state}, вернуться позже"
+
+#: src/results/KeyProposals.tsx
+msgid "{students, plural, one {Counted for # student.} other {Counted for # students.}}"
+msgstr "{students, plural, one {Засчитано # ученику.} few {Засчитано # ученикам.} many {Засчитано # ученикам.} other {Засчитано # ученика.}}"
+
+#: src/results/KeyProposals.tsx
+msgid "{students, plural, one {The # student of this test who gave it gets the mark.} other {The # students of this test who gave it get the mark.}}"
+msgstr "{students, plural, one {# ученик этого теста, давший этот ответ, получит балл.} few {# ученика этого теста, давшие этот ответ, получат балл.} many {# учеников этого теста, давшие этот ответ, получат балл.} other {# ученика этого теста, давшие этот ответ, получат балл.}}"
 
 #: src/pages/TeacherCardsPage.tsx
 msgid "{title} ({cards, plural, one {# card} other {# cards}})"
@@ -365,6 +389,7 @@ msgid "Actions for {username}"
 msgstr "Действия с «{username}»"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Add “{answer}” to the key?"
 msgstr "Добавить «{answer}» в ключ?"
 
@@ -422,6 +447,7 @@ msgid "Add an option"
 msgstr "Добавить вариант"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Add and publish"
 msgstr "Добавить и опубликовать"
 
@@ -440,6 +466,10 @@ msgstr "Добавьте его кнопкой «Добавить раздел»
 #: src/results/AddToKey.tsx
 msgid "Add this answer to the key"
 msgstr "Добавить этот ответ в ключ"
+
+#: src/results/KeyProposals.tsx
+msgid "Add to the key"
+msgstr "Добавить в ключ"
 
 #: src/results/SkillsTable.tsx
 msgid "after the marking"
@@ -514,6 +544,10 @@ msgstr "Другое имя"
 msgid "Another sign"
 msgstr "Другой признак"
 
+#: src/results/KeyProposals.tsx
+msgid "Answer"
+msgstr "Ответ"
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Ответ {number}, первая половина {entry}"
@@ -566,6 +600,10 @@ msgstr "отвечает, осталось {left}"
 #: src/results/ClaudeFlags.tsx
 msgid "Answers about text never on screen"
 msgstr "Ответы о тексте, которого не было на экране"
+
+#: src/results/KeyProposals.tsx
+msgid "Answers Claude proposes for the key"
+msgstr "Ответы, которые Claude предлагает добавить в ключ"
 
 #: src/results/ClaudeFlags.tsx
 msgid "Answers known before coming back"
@@ -843,6 +881,10 @@ msgstr "Выберите причину."
 msgid "Classroom network"
 msgstr "Сеть класса"
 
+#: src/results/KeyProposals.tsx
+msgid "Claude read the answers the key marked wrong and thinks these should count. The key changes only when you add one."
+msgstr "Claude прочитал ответы, которые ключ счёл неверными, и считает, что эти стоит засчитать. Ключ изменится, только когда вы добавите ответ."
+
 #: src/results/ClaudeFlags.tsx
 msgid "Claude: high confidence"
 msgstr "Claude: высокая уверенность"
@@ -854,6 +896,10 @@ msgstr "Claude: низкая уверенность"
 #: src/results/ClaudeFlags.tsx
 msgid "Claude: medium confidence"
 msgstr "Claude: средняя уверенность"
+
+#: src/results/KeyProposals.tsx
+msgid "Claude’s proposals for the key did not load. Reload the page."
+msgstr "Предложения Claude для ключа не загрузились. Обновите страницу."
 
 #: src/results/ClaudeFlags.tsx
 msgid "Claude's review"
@@ -1581,6 +1627,7 @@ msgid "Keep the group"
 msgstr "Оставить группу"
 
 #: src/results/AddToKey.tsx
+#: src/results/KeyProposals.tsx
 msgid "Keep the key as it is"
 msgstr "Оставить ключ как есть"
 
@@ -1591,6 +1638,10 @@ msgstr "Продолжить урок"
 #: src/students/PasswordDialog.tsx
 msgid "Keep the old password"
 msgstr "Оставить старый пароль"
+
+#: src/results/KeyProposals.tsx
+msgid "Keep the proposal"
+msgstr "Оставить предложение"
 
 #: src/editor/ItemEditor.tsx
 msgid "Keep the question"
@@ -1603,6 +1654,10 @@ msgstr "Оставить раздел"
 #: src/assignments/TestTable.tsx
 msgid "Keep the test"
 msgstr "Оставить тест"
+
+#: src/results/KeyProposals.tsx
+msgid "Key"
+msgstr "Ключ"
 
 #: src/editor/TaskFields.tsx
 msgid "Key word"
@@ -2010,6 +2065,10 @@ msgstr "Нет провайдера, который включён и готов
 msgid "No sections yet"
 msgstr "Разделов пока нет"
 
+#: src/results/KeyProposals.tsx
+msgid "No student’s answer is marked wrong for it now. Reject the proposal."
+msgstr "Сейчас ни у кого из учеников этот ответ не отмечен неверным. Отклоните предложение."
+
 #: src/assignments/TestTable.tsx
 #: src/students/GroupTable.tsx
 msgid "no students"
@@ -2127,6 +2186,10 @@ msgstr "Не написано."
 #: src/pages/MyTestsPage.tsx
 msgid "Not yet"
 msgstr "Пока нет"
+
+#: src/results/KeyProposals.tsx
+msgid "Nothing changed. Reload the page."
+msgstr "Ничего не изменилось. Обновите страницу."
 
 #: src/pages/StudyPage.tsx
 msgid "Nothing to review now."
@@ -2387,6 +2450,10 @@ msgstr "Печать"
 msgid "Print the report"
 msgstr "Печать отчёта"
 
+#: src/results/KeyProposals.tsx
+msgid "Proposed by {model} on {when}."
+msgstr "Предложено {when}, модель {model}."
+
 #: src/editor/VersionBar.tsx
 msgid "Publish"
 msgstr "Опубликовать"
@@ -2474,6 +2541,18 @@ msgstr "Аудиозапись"
 #: src/editor/StimulusFields.tsx
 msgid "Recording of this part"
 msgstr "Аудиозапись этой части"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject"
+msgstr "Отклонить"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject “{answer}”?"
+msgstr "Отклонить «{answer}»?"
+
+#: src/results/KeyProposals.tsx
+msgid "Reject it"
+msgstr "Отклонить"
 
 #: src/bank/CopyFailedDialog.tsx
 msgid "Reload the page and copy the exam again."
@@ -2830,6 +2909,10 @@ msgstr "Ученики в той же сети Wi-Fi, что и этот ком�
 msgid "Students stop seeing it. Their answers to it are kept."
 msgstr "Ученики больше её не увидят. Их ответы на неё сохранятся."
 
+#: src/results/KeyProposals.tsx
+msgid "Students who gave it"
+msgstr "Учеников с этим ответом"
+
 #: src/assignments/PickLink.tsx
 #: src/assignments/TestTable.tsx
 msgid "Students' link"
@@ -3060,6 +3143,10 @@ msgstr "Экзамен добавлен как черновик"
 msgid "The exam is not published any more. Choose another exam."
 msgstr "Экзамен больше не опубликован. Выберите другой экзамен."
 
+#: src/results/KeyProposals.tsx
+msgid "The exam is published again with this answer, so tests from now on count it. Changes waiting in the exam’s draft are published with it."
+msgstr "Экзамен публикуется заново с этим ответом, и следующие тесты будут его засчитывать. Изменения, ждущие в черновике экзамена, публикуются вместе с ним."
+
 #: src/results/AddToKey.tsx
 msgid "The exam is published again with this answer, so tests from now on count it. Students of this test who gave the same answer get the mark. Changes waiting in the exam’s draft are published with it."
 msgstr "Экзамен будет опубликован заново с этим ответом, и новые тесты будут его засчитывать. Ученикам этого теста с таким же ответом балл засчитается. Неопубликованные правки из черновика экзамена опубликуются вместе с ним."
@@ -3075,6 +3162,10 @@ msgstr "Экзамен не остановлен. Попробуйте ещё р
 #: src/bank/ExamDialogs.tsx
 msgid "The exam, its pictures and its recordings are deleted for good. This cannot be undone."
 msgstr "Экзамен, его картинки и записи удалятся навсегда. Это нельзя отменить."
+
+#: src/results/KeyProposals.tsx
+msgid "The exam’s draft has problems to fix before it is published. Fix them in the editor, then add the answer."
+msgstr "В черновике экзамена есть ошибки, которые нужно исправить до публикации. Исправьте их в редакторе, затем добавьте ответ."
 
 #: src/results/AddToKey.tsx
 msgid "The exam’s draft has problems to fix before it is published. Fix them, then add the answer."
@@ -3131,6 +3222,10 @@ msgstr "Группа не сохранена. Обновите страницу 
 #: src/results/AddToKey.tsx
 msgid "The key counts this answer already. Reload the page."
 msgstr "Ключ уже засчитывает этот ответ. Обновите страницу."
+
+#: src/results/KeyProposals.tsx
+msgid "The key stays as it is and the students keep their marks. Claude will not propose this answer again."
+msgstr "Ключ остаётся как есть, баллы учеников не меняются. Claude больше не предложит этот ответ."
 
 #: src/editor/TaskFields.tsx
 msgid "The key word counts. Left empty, the limits of the exam's level apply."
@@ -3327,6 +3422,10 @@ msgstr "Ученик выйдет на всех устройствах и вой
 msgid "The students cannot be loaded. Reload the page."
 msgstr "Не удалось загрузить учеников. Обновите страницу."
 
+#: src/results/KeyProposals.tsx
+msgid "The students who gave this answer are answering again. Try once they hand in."
+msgstr "Ученики, давшие этот ответ, снова отвечают. Попробуйте, когда они сдадут работу."
+
 #: src/network/NetworkPanel.tsx
 msgid "The switch did not change. Try again."
 msgstr "Переключатель не сработал. Попробуйте снова."
@@ -3456,6 +3555,14 @@ msgstr "Эта страница для учителей."
 #: src/components/states/Problem.tsx
 msgid "This page is for users."
 msgstr "Эта страница для пользователей."
+
+#: src/results/KeyProposals.tsx
+msgid "This proposal was decided already. Reload the page."
+msgstr "По этому предложению уже есть решение. Обновите страницу."
+
+#: src/results/KeyProposals.tsx
+msgid "This question is no longer in the exam’s draft. Add the answer there, then reject the proposal."
+msgstr "Этого вопроса больше нет в черновике экзамена. Добавьте ответ там, затем отклоните предложение."
 
 #: src/results/AddToKey.tsx
 msgid "This question is no longer in the exam’s draft. Add the answer there."

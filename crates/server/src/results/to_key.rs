@@ -71,7 +71,7 @@ pub enum KeyRefusal {
 }
 
 /// What adding the answer came to.
-enum Outcome {
+pub(super) enum Outcome {
     /// Added: the attempt, and how many others now count the answer.
     Added(i64, u32),
     /// No such started student or item of the papers sat.
@@ -144,37 +144,51 @@ async fn add_to_key(
     Ok(Json(KeyAdded { work, others }))
 }
 
-/// Adds the answer in one transaction: the exam and its draft locked
-/// first, then the attempts, so two teachers adding answers take turns.
+/// Adds the answer in one transaction ([`add_in`]).
 async fn add(state: &AppState, target: Target) -> Result<Outcome, db::Error> {
     let mut transaction = state.pool.begin().await?;
-    let Some(attempt) = attempt_of(&mut transaction, target.id, target.student_id).await? else {
+    let outcome = add_in(&mut transaction, target).await?;
+    if matches!(outcome, Outcome::Added(..)) {
+        transaction.commit().await?;
+    }
+    Ok(outcome)
+}
+
+/// Adds the answer of `target` in the caller's transaction, which commits
+/// only when it comes back [`Outcome::Added`]: the exam and its draft
+/// locked first, then the attempts, so two teachers adding answers take
+/// turns. The key's proposals approve through it too (`proposals`).
+pub(super) async fn add_in(
+    transaction: &mut PgConnection,
+    target: Target,
+) -> Result<Outcome, db::Error> {
+    let Some(attempt) = attempt_of(transaction, target.id, target.student_id).await? else {
         return Ok(Outcome::NotFound);
     };
-    let Some(exam) = exam_of(&mut transaction, target.item_id).await? else {
+    let Some(exam) = exam_of(transaction, target.item_id).await? else {
         return Ok(Outcome::NotFound);
     };
-    let Some((draft, fresh)) = locked_draft(&mut transaction, exam).await? else {
+    let Some((draft, fresh)) = locked_draft(transaction, exam).await? else {
         return Ok(Outcome::NotFound);
     };
-    let Some((time, _)) = locked_time(&mut transaction, attempt, true).await? else {
+    let Some((time, _)) = locked_time(transaction, attempt, true).await? else {
         return Ok(Outcome::NotFound);
     };
-    let Some((stopped_ms, graded_ms)) = marked_stop(&mut transaction, attempt, time).await? else {
+    let Some((stopped_ms, graded_ms)) = marked_stop(transaction, attempt, time).await? else {
         return Ok(Outcome::NotMarked);
     };
-    let Some(asked) = asked(&mut transaction, attempt, target.item_id).await? else {
+    let Some(asked) = asked(transaction, attempt, target.item_id).await? else {
         return Ok(Outcome::NotFound);
     };
     let Some(answer) = asked.wrong_gap_answer() else {
         return Ok(Outcome::Refused(KeyRefusal::NotApplicable));
     };
-    let added = match put_in_draft(&mut transaction, draft, asked.lineage, answer).await? {
+    let added = match put_in_draft(transaction, draft, asked.lineage, answer).await? {
         Ok(added) => added,
         Err(refusal) => return Ok(Outcome::Refused(refusal)),
     };
     if added || !fresh {
-        let published = publish_draft(&mut transaction, exam, draft, target.teacher).await?;
+        let published = publish_draft(transaction, exam, draft, target.teacher).await?;
         if let Err(problems) = published {
             return Ok(Outcome::Refused(KeyRefusal::DraftProblems { problems }));
         }
@@ -190,10 +204,9 @@ async fn add(state: &AppState, target: Target) -> Result<Outcome, db::Error> {
         awarded: asked.max,
         teacher: target.teacher,
     };
-    set_override(&mut transaction, mark).await?;
-    job::mark(&mut transaction, attempt, stopped_ms, Some(graded_ms)).await?;
-    let others = count_for_others(&mut transaction, target, attempt, &asked).await?;
-    transaction.commit().await?;
+    set_override(transaction, mark).await?;
+    job::mark(transaction, attempt, stopped_ms, Some(graded_ms)).await?;
+    let others = count_for_others(transaction, target, attempt, &asked).await?;
     Ok(Outcome::Added(attempt, others))
 }
 

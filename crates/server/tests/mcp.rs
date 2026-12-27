@@ -26,7 +26,7 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 19] = [
+const TOOLS: [&str; 21] = [
     "ai_job_picture",
     "apply_changes",
     "behaviour_timeline",
@@ -35,11 +35,13 @@ const TOOLS: [&str; 19] = [
     "finish_ai_job",
     "flag_student",
     "inbox",
+    "key_mismatches",
     "lesson_status",
     "list_students",
     "list_tests",
     "next_ai_job",
     "pipeline_status",
+    "propose_key_answer",
     "student_tests",
     "student_work",
     "test_results",
@@ -118,6 +120,7 @@ async fn lists_the_tools_read_only_but_the_ai_jobs_changes_and_flags() -> Result
                 "undo_action",
                 "flag_student",
                 "withdraw_flag",
+                "propose_key_answer",
             ]
             .contains(&name);
         assert_eq!(tool["annotations"]["readOnlyHint"], !writes, "{tool}");

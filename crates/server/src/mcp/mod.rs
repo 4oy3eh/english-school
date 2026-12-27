@@ -20,6 +20,7 @@ mod changes;
 mod flags;
 mod guard;
 mod inbox;
+mod key;
 mod lesson_status;
 mod list_tests;
 mod pipeline;

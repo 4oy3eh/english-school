@@ -251,6 +251,22 @@ it (`activeOptions={{ exact: true }}`).
   key as it is" and "Add and publish". A refusal shows in the dialog with
   "Open the editor" where the fix is there. Afterwards the button gives
   way to "In the key and published. Also counted for 2 more students."
+- **"Answers Claude proposes for the key"** (step 5 of `docs/MCP.md`), on
+  the results tab above "Download as CSV" while a proposal waits,
+  `max-w-3xl`: an `h2`, a sentence (the key changes only when the teacher
+  adds one), then each proposal in a muted block: the place with a `Bot`
+  icon ("Reading Part 5, question 3"), the question in muted text, a list
+  "Answer" “rivalry” · "Key" · "Given by 2 students", Claude's reason,
+  "Proposed by claude-… on 27 Dec." in muted text, and "Add to the key"
+  (outline) and "Reject" (ghost). Both ask first in an `alert-dialog`
+  whose act button is not red: adding as "Add this answer to the key"
+  does ("Add “rivalry” to the key?", "Keep the key as it is", "Add and
+  publish", how many students get the mark), rejecting ("Reject
+  “rivalry”?", the key and marks stay and Claude will not propose it
+  again, "Keep the proposal", "Reject it"). A refusal shows in the dialog.
+  Afterwards the proposal leaves the list and a line with an icon says
+  "“rivalry” is in the key and published. Counted for 2 students." or
+  that it was rejected.
 - **Marks by skill** (step 3.3d), on the work page above the sections and
   in the report: a table of the skills and "Total" with "23 of 30 · 77 %";
   for an exam with a Cambridge scale (A2 Key to C2 Proficiency) also

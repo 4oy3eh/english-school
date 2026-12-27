@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 4b built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 5 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -225,6 +225,38 @@ reading the answers and recording the decision go through MCP tools.
   `page_ms`, as `review.py` did; the server keeps the arrival in
   milliseconds (`received_ms`, not in the teacher's API).
 
+## Step 5: what was found (2026-12-27)
+
+- **A key check is one call** of `propose_key_answer` for a test (table
+  `key_checks`, migration 0032), its proposals a list (`key_proposals`);
+  an empty list says the wrong answers were read and none should count,
+  as a review without a sign does in step 4a. A work's key gaps are
+  checked when a check of its test (not undone) came after the stop its
+  marks are of, or when it has no wrong gap answer.
+- **Only gaps**: the existing "add this answer to the key" route takes a
+  gap's answer only, so `key_mismatches` lists gap answers the key gave
+  less than every mark, and a teacher's own mark leaves an answer out (a
+  person decided it). A proposal for another kind of question is refused.
+- **The same answer** is the same text after `grading::normalize` (case,
+  spaces, typography), the rule the route uses to count it for the other
+  students; answers are grouped by the gap's line across the exam's
+  versions, not by item id.
+- **The teacher's approval** is one route that, in one transaction, runs
+  the route's own code (`results::to_key::add_in`) for a student of the
+  test who gave the answer (each tried in a savepoint, so a student
+  answering again is skipped) and marks the proposal approved; a refusal
+  (draft problems, the question no longer in the draft) shows in the
+  dialog and the proposal keeps waiting. "Reject" asks first too: it
+  cannot be undone in the app.
+- **Next steps**: `check_key` comes after `review_integrity` and before
+  the feedback, then `wait_teacher_key` while a proposal on one of the
+  work's answers waits (approving it changes the marks the feedback rests
+  on); approved feedback still ends at `done`.
+- **Asked once**: an answer that waits already, or that the teacher
+  approved or rejected, is refused; `key_mismatches` shows each answer's
+  last proposal. `undo_action` on a check withdraws its waiting proposals
+  and is refused once the teacher decided one.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -274,11 +306,11 @@ Name, level, what goes in and out, what it replaces today, status.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1); a work not yet reviewed whole and Claude's medium or high flags since step 4a; the parts to review since step 4b; the key proposals in step 5 |
+| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1); a work not yet reviewed whole and Claude's medium or high flags since step 4a; the parts to review since step 4b; the key proposals waiting since step 5 |
 | `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | built (step 1) |
 | `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | built (step 1) |
 | `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | built (step 1) |
-| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and Claude's flags since step 4a (`review_integrity` comes before the feedback); key gaps checked in step 5, the report once it is stored |
+| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and Claude's flags since step 4a (`review_integrity` comes before the feedback); key gaps checked and proposals waiting since step 5 (`check_key`, `wait_teacher_key`); the report once it is stored |
 | `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | built (step 1) |
 | `behaviour_timeline` | 0 | test, student, with peers → the numbers the `integrity-review` skill reads (group G's shape: the raw events overflow an answer, owner 2026-12-27) | its SQL export over ssh | built (step 4b) |
 | `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | built (step 1) |
@@ -309,8 +341,8 @@ The changes `apply_changes` takes:
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `key_mismatches` | 0 | test, student or all → each answer the key marked wrong, **grouped by item and answer** across students: question, key, accepted variants, part (Listening, Reading), how many gave it | reading works one by one | proposed |
-| `propose_key_answer` | 2 | test, item, answer, reason → a proposal waiting for the teacher | nothing (new) | approved (owner, 2026-12-26) |
+| `key_mismatches` | 0 | test, student or all → each answer the key marked wrong, **grouped by item and answer** across students: question, key, accepted variants, part (Listening, Reading), how many gave it | reading works one by one | built (step 5): gap answers only, those a teacher marked left out |
+| `propose_key_answer` | 2 | test, item, answer, reason → a proposal waiting for the teacher | nothing (new) | built (step 5): a list of proposals per call, one *key check*; an empty list records "nothing should count" |
 | `colouring_work` | 0 | test, student, item → **a PNG** of the strokes over the line art, the key's guidance, the palette, and counts (ink per colour, share of ink outside every outlined area) | the teacher looking at each picture | proposed |
 
 **A wrong answer that should count goes to the key as a proposal**
@@ -318,7 +350,7 @@ The changes `apply_changes` takes:
 Listening word that sounds the same, an extra "the" in a Writing gap);
 the teacher approves it in the app, and only then the existing route adds
 it to the key, publishes the key and re-marks every student who gave it.
-The app needs a list of waiting proposals on the test's results.
+The app has the list of waiting proposals on the test's results (step 5).
 
 **Colouring (Movers).** The answer is freehand strokes with a colour
 (`{"w","h","strokes":[{"colour","points"}]}`) and the key is text for the
@@ -495,8 +527,10 @@ None now. The owner is thinking of more tools; each is added here as
    included), the parts finished and not reviewed in `inbox`; the skill
    moves off `export.sh` for those reports. `writing`, `replay`,
    `listening` and `devices` stay in `review.py` until later.
-5. `key_mismatches`, `propose_key_answer` and the teacher's list of
-   proposals in the app.
+5. Built (2026-12-27): `key_mismatches`, `propose_key_answer` and the
+   teacher's list of proposals on the test's results, where a proposal is
+   approved (through "add this answer to the key") or rejected;
+   `pipeline_status` and `inbox` show the key check.
 6. `colouring_work` with the rasteriser.
 7. `reset_attempt` (a new route and migration).
 8. Group D.

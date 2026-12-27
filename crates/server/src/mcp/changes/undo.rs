@@ -2,7 +2,8 @@
 //! before it, the last change first, all or none. A change whose values
 //! something else altered since is refused. `give_time` is never undone;
 //! in a batch it is kept and the answer says so. The flags' writes
-//! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`.
+//! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`, a
+//! key check (`propose_key_answer`) by `mcp::key::undo`.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -20,7 +21,7 @@ use crate::{
     AppState,
     ai::jobs::MAX_MODEL_ID,
     mcp::{
-        flags,
+        flags, key,
         shared::{ToolResult, app_address},
     },
 };
@@ -203,6 +204,9 @@ async fn one(
 ) -> Result<String, String> {
     if matches!(action.kind.as_str(), "flag_student" | "withdraw_flag") {
         return flags::undo(connection, action).await;
+    }
+    if action.kind == "propose_key_answer" {
+        return key::undo(connection, action).await;
     }
     let change: Change =
         serde_json::from_value(action.input.clone()).map_err(server("read a journalled change"))?;
