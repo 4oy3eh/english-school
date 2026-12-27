@@ -28,4 +28,5 @@ build.
 | Item | Where | What it does |
 |---|---|---|
 | `main` | `src/main.rs` | Starts the database, migrates, runs the command, stops the database. |
+| `free_local_port` | `src/main.rs` | A free port on `127.0.0.1`: the crate's own pick binds `0.0.0.0` and wakes Windows Firewall. |
 | `package_variables` | `src/main.rs` | The `cargo run` variables of this package, removed from the command's environment. |

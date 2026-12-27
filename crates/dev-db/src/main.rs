@@ -32,6 +32,7 @@ async fn main() -> Result<ExitCode, Error> {
     let settings = SettingsBuilder::new()
         .version(V18.clone())
         .timeout(Some(COMMAND_TIMEOUT))
+        .port(free_local_port()?)
         .build();
     let mut server = PostgreSQL::new(settings);
     server.setup().await?;
@@ -56,6 +57,17 @@ async fn main() -> Result<ExitCode, Error> {
 
     let code = status?.code().and_then(|code| u8::try_from(code).ok());
     Ok(code.map_or(ExitCode::FAILURE, ExitCode::from))
+}
+
+/// A free TCP port on the loopback interface.
+///
+/// `postgresql_embedded` finds one by binding `0.0.0.0`, which makes Windows
+/// Firewall ask whether `dev-db.exe` may accept network connections, once
+/// for every new build path (each worktree has its own `target/`); binding
+/// `127.0.0.1` does not.
+fn free_local_port() -> Result<u16, Error> {
+    let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
+    Ok(listener.local_addr()?.port())
 }
 
 /// The variables `cargo run` sets for this package (`CARGO_MANIFEST_DIR`,
