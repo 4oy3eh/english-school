@@ -11,7 +11,10 @@
 //! - [`rules`] with `presence`: the flags, tested in `rules_tests.rs`;
 //! - [`reviews`]: Claude Code's reviews and their flags (step 4a of
 //!   `docs/MCP.md`), written through MCP, read for the teacher;
-//! - `teacher`: the teacher's route of the flags and the events.
+//! - `teacher`: the teacher's route of the flags and the events;
+//! - [`timeline`]: the numbers of the behaviour timeline (step 4b of
+//!   `docs/MCP.md`): leaves, parts, returns, pace, a window, the parts
+//!   finished; tested in `timeline/tests.rs`.
 
 pub mod events;
 mod ingest;
@@ -20,6 +23,7 @@ pub mod read;
 pub mod reviews;
 pub mod rules;
 mod teacher;
+pub mod timeline;
 
 #[cfg(test)]
 #[path = "events_tests.rs"]

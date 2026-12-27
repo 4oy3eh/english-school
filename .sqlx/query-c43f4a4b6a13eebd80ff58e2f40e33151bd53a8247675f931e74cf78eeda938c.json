@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT attempt_id, item_id, awarded, max_marks, by_key\n         FROM attempt_marks WHERE attempt_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "awarded",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "awarded"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "max_marks",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "max_marks"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "by_key",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "attempt_marks",
+            "name": "by_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "c43f4a4b6a13eebd80ff58e2f40e33151bd53a8247675f931e74cf78eeda938c"
+}

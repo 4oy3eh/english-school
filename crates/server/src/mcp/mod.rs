@@ -30,6 +30,7 @@ mod student_work;
 mod students;
 mod test_results;
 mod test_status;
+mod timeline;
 mod views;
 
 use std::sync::Arc;

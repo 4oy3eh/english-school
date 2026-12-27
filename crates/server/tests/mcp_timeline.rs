@@ -1,0 +1,199 @@
+//! Integration tests of `behaviour_timeline` and of the parts to review in
+//! `inbox` (`docs/MCP.md`, step 4b): events recorded through the student's
+//! own route, read back as the numbers of the `integrity-review` skill.
+//! The numbers themselves are unit-tested in
+//! `src/integrity/timeline/tests.rs`.
+
+mod assignment_fixture;
+mod attempt_fixture;
+mod common;
+mod exam_fixture;
+mod mcp_client;
+
+use attempt_fixture::{Started, item_id, save, send, start};
+use axum::{
+    body::Body,
+    http::{Request, StatusCode, header},
+};
+use common::App;
+use mcp_client::{refused, tool};
+use serde_json::{Value, json};
+use server::db;
+
+/// The model id the tests report.
+const MODEL: &str = "claude-opus-5-5";
+
+/// The id of the attempt's section at `index`.
+fn section(started: &Started, index: usize) -> Result<i64, db::Error> {
+    started.view["sections"][index]["id"]
+        .as_i64()
+        .ok_or_else(|| "no section".into())
+}
+
+/// Posts the student's events of one page: Reading Part 1 answered, a
+/// move to Part 2, a leave of 10 s, and Part 2's question answered 0.8 s
+/// after the return.
+async fn record(app: &App, started: &Started) -> Result<(), db::Error> {
+    let (first, second) = (section(started, 0)?, section(started, 1)?);
+    let sign = item_id(started, "What does the sign say?")?;
+    let tea = item_id(started, "Who likes tea?")?;
+    let batch = json!({
+        "page": "page-timeline",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 0, "device": "device-0001" },
+            { "seq": 1, "kind": "part", "page_ms": 50, "section_id": first },
+            { "seq": 2, "kind": "answer", "page_ms": 5000, "item_id": sign },
+            { "seq": 3, "kind": "part", "page_ms": 5500, "section_id": second },
+            { "seq": 4, "kind": "blur", "page_ms": 6000 },
+            { "seq": 5, "kind": "hidden", "page_ms": 6001 },
+            { "seq": 6, "kind": "visible", "page_ms": 15999 },
+            { "seq": 7, "kind": "focus", "page_ms": 16000 },
+            { "seq": 8, "kind": "answer", "page_ms": 16800, "item_id": tea },
+        ],
+    });
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("/api/my/attempts/{}/events", started.attempt))
+        .header(header::COOKIE, &started.student)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(batch.to_string()))?;
+    assert_eq!(app.send(request).await?.status(), StatusCode::NO_CONTENT);
+    Ok(())
+}
+
+/// Both Reading answers saved right, and the test handed in.
+async fn hand_in(app: &App, started: &Started) -> Result<(), db::Error> {
+    save(app, started, "What does the sign say?", "B", 1).await?;
+    save(app, started, "Who likes tea?", "B", 1).await?;
+    let status = send(app, started, "POST", "submit", None).await?;
+    assert_eq!(status, StatusCode::OK);
+    Ok(())
+}
+
+/// The timeline of the student with `more` arguments.
+async fn timeline(app: &App, started: &Started, more: Value) -> Result<Value, db::Error> {
+    let mut arguments = json!({ "test_id": started.test_id, "student_id": app.student_id });
+    if let (Some(fields), Value::Object(extra)) = (arguments.as_object_mut(), more) {
+        fields.extend(extra);
+    }
+    tool(app, "behaviour_timeline", arguments).await
+}
+
+/// The part ids `inbox` lists to review.
+async fn to_review(app: &App) -> Result<Vec<Value>, db::Error> {
+    let inbox = tool(app, "inbox", json!({})).await?;
+    Ok((inbox["tests"].as_array().into_iter().flatten())
+        .flat_map(|test| test["parts_to_review"].as_array().into_iter().flatten())
+        .map(|part| part["part_id"].clone())
+        .collect())
+}
+
+#[tokio::test]
+async fn a_return_answered_too_fast_to_read_shows_in_the_numbers() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    record(&app, &started).await?;
+    hand_in(&app, &started).await?;
+    let found = timeline(&app, &started, json!({})).await?;
+    let tea = item_id(&started, "Who likes tea?")?;
+    let back = &found["returns"]["returns"][0];
+    assert_eq!(back["item_id"], tea);
+    assert_eq!(
+        (back["away_s"].clone(), back["answer_after_s"].clone()),
+        (json!(10.0), json!(0.8))
+    );
+    assert_eq!(
+        (back["before_s"].clone(), back["words"].clone()),
+        (json!(0.5), json!(3))
+    );
+    assert_eq!(
+        (back["right"].clone(), back["too_fast"].clone()),
+        (json!(true), json!(true))
+    );
+    assert_eq!(found["returns"]["right_too_fast"], 1);
+    assert_eq!(found["returns"]["verdict"], "isolated");
+
+    let away = found["away"].as_array().ok_or("no away")?;
+    assert_eq!(away.len(), 2, "the blur and the hidden of one switch");
+    assert_eq!(away[0]["kind"], "blur");
+    assert_eq!(away[0]["away_s"], 10.0);
+    assert_eq!(away[0]["part_before"], "Reading Part 2");
+    assert_eq!(away[0]["last_answered"], "Reading Part 1 q1");
+    assert_eq!(away[0]["answers_next_60s"], 1);
+
+    let parts = found["parts"]["parts"].as_array().ok_or("no parts")?;
+    assert_eq!(parts[0]["part_id"], section(&started, 0)?);
+    let answer = parts[0]["questions"][0]["answer"]
+        .as_str()
+        .unwrap_or_default();
+    let fence = found["fence"].as_str().ok_or("no fence")?;
+    assert_eq!(
+        answer,
+        format!("<student-text-{fence}>B</student-text-{fence}>")
+    );
+    assert_eq!(found["pace"]["parts"][0]["title"], "Reading Part 1");
+    assert_eq!(found["pace"]["inversion"]["verdict"], "not_measurable");
+    assert_eq!(found["peers"], json!({ "same_test": 0, "other_tests": 0 }));
+    let link = format!(
+        "http://127.0.0.1:8080/teacher/tests/{}/results/{}",
+        started.test_id, app.student_id
+    );
+    assert_eq!(found["link"], link);
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_part_and_a_window_narrow_the_timeline() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    record(&app, &started).await?;
+    let second = section(&started, 1)?;
+    let only = json!({ "part": second, "reports": ["returns", "parts"] });
+    let found = timeline(&app, &started, only).await?;
+    assert!(found.get("away").is_none() && found.get("pace").is_none());
+    assert_eq!(found["parts"]["parts"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        found["returns"]["returns"].as_array().map(Vec::len),
+        Some(1)
+    );
+
+    let day = json!({ "from": "00:00:00", "to": "23:59:59", "reports": [] });
+    let window = timeline(&app, &started, day).await?["window"].clone();
+    assert_eq!(window["events"].as_array().map(Vec::len), Some(9));
+    assert_eq!(window["away_s"], 10.0);
+
+    let wrong = json!({ "test_id": started.test_id, "student_id": app.student_id, "part": 0 });
+    let message = refused(&app, "behaviour_timeline", wrong).await?;
+    assert!(message.contains("student_work"), "{message}");
+    let half = json!({ "test_id": started.test_id, "student_id": app.student_id, "from": "10:00" });
+    let message = refused(&app, "behaviour_timeline", half).await?;
+    assert!(message.contains("both"), "{message}");
+    app.stop().await
+}
+
+#[tokio::test]
+async fn inbox_lists_a_finished_part_until_it_is_reviewed() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    record(&app, &started).await?;
+    let (first, second) = (section(&started, 0)?, section(&started, 1)?);
+    assert_eq!(
+        to_review(&app).await?,
+        [json!(first)],
+        "moved on after answering"
+    );
+    let review = |part: Option<i64>| {
+        json!({
+            "model_id": MODEL, "test": started.test_id, "student": app.student_id,
+            "expect_name": "student", "part": part, "signs": [],
+        })
+    };
+    tool(&app, "flag_student", review(Some(first))).await?;
+    assert_eq!(to_review(&app).await?, Vec::<Value>::new());
+
+    hand_in(&app, &started).await?;
+    assert_eq!(to_review(&app).await?, [json!(second)], "handed in");
+    tool(&app, "flag_student", review(None)).await?;
+    assert_eq!(to_review(&app).await?, Vec::<Value>::new());
+    app.stop().await
+}

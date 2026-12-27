@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 3 and 4a built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 4b built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -190,6 +190,41 @@ reading the answers and recording the decision go through MCP tools.
   (kinds `flag_student`, `withdraw_flag`), so `undo_action` serves them
   without a second journal.
 
+## Step 4b: what was found (2026-12-27)
+
+- **The same numbers as `review.py`.** Each report ports its function and
+  keeps its constants (250 words a minute and 2 s to click, 100 words for a
+  long text, half the questions for the same part, 0.8 answered and right,
+  ×1.3 and ×0.7, 2 s within and away, 3 for strong, 60 s after a return).
+  Checked on one made-up test of two students recorded through the
+  student's route: `export.sh` + `review.py` (`away`, `parts`, `returns`,
+  `pace`, `where`) and the tool agreed on every leave, stay, time away,
+  gap, reading time, peer share, pace index and window event; only the
+  rounding differs (the tool gives tenths, the script whole seconds). A
+  long text is not in the made-up exam, so the `text` pace is checked by
+  the unit tests only.
+- **A part stays a section** (the question left open by step 4a): flags,
+  `inbox` and the `part` filter take one section's id. Only `pace` groups
+  the sections of one part by the title before the dash, as `review.py`
+  did, and names its sections (`part_ids`).
+- **The peers are found by the server**: the test's other attempts and
+  every attempt of another test whose exam has a question with the same
+  content without the id; then a question matches by content and a part
+  by half its questions, as the skill's hand-made export did.
+- **With `part`**, `returns` counts only that part's returns, while the
+  pace inversion stays over every read part (it compares parts).
+- **Compact answers**: `reports` picks some of the four (all by default);
+  times are the local time of day with the day and offset once; a window
+  lists at most 300 events and says how many more; an answer shows at
+  most its first 40 characters, fenced.
+- **A part is finished** when the student moved to another part or the
+  review screen after answering in it, or handed in; it is reviewed by a
+  review of that part (not undone), or a review of the whole attempt
+  after it was finished.
+- **A page's events are placed** by the earliest arrival minus its
+  `page_ms`, as `review.py` did; the server keeps the arrival in
+  milliseconds (`received_ms`, not in the teacher's API).
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -239,13 +274,13 @@ Name, level, what goes in and out, what it replaces today, status.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1); a work not yet reviewed whole and Claude's medium or high flags since step 4a; the parts to review come in step 4b, the key proposals in step 5 |
+| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1); a work not yet reviewed whole and Claude's medium or high flags since step 4a; the parts to review since step 4b; the key proposals in step 5 |
 | `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | built (step 1) |
 | `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | built (step 1) |
 | `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | built (step 1) |
 | `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and Claude's flags since step 4a (`review_integrity` comes before the feedback); key gaps checked in step 5, the report once it is stored |
 | `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | built (step 1) |
-| `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed; step 4b (owner, 2026-12-27: the raw events overflow an answer, its useful shape is group G's) |
+| `behaviour_timeline` | 0 | test, student, with peers → the numbers the `integrity-review` skill reads (group G's shape: the raw events overflow an answer, owner 2026-12-27) | its SQL export over ssh | built (step 4b) |
 | `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | built (step 1) |
 | `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | built (step 1) |
 | `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | built (step 1) |
@@ -393,7 +428,7 @@ before Claude judges.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `behaviour_timeline` (group A) | 0 | gains `part`, and the numbers `review.py` computes now, done by the server: time per question, returns and what was answered after one, pace against the student's own and the peers' | `export.sh` over ssh and most of `review.py` | proposed; step 4b |
+| `behaviour_timeline` (group A) | 0 | test, student, optional `part`, `reports` and a window `from`–`to` → the numbers `review.py` computed, done by the server: `away`, `parts`, `returns`, `pace`, `window` | `export.sh` over ssh and most of `review.py` | built (step 4b) |
 | `flag_student` | flags | test, student, expect_name, part (or none: the whole attempt), the signs, each with its confidence (low, medium, high, never "certain") and evidence → the flags; no sign: reviewed and clean; again on the same part replaces its flags, a whole review replaces all | the skill's report as text | built (step 4a) |
 | `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | built (step 4a) |
 
@@ -455,7 +490,7 @@ None now. The owner is thinking of more tools; each is added here as
 4. Group G, in two PRs (owner, 2026-12-27). 4a built (2026-12-27):
    `review_flags`, `flag_student`, `withdraw_flag`, Claude's flags on the
    teacher's pages, and the `integrity-review` skill records its verdict
-   with them. 4b: `behaviour_timeline` with the timeline numbers (`away`,
+   with them. 4b built (2026-12-27): `behaviour_timeline` with the timeline numbers (`away`,
    `parts`, `returns`, `pace` of `review.py`, peers from other tests
    included), the parts finished and not reviewed in `inbox`; the skill
    moves off `export.sh` for those reports. `writing`, `replay`,

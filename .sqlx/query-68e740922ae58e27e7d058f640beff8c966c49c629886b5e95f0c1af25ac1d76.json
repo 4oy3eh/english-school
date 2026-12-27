@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.attempt_id, r.section_id, (extract(epoch FROM r.at) * 1000)::bigint AS \"at!\"\n           FROM integrity_reviews r JOIN exam_attempts a ON a.id = r.attempt_id\n           WHERE a.assignment_id = $1 AND r.undone_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "integrity_reviews",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "section_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "integrity_reviews",
+            "name": "section_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "68e740922ae58e27e7d058f640beff8c966c49c629886b5e95f0c1af25ac1d76"
+}

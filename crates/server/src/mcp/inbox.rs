@@ -1,8 +1,10 @@
 //! `inbox`: what waits across the recent tests, the first call of a
 //! session. A test is recent when one of its students started or was
 //! graded within `since_hours`; each of its students whose work asks
-//! something now (see [`PipelineRow::in_inbox`]) is listed. Then the
-//! explanation drafts and the open lessons.
+//! something now (see [`PipelineRow::in_inbox`]) is listed, and the parts
+//! students finished that Claude has not reviewed for cheating
+//! (`integrity::timeline::finished`). Then the explanation drafts and the
+//! open lessons.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -11,9 +13,13 @@ use sqlx::PgConnection;
 
 use super::{
     pipeline::{PipelineRow, test_rows},
-    shared::{ToolResult, app_address, failed, test_link},
+    shared::{ToolResult, app_address, failed, local_time, test_link, work_link},
 };
-use crate::{AppState, db, lessons::messages::AnswerMode};
+use crate::{
+    AppState, db,
+    integrity::timeline::load::{Unreviewed, unreviewed_parts},
+    lessons::messages::AnswerMode,
+};
 
 /// How far back `inbox` looks when not told: a week.
 const DEFAULT_HOURS: u32 = 7 * 24;
@@ -33,7 +39,7 @@ pub struct Params {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Answer {
     /// The recent tests with works handed in and not checked to the end,
-    /// or flagged.
+    /// flagged, or with parts to review.
     pub tests: Vec<TestInbox>,
     /// Explanation drafts of the AI.
     pub explanations: Explanations,
@@ -52,7 +58,31 @@ pub struct TestInbox {
     /// The teacher's page of its results.
     pub link: String,
     /// The students, as `pipeline_status` gives them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub students: Vec<PipelineRow>,
+    /// The parts students finished (moved on after answering, or handed
+    /// in) that you have not reviewed: no review of the part, and no
+    /// review of the whole attempt since. `behaviour_timeline` with the
+    /// part gives its numbers; `flag_student` records the review.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts_to_review: Vec<PartToReview>,
+}
+
+/// A part finished and not reviewed.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct PartToReview {
+    /// The student's id.
+    pub student_id: i64,
+    /// The username.
+    pub username: String,
+    /// The part's id (`part` of `behaviour_timeline` and `flag_student`).
+    pub part_id: i64,
+    /// Its title.
+    pub part: String,
+    /// When it was finished, local.
+    pub finished_at: String,
+    /// The teacher's page of the work.
+    pub link: String,
 }
 
 /// Explanation drafts (the teacher's Explanations page).
@@ -136,16 +166,34 @@ async fn tests(state: &AppState, hours: u32) -> Result<Vec<TestInbox>, db::Error
             .filter(|(row, flags)| row.in_inbox(flags))
             .map(|(row, _)| row)
             .collect();
-        if !students.is_empty() {
+        let mut connection = state.pool.acquire().await?;
+        let parts = unreviewed_parts(&mut connection, test.id).await?;
+        let parts_to_review = (parts.into_iter())
+            .map(|part| to_review(&app, test.id, part))
+            .collect::<Vec<_>>();
+        if !students.is_empty() || !parts_to_review.is_empty() {
             tests.push(TestInbox {
                 link: test_link(&app, test.id),
                 test_id: test.id,
                 title: test.title,
                 students,
+                parts_to_review,
             });
         }
     }
     Ok(tests)
+}
+
+/// A part of test `test` to review, as the answer shows it.
+fn to_review(app: &str, test: i64, part: Unreviewed) -> PartToReview {
+    PartToReview {
+        link: work_link(app, test, part.student_id),
+        student_id: part.student_id,
+        username: part.username,
+        part_id: part.section_id,
+        part: part.title,
+        finished_at: local_time(part.finished_at),
+    }
 }
 
 /// The explanation drafts to review and those that failed.

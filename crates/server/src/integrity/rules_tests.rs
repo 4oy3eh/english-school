@@ -49,6 +49,7 @@ impl Page {
             para_from: None,
             para_to: None,
             received_at: "2026-12-23T10:00:00Z".to_owned(),
+            received_ms: 0,
         };
         fill(&mut event);
         self.events.push(event);

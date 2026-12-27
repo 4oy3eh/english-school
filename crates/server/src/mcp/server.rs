@@ -16,7 +16,7 @@ use rmcp::{
 
 use super::{
     ai_jobs, ai_picture, changes, flags, inbox, lesson_status, list_tests, pipeline, student_tests,
-    student_work, students, test_results, test_status,
+    student_work, students, test_results, test_status, timeline,
 };
 use crate::AppState;
 
@@ -63,7 +63,8 @@ fn log_call(name: &str, started: Instant) {
 impl School {
     #[tool(
         description = "What waits across the recent tests: works whose marks, Writing or feedback \
-                       wait, failed AI jobs, explanation drafts to review, integrity flags, open \
+                       wait, failed AI jobs, explanation drafts to review, integrity flags, the \
+                       parts students finished and you have not reviewed for cheating, open \
                        lessons. Call it first in a session.",
         annotations(read_only_hint = true)
     )]
@@ -151,6 +152,27 @@ impl School {
         let started = Instant::now();
         let answer = student_work::run(&self.state, params).await;
         log_call("student_work", started);
+        answer
+    }
+
+    #[tool(
+        description = "The numbers of one student's behaviour at one test, computed by the \
+                       server against the peers (this test's other attempts and other tests \
+                       sharing its questions): `away` (each leave, the parts around it, the \
+                       minute after), `parts` (first seen, visits, time on screen, answer \
+                       pace, marks against the peers), `returns` (read questions answered \
+                       within 2 s of a return, against reading time), `pace` (each read part \
+                       against the peers, the pace inversion). `part` narrows to one part; \
+                       `from` and `to` (local times) add where the student was between them.",
+        annotations(read_only_hint = true)
+    )]
+    async fn behaviour_timeline(
+        &self,
+        Parameters(params): Parameters<timeline::Params>,
+    ) -> Result<Json<timeline::Answer>, String> {
+        let started = Instant::now();
+        let answer = timeline::run(&self.state, params).await;
+        log_call("behaviour_timeline", started);
         answer
     }
 

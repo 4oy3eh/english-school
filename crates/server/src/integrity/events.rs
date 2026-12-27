@@ -2,6 +2,7 @@
 //! rules of what an event may carry are tested without a database
 //! (`events_tests.rs`).
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -40,7 +41,7 @@ const DPR_PCT: std::ops::RangeInclusive<i16> = 50..=800;
 const PARAGRAPHS: std::ops::RangeInclusive<i16> = 0..=999;
 
 /// What the page recorded.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     /// The runner page opened (a reload too).
