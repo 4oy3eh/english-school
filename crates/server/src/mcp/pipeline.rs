@@ -4,8 +4,9 @@
 //!
 //! The steps the app stores today: the marks by the key, Writing marked by
 //! the AI or by hand, Claude Code's integrity review of the whole attempt
-//! (`flag_student`), the feedback written and approved. The key's
-//! proposals (step 5) join when their table exists (`docs/MCP.md`).
+//! (`flag_student`), Claude Code's check of the key gaps
+//! (`propose_key_answer`) and the proposals waiting for the teacher, the
+//! feedback written and approved.
 
 use std::collections::HashMap;
 
@@ -15,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 
 use super::{
+    key::state::KeyState,
     shared::{ToolResult, app_address, failed, test_title, wire_name, work_link},
     views::{ClaudeFlagView, FlagView, is_zero, worth_a_look},
 };
@@ -81,9 +83,17 @@ pub struct PipelineRow {
     /// You reviewed the whole attempt for cheating after its time stopped
     /// (`flag_student` without a part).
     pub integrity_reviewed: bool,
+    /// You checked the gap answers the key marked wrong after the work was
+    /// marked (`propose_key_answer`), or it has none.
+    pub key_checked: bool,
+    /// Your proposals on this work's answers that wait for the teacher.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub key_proposals_waiting: u32,
     /// The next step: `wait_student`, `wait_ai`, `writing_ai_failed` (the
     /// teacher marks it or asks the AI again), `mark_by_hand`,
-    /// `review_integrity` (before the feedback), `feedback_ai_failed`,
+    /// `review_integrity`, `check_key` (`key_mismatches`, then
+    /// `propose_key_answer`), `wait_teacher_key` (the teacher decides your
+    /// proposals on the test's results), `feedback_ai_failed`,
     /// `feedback_stale` (ask the AI again), `approve_feedback`,
     /// `ask_feedback` or `done`.
     pub next: &'static str,
@@ -147,6 +157,7 @@ pub async fn test_rows(
     let mut flags = flags_of_test(&mut connection, test).await?;
     let mut claude = current_flags(&mut connection, None, Some(test)).await?;
     let reviewed = reviewed_of_test(&mut connection, test).await?;
+    let key = KeyState::of_test(&mut connection, test).await?;
     let app = app_address(state);
     let mut rows = Vec::with_capacity(students.len());
     for (student_id, username, attempt) in students {
@@ -157,9 +168,15 @@ pub async fn test_rows(
         let flags = attempt
             .and_then(|attempt| flags.remove(&attempt))
             .unwrap_or_default();
+        let (key_checked, key_waiting) = match (attempt, work.as_ref()) {
+            (Some(attempt), Some(work)) => key.of_work(attempt, work),
+            _ => (false, 0),
+        };
         let review = Review {
             done: attempt.is_some_and(|attempt| reviewed.contains(&attempt)),
             flags: (attempt.and_then(|attempt| claude.remove(&attempt))).unwrap_or_default(),
+            key_checked,
+            key_waiting,
         };
         let link = work_link(&app, test, student_id);
         rows.push((
@@ -176,7 +193,11 @@ pub async fn test_rows(
 }
 
 /// The students of test `test` with their attempts, by username.
-async fn students_of(
+///
+/// # Errors
+///
+/// Fails when the database fails.
+pub async fn students_of(
     connection: &mut PgConnection,
     test: i64,
 ) -> Result<Vec<Student>, sqlx::Error> {
@@ -197,12 +218,16 @@ async fn students_of(
         .collect())
 }
 
-/// Claude Code's integrity review of one attempt.
+/// Claude Code's integrity review and key check of one attempt.
 struct Review {
     /// The whole attempt was reviewed after its time stopped.
     done: bool,
     /// Its current flags.
     flags: Vec<ClaudeFlag>,
+    /// Its key gaps were checked after it was marked, or it has none.
+    key_checked: bool,
+    /// Proposals on its answers waiting for the teacher.
+    key_waiting: u32,
 }
 
 /// The row of `student` (id, username) whose `work` is read, with the
@@ -232,7 +257,7 @@ fn row(
         *count.entry(task.ai.as_str()).or_default() += 1;
         count
     });
-    let next = next_step(stage, &ai_states, items_waiting, (review.done, feedback));
+    let next = next_step(stage, &ai_states, items_waiting, (review, feedback));
     PipelineRow {
         student_id: student.0,
         username: student.1,
@@ -243,6 +268,8 @@ fn row(
         flags: FlagView::all(flags),
         claude_flags: ClaudeFlagView::all(&review.flags),
         integrity_reviewed: review.done,
+        key_checked: review.key_checked,
+        key_proposals_waiting: review.key_waiting,
         next,
         link,
     }
@@ -268,14 +295,16 @@ pub fn feedback_state(feedback: Option<&FeedbackWork>) -> &'static str {
 }
 
 /// The next step of a work at `stage` whose Writing tasks are in the AI
-/// states `writing` (counted), with `items_waiting`, whether its integrity
-/// was `reviewed` and its `feedback`. The review comes before the feedback
-/// (the owner's order of the checking), unless the feedback is approved.
+/// states `writing` (counted), with `items_waiting`, Claude Code's
+/// `review` and its `feedback`. The owner's order of the checking: the
+/// integrity review, then the key gaps and the teacher's decision on the
+/// proposals, then the feedback; none of them once the feedback is
+/// approved.
 fn next_step(
     stage: &str,
     writing: &HashMap<&str, usize>,
     items_waiting: u32,
-    (reviewed, feedback): (bool, &str),
+    (review, feedback): (&Review, &str),
 ) -> &'static str {
     let has = |state: &str| writing.get(state).is_some_and(|count| *count > 0);
     match stage {
@@ -285,7 +314,9 @@ fn next_step(
         _ if items_waiting > 0 => "mark_by_hand",
         _ => match feedback {
             "approved" => "done",
-            _ if !reviewed => "review_integrity",
+            _ if !review.done => "review_integrity",
+            _ if !review.key_checked => "check_key",
+            _ if review.key_waiting > 0 => "wait_teacher_key",
             "ai_writing" => "wait_ai",
             "ai_failed" => "feedback_ai_failed",
             "stale" => "feedback_stale",

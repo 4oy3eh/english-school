@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 4b): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 5): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -15,19 +15,20 @@ and sends back its result or its failure. Step 3 has the writes of level 1
 `undo_action`. Step 4a has Claude Code's integrity flags (`flags/`), written
 at once and journalled the same way. Step 4b has `behaviour_timeline`, the
 numbers of the integrity review (`integrity::timeline`), and the parts to
-review in `inbox`.
+review in `inbox`. Step 5 has the key's check (`key/`): the wrong gap
+answers and Claude Code's proposals for the key, which wait for the teacher.
 
 | Item | Where | What it does |
 |---|---|---|
 | `router()`, `PATH` | `mod.rs` | `/mcp` behind the guard: stateless (no session between requests, for protocol 2026-07-28 and older clients alike), plain JSON answers, `rmcp`'s checks of `Host` (loopback names only) and `Origin` (a browser page is refused). |
 | `guard()` | `guard.rs` | `403` unless the client is loopback (`crate::client::ClientAddr`, so a request through the reverse proxy counts as its real client), `401` without the worker token (`crate::ai::skill`). |
 | `School` | `server.rs` | The server: the tools with their descriptions and `readOnlyHint`, the instructions the model reads first, a log line per call with its time. |
-| `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the parts students finished and Claude has not reviewed (`integrity::timeline::load::unreviewed_parts`), the explanation drafts to review and those failed, the open lessons. |
+| `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the parts students finished and Claude has not reviewed (`integrity::timeline::load::unreviewed_parts`), the key's proposals waiting for the teacher (fenced), the explanation drafts to review and those failed, the open lessons. |
 | `behaviour_timeline` | `timeline.rs` | One student's behaviour at a test against the peers (`integrity::timeline`): `away`, `parts`, `returns`, `pace` (all four unless `reports` names some), narrowed to a `part`, and with `from` and `to` (local times) the window between them; the answers shown fenced, times as the local time of day with the `day` and offset once. |
 | `lesson_status` | `lesson_status.rs` | The open lessons: mode, the part shown, per student online or not, the part on screen, answered, time left and flags in a mock exam. |
 | `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
 | `test_status` | `test_status.rs` | One test per student: time, the part on screen, handed in when, flags; `handed_in_since_minutes` filters. |
-| `pipeline_status` | `pipeline.rs` | One test per student, from the work page's own reading (`results::work::read_work`): stage, questions waiting for a person, Writing's AI state, the feedback's state, flags and the next step. `test_rows` serves `inbox` too. |
+| `pipeline_status` | `pipeline.rs` | One test per student, from the work page's own reading (`results::work::read_work`): stage, questions waiting for a person, Writing's AI state, the integrity review, the key check (`key::state`) and the proposals waiting, the feedback's state, flags and the next step. `test_rows` serves `inbox` too. |
 | `student_work` | `student_work.rs` | One work: each question with the answer, the key and the marks (the words of `results::feedback_prompt`), the Writing texts with their subscales, the feedback. |
 | `list_students` | `students.rs` | Students by a part of the name, a group or as the classmates of a student, with their groups; every group. |
 | `student_tests` | `student_tests.rs` | Every test of a student (an id, or a part of the name: several matches come back as candidates), newest first, with state and marks. |
@@ -41,6 +42,7 @@ review in `inbox`.
 | journal | `changes/journal.rs` | `mcp_batches` and `mcp_actions`: the batch's model id, each change with its input, reason, values before and after, and when it was undone, by which model and why. |
 | `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time` is never undone (its ledger is never rewritten): alone it is refused, in a batch it is kept and the answer says so. `add_student` is undone only while nobody claimed the name or started a test. |
 | `flag_student`, `withdraw_flag` | `flags/` | Claude Code's integrity review of a part or a whole attempt: its signs as flags with a confidence and evidence, none when clean; a later review of the part replaces them; a flag withdrawn with a reason. Journalled in `mcp_actions`, undone by `undo_action`. Its README lists the files. |
+| `key_mismatches`, `propose_key_answer` | `key/` | The gap answers the key marked wrong, grouped across students, and Claude Code's key check: proposals waiting for the teacher (`results::proposals`), none when nothing should count; journalled, undone by `undo_action` while they wait. `KeyState` gives `pipeline_status` whether a work's key gaps were checked. Its README lists the files. |
 | `TimeView`, `FlagView`, `ClaudeFlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share; the status tools show Claude's current flags beside the rules'. |
 | `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages; times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
 
@@ -64,5 +66,5 @@ How answers are made:
   page, `<app>/teacher/tests/{test}/results/{student}`, `<app>` being the
   address the server listens on.
 
-Not here yet: the key's proposals join `inbox` and `pipeline_status` with
-their table (step 5).
+`inbox` lists the key's proposals waiting for the teacher, and
+`pipeline_status` says whether each work's key gaps were checked (step 5).

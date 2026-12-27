@@ -19,6 +19,8 @@
       "mcp__school__flag_student",
       "mcp__school__withdraw_flag",
       "mcp__school__behaviour_timeline",
+      "mcp__school__key_mismatches",
+      "mcp__school__propose_key_answer",
       "mcp__school-server__inbox",
       "mcp__school-server__lesson_status",
       "mcp__school-server__list_tests",
@@ -35,7 +37,9 @@
       "mcp__school-server__check_changes",
       "mcp__school-server__flag_student",
       "mcp__school-server__withdraw_flag",
-      "mcp__school-server__behaviour_timeline"
+      "mcp__school-server__behaviour_timeline",
+      "mcp__school-server__key_mismatches",
+      "mcp__school-server__propose_key_answer"
     ]
   },
   "hooks": {

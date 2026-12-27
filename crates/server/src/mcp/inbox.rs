@@ -3,8 +3,8 @@
 //! graded within `since_hours`; each of its students whose work asks
 //! something now (see [`PipelineRow::in_inbox`]) is listed, and the parts
 //! students finished that Claude has not reviewed for cheating
-//! (`integrity::timeline::finished`). Then the explanation drafts and the
-//! open lessons.
+//! (`integrity::timeline::finished`), and your key proposals waiting for
+//! the teacher. Then the explanation drafts and the open lessons.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -13,12 +13,13 @@ use sqlx::PgConnection;
 
 use super::{
     pipeline::{PipelineRow, test_rows},
-    shared::{ToolResult, app_address, failed, local_time, test_link, work_link},
+    shared::{ToolResult, app_address, failed, fence_id, fenced, local_time, test_link, work_link},
 };
 use crate::{
     AppState, db,
     integrity::timeline::load::{Unreviewed, unreviewed_parts},
     lessons::messages::AnswerMode,
+    results::proposals::proposals_of,
 };
 
 /// How far back `inbox` looks when not told: a week.
@@ -66,6 +67,23 @@ pub struct TestInbox {
     /// part gives its numbers; `flag_student` records the review.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts_to_review: Vec<PartToReview>,
+    /// Your key proposals waiting for the teacher on the test's results.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub key_proposals: Vec<WaitingProposal>,
+    /// The id in the `<student-text-ID>` tags around the proposed answers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fence: Option<String>,
+}
+
+/// A key proposal waiting for the teacher.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct WaitingProposal {
+    /// The proposal's id.
+    pub proposal_id: i64,
+    /// The gap.
+    pub item_id: i64,
+    /// The answer proposed, fenced.
+    pub answer: String,
 }
 
 /// A part finished and not reviewed.
@@ -113,7 +131,9 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
             "since_hours is 1 to {MAX_HOURS}, or left out for a week"
         ));
     }
-    let tests = (tests(state, hours).await).map_err(|error| failed("read the inbox", &*error))?;
+    let fence = fence_id()?;
+    let tests =
+        (tests(state, hours, &fence).await).map_err(|error| failed("read the inbox", &*error))?;
     let mut connection = (state.pool.acquire().await).map_err(|e| failed("read the inbox", &e))?;
     let explanations = (explanations(&mut connection).await)
         .map_err(|error| failed("count the explanation drafts", &error))?;
@@ -143,7 +163,7 @@ pub fn mode_name(mode: AnswerMode) -> &'static str {
 /// The tests with a start or a grading within `hours`, newest first, each
 /// with its students who need something; tests where nobody does are left
 /// out.
-async fn tests(state: &AppState, hours: u32) -> Result<Vec<TestInbox>, db::Error> {
+async fn tests(state: &AppState, hours: u32, fence: &str) -> Result<Vec<TestInbox>, db::Error> {
     let mut connection = state.pool.acquire().await?;
     let recent = sqlx::query!(
         r#"SELECT a.id, a.title FROM assignments a
@@ -171,17 +191,37 @@ async fn tests(state: &AppState, hours: u32) -> Result<Vec<TestInbox>, db::Error
         let parts_to_review = (parts.into_iter())
             .map(|part| to_review(&app, test.id, part))
             .collect::<Vec<_>>();
-        if !students.is_empty() || !parts_to_review.is_empty() {
+        let key_proposals = waiting_proposals(&mut connection, test.id, fence).await?;
+        if !students.is_empty() || !parts_to_review.is_empty() || !key_proposals.is_empty() {
             tests.push(TestInbox {
                 link: test_link(&app, test.id),
                 test_id: test.id,
                 title: test.title,
                 students,
                 parts_to_review,
+                fence: (!key_proposals.is_empty()).then(|| fence.to_owned()),
+                key_proposals,
             });
         }
     }
     Ok(tests)
+}
+
+/// The key proposals of test `test` waiting for the teacher, their answers
+/// fenced with `fence`.
+async fn waiting_proposals(
+    connection: &mut PgConnection,
+    test: i64,
+    fence: &str,
+) -> Result<Vec<WaitingProposal>, sqlx::Error> {
+    Ok((proposals_of(connection, test).await?.into_iter())
+        .filter(|proposal| proposal.status == "waiting")
+        .map(|proposal| WaitingProposal {
+            proposal_id: proposal.id,
+            item_id: proposal.item_id,
+            answer: fenced(fence, &proposal.answer),
+        })
+        .collect())
 }
 
 /// A part of test `test` to review, as the answer shows it.
