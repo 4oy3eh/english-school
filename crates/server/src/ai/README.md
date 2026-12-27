@@ -21,7 +21,7 @@ in `docs/DECISIONS.md`, "AI layer".
 | `routes` | `mod.rs` | The skill's routes and the teacher's, merged. |
 | `get_providers`, `set_providers` | `settings.rs` | The teacher's routes for the order (below). |
 | `FeedbackLanguage`, `feedback_language`, `get_feedback_language`, `set_feedback_language` | `settings.rs` | The language the AI writes the feedback by skill in (step 4.2b): one setting of the school in `school_settings` (migration `0020_feedback.sql`), read when a job is queued, and its routes (below). |
-| `load_or_create_token` | `skill.rs` | The routes of a Claude Code skill (`.claude/skills/ai-worker/`) and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
+| `load_or_create_token` | `skill.rs` | The HTTP routes of a Claude Code skill, kept for a build without the MCP job tools (`crate::mcp` has the same as tools, `.claude/skills/ai-worker/`), and its worker token: 32 random bytes as hex in `ai-worker-token` in the data directory, made at the first start. |
 
 Lease and presence: an API holds a job for 10 minutes, the skill for 15. The
 skill counts as present for 15 minutes after it last asked for work, so its
