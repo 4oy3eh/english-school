@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 
 use super::{
+    key::state::KeyState,
     pipeline::{Review, row},
     shared::{
         ToolResult, app_address, failed, fence_id, student_name, test_title, wire_name, work_link,
@@ -142,8 +143,8 @@ struct Context<'a> {
     facts: Facts,
 }
 
-/// Reads the flags, the review, the time and the answers' times of
-/// `attempt` at `test`.
+/// Reads the flags, the review and key check, the time and the answers'
+/// times of `attempt` at `test`.
 async fn gather(
     connection: &mut PgConnection,
     (test, attempt): (i64, i64),
@@ -156,11 +157,15 @@ async fn gather(
         .remove(&attempt)
         .unwrap_or_default();
     let done = reviewed_of_test(connection, test).await?.contains(&attempt);
+    let (key_checked, key_waiting) =
+        (KeyState::of_test(connection, test).await?).of_work(attempt, work);
     Ok(Facts {
         flags,
         review: Review {
             done,
             flags: claude,
+            key_checked,
+            key_waiting,
         },
         time: facts::time(connection, attempt, work).await?,
         answered: facts::answered(connection, attempt).await?,
