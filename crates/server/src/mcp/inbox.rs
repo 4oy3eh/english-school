@@ -1,0 +1,169 @@
+//! `inbox`: what waits across the recent tests, the first call of a
+//! session. A test is recent when one of its students started or was
+//! graded within `since_hours`; each of its students whose work asks
+//! something now (see [`PipelineRow::in_inbox`]) is listed. Then the
+//! explanation drafts and the open lessons.
+
+use rmcp::Json;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sqlx::PgConnection;
+
+use super::{
+    pipeline::{PipelineRow, test_rows},
+    shared::{ToolResult, app_address, failed, test_link},
+};
+use crate::{AppState, db, lessons::messages::AnswerMode};
+
+/// How far back `inbox` looks when not told: a week.
+const DEFAULT_HOURS: u32 = 7 * 24;
+
+/// The longest look back: 90 days.
+const MAX_HOURS: u32 = 90 * 24;
+
+/// The input of `inbox`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct Params {
+    /// Look at the tests with a start or a grading within this many hours
+    /// (default a week, at most 90 days).
+    pub since_hours: Option<u32>,
+}
+
+/// The answer of `inbox`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Answer {
+    /// The recent tests with works handed in and not checked to the end,
+    /// or flagged.
+    pub tests: Vec<TestInbox>,
+    /// Explanation drafts of the AI.
+    pub explanations: Explanations,
+    /// The live lessons open now; `lesson_status` tells more.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lessons: Vec<LessonBrief>,
+}
+
+/// A recent test and its students whose work waits for something.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct TestInbox {
+    /// The test's id.
+    pub test_id: i64,
+    /// Its title.
+    pub title: String,
+    /// The teacher's page of its results.
+    pub link: String,
+    /// The students, as `pipeline_status` gives them.
+    pub students: Vec<PipelineRow>,
+}
+
+/// Explanation drafts (the teacher's Explanations page).
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Explanations {
+    /// Drafts written and not yet marked by the teacher.
+    pub to_review: i64,
+    /// Drafts every AI provider failed, not drafted again since.
+    pub failed: i64,
+}
+
+/// An open lesson.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct LessonBrief {
+    /// The lesson's id.
+    pub lesson_id: i64,
+    /// The exam it runs.
+    pub exam: String,
+    /// `together` or `mock_exam`.
+    pub mode: &'static str,
+}
+
+/// What waits now.
+pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
+    let hours = params.since_hours.unwrap_or(DEFAULT_HOURS);
+    if hours == 0 || hours > MAX_HOURS {
+        return Err(format!(
+            "since_hours is 1 to {MAX_HOURS}, or left out for a week"
+        ));
+    }
+    let tests = (tests(state, hours).await).map_err(|error| failed("read the inbox", &*error))?;
+    let mut connection = (state.pool.acquire().await).map_err(|e| failed("read the inbox", &e))?;
+    let explanations = (explanations(&mut connection).await)
+        .map_err(|error| failed("count the explanation drafts", &error))?;
+    let lessons = (state.lessons.all().iter())
+        .map(|room| LessonBrief {
+            lesson_id: room.id,
+            exam: room.exam.title.clone(),
+            mode: mode_name(room.answer_mode),
+        })
+        .collect();
+    Ok(Json(Answer {
+        tests,
+        explanations,
+        lessons,
+    }))
+}
+
+/// The name of a room's `mode` in the answers.
+#[must_use]
+pub fn mode_name(mode: AnswerMode) -> &'static str {
+    match mode {
+        AnswerMode::Shared => "together",
+        AnswerMode::Individual => "mock_exam",
+    }
+}
+
+/// The tests with a start or a grading within `hours`, newest first, each
+/// with its students who need something; tests where nobody does are left
+/// out.
+async fn tests(state: &AppState, hours: u32) -> Result<Vec<TestInbox>, db::Error> {
+    let mut connection = state.pool.acquire().await?;
+    let recent = sqlx::query!(
+        r#"SELECT a.id, a.title FROM assignments a
+           WHERE EXISTS (
+               SELECT 1 FROM exam_attempts t
+               LEFT JOIN attempt_gradings g ON g.attempt_id = t.id
+               WHERE t.assignment_id = a.id
+                 AND (t.started_at >= now() - make_interval(hours => $1)
+                      OR g.graded_at >= now() - make_interval(hours => $1)))
+           ORDER BY a.id DESC"#,
+        i32::try_from(hours).unwrap_or(i32::MAX)
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    drop(connection);
+    let app = app_address(state);
+    let mut tests = Vec::new();
+    for test in recent {
+        let students: Vec<PipelineRow> = (test_rows(state, test.id).await?.into_iter())
+            .filter(|(row, flags)| row.in_inbox(flags))
+            .map(|(row, _)| row)
+            .collect();
+        if !students.is_empty() {
+            tests.push(TestInbox {
+                link: test_link(&app, test.id),
+                test_id: test.id,
+                title: test.title,
+                students,
+            });
+        }
+    }
+    Ok(tests)
+}
+
+/// The explanation drafts to review and those that failed.
+async fn explanations(connection: &mut PgConnection) -> Result<Explanations, sqlx::Error> {
+    let row = sqlx::query!(
+        r#"SELECT count(*) FILTER (WHERE j.status = 'done' AND r.job_id IS NULL) AS "to_review!",
+                  count(*) FILTER (WHERE j.status = 'failed' AND NOT EXISTS (
+                      SELECT 1 FROM explanation_jobs later
+                      WHERE later.exam_id = e.exam_id AND later.line = e.line
+                        AND later.job_id > e.job_id)) AS "failed!"
+           FROM explanation_jobs e
+           JOIN ai_jobs j ON j.id = e.job_id
+           LEFT JOIN explanation_reviews r ON r.job_id = e.job_id"#
+    )
+    .fetch_one(connection)
+    .await?;
+    Ok(Explanations {
+        to_review: row.to_review,
+        failed: row.failed,
+    })
+}

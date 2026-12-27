@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE j.status = 'done' AND r.job_id IS NULL) AS \"to_review!\",\n                  count(*) FILTER (WHERE j.status = 'failed' AND NOT EXISTS (\n                      SELECT 1 FROM explanation_jobs later\n                      WHERE later.exam_id = e.exam_id AND later.line = e.line\n                        AND later.job_id > e.job_id)) AS \"failed!\"\n           FROM explanation_jobs e\n           JOIN ai_jobs j ON j.id = e.job_id\n           LEFT JOIN explanation_reviews r ON r.job_id = e.job_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "to_review!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "823259ca358cc3cc925202d62144ac05f1f3681558b4031597d6b6fd9bfef96f"
+}

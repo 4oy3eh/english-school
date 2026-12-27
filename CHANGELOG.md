@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 1: read-only tools
+
+- `/mcp` on the app's port (`crates/server/src/mcp/`, SDK `rmcp` 3.17.0):
+  stateless Streamable HTTP, plain JSON answers; only from this PC (also
+  behind the reverse proxy) and with the AI worker token; `Host` and
+  `Origin` checked, so a browser page cannot call it.
+- Nine level 0 tools: `inbox`, `lesson_status`, `list_tests`,
+  `test_status`, `pipeline_status`, `student_work`, `list_students`,
+  `student_tests`, `test_results`. Every answer is structured content and
+  the same JSON as text, a student's text comes fenced, every answer about
+  a student's test carries the link of the teacher's page, a wrong input
+  says what to change.
+- `.mcp.json` gains the `school` server; `.claude/mcp/headers.mjs` gives
+  Claude Code the token from the data directory (`headersHelper`); the
+  tools are allowed by name in `.claude/settings.json`.
+- `docs/MCP.md`: what step 1 found (token, structured content, limits);
+  `behaviour_timeline` moves to step 4.
+- `integrity::read::flags_of_test` gives every flag of a test's attempts;
+  the test app of the integration tests has a worker token.
+
 ## 2026-12-27 — Docs-only gate
 
 - A change that touches only `*.md` files runs the docs gate

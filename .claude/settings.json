@@ -1,6 +1,17 @@
 {
   "permissions": {
-    "additionalDirectories": ["../english-school-content"]
+    "additionalDirectories": ["../english-school-content"],
+    "allow": [
+      "mcp__school__inbox",
+      "mcp__school__lesson_status",
+      "mcp__school__list_tests",
+      "mcp__school__test_status",
+      "mcp__school__pipeline_status",
+      "mcp__school__student_work",
+      "mcp__school__list_students",
+      "mcp__school__student_tests",
+      "mcp__school__test_results"
+    ]
   },
   "hooks": {
     "PostToolUse": [

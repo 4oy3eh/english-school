@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.username FROM users u\n           WHERE u.role = 'student'\n             AND ($1::text IS NULL OR u.username ILIKE $1)\n             AND ($2::bigint IS NULL OR EXISTS (\n                 SELECT 1 FROM group_members m WHERE m.student_id = u.id AND m.group_id = $2))\n             AND ($3::bigint IS NULL OR (u.id <> $3 AND EXISTS (\n                 SELECT 1 FROM group_members m\n                 JOIN group_members o ON o.group_id = m.group_id\n                 WHERE m.student_id = u.id AND o.student_id = $3)))\n           ORDER BY lower(u.username)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "830a2defe0f91c16cf627eb4a867e0eb6d5f9dce46c6552fab41f9413c5b98ef"
+}
