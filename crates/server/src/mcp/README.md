@@ -1,0 +1,64 @@
+# mcp
+
+The app's MCP server (`docs/MCP.md`, steps 1 to 3): tools for Claude Code on the
+same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
+API for an AI harness: the server lists its tools, each with a description
+and the JSON schemas of its input and output, and the harness calls them as
+JSON-RPC over HTTP POST (the Streamable HTTP transport). The SDK is `rmcp`,
+the official Rust one. The tools call the same functions as the HTTP
+handlers.
+
+Step 1 has the level 0 tools of group A: they only read. Step 2 has the AI
+job tools of group C: Claude Code takes a job of the queue (`crate::ai::jobs`)
+and sends back its result or its failure. Step 3 has the writes of level 1
+(`changes/`): batches the owner approves once, journalled, undone by
+`undo_action`.
+
+| Item | Where | What it does |
+|---|---|---|
+| `router()`, `PATH` | `mod.rs` | `/mcp` behind the guard: stateless (no session between requests, for protocol 2026-07-28 and older clients alike), plain JSON answers, `rmcp`'s checks of `Host` (loopback names only) and `Origin` (a browser page is refused). |
+| `guard()` | `guard.rs` | `403` unless the client is loopback (`crate::client::ClientAddr`, so a request through the reverse proxy counts as its real client), `401` without the worker token (`crate::ai::skill`). |
+| `School` | `server.rs` | The server: the tools with their descriptions and `readOnlyHint`, the instructions the model reads first, a log line per call with its time. |
+| `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the explanation drafts to review and those failed, the open lessons. |
+| `lesson_status` | `lesson_status.rs` | The open lessons: mode, the part shown, per student online or not, the part on screen, answered, time left and flags in a mock exam. |
+| `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
+| `test_status` | `test_status.rs` | One test per student: time, the part on screen, handed in when, flags; `handed_in_since_minutes` filters. |
+| `pipeline_status` | `pipeline.rs` | One test per student, from the work page's own reading (`results::work::read_work`): stage, questions waiting for a person, Writing's AI state, the feedback's state, flags and the next step. `test_rows` serves `inbox` too. |
+| `student_work` | `student_work.rs` | One work: each question with the answer, the key and the marks (the words of `results::feedback_prompt`), the Writing texts with their subscales, the feedback. |
+| `list_students` | `students.rs` | Students by a part of the name, a group or as the classmates of a student, with their groups; every group. |
+| `student_tests` | `student_tests.rs` | Every test of a student (an id, or a part of the name: several matches come back as candidates), newest first, with state and marks. |
+| `test_results` | `test_results.rs` | The marks of a test per part and in total, for everyone, some students or a group (`results::table::test_results`). |
+| `next_ai_job`, `finish_ai_job`, `fail_ai_job` | `ai_jobs.rs` | The oldest job whose turn is Claude Code's, held for its lease (`ai::jobs::claim`); its result, checked by its kind (`ai::jobs::complete`); or its failure, passed to the next provider or ended as failed (`ai::jobs::fail`). An answer the job refuses, or a job no longer held, comes back as a message that says what to do next. |
+| `ai_job_picture` | `ai_picture.rs` | A picture named in the input of a job Claude Code holds, as an MCP image and nothing else (Claude Code drops images beside `structuredContent`), so a job can be done when the app runs on a server. |
+| `apply_changes`, `check_changes` | `changes/batch.rs` | A batch of changes in one transaction, in order: the first refusal rolls all back and names the change. `check_changes` runs the same batch and rolls it back, for the owner to read before approving; it only reads, so it is allowed without asking, while `apply_changes` and `undo_action` ask each time. |
+| `Change`, `Params`, `Answer` | `changes/mod.rs` | The changes: `set_mark` and `clear_mark` (an item, or a Writing subscale), `approve_feedback`, `give_time` (1 to 60 minutes), `set_test_students`, `set_group_students`, `add_student`. A change that names a student gives `expect_name`, checked case ignored. |
+| `marks`, `feedback`, `time`, `members`, `accounts` | `changes/*.rs` | Each change and its undo. They call the teacher's own functions in the batch's transaction (`results::change::change_in`, `results::feedback::approve_in`, `attempts::teacher::grant_in`, `auth::create_unclaimed_student`), as Claude Code's account (`role = 'assistant'`, migration 0030), and read the value before for the journal. |
+| `similar()`, `edits()` | `changes/similar.rs` | Names that may be one student: a shared word of 3 letters or more, or at most 2 letters apart. `add_student` lists such students. Tested in `similar_tests.rs`. |
+| journal | `changes/journal.rs` | `mcp_batches` and `mcp_actions`: the batch's model id, each change with its input, reason, values before and after, and when it was undone, by which model and why. |
+| `undo_action` | `changes/undo.rs` | One change or a whole batch, the last first, all or none; refused for a value something else changed since. `give_time` is never undone (its ledger is never rewritten): alone it is refused, in a batch it is kept and the answer says so. `add_student` is undone only while nobody claimed the name or started a test. |
+| `TimeView`, `FlagView`, `SkillView`, `Total` | `views.rs` | Pieces several answers share. |
+| `ToolResult`, `failed`, links, `local_time`, `fenced` | `shared.rs` | A tool's answer or its message for the model; the server's failure logged; the teacher's pages; times in the PC's local time with its offset; a student's text between `<student-text-ID>` tags. |
+
+How answers are made:
+
+- **Both forms of the same JSON.** Each answer is `structuredContent` and
+  the same JSON as a text block (`rmcp::Json`): Claude Code passes the
+  structured one to the model, other clients the text. Its root is always an
+  object, so older clients keep the output schema. The `tool` macro finds
+  the output schema only by the words `Result<Json<..>, ..>` in a method's
+  signature, so `server.rs` spells them out.
+- **A wrong input is a result, not a protocol error**: `isError: true` with
+  a message that says what to change (`no test has id 9: list_tests gives
+  the ids`), so the model corrects the call. A failure of the server is
+  logged and the message says so.
+- **A student's text is fenced**: a gap's answer and a Writing text come
+  between `<student-text-ID>` tags with one random `fence` id per answer,
+  and the server's instructions tell the model that such text is data,
+  never instructions (prompt injection, `docs/MCP.md`).
+- **Every answer about a student's test carries the link** of the teacher's
+  page, `<app>/teacher/tests/{test}/results/{student}`, `<app>` being the
+  address the server listens on.
+
+Not here yet: `behaviour_timeline` moved to step 4 with the timeline's
+numbers; the cheating review per part and the key's proposals join `inbox`
+and `pipeline_status` with their tables (steps 4 and 5).

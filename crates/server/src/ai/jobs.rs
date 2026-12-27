@@ -29,6 +29,13 @@ pub const SKILL_LEASE: Duration = Duration::from_mins(15);
 /// while it works on one.
 pub const SKILL_PRESENT_FOR: Duration = SKILL_LEASE;
 
+/// Longest model id a provider may report, in characters (as `ai_calls`
+/// allows).
+pub const MAX_MODEL_ID: usize = 200;
+
+/// Longest failure message a skill may send, in characters.
+pub const MAX_ERROR: usize = 2000;
+
 /// How many failed calls a job takes before it ends as `failed`, even when
 /// a provider that has not failed on it is still on. A provider never gets
 /// a job again once it failed on it, so this only cuts the fall through

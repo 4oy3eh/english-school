@@ -7,7 +7,8 @@ import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
-import { type Page, test as base } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test as base } from "./accounts.ts";
 
 /** The npm launcher of the pinned detector; it runs the platform's engine. */
 const LAUNCHER = createRequire(import.meta.url).resolve("impeccable/cli/bin/cli.js");

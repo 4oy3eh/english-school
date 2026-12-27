@@ -36,6 +36,11 @@ use test_database::TestDatabase;
 /// Password of every test account.
 pub const PASSWORD: &str = "correct horse battery";
 
+/// The worker token of every test app: what the AI skill and the MCP
+/// client sign in with.
+#[allow(dead_code, reason = "read by the MCP tests, not by every test binary")]
+pub const WORKER_TOKEN: &str = "test-worker-token";
+
 /// Numbers the assets directories of the apps of one test binary.
 static NEXT_APP: AtomicUsize = AtomicUsize::new(0);
 
@@ -80,7 +85,11 @@ impl App {
 
     /// [`App::start_with_network`] on the migrated `database`.
     pub async fn start_on(database: TestDatabase, network: Network) -> Result<Self, db::Error> {
-        Self::start_with(database, network, Ai::default()).await
+        let ai = Ai {
+            providers: Vec::new(),
+            worker_token: WORKER_TOKEN.to_owned(),
+        };
+        Self::start_with(database, network, ai).await
     }
 
     /// [`App::start`] with the AI providers and worker token of `ai`.

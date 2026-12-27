@@ -5,23 +5,14 @@
 // the name then shows as taken and logs in only with that password; the
 // teacher frees it and draws a new link, and the old one stops working.
 // Names are the viewport's own.
-import { type Browser, type Page, expect, test } from "@playwright/test";
-import { nameOf } from "./accounts.ts";
+import { type Page, expect } from "@playwright/test";
+import { nameOf, test } from "./accounts.ts";
 import { WEB_URL, readSeed, storageStateOf } from "./env.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
 
 /** An hour in milliseconds. */
 const HOUR_MS = 3_600_000;
-
-/** A page in a browser context of its own, with nobody logged in. */
-async function anonymousPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({
-    baseURL: WEB_URL,
-    storageState: { cookies: [], origins: [] },
-  });
-  return context.newPage();
-}
 
 /** A test's link as the server makes it: a season, then the name and two words. */
 const LINK = /^\/(?:winter|spring|summer|autumn)-\d{4}\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -59,7 +50,7 @@ async function openLinkDialog(page: Page, title: string): Promise<string> {
 
 test("a student picks their name, makes up a password and comes back with it", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   const name = nameOf("Picker", testInfo);
   const title = `Test for ${name}`;
@@ -79,7 +70,7 @@ test("a student picks their name, makes up a password and comes back with it", a
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${WEB_URL}${link}`);
   await page.getByRole("button", { name: "Close" }).click();
 
-  const student = await anonymousPage(browser);
+  const student = await anonymousPage();
   await student.goto(link);
   await expect(student.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await student.getByRole("button", { name, exact: true }).click();
@@ -92,7 +83,7 @@ test("a student picks their name, makes up a password and comes back with it", a
   await expect(student.getByRole("heading", { level: 1, name: "My tests" })).toBeVisible();
 
   // Someone else on the link: the name is taken and wants the password.
-  const other = await anonymousPage(browser);
+  const other = await anonymousPage();
   await other.goto(link);
   await other.getByRole("button", { name: `${name} In progress` }).click();
   await other.getByLabel("Password").fill("a-wrong-guess");
@@ -114,7 +105,7 @@ test("a student picks their name, makes up a password and comes back with it", a
 
 test("a new link replaces the old one, and a path that is no link is not found", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   const name = nameOf("Relinked", testInfo);
   await studentAndTest(page, name);
@@ -126,7 +117,7 @@ test("a new link replaces the old one, and a path that is no link is not found",
   expect(renewed).toMatch(LINK);
   expect(renewed.split("/")[2]?.split("-")[0]).toBe("a2");
 
-  const student = await anonymousPage(browser);
+  const student = await anonymousPage();
   await student.goto(old);
   await expect(student.getByText(/^This test is not open now/)).toBeVisible();
   await student.goto(renewed);

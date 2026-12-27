@@ -242,7 +242,9 @@ first, and judge separately whether they transfer to this school.
 **The gate.** `mise run check` (the approach of
 [dev-quality-gates](https://github.com/mokevnin/dev-quality-gates)) runs the
 same checks locally, in the `hk` git hooks and in CI; tool versions are
-pinned in [`mise.toml`](mise.toml). A new check is proven to fail once
+pinned in [`mise.toml`](mise.toml). A change that touches only Markdown
+runs a light docs gate (spelling, Markdown lint, secrets, file size, agent
+config) instead of the full one. A new check is proven to fail once
 before it is trusted. Lint rules are never disabled to get green; every
 exception carries its reason.
 
@@ -276,8 +278,8 @@ copies here.
   every AI task is a job in Postgres, so nothing is lost or paid twice. The
   teacher orders the providers; a job falls through to the next on failure.
   The first provider is Claude Code itself (the
-  [`ai-worker`](.claude/skills/ai-worker/SKILL.md) skill takes jobs over a
-  local API); the OpenAI, Claude and Gemini API providers are stubs until a
+  [`ai-worker`](.claude/skills/ai-worker/SKILL.md) skill takes jobs through
+  the app's MCP server); the OpenAI, Claude and Gemini API providers are stubs until a
   task needs them. Every call is logged with provider, model id, tokens
   where the provider reports them, and latency; model names come from
   configuration. Student text is fenced as data in prompts.
@@ -332,7 +334,7 @@ Tools with the C++ workload (the Rust linker).
 mise install          # Rust, Node, pnpm and every checker, pinned
 mise run setup        # frontend dependencies
 hk install --mise     # git hooks
-mise run check        # the full quality gate
+mise run check        # the quality gate (the docs gate if only Markdown changed)
 ```
 
 Run it:

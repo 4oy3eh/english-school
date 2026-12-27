@@ -18,19 +18,16 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG, internal_error,
-    jobs::{Finish, SKILL_LEASE, claim, complete, fail, load_order, mark_skill_seen},
+    jobs::{
+        Finish, MAX_ERROR, MAX_MODEL_ID, SKILL_LEASE, claim, complete, fail, load_order,
+        mark_skill_seen,
+    },
     provider::{Failure, ProviderName, Reply},
 };
 use crate::{AppState, db};
 
 /// File of the worker token in the data directory.
 pub const TOKEN_FILE: &str = "ai-worker-token";
-
-/// Longest model id taken, in characters (as `ai_calls` allows).
-const MAX_MODEL_ID: usize = 200;
-
-/// Longest failure message taken, in characters.
-const MAX_ERROR: usize = 2000;
 
 /// The routes of the Claude Code skill with their OpenAPI operations.
 pub(super) fn routes() -> OpenApiRouter<AppState> {
@@ -71,8 +68,9 @@ pub fn load_or_create_token(data_dir: &Path) -> Result<String, db::Error> {
 }
 
 /// `Ok` when the request carries `Authorization: Bearer <expected>`; `401`
-/// otherwise, and always while the server has no token.
-fn authorize(headers: &HeaderMap, expected: &str) -> Result<(), StatusCode> {
+/// otherwise, and always while the server has no token. The MCP server
+/// (`crate::mcp`) signs in with the same token.
+pub(crate) fn authorize(headers: &HeaderMap, expected: &str) -> Result<(), StatusCode> {
     let given = headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())

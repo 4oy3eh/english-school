@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT feedback, job_id, teacher_id,\n                  (extract(epoch FROM approved_at) * 1000)::bigint AS \"approved_ms!\"\n           FROM feedback_approvals WHERE attempt_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "feedback",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "feedback_approvals",
+            "name": "feedback"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "job_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback_approvals",
+            "name": "job_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "teacher_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback_approvals",
+            "name": "teacher_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "approved_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1117035e04d8b37614583ffa79caff8e24e0172d0be8c7b36fabf5b152ebf0d5"
+}

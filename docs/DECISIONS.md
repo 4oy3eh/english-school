@@ -1692,14 +1692,25 @@ reviewing #47–#53.
   takes its jobs over HTTP, and a job falls through the teacher's order
   of providers; neither crate does that. `underway` and `sqlxmq` stopped
   in 2025.
-- **A Claude Code skill takes its jobs over HTTP with curl**, not through
-  an MCP server. For one user on one PC, a skill calling a local API is
-  the lighter way: no protocol layer, and easy to debug
-  (<https://builder.aws.com/content/3AXTTz6IRsrQPbzMamElxly8F0J/agent-skills-and-cli-tools-ditch-the-mcp-overhead>,
-  <https://agentsroom.dev/blog/skills-over-mcp-claude-code-tested>). It
-  signs in with a worker token that the server writes to its data
-  directory at the first start (`ai-worker-token`), never with a
-  teacher's account. Only a process on the same PC can read that file.
+- **A Claude Code skill takes its jobs through the app's MCP server**
+  (replaced 2026-12-27; before, over HTTP with curl). The tools
+  `next_ai_job`, `ai_job_picture`, `finish_ai_job` and `fail_ai_job`
+  (`docs/MCP.md`, group C) are one call each with a checked input, where
+  curl took a token in a shell variable, a body written to a file and a
+  status code to read. The reason curl was chosen, the token cost of tool
+  schemas, mostly went away with Claude Code's tool search, which loads a
+  schema only when a tool is needed. The skill signs in with the worker
+  token that the server writes to its data directory at the first start
+  (`ai-worker-token`), never with a teacher's account.
+  - **An app on a server is reached through an ssh tunnel** (owner,
+    2026-12-27): `/mcp` stays loopback only, and the second MCP server of
+    `.mcp.json`, `school-server`, points at the tunnel's local end with the
+    server's token copied to a file outside the repository. A picture comes
+    as an MCP image (`ai_job_picture`) because the server's files are out of
+    reach.
+  - **The HTTP routes stay** (owner, 2026-12-27): `/api/ai/jobs/claim`,
+    `…/result` and `…/failure` serve a build without the MCP job tools, and
+    the skill keeps a section for them.
 - **The skill reports no tokens: an exception to domain rule 4** (owner OK
   2026-12-23). A skill cannot see its own token counts. Claude Code's
   official route is the OpenTelemetry metric `claude_code.token.usage`,
@@ -2141,6 +2152,53 @@ Sub-step 6.1a: dumps, retention, the `restore` command and its test. 6.1b
   data; the next start dumped it (`before-migration-0027`) and applied 27
   and 28. Its sessions table came with its rows (the droplet dumped them);
   they are logins of browsers that never reach the PC.
+
+## MCP server (planned, 2026-12-26)
+
+The spec lives in `docs/MCP.md`, written with the owner tool by tool: the
+protocol revision, the `rmcp` SDK with its quality check, the levels (read,
+reversible write, drafts, never), the journal, the dangers and the build
+order. Decisions move here as each PR builds them.
+
+## Docs-only gate (2026-12-27)
+
+- A change that touches only `*.md` files runs the docs gate (`mise run
+  check-docs`: rumdl, typos, betterleaks, large files over 500 KB, agnix)
+  instead of the full one (about 16 minutes in CI: Rust tests, e2e, the
+  Windows exe). Owner, 2026-12-27. agnix is in it because `CLAUDE.md` and
+  the skills are Markdown that agnix lints.
+- `mise run check` stays the one command: `scripts/changed-scope.sh` lists
+  the files changed against the merge base with `origin/main` (in CI: the
+  pull request's base, or the commit before a push to `main`) and
+  `scripts/check.sh` runs `check-docs` or `check-full`. Anything unclear
+  means the full gate: no base, an unknown base, no changed file. A rename
+  counts as a deletion plus an addition, so `x.rs` → `x.md` is full.
+- Docs means `*.md` only. `web/openapi.json`, `.sqlx/`, `mise.toml`,
+  `hk.pkl`, `_typos.toml`, `deny.toml`, `.betterleaks.toml`,
+  `.claude/settings.json` and skill scripts are not docs, so any of them
+  runs the full gate. No code embeds a `.md` file (no `include_str!` of
+  one, checked 2026-12-27).
+- No `paths-ignore` in the workflow: GitHub documents that a required check
+  whose workflow is skipped by a path filter stays "Pending" and blocks the
+  merge, with a docs-only change as its example
+  (<https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks>;
+  the request to let such checks pass is still open:
+  <https://github.com/orgs/community/discussions/44490>). Mergify's
+  argument is the same: a path filter decides whether the workflow runs,
+  not whether the change is safe
+  (<https://mergify.com/blog/path-filters-are-not-a-ci-gate>). So both
+  jobs (`check`, required, and `exe`) always run, pick the gate in their
+  first step, and on a docs-only change skip the heavy steps and succeed.
+- Changed files come from plain `git diff` over a full-history checkout,
+  not a marketplace action: `tj-actions/changed-files` was compromised in
+  March 2025 (CVE-2025-30066) and `dorny/paths-filter` warns that its file
+  lists carry attacker-chosen names on pull requests; a dozen lines of git
+  need neither (<https://github.com/dorny/paths-filter>,
+  <https://dev.to/scienta/get-changed-files-in-github-actions-1p36>).
+- In the docs path CI installs only the docs gate's tools and sets
+  `MISE_TASK_RUN_AUTO_INSTALL=false`: otherwise `mise run` installs every
+  missing tool of `mise.toml` first (the exe job's log shows it fetching
+  rumdl, betterleaks and osv-scanner it never uses).
 
 ## Domain rules
 

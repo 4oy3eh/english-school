@@ -57,6 +57,14 @@ zip = { version = "9.10.0", default-features = false }
 if-addrs = "0.16.0"
 # The QR code of the login page, drawn as SVG; no `image` dependency.
 qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+# The MCP server (`mcp`): tools, their schemas, Streamable HTTP. Without
+# the default features, which pull in `chrono`.
+rmcp = { version = "3.17.0", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
+# The MCP tools' input and output schemas; the version rmcp uses.
+schemars = "1.2.3"
+# A picture of an AI job as an MCP image (`mcp::ai_picture`); the version
+# rmcp uses.
+base64 = "0.23.1"
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }

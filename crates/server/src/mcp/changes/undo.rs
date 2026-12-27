@@ -1,0 +1,214 @@
+//! `undo_action`: one change or a whole batch put back to the values
+//! before it, the last change first, all or none. A change whose values
+//! something else altered since is refused. `give_time` is never undone;
+//! in a batch it is kept and the answer says so.
+
+use rmcp::Json;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::PgConnection;
+
+use super::{
+    Change, MAX_REASON, accounts, feedback,
+    journal::{self, Action},
+    marks, members,
+    outcome::{Context, assistant, server},
+};
+use crate::{
+    AppState,
+    ai::jobs::MAX_MODEL_ID,
+    mcp::shared::{ToolResult, app_address},
+};
+
+/// The input of `undo_action`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct UndoParams {
+    /// One change, by the `change_id` `apply_changes` gave; or give
+    /// `batch_id`.
+    pub change_id: Option<i64>,
+    /// Every change of a batch, by the `batch_id` `apply_changes` gave.
+    pub batch_id: Option<i64>,
+    /// Why, in a sentence the journal keeps.
+    pub reason: String,
+    /// Your exact model id, as your system prompt names it.
+    pub model_id: String,
+}
+
+/// The answer of `undo_action`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct UndoAnswer {
+    /// The changes undone, the last first.
+    pub undone: Vec<Undone>,
+    /// The changes of the batch left as they are, with why.
+    pub kept: Vec<Kept>,
+}
+
+/// A change undone.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Undone {
+    /// The change.
+    pub change_id: i64,
+    /// Its kind.
+    pub kind: String,
+    /// What the undo did, in words.
+    pub what: String,
+}
+
+/// A change of the batch left as it is.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Kept {
+    /// The change.
+    pub change_id: i64,
+    /// Its kind.
+    pub kind: String,
+    /// Why it is kept.
+    pub why: String,
+}
+
+/// Undoes the change or the batch of `params`, all or none.
+///
+/// # Errors
+///
+/// The message for the model: no such change, one changed since, or the
+/// server's failure. Nothing was undone then.
+pub async fn run(state: &AppState, params: UndoParams) -> ToolResult<UndoAnswer> {
+    checked(&params)?;
+    let mut transaction = (state.pool.begin().await).map_err(server("start an undo"))?;
+    let context = Context {
+        app: app_address(state),
+        assistant: assistant(&mut transaction).await?,
+        lessons: state.lessons.clone(),
+    };
+    let actions = journal::actions(&mut transaction, params.change_id, params.batch_id)
+        .await
+        .map_err(server("read the journal"))?;
+    if actions.is_empty() {
+        return Err(match params.change_id {
+            Some(id) => format!("no change has id {id}"),
+            None => format!("no batch has id {}", params.batch_id.unwrap_or_default()),
+        });
+    }
+    let answer = undo_all(&mut transaction, &context, actions, &params).await?;
+    transaction
+        .commit()
+        .await
+        .map_err(server("commit an undo"))?;
+    tracing::info!(undone = answer.undone.len(), model = %params.model_id, "MCP undo applied");
+    Ok(Json(answer))
+}
+
+/// Undoes `actions`, the last first, and journals each undo; refused
+/// whole when one cannot be undone.
+async fn undo_all(
+    connection: &mut PgConnection,
+    context: &Context,
+    actions: Vec<Action>,
+    params: &UndoParams,
+) -> Result<UndoAnswer, String> {
+    let single = params.change_id.is_some();
+    let mut answer = UndoAnswer {
+        undone: Vec::new(),
+        kept: Vec::new(),
+    };
+    for action in actions {
+        if let Some(why) = kept_why(&action) {
+            if single {
+                return Err(format!("change {} {why}", action.id));
+            }
+            answer.kept.push(Kept {
+                change_id: action.id,
+                kind: action.kind,
+                why: why.to_owned(),
+            });
+            continue;
+        }
+        let what = one(connection, context, &action).await.map_err(|message| {
+            format!(
+                "change {} ({}) cannot be undone: {message}; nothing was undone",
+                action.id, action.kind
+            )
+        })?;
+        journal::mark_undone(
+            connection,
+            action.id,
+            &params.reason,
+            params.model_id.trim(),
+        )
+        .await
+        .map_err(server("journal an undo"))?;
+        answer.undone.push(Undone {
+            change_id: action.id,
+            kind: action.kind,
+            what,
+        });
+    }
+    if answer.undone.is_empty() {
+        return Err(format!(
+            "nothing in this batch can be undone{}",
+            kept_list(&answer.kept)
+        ));
+    }
+    Ok(answer)
+}
+
+/// Refuses no id or both, a missing reason or model id.
+fn checked(params: &UndoParams) -> Result<(), String> {
+    if params.change_id.is_some() == params.batch_id.is_some() {
+        return Err("give `change_id` or `batch_id`, one of them".to_owned());
+    }
+    let reason = params.reason.trim();
+    if reason.is_empty() || reason.chars().count() > MAX_REASON {
+        return Err(format!(
+            "`reason` must say why, in 1 to {MAX_REASON} characters"
+        ));
+    }
+    let model = params.model_id.trim();
+    if model.is_empty() || model.chars().count() > MAX_MODEL_ID {
+        return Err(format!(
+            "`model_id` must be your model id, 1 to {MAX_MODEL_ID} characters"
+        ));
+    }
+    Ok(())
+}
+
+/// Why `action` is left as it is, when it is.
+fn kept_why(action: &Action) -> Option<&'static str> {
+    if action.undone {
+        Some("was undone already")
+    } else if action.kind == "give_time" {
+        Some("gave time, which cannot be undone: the minutes given stay")
+    } else {
+        None
+    }
+}
+
+/// `kept` as `: change 4 (give_time) ...; ...`.
+fn kept_list(kept: &[Kept]) -> String {
+    let each: Vec<String> = (kept.iter())
+        .map(|kept| format!("change {} ({}) {}", kept.change_id, kept.kind, kept.why))
+        .collect();
+    format!(": {}", each.join("; "))
+}
+
+/// Undoes `action`; what it did.
+async fn one(
+    connection: &mut PgConnection,
+    context: &Context,
+    action: &Action,
+) -> Result<String, String> {
+    let change: Change =
+        serde_json::from_value(action.input.clone()).map_err(server("read a journalled change"))?;
+    let (before, after): (&Value, &Value) = (&action.before, &action.after);
+    match change {
+        Change::SetMark(_) | Change::ClearMark(_) => {
+            marks::undo(connection, context, &change, before, after).await
+        }
+        Change::ApproveFeedback(_) => feedback::undo(connection, &change, before, after).await,
+        Change::SetTestStudents(_) | Change::SetGroupStudents(_) => {
+            members::undo(connection, &change, before, after).await
+        }
+        Change::AddStudent(_) => accounts::undo(connection, &change, after).await,
+        Change::GiveTime(_) => Err("minutes given cannot be undone".to_owned()),
+    }
+}

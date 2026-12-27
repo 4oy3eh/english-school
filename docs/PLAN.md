@@ -45,12 +45,15 @@ Update this table in the PR that finishes a step.
 
 After the exam days the owner set this order. One PR each, a session each.
 
-1. **The `integrity-review` skill learns from the owner.** It keeps the
-   owner's verdicts and reasoning on past cases (in the content repository:
-   they name students) and reads them before every review, so its signals
-   follow how the owner judges.
-2. **An AI provider without its key counts as off** (done). A job that
-   fails at the Claude Code worker went back to `pending` while any
+1. Done. **The `integrity-review` skill learns from the owner.** It keeps
+   the owner's verdicts and reasoning on past cases (in the content
+   repository: they name students) and reads them before every review, so
+   its signals follow how the owner judges. The cases of the exam days and
+   the rules drawn from them are in
+   `../english-school-content/students/integrity/`; the skill appends each
+   new verdict there.
+2. Done. **An AI provider without its key counts as off.** A job that
+   failed at the Claude Code worker went back to `pending` while any
    *enabled* provider had not failed on it (`requeue_or_fail` in
    `crates/server/src/ai/jobs.rs`), but an API provider with no key is
    never asked, so the job waited forever. The fix (owner): a provider with
@@ -68,8 +71,15 @@ After the exam days the owner set this order. One PR each, a session each.
    task after 1–2.
 4. **An MCP server for the app**, so Claude controls it through tools
    instead of raw HTTP calls (results, marks, AI jobs, tests, links). The
-   owner has not used MCP before: explain it while building. Research the
-   current Rust MCP SDK first (`research` skill).
+   owner has not used MCP before: explain it while building. The spec,
+   with tool levels and the build order, is written first with the owner:
+   `docs/MCP.md` (draft, 2026-12-26; SDK `rmcp` chosen there). Step 1
+   built (2026-12-27): `/mcp`, the worker token, `.mcp.json`, the nine
+   level 0 tools of group A. Step 2 built (2026-12-27): the AI job tools,
+   the `ai-worker` skill on them, `school-server` for an app on a server
+   through an ssh tunnel. Step 3 built (2026-12-27): `check_changes`,
+   `apply_changes` and `undo_action` with the journal, as Claude Code's
+   own account; step 4 (cheating checks part by part) next.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),
