@@ -11,9 +11,9 @@
 // teacher shows a part's answers and how many got each right, without
 // names until the teacher turns them on, and no "Give time"; the student
 // sees their own answer and the right one.
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createStudent, logInAs, nameOf } from "./accounts.ts";
+import { createStudent, logInAs, nameOf, test } from "./accounts.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 
 test.use({ storageState: storageStateOf("teacher") });
@@ -48,13 +48,13 @@ async function joinAndAnswer(page: Page, testId: number): Promise<void> {
 
 test("a mock exam lesson starts, shows the student's progress and stops", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(60_000);
   const password = randomUUID();
   const username = nameOf("mila", testInfo);
   await createStudent(page, username, password);
-  const student = await logInAs(browser, username, password);
+  const student = await logInAs(anonymousPage, username, password);
 
   await page.goto(`/teacher/exams/${readSeed().examId}`);
   await page.getByRole("checkbox", { name: username, exact: true }).click();
@@ -109,13 +109,13 @@ function silentWav(seconds: number): Buffer {
 
 test("a student sits a teacher-led mock exam in the lesson", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(60_000);
   const password = randomUUID();
   const username = nameOf("nina", testInfo);
   await createStudent(page, username, password);
-  const student = await logInAs(browser, username, password);
+  const student = await logInAs(anonymousPage, username, password);
   await page.route("**/assets/talk.mp3", (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(20) }),
   );
@@ -163,12 +163,15 @@ test("a student sits a teacher-led mock exam in the lesson", async ({
   await expect(student.locator("audio")).toHaveCount(0);
 });
 
-test("the class checks a mock exam together after it ends", async ({ page, browser }, testInfo) => {
+test("the class checks a mock exam together after it ends", async ({
+  page,
+  anonymousPage,
+}, testInfo) => {
   test.setTimeout(60_000);
   const password = randomUUID();
   const username = nameOf("olga", testInfo);
   await createStudent(page, username, password);
-  const student = await logInAs(browser, username, password);
+  const student = await logInAs(anonymousPage, username, password);
 
   await page.goto(`/teacher/exams/${readSeed().examId}`);
   await page.getByRole("checkbox", { name: username, exact: true }).click();
