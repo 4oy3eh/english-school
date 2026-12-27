@@ -3,6 +3,26 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 3: changes in batches, journalled, undone
+
+- `apply_changes` makes a batch of changes the owner approved, in order and
+  all or none: `set_mark` and `clear_mark` (an item, or a Writing
+  subscale), `approve_feedback`, `give_time` (1 to 60 minutes),
+  `set_test_students`, `set_group_students` and `add_student`. A change
+  that names a student gives the expected name too, and a mismatch refuses
+  the whole batch with both names.
+- `check_changes` runs the same batch and rolls it back: what each change
+  would do, and for a new student the existing students with a similar
+  name. It only reads, so Claude Code calls it without asking; it asks
+  before `apply_changes` and `undo_action`.
+- Every change is journalled (`mcp_batches`, `mcp_actions`) with its
+  reason, the model id and the values before and after. `undo_action` puts
+  back one change or a whole batch while nothing else changed those values
+  since. Minutes given are never taken back.
+- The changes are made as Claude Code's own account (new role `assistant`,
+  no password, never logs in), through the same functions as the teacher's
+  screens, which can now run inside one transaction.
+
 ## 2026-12-27 — e2e: one test per exam section
 
 - `exam-items.spec.ts` checks each section of the made-up exam (sideways

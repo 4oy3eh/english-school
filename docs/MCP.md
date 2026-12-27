@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 and 2 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 3 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -135,6 +135,35 @@ reading the answers and recording the decision go through MCP tools.
   the check of a result's shape by its kind and the `ai_calls` row are the
   same as for the HTTP routes and the API providers.
 
+## Step 3: what was found (2026-12-27)
+
+- **The changes are made as Claude Code's own account** (owner,
+  2026-12-27, over "as the oldest teacher"): the columns that name a
+  teacher (`mark_overrides.teacher_id`, `feedback_approvals.teacher_id`,
+  the time's ledger) are `NOT NULL`, and MCP has no signed-in teacher.
+  Migration 0030 adds the role `assistant` and one account of it, without a
+  password, so it never logs in. The app still shows such a mark as "set
+  by the teacher"; showing "by Claude" comes with the journal on the
+  test's results (a later step).
+- **All or nothing needed the teacher's functions without their own
+  transaction**: the mark change, the feedback approval and the time grant
+  each began one. Each now has an `…_in` form that runs in the caller's
+  transaction, and the HTTP route calls the same function.
+- **A batch runs in order**, so `approve_feedback` after a `set_mark` on
+  the same work is refused: the AI's text no longer matches the marks. The
+  marks go in one batch, the `attempt.feedback` job is done, then the
+  feedback goes in another.
+- **`give_time` is never undone** (owner, 2026-12-27): the time's ledger
+  is append-only, and minutes a student has used cannot be taken back. An
+  undo of a batch keeps it and says so.
+- **`add_student` is undone by deleting the account** (owner, 2026-12-27)
+  only while nobody claimed the name or started a test with it.
+- **`check_changes` is a separate tool** (owner, 2026-12-27) that runs
+  the same code and rolls back, so a wrong name or a similar existing
+  student shows up before the owner approves. It only reads, so it is
+  allowed without asking; `apply_changes` and `undo_action` are not in
+  `.claude/settings.json`, so Claude Code asks each time.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -194,22 +223,23 @@ Name, level, what goes in and out, what it replaces today, status.
 | `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | built (step 1) |
 | `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | built (step 1) |
 | `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | built (step 1) |
-| `apply_changes` | 1 | a batch: changes, each with its `reason` → each change's result and the batch id; all or nothing | the screens, one click at a time | proposed |
-| `undo_action` | 1 | a change or a batch → the values restored | nothing (new) | proposed |
+| `check_changes` | 0 | the same batch as `apply_changes` → what each change would do, rolled back: the values before and after, similar names for `add_student`, or the change that would be refused | nothing (new) | built (step 3; owner, 2026-12-27) |
+| `apply_changes` | 1 | a batch: changes, each with its `reason` → each change's result and the batch id; all or nothing | the screens, one click at a time | built (step 3) |
+| `undo_action` | 1 | a change or a batch → the values restored | nothing (new) | built (step 3) |
 
 The changes `apply_changes` takes:
 
 | Change | What | Replaces | Status |
 |---|---|---|---|
-| `set_mark` / `clear_mark` | an item of a student's work, over the key's or the AI's | `PUT`/`DELETE …/marks/{item}`, `…/subscales/{name}` | proposed |
-| `approve_feedback` | the feedback for the report, as Claude wrote or rewrote it; again whenever new data comes (owner: "rewriting it a second time is no harm") | `PUT …/feedback` | approved (owner, 2026-12-26) |
-| `give_time` | minutes to a student's attempt; the attempt can be resumed | `POST …/time` | proposed (owner: "add minutes to a student") |
+| `set_mark` / `clear_mark` | an item of a student's work, over the key's or the AI's; with `subscale`, a subscale of a Writing task | `PUT`/`DELETE …/marks/{item}`, `…/subscales/{name}` | built (step 3) |
+| `approve_feedback` | the feedback for the report, as Claude wrote or rewrote it; again whenever new data comes (owner: "rewriting it a second time is no harm") | `PUT …/feedback` | built (step 3) |
+| `give_time` | minutes to a student's attempt; the attempt can be resumed; never undone | `POST …/time` | built (step 3) |
 | `set_test_times` | a test in a window: when it opens and closes, "now" allowed (open or close it at once); on site: start now or stop | `PUT /api/assignments/{id}`, `POST …/start`, `POST …/stop` | proposed (owner, 2026-12-27) |
 | `create_test` | a test on a **published** exam for students or a group: in a window or on site, papers, minutes, link name | `POST /api/assignments` | proposed (owner, 2026-12-27) |
 | `reset_attempt` | a new empty attempt; the old kept, marked replaced | nothing (new route and migration) | proposed |
-| `set_test_students` | add or remove students of a test | the Tests screen | proposed |
-| `add_student` | a new account **without a password**: the student sets it when picking their name, as the app allows already; optionally into groups and tests | `POST /api/students` | proposed (owner: "one was forgotten recently") |
-| `set_group_students` | add or remove students of a group | `PUT /api/groups/{id}` | proposed |
+| `set_test_students` | add or remove students of a test | the Tests screen | built (step 3) |
+| `add_student` | a new account **without a password**: the student sets it when picking their name, as the app allows already; optionally into groups and tests | `POST /api/students` | built (step 3) |
+| `set_group_students` | add or remove students of a group | `PUT /api/groups/{id}` | built (step 3) |
 | `free_student_name` | a password reset: the password goes, the student's sessions end, and the student picks a new one from the test's list; no password passes through Claude | `DELETE /api/students/{id}/password` | proposed (owner: "reset a password with confirmation"; the batch is the confirmation) |
 | `unlock_student` | lifts the wait of a student's logins after failures in a row: a child locked out during a lesson | `DELETE /api/students/{id}/lock` | proposed (Claude) |
 | `open_lesson` | a lesson room on a **published** exam for students or a group: a mock exam (papers, minutes, pace) or answered together | `POST /api/lessons` | proposed (owner, 2026-12-27) |
@@ -391,9 +421,9 @@ None now. The owner is thinking of more tools; each is added here as
 2. Built: group C; the `ai-worker` skill moved to it, and the curl
    decision in `DECISIONS.md` was replaced. `school-server` reaches an app
    on a server through an ssh tunnel.
-3. The journal, `apply_changes` with `set_mark`, `approve_feedback`,
-   `give_time`, the students of a test and a group, `add_student`; and
-   `undo_action`.
+3. Built (2026-12-27): the journal, `apply_changes` with `set_mark`,
+   `approve_feedback`, `give_time`, the students of a test and a group,
+   `add_student`; `check_changes`; and `undo_action`.
 4. Group G: `review_flags`, `flag_student`, `withdraw_flag`,
    `behaviour_timeline` with the timeline numbers; the `integrity-review`
    skill moves to them.
