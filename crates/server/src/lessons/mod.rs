@@ -10,7 +10,7 @@
 //! - `routes` and `socket`: the `/api/lessons` routes and the WebSocket.
 
 pub mod messages;
-mod progress;
+pub(crate) mod progress;
 pub mod room;
 mod routes;
 mod socket;

@@ -71,8 +71,9 @@ pub fn load_or_create_token(data_dir: &Path) -> Result<String, db::Error> {
 }
 
 /// `Ok` when the request carries `Authorization: Bearer <expected>`; `401`
-/// otherwise, and always while the server has no token.
-fn authorize(headers: &HeaderMap, expected: &str) -> Result<(), StatusCode> {
+/// otherwise, and always while the server has no token. The MCP server
+/// (`crate::mcp`) signs in with the same token.
+pub(crate) fn authorize(headers: &HeaderMap, expected: &str) -> Result<(), StatusCode> {
     let given = headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())

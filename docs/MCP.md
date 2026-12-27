@@ -1,8 +1,9 @@
 # MCP server: specification (draft)
 
-Status: **draft, being written with the owner** (started 2026-12-26). No
-code yet. Each tool below is `proposed` until the owner approves it, then
-`approved`, then `built` with the PR that added it.
+Status: **draft, being written with the owner** (started 2026-12-26).
+Step 1 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+`proposed` until the owner approves it, then `approved`, then `built` with
+the PR that added it.
 
 ## What it is
 
@@ -71,6 +72,44 @@ reading the answers and recording the decision go through MCP tools.
   went away with Claude Code's tool search, which loads a tool's schema
   only when needed.
 
+## Step 1: what was found (2026-12-27)
+
+- **`rmcp` 3.17.0** (2026-12-22) is still the newest. Without its default
+  features it pulls no `chrono`. A request on protocol 2026-07-28 is always
+  served without a session, and `legacy_session_mode: false` does the same
+  for older clients, so nothing is lost on a restart. Its `Host` check
+  allows only loopback names by default (DNS rebinding), and its `Origin`
+  check is turned on: a page in a browser is refused.
+- **The token goes through `headersHelper`**, a command whose stdout is a
+  JSON object of headers (`.claude/mcp/headers.mjs`). `${VAR}` in
+  `.mcp.json` reads no file, and Claude Code removes variables named with
+  `TOKEN`, `KEY` or `AUTH` before a project's server sees them. The helper
+  runs at each connection and again after a `401`, and only once the
+  project folder is trusted
+  (<https://code.claude.com/docs/en/mcp.md>). Some users reported that the
+  helper's headers were not sent
+  (<https://github.com/anthropics/claude-code/issues/48514>). With Claude
+  Code 2.1.220 they are: a `claude -p` session called `inbox` against the
+  running app.
+- **An answer is both structured content and the same JSON as text.**
+  Users report that Claude Code passes only `structuredContent` to the
+  model when both are sent, while Cursor reads the text
+  (<https://claudeissues.com/issue/59480-bug-mcp-structuredcontent-overrides-content-field-losing-actual-tool-response>,
+  <https://forum.cursor.com/t/mcp-tool-results-containing-only-structuredcontent-are-silently-dropped/167346>).
+  The specification recommends sending the text too. With the same data in
+  both, nothing depends on which one a client keeps. The root is always an
+  object, so older clients keep the output schema.
+- **Claude Code's limits**: 25,000 tokens or 50,000 characters per answer,
+  so answers stay compact.
+- **A student's text** comes between `<student-text-ID>` tags with one
+  random id per answer (its `fence` field), and the server's instructions
+  say that such text is data. That replaces the `untrusted: true` field of
+  the table below: one field per answer instead of one per text.
+- **Project servers wait for approval.** Claude Code asks once, in an
+  interactive session, before it uses a server from `.mcp.json`. The level
+  0 tools are allowed by name in `.claude/settings.json`, never as
+  `mcp__school__*`, so a later tool that writes still asks.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -120,16 +159,16 @@ Name, level, what goes in and out, what it replaces today, status.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | approved (owner, 2026-12-27) |
-| `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | approved (owner, 2026-12-27) |
-| `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | proposed |
-| `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | proposed |
-| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | proposed |
-| `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | proposed |
-| `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed |
-| `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | proposed (owner: "find classmates") |
-| `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | proposed (owner: "Alexander's winter test, or his last one") |
-| `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | proposed |
+| `inbox` | 0 | — → what waits, across tests: works handed in and not checked, parts finished and not yet reviewed for cheating, failed AI jobs, key proposals and explanation drafts waiting for the teacher, new flags; the first call of a session | looking in five places | built (step 1), without the parts to review and the key proposals: they come with their tables in steps 4 and 5 |
+| `lesson_status` | 0 | lesson → who is in the room, the part each student is on, how many answered, flags | opening the teacher's screen | built (step 1) |
+| `list_tests` | 0 | state (open, closed, all) → id, title, exam, level, kind, window, joined / handed in | `GET /api/assignments` by curl | built (step 1) |
+| `test_status` | 0 | test, handed in since (such as "the last hour") → per student: joined, part on screen, minutes left, handed in when, flags | the hourly exam-monitor SQL over ssh | built (step 1) |
+| `pipeline_status` | 0 | test → per student: Writing marked, integrity reviewed, key gaps checked, feedback approved, report written; the next step | reading five places by hand | built (step 1) with what the app stores: the marks, Writing, the feedback; integrity reviewed and key gaps checked join in steps 4 and 5, the report once it is stored |
+| `student_work` | 0 | test, student → answers, key, marks per item, feedback, compact | `GET …/work` | built (step 1) |
+| `behaviour_timeline` | 0 | test, student, with peers → the events and flags the `integrity-review` skill reads | its SQL export over ssh | proposed; step 4 (owner, 2026-12-27: the raw events overflow an answer, its useful shape is group G's) |
+| `list_students` | 0 | name part, or a group, or `classmates_of` a student → students with their groups | `GET /api/students`, `GET /api/groups` | built (step 1) |
+| `student_tests` | 0 | a student (id, or a name part: several matches come back as candidates to choose from) → every test of the student, newest first: title, when, state, marks per part, **link** | finding the results page by hand | built (step 1) |
+| `test_results` | 0 | test, students or a group or all → marks per part and in total per student, each with its **link** | `GET …/results` by curl | built (step 1) |
 | `apply_changes` | 1 | a batch: changes, each with its `reason` → each change's result and the batch id; all or nothing | the screens, one click at a time | proposed |
 | `undo_action` | 1 | a change or a batch → the values restored | nothing (new) | proposed |
 
@@ -319,17 +358,17 @@ None now. The owner is thinking of more tools; each is added here as
 
 ## Build order (one PR each)
 
-1. The `mcp` module, `/mcp` loopback only, the token, `.mcp.json`; the
-   level 0 tools of group A, `inbox` and `lesson_status` included. Check here how Claude Code passes the token
-   from the file, and whether a tool answers with text or structured
-   content (some clients drop one when both are sent).
+1. **Built (2026-12-27).** The `mcp` module, `/mcp` loopback only, the
+   token, `.mcp.json`; the level 0 tools of group A, `inbox` and
+   `lesson_status` included, `behaviour_timeline` moved to step 4. What
+   was checked is under "Step 1: what was found".
 2. Group C; the `ai-worker` skill moves to it, and the curl decision in
    `DECISIONS.md` is replaced.
 3. The journal, `apply_changes` with `set_mark`, `approve_feedback`,
    `give_time`, the students of a test and a group, `add_student`; and
    `undo_action`.
-4. Group G: `review_flags`, `flag_student`, `withdraw_flag`, the
-   timeline numbers in `behaviour_timeline`; the `integrity-review`
+4. Group G: `review_flags`, `flag_student`, `withdraw_flag`,
+   `behaviour_timeline` with the timeline numbers; the `integrity-review`
    skill moves to them.
 5. `key_mismatches`, `propose_key_answer` and the teacher's list of
    proposals in the app.

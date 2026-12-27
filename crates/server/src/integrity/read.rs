@@ -10,7 +10,7 @@ use utoipa::ToSchema;
 
 use super::{
     events::{Kind, NOT_FOR_RULES},
-    rules::{Severity, evaluate},
+    rules::{Flag, Severity, evaluate},
 };
 use crate::{
     attempts::time::rfc3339,
@@ -191,6 +191,28 @@ pub(super) async fn answer_lengths(
     Ok(by_attempt)
 }
 
+/// The flags of every attempt of test `test` that has one, by attempt,
+/// strongest first. Advisory: nothing that grades reads them.
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored kind does not read.
+pub async fn flags_of_test(
+    connection: &mut PgConnection,
+    test: i64,
+) -> Result<HashMap<i64, Vec<Flag>>, db::Error> {
+    let events = events_of(connection, Scope::Test(test), Kinds::ForRules).await?;
+    let lengths = answer_lengths(connection, Scope::Test(test)).await?;
+    let no_answers = HashMap::new();
+    Ok((events.into_iter())
+        .filter_map(|(attempt, list)| {
+            let answers = lengths.get(&attempt).unwrap_or(&no_answers);
+            let flags = evaluate(&list, answers);
+            (!flags.is_empty()).then_some((attempt, flags))
+        })
+        .collect())
+}
+
 /// The strongest flag of every attempt of test `test` that has one, by
 /// attempt. Advisory: nothing that grades reads it.
 ///
@@ -201,18 +223,10 @@ pub async fn strongest_flags(
     connection: &mut PgConnection,
     test: i64,
 ) -> Result<HashMap<i64, Severity>, db::Error> {
-    let events = events_of(connection, Scope::Test(test), Kinds::ForRules).await?;
-    let lengths = answer_lengths(connection, Scope::Test(test)).await?;
-    let no_answers = HashMap::new();
-    Ok((events.into_iter())
-        .filter_map(|(attempt, list)| {
-            let answers = lengths.get(&attempt).unwrap_or(&no_answers);
-            let flags = evaluate(&list, answers);
-            flags
-                .iter()
-                .map(|flag| flag.severity)
-                .max()
-                .map(|severity| (attempt, severity))
+    Ok((flags_of_test(connection, test).await?.into_iter())
+        .filter_map(|(attempt, flags)| {
+            let strongest = flags.iter().map(|flag| flag.severity).max();
+            strongest.map(|severity| (attempt, severity))
         })
         .collect())
 }
