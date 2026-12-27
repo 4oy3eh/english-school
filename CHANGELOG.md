@@ -20,6 +20,15 @@ followed by bullet points.
   (`.claude/mcp/README.md`). `/mcp` stays loopback only.
 - `DECISIONS.md`: "a skill takes its jobs over HTTP with curl" is replaced.
 
+## 2026-12-27 — dev-db: no Windows Firewall prompt
+
+- `dev-db` picks the database's port on `127.0.0.1` itself.
+  `postgresql_embedded` 0.22 picks it by binding `0.0.0.0`, and Windows
+  Firewall asked whether `dev-db.exe` may accept network connections once
+  for every new build path: every worktree has its own `target/`, so every
+  new worktree asked again. The server has done the same since its
+  embedded database came (`free_local_port` in `crates/server/src/db.rs`).
+
 ## 2026-12-27 — e2e: traces from CI, closed contexts, repeatable names
 
 - CI keeps `web/test-results` (the traces of the failed end-to-end tests)
