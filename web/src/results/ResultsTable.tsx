@@ -12,6 +12,7 @@ import {
 import type { ReportedSkill, SkillMarks, StudentResult } from "../api/generated/api.ts";
 import { AttemptState } from "../assignments/GiveTime.tsx";
 import { SkillName } from "../exam/ExamSection.tsx";
+import { ConfidenceMark } from "./ClaudeFlags.tsx";
 import { SeverityMark } from "./flags.tsx";
 import { marksText, percentText, totalOf, waitingFirst } from "./marks.ts";
 
@@ -92,6 +93,7 @@ function ResultRow({
         <span className="flex flex-col gap-1">
           <WorkStateText result={result} />
           {result.flag ? <SeverityMark severity={result.flag} /> : null}
+          {result.claude_flag ? <ConfidenceMark confidence={result.claude_flag} /> : null}
         </span>
       </TableCell>
       <TableCell className="whitespace-normal">

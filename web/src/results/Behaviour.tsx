@@ -13,14 +13,15 @@ import {
   useGetBehaviour,
 } from "../api/generated/api.ts";
 import { EventRow, type Naming } from "./BehaviourEvent.tsx";
+import { ClaudeFlags } from "./ClaudeFlags.tsx";
 import { FindingText, RuleTitle, SeverityMark } from "./flags.tsx";
 import { isView } from "./views.ts";
 
 /**
- * How the student behaved during the test: the flags the rules raised,
- * strongest first, each with its numbers and the events it rests on, and
- * everything the runner page recorded. Advisory: a flag never changes the
- * marks.
+ * How the student behaved during the test: the flags of Claude's review,
+ * then the flags the rules raised, strongest first, each with its numbers
+ * and the events it rests on, and everything the runner page recorded.
+ * Advisory: a flag never changes the marks.
  */
 export function Behaviour({
   testId,
@@ -42,8 +43,13 @@ export function Behaviour({
       </Problem>
     );
   } else {
-    const { flags, events } = behaviour.data.data;
-    body = <Findings flags={flags} events={events} sections={sections} />;
+    const { flags, claude_flags, events } = behaviour.data.data;
+    body = (
+      <>
+        <ClaudeFlags flags={claude_flags} />
+        <Findings flags={flags} events={events} sections={sections} />
+      </>
+    );
   }
   return (
     <section aria-labelledby="behaviour" className="flex max-w-3xl flex-col gap-3">

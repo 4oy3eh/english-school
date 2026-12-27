@@ -272,6 +272,14 @@ msgstr "A file is too large."
 msgid "A lesson on this exam is open. End the lesson first."
 msgstr "A lesson on this exam is open. End the lesson first."
 
+#: src/results/ClaudeFlags.tsx
+msgid "A level unlike the student's other work"
+msgstr "A level unlike the student's other work"
+
+#: src/results/ClaudeFlags.tsx
+msgid "A long silence, then a burst of answers"
+msgstr "A long silence, then a burst of answers"
+
 #: src/exam/items/KeyWordItem.tsx
 msgid "a mark for each half"
 msgstr "a mark for each half"
@@ -296,9 +304,17 @@ msgstr "A paste of {chars} characters from outside was refused"
 msgid "a question"
 msgstr "a question"
 
+#: src/results/ClaudeFlags.tsx
+msgid "A refused paste right after coming back"
+msgstr "A refused paste right after coming back"
+
 #: src/results/BehaviourEvent.tsx
 msgid "A script put {chars} characters into {question}"
 msgstr "A script put {chars} characters into {question}"
+
+#: src/results/ClaudeFlags.tsx
+msgid "A second device"
+msgstr "A second device"
 
 #: src/results/Behaviour.tsx
 msgid "A signal is a reason to look at the events, not a proof. It never changes the marks."
@@ -494,6 +510,10 @@ msgstr "Another group has this name. Choose another one."
 msgid "Another name"
 msgstr "Another name"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Another sign"
+msgstr "Another sign"
+
 #: src/editor/TaskFields.tsx
 msgid "Answer {number}, first half {entry}"
 msgstr "Answer {number}, first half {entry}"
@@ -530,6 +550,10 @@ msgstr "Answered"
 msgid "Answered {question}"
 msgstr "Answered {question}"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Answered before the text could be read"
+msgstr "Answered before the text could be read"
+
 #: src/pages/LessonPage.tsx
 msgid "Answering together."
 msgstr "Answering together."
@@ -538,6 +562,14 @@ msgstr "Answering together."
 #: src/lesson/StudentRows.tsx
 msgid "answering, {left} left"
 msgstr "answering, {left} left"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Answers about text never on screen"
+msgstr "Answers about text never on screen"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Answers known before coming back"
+msgstr "Answers known before coming back"
 
 #: src/editor/ItemFields.tsx
 msgid "Answers marked wrong"
@@ -811,6 +843,22 @@ msgstr "Choose why."
 msgid "Classroom network"
 msgstr "Classroom network"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: high confidence"
+msgstr "Claude: high confidence"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: low confidence"
+msgstr "Claude: low confidence"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude: medium confidence"
+msgstr "Claude: medium confidence"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Claude's review"
+msgstr "Claude's review"
+
 #: src/exam/items/DrawDialog.tsx
 msgid "Clear"
 msgstr "Clear"
@@ -1010,6 +1058,10 @@ msgstr "Delete the test"
 #: src/assignments/TestTable.tsx
 msgid "Delete the test {title}?"
 msgstr "Delete the test {title}?"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Deleted text from elsewhere"
+msgstr "Deleted text from elsewhere"
 
 #: src/bank/ExamDialogs.tsx
 msgid "Deleting failed. Reload the page."
@@ -1439,6 +1491,10 @@ msgstr "Instructions"
 #: src/editor/StimulusFields.tsx
 msgid "Instructions clip before it"
 msgstr "Instructions clip before it"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Instructions to an AI in an answer"
+msgstr "Instructions to an AI in an answer"
 
 #: src/bank/ExamDialogs.tsx
 msgid "It goes back to the drafts: no lesson can start on it until a teacher publishes it again."
@@ -2380,6 +2436,18 @@ msgstr "Questions are picked at random from Reading and Use of English of publis
 msgid "Questions of {partTitle}"
 msgstr "Questions of {partTitle}"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Raised by {model} on {when}, during the test: the others had not finished, so the comparison with them is weaker."
+msgstr "Raised by {model} on {when}, during the test: the others had not finished, so the comparison with them is weaker."
+
+#: src/results/ClaudeFlags.tsx
+msgid "Raised by {model} on {when}."
+msgstr "Raised by {model} on {when}."
+
+#: src/results/ClaudeFlags.tsx
+msgid "Read faster than a native speaker"
+msgstr "Read faster than a native speaker"
+
 #: src/editor/names.tsx
 #: src/exam/ExamSection.tsx
 msgid "Reading"
@@ -2624,6 +2692,10 @@ msgstr "Shuffle the options for each student"
 msgid "Skill"
 msgstr "Skill"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Slow on short questions, fast on long texts"
+msgstr "Slow on short questions, fast on long texts"
+
 #: src/runner/ReviewScreen.tsx
 msgid "Some answers are not saved yet. Check the connection and try again."
 msgstr "Some answers are not saved yet. Check the connection and try again."
@@ -2810,6 +2882,10 @@ msgstr "Text (leave it empty for separate questions)"
 msgid "Text above the options"
 msgstr "Text above the options"
 
+#: src/results/ClaudeFlags.tsx
+msgid "Text added in long pieces, never revised"
+msgstr "Text added in long pieces, never revised"
+
 #: src/editor/names.tsx
 msgid "Text or questions"
 msgstr "Text or questions"
@@ -2817,6 +2893,10 @@ msgstr "Text or questions"
 #: src/results/flags.tsx
 msgid "Text that came without typing"
 msgstr "Text that came without typing"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Text typed by a script"
+msgstr "Text typed by a script"
 
 #: src/editor/names.tsx
 msgid "Text with gaps"
@@ -3746,6 +3826,10 @@ msgstr "Words of the drafts (median)"
 #: src/results/WritingReport.tsx
 msgid "Writing"
 msgstr "Writing"
+
+#: src/results/ClaudeFlags.tsx
+msgid "Writing typed too evenly"
+msgstr "Writing typed too evenly"
 
 #: src/explanations/DraftItem.tsx
 msgid "Written by AI ({model}):"
