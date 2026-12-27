@@ -15,8 +15,9 @@ use rmcp::{
 };
 
 use super::{
-    ai_jobs, ai_picture, changes, drafts, exam_parts, flags, inbox, key, lesson_status, list_tests,
-    pipeline, report, student_tests, student_work, students, test_results, test_status, timeline,
+    ai_jobs, ai_picture, changes, colouring, drafts, exam_parts, flags, inbox, key, lesson_status,
+    list_tests, pipeline, report, student_tests, student_work, students, test_results, test_status,
+    timeline,
 };
 use crate::AppState;
 
@@ -270,6 +271,25 @@ impl School {
         let started = Instant::now();
         let answer = test_results::run(&self.state, params).await;
         log_call("test_results", started);
+        answer
+    }
+
+    #[tool(
+        description = "One student's colouring (Movers) as a picture: the strokes under the line \
+                       art as the student saw it, with the key's guidance, the palette, the mark \
+                       now and counts (ink per colour, the share of ink outside every outlined \
+                       area). `item_id` is the colouring's, from `student_work`. Mark each point \
+                       of the key by the owner's rules and send the total as a `set_mark` change \
+                       whose reason names each point.",
+        annotations(read_only_hint = true)
+    )]
+    async fn colouring_work(
+        &self,
+        Parameters(params): Parameters<colouring::Params>,
+    ) -> Result<CallToolResult, String> {
+        let started = Instant::now();
+        let answer = colouring::run(&self.state, params).await;
+        log_call("colouring_work", started);
         answer
     }
 
