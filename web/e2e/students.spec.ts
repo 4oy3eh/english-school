@@ -98,6 +98,10 @@ test("a group is made, edited and deleted", async ({ page }, testInfo) => {
   dialog = page.getByRole("dialog", { name: "Edit the group" });
   await dialog.getByLabel("Name").fill(renamed);
   await dialog.getByRole("button", { name: "Save the group" }).click();
+  // A dialog stays on the page while it fades out: the menu is opened again
+  // only once it is gone (a failure in CI on 2026-12-27 opened no dialog
+  // after that overlap; its cause is not known).
+  await expect(dialog).toBeHidden();
   await expect(rowOf(page, "Groups", renamed)).toBeVisible();
 
   await rowOf(page, "Groups", renamed)
@@ -106,6 +110,7 @@ test("a group is made, edited and deleted", async ({ page }, testInfo) => {
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const ask = page.getByRole("alertdialog", { name: `Delete the group ${renamed}?` });
   await ask.getByRole("button", { name: "Keep the group" }).click();
+  await expect(ask).toBeHidden();
   await expect(rowOf(page, "Groups", renamed)).toBeVisible();
   await rowOf(page, "Groups", renamed)
     .getByRole("button", { name: `Actions for ${renamed}` })
