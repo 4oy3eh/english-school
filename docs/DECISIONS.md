@@ -2149,6 +2149,46 @@ protocol revision, the `rmcp` SDK with its quality check, the levels (read,
 reversible write, drafts, never), the journal, the dangers and the build
 order. Decisions move here as each PR builds them.
 
+## Docs-only gate (2026-12-27)
+
+- A change that touches only `*.md` files runs the docs gate (`mise run
+  check-docs`: rumdl, typos, betterleaks, large files over 500 KB, agnix)
+  instead of the full one (about 16 minutes in CI: Rust tests, e2e, the
+  Windows exe). Owner, 2026-12-27. agnix is in it because `CLAUDE.md` and
+  the skills are Markdown that agnix lints.
+- `mise run check` stays the one command: `scripts/changed-scope.sh` lists
+  the files changed against the merge base with `origin/main` (in CI: the
+  pull request's base, or the commit before a push to `main`) and
+  `scripts/check.sh` runs `check-docs` or `check-full`. Anything unclear
+  means the full gate: no base, an unknown base, no changed file. A rename
+  counts as a deletion plus an addition, so `x.rs` → `x.md` is full.
+- Docs means `*.md` only. `web/openapi.json`, `.sqlx/`, `mise.toml`,
+  `hk.pkl`, `_typos.toml`, `deny.toml`, `.betterleaks.toml`,
+  `.claude/settings.json` and skill scripts are not docs, so any of them
+  runs the full gate. No code embeds a `.md` file (no `include_str!` of
+  one, checked 2026-12-27).
+- No `paths-ignore` in the workflow: GitHub documents that a required check
+  whose workflow is skipped by a path filter stays "Pending" and blocks the
+  merge, with a docs-only change as its example
+  (<https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks>;
+  the request to let such checks pass is still open:
+  <https://github.com/orgs/community/discussions/44490>). Mergify's
+  argument is the same: a path filter decides whether the workflow runs,
+  not whether the change is safe
+  (<https://mergify.com/blog/path-filters-are-not-a-ci-gate>). So both
+  jobs (`check`, required, and `exe`) always run, pick the gate in their
+  first step, and on a docs-only change skip the heavy steps and succeed.
+- Changed files come from plain `git diff` over a full-history checkout,
+  not a marketplace action: `tj-actions/changed-files` was compromised in
+  March 2025 (CVE-2025-30066) and `dorny/paths-filter` warns that its file
+  lists carry attacker-chosen names on pull requests; a dozen lines of git
+  need neither (<https://github.com/dorny/paths-filter>,
+  <https://dev.to/scienta/get-changed-files-in-github-actions-1p36>).
+- In the docs path CI installs only the docs gate's tools and sets
+  `MISE_TASK_RUN_AUTO_INSTALL=false`: otherwise `mise run` installs every
+  missing tool of `mise.toml` first (the exe job's log shows it fetching
+  rumdl, betterleaks and osv-scanner it never uses).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
