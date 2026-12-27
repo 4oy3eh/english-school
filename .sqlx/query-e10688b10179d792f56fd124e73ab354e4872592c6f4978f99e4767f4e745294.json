@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT title, skill, reported_skill, stimulus FROM exam_sections\n         WHERE id = $1 AND version_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "skill"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reported_skill",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "reported_skill"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "stimulus",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "stimulus"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "e10688b10179d792f56fd124e73ab354e4872592c6f4978f99e4767f4e745294"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.content FROM exam_items i JOIN exam_sections s ON s.id = i.section_id\n             WHERE i.id = $1 AND s.version_id = $2",
+  "query": "SELECT i.content FROM exam_items i JOIN exam_sections s ON s.id = i.section_id\n         WHERE i.id = $1 AND s.version_id = $2",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "8a23ef70987e7f07b7fcb35dd238a634691d883dc7fdd75b1ffbd52cc260b947"
+  "hash": "1a15f432657d49582d0228af55375512d7f7a6b09922ff97236d81c071154fb3"
 }

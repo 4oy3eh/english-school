@@ -35,7 +35,7 @@ use super::{
 use crate::{
     AppState,
     auth::{AuthSession, Role},
-    login,
+    db, login,
 };
 
 /// The content folder when none is set: the private content repository
@@ -216,15 +216,19 @@ async fn import_from_content_folder(
     let failed = |error: &dyn std::fmt::Display| {
         internal_error("import from the content folder", error).into_response()
     };
-    let setting = folder_setting(&state)
-        .await
-        .map_err(|error| failed(&error))?;
-    let root = folder_path(setting.as_deref());
-    let name = request.folder.clone();
-    let file = tokio::task::spawn_blocking(move || listed_exam_file(&root, &name))
-        .await
-        .map_err(|error| failed(&error))?
-        .map_err(|error| failed(&error))??;
+    let file = match find_exam(&state, &request.folder).await {
+        Ok(Lookup::Found(file)) => file,
+        Ok(Lookup::NotListed(_)) => {
+            return Err(refused(
+                StatusCode::NOT_FOUND,
+                format!("no folder {} in the content folder's exams", request.folder),
+            ));
+        }
+        Ok(Lookup::NoExam(reason)) => {
+            return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, reason));
+        }
+        Err(error) => return Err(failed(&*error)),
+    };
     let imported = import_exam(&state.pool, &file, &state.assets_dir)
         .await
         .map_err(|error| import_refused(&error))?;
@@ -333,18 +337,57 @@ fn exam_folders(root: &Path) -> io::Result<Option<Vec<(String, PathBuf)>>> {
     Ok(Some(folders))
 }
 
-/// The exam file of the listed folder `name` in `root`: `Err` for a
-/// failure, `Ok(Err)` for the answer that refuses it (a name the listing
-/// does not give, no single exam file).
-fn listed_exam_file(root: &Path, name: &str) -> io::Result<Result<PathBuf, Response>> {
-    let folders = exam_folders(root)?.unwrap_or_default();
-    let Some((_, path)) = folders.into_iter().find(|(folder, _)| folder == name) else {
-        return Ok(Err(refused(
-            StatusCode::NOT_FOUND,
-            format!("no folder {name} in the content folder's exams"),
-        )));
-    };
-    Ok(exam_file(&path).map_err(|reason| refused(StatusCode::UNPROCESSABLE_ENTITY, reason)))
+/// Where the exam of a folder of the content folder is.
+#[derive(Debug)]
+pub enum Lookup {
+    /// Its exam file.
+    Found(PathBuf),
+    /// No folder of that name is listed; the listed folders whose exam is
+    /// not in the bank yet.
+    NotListed(Vec<String>),
+    /// The folder holds no single exam file: why.
+    NoExam(String),
+}
+
+/// The exam file of folder `name` of the school's content folder, found
+/// only when the listing gives that name, so no path leaves the folder.
+///
+/// # Errors
+///
+/// Fails when the database fails or the folder cannot be read.
+pub async fn find_exam(state: &AppState, name: &str) -> Result<Lookup, db::Error> {
+    let root = folder_path(folder_setting(state).await?.as_deref());
+    let wanted = name.to_owned();
+    let (lookup, scan) = tokio::task::spawn_blocking(move || -> io::Result<_> {
+        let folders = exam_folders(&root)?.unwrap_or_default();
+        match folders.into_iter().find(|(folder, _)| *folder == wanted) {
+            Some((_, path)) => Ok((
+                Some(exam_file(&path).map_or_else(Lookup::NoExam, Lookup::Found)),
+                None,
+            )),
+            None => Ok((None, Some(scan(&root)?))),
+        }
+    })
+    .await??;
+    if let Some(lookup) = lookup {
+        return Ok(lookup);
+    }
+    let exams = scan.map_or_else(Vec::new, |scan| scan.exams);
+    let ids: Vec<String> = (exams.iter())
+        .map(|exam| exam.header.id.trim().to_owned())
+        .collect();
+    let known = sqlx::query_scalar!(
+        "SELECT source_id FROM exams WHERE source_id = ANY($1)",
+        &ids
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(Lookup::NotListed(
+        (exams.into_iter())
+            .filter(|exam| !known.contains(&exam.header.id.trim().to_owned()))
+            .map(|exam| exam.folder)
+            .collect(),
+    ))
 }
 
 /// The one `.json` file directly in `folder`.

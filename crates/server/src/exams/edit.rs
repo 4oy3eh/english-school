@@ -3,12 +3,9 @@
 //! skill and stimulus; an item; adding, removing and reordering sections
 //! and items.
 //!
-//! Every change is checked for its shape only (the content types). What
-//! stops a draft from being published (a broken answer key, a missing
-//! picture) is listed with the exam (`Exam::problems`), so a half-finished
-//! item is saved rather than lost. Fields the server does not know yet
-//! (spelling rules, replay limits) are kept on a changed item or stimulus
-//! while its kind stays the same.
+//! The changes themselves are in `draft.rs`, shared with Claude Code's
+//! `edit_exam_draft`; here are the routes, each in one transaction with the
+//! draft locked.
 
 use axum::{
     Json,
@@ -16,14 +13,14 @@ use axum::{
     http::StatusCode,
 };
 use serde::Deserialize;
-use serde_json::Value;
 use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG,
-    content::{Level, ReportedSkill, Skill, Stimulus, to_text},
+    content::{Level, to_text},
+    draft::{self, EditError, SectionContent},
     internal_error,
     item::Item,
     versions::Created,
@@ -57,17 +54,14 @@ struct ExamMeta {
     year: Option<i16>,
 }
 
-/// A section of a draft without its items.
-#[derive(Deserialize, ToSchema)]
-struct SectionContent {
-    /// Title, such as "Listening Part 2".
-    title: String,
-    /// The skill of the paper it belongs to.
-    skill: Skill,
-    /// The skill its marks are reported under, when not its paper's.
-    reported_skill: Option<ReportedSkill>,
-    /// What the items refer to.
-    stimulus: Stimulus,
+/// The status of `error`: `404`, `409`, `422`, or `500` logged.
+fn status(error: EditError) -> StatusCode {
+    match error {
+        EditError::NotFound => StatusCode::NOT_FOUND,
+        EditError::FixedOrder => StatusCode::CONFLICT,
+        EditError::BadOrder => StatusCode::UNPROCESSABLE_ENTITY,
+        EditError::Failed(error) => internal_error("edit exam draft", &*error),
+    }
 }
 
 /// Runs `edit` on the draft of exam `exam` in one transaction, with the
@@ -103,29 +97,6 @@ async fn edit_draft<T>(
     let result = edit(&mut transaction, draft).await?;
     transaction.commit().await.map_err(failed)?;
     Ok(result)
-}
-
-/// Logs a failed database call of an edit and answers `500`.
-fn db_failed(error: &sqlx::Error) -> StatusCode {
-    internal_error("edit exam draft", error)
-}
-
-/// `new` as it is stored over `stored`: the fields of `stored` that `new`
-/// does not have are kept while their kind (the value of `tag`) is the
-/// same.
-fn merged(stored: Option<Value>, new: Value, tag: &str) -> Value {
-    match (stored, new) {
-        (Some(Value::Object(mut old)), Value::Object(new)) if old.get(tag) == new.get(tag) => {
-            old.extend(new);
-            Value::Object(old)
-        }
-        (_, new) => new,
-    }
-}
-
-/// `value` as JSON; `500` if it cannot be (it always can).
-fn to_json(value: &impl serde::Serialize) -> Result<Value, StatusCode> {
-    serde_json::to_value(value).map_err(|error| internal_error("edit exam draft", &error))
 }
 
 /// Sets the title, level and year of the draft.
@@ -166,7 +137,7 @@ async fn set_meta(
         )
         .execute(connection)
         .await
-        .map_err(|error| db_failed(&error))?;
+        .map_err(|error| status(error.into()))?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -194,44 +165,13 @@ async fn add_section(
     Json(section): Json<SectionContent>,
 ) -> Result<(StatusCode, Json<Created>), StatusCode> {
     login::require(&auth, Role::Teacher).await?;
-    let (skill, reported, stimulus) = section_columns(&section, None)?;
     edit_draft(&state, id, "add exam section", async |connection, draft| {
-        let section = sqlx::query_scalar!(
-            "INSERT INTO exam_sections (version_id, position, title, skill, reported_skill, stimulus)
-             VALUES ($1, (SELECT count(*)::int FROM exam_sections WHERE version_id = $1),
-                     $2, $3, $4, $5)
-             RETURNING id",
-            draft,
-            section.title.trim(),
-            skill,
-            reported,
-            stimulus
-        )
-        .fetch_one(connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
+        let section = draft::add_section(connection, draft, &section)
+            .await
+            .map_err(status)?;
         Ok((StatusCode::CREATED, Json(Created { id: section })))
     })
     .await
-}
-
-/// The stored columns of `section`: skill, reported skill and stimulus, the
-/// stimulus merged over the `stored` one.
-fn section_columns(
-    section: &SectionContent,
-    stored: Option<Value>,
-) -> Result<(String, Option<String>, Value), StatusCode> {
-    let text = |error: serde_json::Error| internal_error("edit exam section", &error);
-    let skill = to_text(&section.skill).map_err(text)?;
-    let reported = (section.reported_skill.as_ref())
-        .map(to_text)
-        .transpose()
-        .map_err(text)?;
-    Ok((
-        skill,
-        reported,
-        merged(stored, to_json(&section.stimulus)?, "kind"),
-    ))
 }
 
 /// Sets the title, skill and stimulus of a section of the draft.
@@ -260,28 +200,7 @@ async fn set_section(
 ) -> Result<StatusCode, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
     edit_draft(&state, id, "set exam section", async |connection, draft| {
-        let stored = sqlx::query_scalar!(
-            "SELECT stimulus FROM exam_sections WHERE id = $1 AND version_id = $2",
-            section_id,
-            draft
-        )
-        .fetch_optional(&mut *connection)
-        .await
-        .map_err(|error| db_failed(&error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-        let (skill, reported, stimulus) = section_columns(&section, Some(stored))?;
-        sqlx::query!(
-            "UPDATE exam_sections SET title = $2, skill = $3, reported_skill = $4, stimulus = $5
-             WHERE id = $1",
-            section_id,
-            section.title.trim(),
-            skill,
-            reported,
-            stimulus
-        )
-        .execute(connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
+        (draft::set_section(connection, draft, section_id, &section).await).map_err(status)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -315,24 +234,7 @@ async fn delete_section(
         id,
         "delete exam section",
         async |connection, draft| {
-            let position = sqlx::query_scalar!(
-                "DELETE FROM exam_sections WHERE id = $1 AND version_id = $2 RETURNING position",
-                section_id,
-                draft
-            )
-            .fetch_optional(&mut *connection)
-            .await
-            .map_err(|error| db_failed(&error))?
-            .ok_or(StatusCode::NOT_FOUND)?;
-            sqlx::query!(
-                "UPDATE exam_sections SET position = position - 1
-             WHERE version_id = $1 AND position > $2",
-                draft,
-                position
-            )
-            .execute(connection)
-            .await
-            .map_err(|error| db_failed(&error))?;
+            (draft::delete_section(connection, draft, section_id).await).map_err(status)?;
             Ok(StatusCode::NO_CONTENT)
         },
     )
@@ -367,38 +269,11 @@ async fn order_sections(
         id,
         "order exam sections",
         async |connection, draft| {
-            let ids =
-                sqlx::query_scalar!("SELECT id FROM exam_sections WHERE version_id = $1", draft)
-                    .fetch_all(&mut *connection)
-                    .await
-                    .map_err(|error| db_failed(&error))?;
-            check_order(&ids, &order)?;
-            sqlx::query!(
-                "UPDATE exam_sections s SET position = (o.number - 1)::int
-             FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, number)
-             WHERE s.id = o.id",
-                &order
-            )
-            .execute(connection)
-            .await
-            .map_err(|error| db_failed(&error))?;
+            (draft::order_sections(connection, draft, &order).await).map_err(status)?;
             Ok(StatusCode::NO_CONTENT)
         },
     )
     .await
-}
-
-/// `422` unless `order` names each of `ids` once.
-fn check_order(ids: &[i64], order: &[i64]) -> Result<(), StatusCode> {
-    let mut given = order.to_vec();
-    given.sort_unstable();
-    let mut wanted = ids.to_vec();
-    wanted.sort_unstable();
-    if given == wanted {
-        Ok(())
-    } else {
-        Err(StatusCode::UNPROCESSABLE_ENTITY)
-    }
 }
 
 /// Adds an item at the end of a section of the draft.
@@ -426,21 +301,10 @@ async fn add_item(
     Json(item): Json<Item>,
 ) -> Result<(StatusCode, Json<Created>), StatusCode> {
     login::require(&auth, Role::Teacher).await?;
-    let content = to_json(&item)?;
+    let content = serde_json::to_value(&item).map_err(|error| status(error.into()))?;
     edit_draft(&state, id, "add exam item", async |connection, draft| {
-        let item = sqlx::query_scalar!(
-            "INSERT INTO exam_items (section_id, position, content)
-             SELECT s.id, (SELECT count(*)::int FROM exam_items WHERE section_id = s.id), $3
-             FROM exam_sections s WHERE s.id = $1 AND s.version_id = $2
-             RETURNING id",
-            section_id,
-            draft,
-            content
-        )
-        .fetch_optional(connection)
-        .await
-        .map_err(|error| db_failed(&error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
+        let item =
+            (draft::add_item(connection, draft, section_id, &content).await).map_err(status)?;
         Ok((StatusCode::CREATED, Json(Created { id: item })))
     })
     .await
@@ -475,37 +339,7 @@ async fn order_items(
 ) -> Result<StatusCode, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
     edit_draft(&state, id, "order exam items", async |connection, draft| {
-        let stimulus = sqlx::query_scalar!(
-            "SELECT stimulus FROM exam_sections WHERE id = $1 AND version_id = $2",
-            section_id,
-            draft
-        )
-        .fetch_optional(&mut *connection)
-        .await
-        .map_err(|error| db_failed(&error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-        let stimulus: Stimulus = serde_json::from_value(stimulus)
-            .map_err(|error| internal_error("order exam items", &error))?;
-        if stimulus.fixes_item_order() {
-            return Err(StatusCode::CONFLICT);
-        }
-        let ids = sqlx::query_scalar!(
-            "SELECT id FROM exam_items WHERE section_id = $1",
-            section_id
-        )
-        .fetch_all(&mut *connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
-        check_order(&ids, &order)?;
-        sqlx::query!(
-            "UPDATE exam_items i SET position = (o.number - 1)::int
-             FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, number)
-             WHERE i.id = o.id",
-            &order
-        )
-        .execute(connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
+        (draft::order_items(connection, draft, section_id, &order).await).map_err(status)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -536,26 +370,9 @@ async fn set_item(
     Json(item): Json<Item>,
 ) -> Result<StatusCode, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
-    let content = to_json(&item)?;
+    let content = serde_json::to_value(&item).map_err(|error| status(error.into()))?;
     edit_draft(&state, id, "set exam item", async |connection, draft| {
-        let stored = sqlx::query_scalar!(
-            "SELECT i.content FROM exam_items i JOIN exam_sections s ON s.id = i.section_id
-             WHERE i.id = $1 AND s.version_id = $2",
-            item_id,
-            draft
-        )
-        .fetch_optional(&mut *connection)
-        .await
-        .map_err(|error| db_failed(&error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-        sqlx::query!(
-            "UPDATE exam_items SET content = $2 WHERE id = $1",
-            item_id,
-            merged(Some(stored), content, "item_type")
-        )
-        .execute(connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
+        (draft::set_item(connection, draft, item_id, content).await).map_err(status)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -585,59 +402,8 @@ async fn delete_item(
 ) -> Result<StatusCode, StatusCode> {
     login::require(&auth, Role::Teacher).await?;
     edit_draft(&state, id, "delete exam item", async |connection, draft| {
-        let removed = sqlx::query!(
-            "DELETE FROM exam_items i USING exam_sections s
-             WHERE i.id = $1 AND s.id = i.section_id AND s.version_id = $2
-             RETURNING i.section_id, i.position",
-            item_id,
-            draft
-        )
-        .fetch_optional(&mut *connection)
-        .await
-        .map_err(|error| db_failed(&error))?
-        .ok_or(StatusCode::NOT_FOUND)?;
-        sqlx::query!(
-            "UPDATE exam_items SET position = position - 1 WHERE section_id = $1 AND position > $2",
-            removed.section_id,
-            removed.position
-        )
-        .execute(connection)
-        .await
-        .map_err(|error| db_failed(&error))?;
+        (draft::delete_item(connection, draft, item_id).await).map_err(status)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{check_order, merged};
-    use serde_json::json;
-
-    #[test]
-    fn unknown_fields_stay_while_the_kind_does() {
-        let stored = json!({ "item_type": "gap_fill", "prompt": "a", "spelling": "strict" });
-        let same = merged(
-            Some(stored.clone()),
-            json!({ "item_type": "gap_fill", "prompt": "b" }),
-            "item_type",
-        );
-        assert_eq!(
-            same,
-            json!({ "item_type": "gap_fill", "prompt": "b", "spelling": "strict" })
-        );
-        let other = merged(
-            Some(stored),
-            json!({ "item_type": "matching", "prompt": "b" }),
-            "item_type",
-        );
-        assert_eq!(other, json!({ "item_type": "matching", "prompt": "b" }));
-    }
-
-    #[test]
-    fn an_order_names_every_id_once() {
-        assert!(check_order(&[3, 1, 2], &[2, 3, 1]).is_ok());
-        assert!(check_order(&[3, 1, 2], &[2, 3]).is_err());
-        assert!(check_order(&[3, 1], &[3, 3]).is_err());
-    }
 }
