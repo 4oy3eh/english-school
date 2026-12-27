@@ -251,7 +251,7 @@ test("the teacher adds an answer Claude proposed to the key", async ({
 }, testInfo) => {
   test.setTimeout(120_000);
   const examId = await publishedCopy(page);
-  const username = nameOf("rosa", testInfo);
+  const username = nameOf("zoya", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, nameOf("Proposal", testInfo), studentId, examId);
   const student = await logInAs(anonymousPage, username, PASSWORD);
