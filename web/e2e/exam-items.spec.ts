@@ -63,25 +63,23 @@ test("the preview shows the runner's strip of parts, not a list beside the part"
   );
 });
 
-test("every section renders, fits the width, passes axe and Impeccable", async ({
-  page,
-  cdpPort,
-}) => {
-  // Eight sections, each scanned by axe and the detector: about 4 s each.
-  test.setTimeout(120_000);
-  await openPreview(page);
-  for (const title of SECTIONS) {
+// One test per section, each in the default 30 s: the detector takes about
+// 5.5 s a section (a process of its own, outside the trace), so eight in one
+// test took 53 s alone and ran past 120 s under the gate's load.
+for (const title of SECTIONS) {
+  test(`${title} renders, fits the width, passes axe and Impeccable`, async ({ page, cdpPort }) => {
+    await openPreview(page);
     await openSection(page, title);
     // The square turning current fades; axe reads the colours once it is still.
     await animationsDone(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-    expect(overflow, `${title}: pixels of sideways scroll`).toBe(0);
-    expect(await axeViolations(page), `${title}: axe violations`).toEqual([]);
-    expect(await impeccableFindings(page, cdpPort), `${title}: Impeccable findings`).toEqual([]);
-  }
-});
+    expect(overflow, "pixels of sideways scroll").toBe(0);
+    expect(await axeViolations(page), "axe violations").toEqual([]);
+    expect(await impeccableFindings(page, cdpPort), "Impeccable findings").toEqual([]);
+  });
+}
 
 test("a writing task counts the words typed", async ({ page }) => {
   await openPreview(page);

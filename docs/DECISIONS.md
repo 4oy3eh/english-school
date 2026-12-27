@@ -1692,14 +1692,25 @@ reviewing #47–#53.
   takes its jobs over HTTP, and a job falls through the teacher's order
   of providers; neither crate does that. `underway` and `sqlxmq` stopped
   in 2025.
-- **A Claude Code skill takes its jobs over HTTP with curl**, not through
-  an MCP server. For one user on one PC, a skill calling a local API is
-  the lighter way: no protocol layer, and easy to debug
-  (<https://builder.aws.com/content/3AXTTz6IRsrQPbzMamElxly8F0J/agent-skills-and-cli-tools-ditch-the-mcp-overhead>,
-  <https://agentsroom.dev/blog/skills-over-mcp-claude-code-tested>). It
-  signs in with a worker token that the server writes to its data
-  directory at the first start (`ai-worker-token`), never with a
-  teacher's account. Only a process on the same PC can read that file.
+- **A Claude Code skill takes its jobs through the app's MCP server**
+  (replaced 2026-12-27; before, over HTTP with curl). The tools
+  `next_ai_job`, `ai_job_picture`, `finish_ai_job` and `fail_ai_job`
+  (`docs/MCP.md`, group C) are one call each with a checked input, where
+  curl took a token in a shell variable, a body written to a file and a
+  status code to read. The reason curl was chosen, the token cost of tool
+  schemas, mostly went away with Claude Code's tool search, which loads a
+  schema only when a tool is needed. The skill signs in with the worker
+  token that the server writes to its data directory at the first start
+  (`ai-worker-token`), never with a teacher's account.
+  - **An app on a server is reached through an ssh tunnel** (owner,
+    2026-12-27): `/mcp` stays loopback only, and the second MCP server of
+    `.mcp.json`, `school-server`, points at the tunnel's local end with the
+    server's token copied to a file outside the repository. A picture comes
+    as an MCP image (`ai_job_picture`) because the server's files are out of
+    reach.
+  - **The HTTP routes stay** (owner, 2026-12-27): `/api/ai/jobs/claim`,
+    `…/result` and `…/failure` serve a build without the MCP job tools, and
+    the skill keeps a section for them.
 - **The skill reports no tokens: an exception to domain rule 4** (owner OK
   2026-12-23). A skill cannot see its own token counts. Claude Code's
   official route is the OpenTelemetry metric `claude_code.token.usage`,
@@ -2044,6 +2055,150 @@ The owner's review of the A1 Movers, A2 Key and B1 Preliminary tests:
 - "Saving…" shows only after a save takes 0.8 s: a slow typist saves after
   nearly every key, and the bar flickered between "Saved" and "Saving…"
   (owner, 2026-12-25).
+
+## Backups (step 6.1, 2026-12-26)
+
+Sub-step 6.1a: dumps, retention, the `restore` command and its test. 6.1b
+(a mirror of the exam files, a daily restore check, a status API) and 6.1c
+(Settings › Backups, a second copy folder) come later.
+
+- **Owner's decisions (2026-12-26):** no off-site copy (no cloud, no
+  GitHub): the dumps stay on the PC, a second folder such as a USB drive
+  comes in 6.1c. Retention 24 hourly + 14 daily + 12 monthly. Restore from
+  the command line only (an MCP tool later, together). After the exam
+  server closes (after 2026-12-28) its database replaces the PC's and
+  becomes the main one, so `restore` takes a dump of the droplet's
+  `pg_dump -Fc` (Postgres 18.7 on Ubuntu) as it is. Defaults taken without
+  asking: the PC backs up its own database; day and month buckets in the
+  PC's local time; the sessions table's rows left out; gzip, `pg_dump`'s
+  default.
+- **`pg_dump` from the app, no backup tool.** pgBackRest does not run on
+  Windows (a GSoC port shipped no build: PGConf.DE 2025 "Andras in
+  Windowsland",
+  <https://www.postgresql.eu/events/pgconfde2025/sessions/session/6563/slides/655/Andras_in_Windowsland.pdf>;
+  pgsql-general:
+  <https://postgresql.org/message-id/e9bf265b-641f-43bc-80cc-ce9d47ad24b5%40aklaver.com>),
+  and its maintenance was in question in 2026
+  (<https://www.percona.com/?p=44617>); WAL-G and Barman are Linux tools
+  for WAL archiving on a server. A school's database is a few MB (the
+  exam server's hourly dumps were about 0.5 MB), so a logical dump every
+  hour is seconds of work and needs only the `pg_dump.exe` and
+  `pg_restore.exe` the Postgres release the exe carries already has. A
+  custom-format dump restores into another Postgres of the same or a newer
+  major (<https://www.postgresql.org/docs/18/app-pgdump.html>).
+- **What a dump holds is recorded in the same snapshot.** A
+  repeatable-read transaction exports its snapshot
+  (`pg_export_snapshot()`), counts every table's rows, reads the WAL
+  position and the last migration, and `pg_dump --snapshot` dumps exactly
+  that snapshot (<https://www.postgresql.org/docs/18/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION>).
+  The counts go into the dump's info file with its SHA-256; a restore
+  compares them.
+- **A dump only when the data changed:** every 5 minutes the loop checks
+  the newest good dump's age by the wall clock (a PC that slept catches
+  up) and whether `pg_current_wal_lsn()` moved since it. No scheduler
+  crate.
+- **Retention as restic's `forget`:** `--keep-hourly 24 --keep-daily 14
+  --keep-monthly 12` keeps the newest snapshot of each of the last n
+  hours, days or months *that have one*, so the result does not depend on
+  when it runs and a gap (the PC off for a week) empties nothing
+  (<https://restic.readthedocs.io/en/stable/060_forget.html>). Retention
+  runs only after a dump that succeeded, deletes only files with our name
+  pattern and never the newest dump.
+- **The restore replaces nothing until the dump is checked:** it restores
+  into `english_school_restoring` with `pg_restore --exit-on-error`
+  (<https://www.postgresql.org/docs/18/app-pgrestore.html>), checks every
+  applied migration is this app's with the same checksum and the row
+  counts against the info file, then renames; the replaced database is
+  kept, and a `before-restore` dump is made first. A backup counts once a
+  restore of it was tested: the restore test and the exe smoke test
+  restore dumps the app made itself, as restore-testing guidance asks
+  (Manning, "PostgreSQL Mistakes and How to Avoid Them", ch. 9:
+  <https://www.manning.com/preview/postgresql-mistakes-and-how-to-avoid-them/chapter-9>;
+  SCaLE 21x, "Testing your PostgreSQL backups":
+  <https://www.socallinuxexpo.org/sites/default/files/presentations/Testing%20your%20PostgreSQL%20backups%20a%20practical%20guide%20SCaLE%2021x%202024-03-15.pdf>).
+  A daily restore check of the newest dump comes in 6.1b.
+- **The exam files' id sequence moves past the files on disk** after a
+  restore: files are stored as `<id>.<ext>` and an older dump's sequence
+  would give a new upload the name of a file a later exam owns.
+- **Dumps under `%LOCALAPPDATA%`, never Documents:** OneDrive's Known
+  Folder Move syncs Documents, and a synced folder mirrors a damaged or
+  half-written file to the cloud copy and back
+  (<https://learn.microsoft.com/onedrive/redirect-known-folders>; a
+  Microsoft Q&A case of Outlook files broken once Documents synced:
+  <https://learn.microsoft.com/en-us/answers/questions/5839299/syncing-my-documents-folder-to-one-drive-changed-t>).
+- **Crates: none new for Windows.** `sha2` 0.11 (sqlx's version) for the
+  checksum, tokio's `process`, and `time` 0.3.55 (cookie's version) with
+  `local-offset` for the local day and month: on Windows it calls the
+  system directly, on Unix it adds `num_threads` 0.1.8 (by time's
+  maintainer, MIT or Apache-2.0, 324 M downloads, 79 M in the last 90
+  days, release 2026-10:
+  <https://crates.io/crates/num_threads>). On Unix with several threads
+  `time` cannot read the offset safely and says so
+  (<https://docs.rs/time/0.3.55/time/struct.UtcOffset.html#method.local_offset_at>);
+  the buckets fall back to UTC there, which only Linux CI meets.
+- **The restore test starts two fresh embedded servers** (a source with
+  data and an empty data folder to restore into), one after the other in
+  one test. Under the gate's load (the other tests, e2e, builds) their
+  `initdb` passed the 1-minute limit of one `initdb`/`pg_ctl` call twice in
+  a row; the limit is now 3 minutes (`COMMAND_TIMEOUT` in `db.rs`). It
+  only bounds a hang; the exe's first start on a slow PC gains from it too.
+- **With `DATABASE_URL`**, backups are off unless `PG_BIN_DIR` points at
+  the tools; their password then comes from libpq's own `PGPASSWORD` or
+  pgpass file, since the URL's password is not readable back from sqlx's
+  options.
+- **The droplet's dump restores:** on 2026-12-26 the newest hourly dump of
+  the exam server (migration 26) restored into an empty data folder: 37
+  tables, every table's row count equal to the rows in the dump's COPY
+  data; the next start dumped it (`before-migration-0027`) and applied 27
+  and 28. Its sessions table came with its rows (the droplet dumped them);
+  they are logins of browsers that never reach the PC.
+
+## MCP server (planned, 2026-12-26)
+
+The spec lives in `docs/MCP.md`, written with the owner tool by tool: the
+protocol revision, the `rmcp` SDK with its quality check, the levels (read,
+reversible write, drafts, never), the journal, the dangers and the build
+order. Decisions move here as each PR builds them.
+
+## Docs-only gate (2026-12-27)
+
+- A change that touches only `*.md` files runs the docs gate (`mise run
+  check-docs`: rumdl, typos, betterleaks, large files over 500 KB, agnix)
+  instead of the full one (about 16 minutes in CI: Rust tests, e2e, the
+  Windows exe). Owner, 2026-12-27. agnix is in it because `CLAUDE.md` and
+  the skills are Markdown that agnix lints.
+- `mise run check` stays the one command: `scripts/changed-scope.sh` lists
+  the files changed against the merge base with `origin/main` (in CI: the
+  pull request's base, or the commit before a push to `main`) and
+  `scripts/check.sh` runs `check-docs` or `check-full`. Anything unclear
+  means the full gate: no base, an unknown base, no changed file. A rename
+  counts as a deletion plus an addition, so `x.rs` → `x.md` is full.
+- Docs means `*.md` only. `web/openapi.json`, `.sqlx/`, `mise.toml`,
+  `hk.pkl`, `_typos.toml`, `deny.toml`, `.betterleaks.toml`,
+  `.claude/settings.json` and skill scripts are not docs, so any of them
+  runs the full gate. No code embeds a `.md` file (no `include_str!` of
+  one, checked 2026-12-27).
+- No `paths-ignore` in the workflow: GitHub documents that a required check
+  whose workflow is skipped by a path filter stays "Pending" and blocks the
+  merge, with a docs-only change as its example
+  (<https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks>;
+  the request to let such checks pass is still open:
+  <https://github.com/orgs/community/discussions/44490>). Mergify's
+  argument is the same: a path filter decides whether the workflow runs,
+  not whether the change is safe
+  (<https://mergify.com/blog/path-filters-are-not-a-ci-gate>). So both
+  jobs (`check`, required, and `exe`) always run, pick the gate in their
+  first step, and on a docs-only change skip the heavy steps and succeed.
+- Changed files come from plain `git diff` over a full-history checkout,
+  not a marketplace action: `tj-actions/changed-files` was compromised in
+  March 2025 (CVE-2025-30066) and `dorny/paths-filter` warns that its file
+  lists carry attacker-chosen names on pull requests; a dozen lines of git
+  need neither (<https://github.com/dorny/paths-filter>,
+  <https://dev.to/scienta/get-changed-files-in-github-actions-1p36>).
+- In the docs path CI installs only the docs gate's tools and sets
+  `MISE_TASK_RUN_AUTO_INSTALL=false`: otherwise `mise run` installs every
+  missing tool of `mise.toml` first (the exe job's log shows it fetching
+  rumdl, betterleaks and osv-scanner it never uses).
 
 ## Domain rules
 

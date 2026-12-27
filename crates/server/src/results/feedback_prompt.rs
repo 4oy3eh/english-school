@@ -249,7 +249,7 @@ fn chosen_words(options: &[ChoiceOption], key: &str) -> String {
 
 /// The student's `answer` to `item` as words; a choice's by its option's
 /// words.
-fn answer_words(item: &Item, answer: &str) -> String {
+pub(crate) fn answer_words(item: &Item, answer: &str) -> String {
     if answer.trim().is_empty() {
         return "(blank)".to_owned();
     }

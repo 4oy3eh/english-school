@@ -38,17 +38,20 @@ Update this table in the PR that finishes a step.
 | 4.3 | Done: the first experiment (drafts by AI on random Reading and Use of English questions in three languages at a random length, the teacher's satisfied / unsatisfied marks with a reason and a comment, the counts, the approved text in the preview). Listening (VTT transcripts) and pictures later | 2.4, 4.1 | 4.2 |
 | 5.1 | 5.1a done (on-site tests on the server), 5.1b done (the live screen on the server), 5.1c done (Listening on site on the server), 5.1d done (on-site tests in Tests), 5.1e done (the teacher's side of the lesson), 5.1f done (the student's side), 5.1g done (checking together), 5.1h done (the gaps the owner decided on 2026-12-24), 5.1i done (picking one's name from a test's link). Done | 3.2 | 4.x |
 | 5.2 | Not started; after the queue below (owner, 2026-12-26) | 5.1 | — |
-| 6.1 | Not started; in the queue below | — | any step |
+| 6.1 | 6.1a done (hourly dumps and before migrations, retention, `restore` and its test, the exe smoke test restores its own dump); 6.1b (a mirror of the exam files, a daily restore check, a status API) and 6.1c (Settings › Backups, a second copy folder) next | — | any step |
 | 7.1 | Not started; later, together with 2.2b (owner, 2026-12-26) | 3.3 | 5.x |
 
 ### Next, in order (owner, 2026-12-26)
 
 After the exam days the owner set this order. One PR each, a session each.
 
-1. **The `integrity-review` skill learns from the owner.** It keeps the
-   owner's verdicts and reasoning on past cases (in the content repository:
-   they name students) and reads them before every review, so its signals
-   follow how the owner judges.
+1. Done. **The `integrity-review` skill learns from the owner.** It keeps
+   the owner's verdicts and reasoning on past cases (in the content
+   repository: they name students) and reads them before every review, so
+   its signals follow how the owner judges. The cases of the exam days and
+   the rules drawn from them are in
+   `../english-school-content/students/integrity/`; the skill appends each
+   new verdict there.
 2. **An AI provider without its key counts as off.** A job that fails at
    the Claude Code worker goes back to `pending` while any *enabled*
    provider has not failed on it (`requeue_or_fail` in
@@ -63,10 +66,15 @@ After the exam days the owner set this order. One PR each, a session each.
    task after 1–2.
 4. **An MCP server for the app**, so Claude controls it through tools
    instead of raw HTTP calls (results, marks, AI jobs, tests, links). The
-   owner has not used MCP before: explain it while building. Research the
-   current Rust MCP SDK first (`research` skill).
+   owner has not used MCP before: explain it while building. The spec,
+   with tool levels and the build order, is written first with the owner:
+   `docs/MCP.md` (draft, 2026-12-26; SDK `rmcp` chosen there). Step 1
+   built (2026-12-27): `/mcp`, the worker token, `.mcp.json`, the nine
+   level 0 tools of group A. Step 2 built (2026-12-27): the AI job tools,
+   the `ai-worker` skill on them, `school-server` for an app on a server
+   through an ssh tunnel; step 3 (the journal and `apply_changes`) next.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
-   hour, free of charge.
+   hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),
    shutting the exam server down after 2026-12-28 (dump, restore on the
    PC and check, then delete the droplet).
@@ -832,6 +840,18 @@ one attempt, from a link with the list of its names (5.1i). In order:
 - Automatic Postgres backups of the exe's data on a schedule and before
   every migration; restore documented and tested.
 - Done when a test restores a backup into an empty data folder.
+- 6.1a done (2026-12-26): dumps in `backups/` of the data folder every
+  hour while the data changes and before migrations, retention 24 hourly +
+  14 daily + 12 monthly, `restore <file>` and `backups`, `tests/backup.rs`
+  restores into an empty data folder, the exe smoke test restores the
+  exe's own dump. The exam server's dump restores (owner's decision 4).
+  Differs from the plan: file names carry seconds (`20261226T101503Z`), so
+  two dumps of one kind in a minute never collide; nothing makes a
+  `manual` dump yet (the kind exists for 6.1c's button).
+- 6.1b: a mirror of the exam files next to the dumps, a daily restore
+  check of the newest dump, the backups' status for the app.
+- 6.1c: Settings › Backups (status, "back up now"), a second copy folder
+  such as a USB drive.
 
 ## Stage 7. IQ tests
 

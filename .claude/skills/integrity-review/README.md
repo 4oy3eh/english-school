@@ -6,9 +6,16 @@ attempts, run by Claude Code in its own context window, beside the app
 LLM key for it. What it reads is student data and stays in the scratchpad,
 never here.
 
+The skill learns from the owner. The owner's verdicts on past cases and the
+rules distilled from them name students, so they live in the private
+content repository, in `../english-school-content/students/integrity/`
+(`cases.md`, `rules.md`). The skill reads them before it weighs any sign
+and appends each new verdict there. Without that folder it says so and
+uses its default signs.
+
 | File | What it holds |
 |---|---|
-| `SKILL.md` | The steps: export, the reports, the signs (strong, medium, honest work), the limits of the data, the report with a confidence level, the oral checks. |
+| `SKILL.md` | The steps: read the owner's past verdicts and rules first, export, the reports, the signs (strong, medium, honest work), the limits of the data, the report with a confidence level, the oral checks, and recording the owner's verdict on a new case. |
 | `scripts/export.sh` | Exports some attempts' events, answers, answer events, answer revisions, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |
 | `scripts/review.py` | `Data`, `Event`, `Step` (a revision replayed) and the reports: `away` (each leave and the minute after return), `parts` (pace and marks against the peers), `writing` (speed, saves and pauses placed in the text, exactly from the revisions), `replay` (every save of an answer, the text at each pause), `listening` (answers while the recording played or after), `timeline`, `where`, `devices`, `returns` (answers right after a return, faster than the question can be read) and `pace` (each read part's time against the same part in other attempts, other groups and versions included, and a pace inversion). Peers are matched by a question's content without its id (`content_key`), a part by sharing half its questions (`same_parts`). |
 

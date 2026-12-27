@@ -1,6 +1,34 @@
 {
   "permissions": {
-    "additionalDirectories": ["../english-school-content"]
+    "additionalDirectories": ["../english-school-content"],
+    "allow": [
+      "mcp__school__inbox",
+      "mcp__school__lesson_status",
+      "mcp__school__list_tests",
+      "mcp__school__test_status",
+      "mcp__school__pipeline_status",
+      "mcp__school__student_work",
+      "mcp__school__list_students",
+      "mcp__school__student_tests",
+      "mcp__school__test_results",
+      "mcp__school__next_ai_job",
+      "mcp__school__finish_ai_job",
+      "mcp__school__ai_job_picture",
+      "mcp__school__fail_ai_job",
+      "mcp__school-server__inbox",
+      "mcp__school-server__lesson_status",
+      "mcp__school-server__list_tests",
+      "mcp__school-server__test_status",
+      "mcp__school-server__pipeline_status",
+      "mcp__school-server__student_work",
+      "mcp__school-server__list_students",
+      "mcp__school-server__student_tests",
+      "mcp__school-server__test_results",
+      "mcp__school-server__next_ai_job",
+      "mcp__school-server__ai_job_picture",
+      "mcp__school-server__finish_ai_job",
+      "mcp__school-server__fail_ai_job"
+    ]
   },
   "hooks": {
     "PostToolUse": [

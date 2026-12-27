@@ -6,9 +6,9 @@
 // chosen or typed inside the text in sync with the questions under it, a
 // second task under the same story, a writing task's picture as large as
 // a part's, and a story's three pictures equal and centred.
-import { type Browser, type Page, expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createStudent, logInAs, nameOf } from "./accounts.ts";
+import { type AnonymousPage, createStudent, logInAs, nameOf } from "./accounts.ts";
 import { animationsDone, axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
@@ -22,7 +22,7 @@ const PASSWORD = randomUUID();
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Gives the Movers exam's two papers to a new student; logs them in and starts it. */
-async function startMovers(page: Page, browser: Browser, name: string): Promise<Page> {
+async function startMovers(page: Page, anonymousPage: AnonymousPage, name: string): Promise<Page> {
   const username = nameOf(name, test.info());
   const title = nameOf(`Layout ${name}`, test.info());
   const studentId = await createStudent(page, username, PASSWORD);
@@ -39,7 +39,7 @@ async function startMovers(page: Page, browser: Browser, name: string): Promise<
     },
   });
   expect(response.status(), `give ${title}`).toBe(201);
-  const student = await logInAs(browser, username, PASSWORD);
+  const student = await logInAs(anonymousPage, username, PASSWORD);
   await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   await student.getByRole("link", { name: "My tests" }).click();
   await student
@@ -78,13 +78,13 @@ async function expectClean(page: Page, cdpPort: number, what: string): Promise<v
 
 test("the strip of parts, a picture beside the questions and a gap in its line", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
   viewport,
 }) => {
   test.setTimeout(90_000);
   const wide = (viewport?.width ?? 0) >= 768;
-  const student = await startMovers(page, browser, "strip");
+  const student = await startMovers(page, anonymousPage, "strip");
   const strip = navigator(student);
   await expect(strip.getByText("Listening", { exact: true })).toBeVisible();
   await expect(strip.getByText("Reading & Writing", { exact: true })).toBeVisible();
@@ -231,13 +231,13 @@ async function poolBoxes(page: Page) {
 
 test("on a phone every picture of a pool shows at once, four in a row", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
   viewport,
 }) => {
   test.skip((viewport?.width ?? 0) >= 768, "the bar at a phone's foot");
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "pool bar");
+  const student = await startMovers(page, anonymousPage, "pool bar");
   await student.setViewportSize(SHORT_PHONE);
   await openSquare(student, "L3", "Listening Part 3");
   // The question at the screen's top: the bar is held at its foot.
@@ -271,11 +271,11 @@ test("on a phone every picture of a pool shows at once, four in a row", async ({
 
 test("a word pool is struck through once per question that chose it", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }) => {
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "icy");
+  const student = await startMovers(page, anonymousPage, "icy");
   await openSquare(student, "RW1", "Reading & Writing Part 1");
   const pool = student.getByRole("region", { name: "Choose from" });
   const kite = pool.getByRole("listitem").filter({ hasText: "a kite" });
@@ -299,11 +299,11 @@ test("a word pool is struck through once per question that chose it", async ({
 
 test("a gap answered in the text shows in the question under it, and back", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }) => {
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "gaps");
+  const student = await startMovers(page, anonymousPage, "gaps");
   await openSquare(student, "RW4", "Reading & Writing Part 4");
   await student.getByRole("button", { name: "(1) no answer" }).click();
   const chooser = student.getByRole("dialog", { name: "Gap 1" });
@@ -341,11 +341,11 @@ test("a gap answered in the text shows in the question under it, and back", asyn
 
 test("a gap to write in is a field in the text, in sync with its question", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }) => {
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "typed");
+  const student = await startMovers(page, anonymousPage, "typed");
   await openSquare(student, "RW5", "Reading & Writing Part 5");
   // The example "(0) ......" stays as printed: two gaps for two questions.
   await expect(student.getByText("Tom lives (0) ...... a farm.")).toBeVisible();
@@ -384,12 +384,12 @@ async function pictureBoxes(page: Page) {
 
 test("a writing task's picture is as large as a part's picture", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
   viewport,
 }) => {
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "writing");
+  const student = await startMovers(page, anonymousPage, "writing");
   const stage = (await pictureBoxes(student)).pictures[0]?.width ?? 0;
   await openSquare(student, "RW6", "Reading & Writing Part 6");
   await expect(student.getByRole("textbox", { name: "What is in the picture?" })).toBeVisible();
@@ -407,12 +407,12 @@ test("a writing task's picture is as large as a part's picture", async ({
 
 test("a story's three pictures are equal and centred", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
   viewport,
 }) => {
   test.setTimeout(90_000);
-  const student = await startMovers(page, browser, "story");
+  const student = await startMovers(page, anonymousPage, "story");
   await openSquare(student, "RW7", "Reading & Writing Part 7");
   await expect(
     student.getByRole("textbox", { name: "What happens to the boy and his kite?" }),
