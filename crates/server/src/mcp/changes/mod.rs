@@ -15,10 +15,10 @@
 mod accounts;
 mod batch;
 mod feedback;
-mod journal;
+pub(super) mod journal;
 mod marks;
 mod members;
-mod outcome;
+pub(super) mod outcome;
 mod similar;
 #[cfg(test)]
 mod similar_tests;

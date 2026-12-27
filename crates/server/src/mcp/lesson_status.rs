@@ -12,11 +12,11 @@ use sqlx::PgConnection;
 use super::{
     inbox::mode_name,
     shared::{ToolResult, failed, wire_name},
-    views::{FlagView, TimeView},
+    views::{ClaudeFlagView, FlagView, TimeView},
 };
 use crate::{
     AppState, db,
-    integrity::{read::flags_of_test, rules::Flag},
+    integrity::{read::flags_of_test, reviews::current_flags, rules::Flag},
     lessons::{
         messages::{AnswerMode, RoomView, StudentProgress},
         progress::progress,
@@ -88,6 +88,9 @@ pub struct LessonStudent {
     /// In a mock exam: the integrity rules' flags, strongest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flags: Vec<FlagView>,
+    /// In a mock exam: the flags of your own integrity review.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub claude_flags: Vec<ClaudeFlagView>,
 }
 
 /// The lessons `params` asks for.
@@ -160,6 +163,7 @@ fn together_students(room: &Room, view: &RoomView) -> Vec<LessonStudent> {
             .unwrap_or(u32::MAX),
             time: None,
             flags: Vec::new(),
+            claude_flags: Vec::new(),
         })
         .collect()
 }
@@ -175,6 +179,7 @@ async fn mock_students(
     let (rows, _) = progress(connection, test, &ids).await?;
     let attempts = attempts_of(connection, test).await?;
     let mut flags: HashMap<i64, Vec<Flag>> = flags_of_test(connection, test).await?;
+    let mut claude = current_flags(connection, None, Some(test)).await?;
     let progress: HashMap<i64, StudentProgress> =
         rows.into_iter().map(|row| (row.user_id, row)).collect();
     Ok((room.students.iter())
@@ -193,6 +198,11 @@ async fn mock_students(
                 flags: FlagView::all(
                     &attempt
                         .and_then(|attempt| flags.remove(attempt))
+                        .unwrap_or_default(),
+                ),
+                claude_flags: ClaudeFlagView::all(
+                    &attempt
+                        .and_then(|attempt| claude.remove(attempt))
                         .unwrap_or_default(),
                 ),
             }

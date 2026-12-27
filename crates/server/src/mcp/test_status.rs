@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use super::{
     shared::{ToolResult, app_address, failed, local_time, test_title, work_link},
-    views::{FlagView, TimeView},
+    views::{ClaudeFlagView, FlagView, TimeView},
 };
 use crate::{
     AppState,
@@ -20,7 +20,11 @@ use crate::{
         time::{AttemptTime, Time},
     },
     db,
-    integrity::{read::flags_of_test, rules::Flag},
+    integrity::{
+        read::flags_of_test,
+        reviews::{ClaudeFlag, current_flags},
+        rules::Flag,
+    },
 };
 
 /// Longest look back of `handed_in_since_minutes`: a week.
@@ -65,6 +69,9 @@ pub struct StudentRow {
     /// The integrity rules' flags, strongest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flags: Vec<FlagView>,
+    /// The flags of your own integrity review, strongest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub claude_flags: Vec<ClaudeFlagView>,
     /// The teacher's page of the student's work.
     pub link: String,
 }
@@ -78,12 +85,14 @@ struct Stored {
 }
 
 /// What the answer is built from: the students, the attempts' times and
-/// the clock they were read at, the flags by attempt.
+/// the clock they were read at, the rules' flags and Claude Code's by
+/// attempt.
 type Read = (
     Vec<Stored>,
     HashMap<i64, Time>,
     i64,
     HashMap<i64, Vec<Flag>>,
+    HashMap<i64, Vec<ClaudeFlag>>,
 );
 
 /// Reads test `params.test_id` as it stands now.
@@ -96,7 +105,7 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
     }
     let mut connection = (state.pool.acquire().await).map_err(|e| failed("read a test", &e))?;
     let title = test_title(&mut connection, params.test_id).await?;
-    let (rows, times, now_ms, mut flags) = read(&mut connection, params.test_id)
+    let (rows, times, now_ms, mut flags, mut claude) = read(&mut connection, params.test_id)
         .await
         .map_err(|error| failed("read a test", &*error))?;
     let app = app_address(state);
@@ -111,6 +120,7 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
                 return None;
             }
             let flags = (row.attempt_id).and_then(|attempt| flags.remove(&attempt));
+            let claude = (row.attempt_id).and_then(|attempt| claude.remove(&attempt));
             Some(StudentRow {
                 link: work_link(&app, params.test_id, row.student_id),
                 student_id: row.student_id,
@@ -119,6 +129,7 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
                 part: row.part,
                 handed_in_at: handed_in_ms.map(local_time),
                 flags: FlagView::all(&flags.unwrap_or_default()),
+                claude_flags: ClaudeFlagView::all(&claude.unwrap_or_default()),
             })
         })
         .collect();
@@ -147,6 +158,7 @@ async fn read(connection: &mut PgConnection, test: i64) -> Result<Read, db::Erro
     .await?;
     let (times, now_ms) = times(&mut *connection, Attempts::OfTest(test)).await?;
     let flags = flags_of_test(connection, test).await?;
+    let claude = current_flags(connection, None, Some(test)).await?;
     let rows = (rows.into_iter())
         .map(|row| Stored {
             student_id: row.student_id,
@@ -155,7 +167,7 @@ async fn read(connection: &mut PgConnection, test: i64) -> Result<Read, db::Erro
             part: row.part,
         })
         .collect();
-    Ok((rows, times, now_ms, flags))
+    Ok((rows, times, now_ms, flags, claude))
 }
 
 /// When `time` stopped for good: no minutes wait for the student.

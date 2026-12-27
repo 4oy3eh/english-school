@@ -4875,8 +4875,15 @@
       "Behaviour": {
         "type": "object",
         "description": "How a student behaved during their attempt.",
-        "required": ["flags", "events"],
+        "required": ["flags", "claude_flags", "events"],
         "properties": {
+          "claude_flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaudeFlag"
+            },
+            "description": "The current flags of Claude Code's integrity review, strongest\nfirst; empty when none."
+          },
           "events": {
             "type": "array",
             "items": {
@@ -5024,6 +5031,51 @@
             "format": "int64",
             "description": "Seconds the skill holds the job; after that it goes to the next\nprovider and its result is refused.",
             "minimum": 0
+          }
+        }
+      },
+      "ClaudeFlag": {
+        "type": "object",
+        "description": "A current flag of Claude Code's review.",
+        "required": ["id", "sign", "confidence", "evidence", "during_test", "model_id", "at"],
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When, RFC 3339 in UTC."
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence",
+            "description": "How sure."
+          },
+          "during_test": {
+            "type": "boolean",
+            "description": "Raised while the attempt's time still ran, before the peers were\ndone."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "What was seen, with the numbers, in Claude's words."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The flag's id."
+          },
+          "model_id": {
+            "type": "string",
+            "description": "The model that raised it."
+          },
+          "part": {
+            "type": ["string", "null"],
+            "description": "The part's title."
+          },
+          "section_id": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The part the sign is in; none for the whole attempt."
+          },
+          "sign": {
+            "$ref": "#/components/schemas/Sign",
+            "description": "The sign."
           }
         }
       },
@@ -5191,6 +5243,11 @@
           }
         ],
         "description": "A message from a client to the room."
+      },
+      "Confidence": {
+        "type": "string",
+        "description": "How sure Claude is of a sign; never \"certain\".",
+        "enum": ["low", "medium", "high"]
       },
       "ContentExam": {
         "type": "object",
@@ -8450,6 +8507,27 @@
         "description": "How strong a flag is.",
         "enum": ["weak", "medium", "strong"]
       },
+      "Sign": {
+        "type": "string",
+        "description": "A sign of cheating, as the `integrity-review` skill names it (its\nsection 3).",
+        "enum": [
+          "blocked_paste_after_return",
+          "second_device",
+          "answers_known_before_return",
+          "scripted_input",
+          "silence_then_burst",
+          "even_typing",
+          "level_mismatch",
+          "long_even_inserts",
+          "deleted_foreign_text",
+          "pace_inversion",
+          "faster_than_native",
+          "text_before_reading",
+          "answers_without_text",
+          "prompt_injection",
+          "other"
+        ]
+      },
       "Skill": {
         "type": "string",
         "description": "The paper a section belongs to.",
@@ -8892,6 +8970,17 @@
               {
                 "$ref": "#/components/schemas/AttemptTime",
                 "description": "The attempt's time once started."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claude_flag": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Confidence",
+                "description": "The strongest flag of Claude Code's integrity review, if any; it\nnever changes the marks either."
               },
               {
                 "type": "null"

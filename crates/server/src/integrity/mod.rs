@@ -9,12 +9,15 @@
 //! - [`read`]: reading them back, and the strongest flag of each attempt
 //!   of a test;
 //! - [`rules`] with `presence`: the flags, tested in `rules_tests.rs`;
+//! - [`reviews`]: Claude Code's reviews and their flags (step 4a of
+//!   `docs/MCP.md`), written through MCP, read for the teacher;
 //! - `teacher`: the teacher's route of the flags and the events.
 
 pub mod events;
 mod ingest;
 mod presence;
 pub mod read;
+pub mod reviews;
 pub mod rules;
 mod teacher;
 

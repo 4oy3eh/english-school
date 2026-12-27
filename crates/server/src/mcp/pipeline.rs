@@ -3,9 +3,9 @@
 //! ([`read_work`]), so it says what the teacher's page says.
 //!
 //! The steps the app stores today: the marks by the key, Writing marked by
-//! the AI or by hand, the feedback written and approved. The cheating
-//! review per part (step 4) and the key's proposals (step 5) join when
-//! their tables exist (`docs/MCP.md`).
+//! the AI or by hand, Claude Code's integrity review of the whole attempt
+//! (`flag_student`), the feedback written and approved. The key's
+//! proposals (step 5) join when their table exists (`docs/MCP.md`).
 
 use std::collections::HashMap;
 
@@ -16,11 +16,15 @@ use sqlx::PgConnection;
 
 use super::{
     shared::{ToolResult, app_address, failed, test_title, wire_name, work_link},
-    views::{FlagView, is_zero, worth_a_look},
+    views::{ClaudeFlagView, FlagView, is_zero, worth_a_look},
 };
 use crate::{
     AppState, db,
-    integrity::{read::flags_of_test, rules::Flag},
+    integrity::{
+        read::flags_of_test,
+        reviews::{ClaudeFlag, Confidence, current_flags, reviewed_of_test},
+        rules::Flag,
+    },
     results::{
         feedback::FeedbackWork,
         job,
@@ -71,10 +75,17 @@ pub struct PipelineRow {
     /// The integrity rules' flags, strongest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flags: Vec<FlagView>,
+    /// The flags of your own integrity review, strongest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub claude_flags: Vec<ClaudeFlagView>,
+    /// You reviewed the whole attempt for cheating after its time stopped
+    /// (`flag_student` without a part).
+    pub integrity_reviewed: bool,
     /// The next step: `wait_student`, `wait_ai`, `writing_ai_failed` (the
     /// teacher marks it or asks the AI again), `mark_by_hand`,
-    /// `feedback_ai_failed`, `feedback_stale` (ask the AI again),
-    /// `approve_feedback`, `ask_feedback` or `done`.
+    /// `review_integrity` (before the feedback), `feedback_ai_failed`,
+    /// `feedback_stale` (ask the AI again), `approve_feedback`,
+    /// `ask_feedback` or `done`.
     pub next: &'static str,
     /// The teacher's page of the work.
     pub link: String,
@@ -83,10 +94,12 @@ pub struct PipelineRow {
 impl PipelineRow {
     /// Whether the work belongs in the inbox: handed in and not checked to
     /// the end (an AI's job waiting included: Claude Code may be the one to
-    /// do it), or flagged worth a look.
+    /// do it), or flagged worth a look by the rules or by Claude Code.
     #[must_use]
     pub fn in_inbox(&self, flags: &[Flag]) -> bool {
-        !matches!(self.next, "wait_student" | "done") || worth_a_look(flags)
+        !matches!(self.next, "wait_student" | "done")
+            || worth_a_look(flags)
+            || (self.claude_flags.iter()).any(|flag| flag.confidence >= Confidence::Medium)
     }
 }
 
@@ -132,6 +145,8 @@ pub async fn test_rows(
     let mut connection = state.pool.acquire().await?;
     let students = students_of(&mut connection, test).await?;
     let mut flags = flags_of_test(&mut connection, test).await?;
+    let mut claude = current_flags(&mut connection, None, Some(test)).await?;
+    let reviewed = reviewed_of_test(&mut connection, test).await?;
     let app = app_address(state);
     let mut rows = Vec::with_capacity(students.len());
     for (student_id, username, attempt) in students {
@@ -142,9 +157,18 @@ pub async fn test_rows(
         let flags = attempt
             .and_then(|attempt| flags.remove(&attempt))
             .unwrap_or_default();
+        let review = Review {
+            done: attempt.is_some_and(|attempt| reviewed.contains(&attempt)),
+            flags: (attempt.and_then(|attempt| claude.remove(&attempt))).unwrap_or_default(),
+        };
         let link = work_link(&app, test, student_id);
         rows.push((
-            row((student_id, username), work.as_ref(), &flags, link),
+            row(
+                (student_id, username),
+                work.as_ref(),
+                (&flags, &review),
+                link,
+            ),
             flags,
         ));
     }
@@ -173,8 +197,22 @@ async fn students_of(
         .collect())
 }
 
-/// The row of `student` (id, username) whose `work` is read, with `flags`.
-fn row(student: (i64, String), work: Option<&Work>, flags: &[Flag], link: String) -> PipelineRow {
+/// Claude Code's integrity review of one attempt.
+struct Review {
+    /// The whole attempt was reviewed after its time stopped.
+    done: bool,
+    /// Its current flags.
+    flags: Vec<ClaudeFlag>,
+}
+
+/// The row of `student` (id, username) whose `work` is read, with the
+/// rules' `flags` and Claude Code's `review`.
+fn row(
+    student: (i64, String),
+    work: Option<&Work>,
+    (flags, review): (&[Flag], &Review),
+    link: String,
+) -> PipelineRow {
     let items_waiting = work.map_or(0, |work| work.skills.iter().map(|s| s.waiting).sum());
     let stage = match work {
         None => "not_started",
@@ -194,7 +232,7 @@ fn row(student: (i64, String), work: Option<&Work>, flags: &[Flag], link: String
         *count.entry(task.ai.as_str()).or_default() += 1;
         count
     });
-    let next = next_step(stage, &ai_states, items_waiting, feedback);
+    let next = next_step(stage, &ai_states, items_waiting, (review.done, feedback));
     PipelineRow {
         student_id: student.0,
         username: student.1,
@@ -203,6 +241,8 @@ fn row(student: (i64, String), work: Option<&Work>, flags: &[Flag], link: String
         writing,
         feedback,
         flags: FlagView::all(flags),
+        claude_flags: ClaudeFlagView::all(&review.flags),
+        integrity_reviewed: review.done,
         next,
         link,
     }
@@ -228,12 +268,14 @@ pub fn feedback_state(feedback: Option<&FeedbackWork>) -> &'static str {
 }
 
 /// The next step of a work at `stage` whose Writing tasks are in the AI
-/// states `writing` (counted), with `items_waiting` and its `feedback`.
+/// states `writing` (counted), with `items_waiting`, whether its integrity
+/// was `reviewed` and its `feedback`. The review comes before the feedback
+/// (the owner's order of the checking), unless the feedback is approved.
 fn next_step(
     stage: &str,
     writing: &HashMap<&str, usize>,
     items_waiting: u32,
-    feedback: &str,
+    (reviewed, feedback): (bool, &str),
 ) -> &'static str {
     let has = |state: &str| writing.get(state).is_some_and(|count| *count > 0);
     match stage {
@@ -242,11 +284,12 @@ fn next_step(
         _ if has("failed") => "writing_ai_failed",
         _ if items_waiting > 0 => "mark_by_hand",
         _ => match feedback {
+            "approved" => "done",
+            _ if !reviewed => "review_integrity",
             "ai_writing" => "wait_ai",
             "ai_failed" => "feedback_ai_failed",
             "stale" => "feedback_stale",
             "to_approve" => "approve_feedback",
-            "approved" => "done",
             _ => "ask_feedback",
         },
     }

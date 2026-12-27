@@ -122,10 +122,12 @@ async fn one(
     input: &ChangeInput,
 ) -> Result<(Done, Option<i64>), String> {
     let outcome = made(connection, context, &input.change).await?;
+    let given = serde_json::to_value(&input.change).map_err(server("journal a change"))?;
     let entry = Entry {
         batch,
         position,
-        change: &input.change,
+        kind: input.change.kind(),
+        input: &given,
         reason: &input.reason,
         outcome: &outcome,
     };

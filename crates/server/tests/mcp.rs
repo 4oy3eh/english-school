@@ -26,12 +26,13 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 16] = [
+const TOOLS: [&str; 18] = [
     "ai_job_picture",
     "apply_changes",
     "check_changes",
     "fail_ai_job",
     "finish_ai_job",
+    "flag_student",
     "inbox",
     "lesson_status",
     "list_students",
@@ -43,6 +44,7 @@ const TOOLS: [&str; 16] = [
     "test_results",
     "test_status",
     "undo_action",
+    "withdraw_flag",
 ];
 
 #[tokio::test]
@@ -97,7 +99,7 @@ async fn a_page_in_a_browser_is_refused() -> Result<(), db::Error> {
 }
 
 #[tokio::test]
-async fn lists_the_tools_read_only_but_the_ai_jobs_and_changes() -> Result<(), db::Error> {
+async fn lists_the_tools_read_only_but_the_ai_jobs_changes_and_flags() -> Result<(), db::Error> {
     let app = App::start().await?;
     let listed = call(&app, "tools/list", json!({})).await?;
     let tools = listed["tools"].as_array().ok_or("no tools")?;
@@ -109,7 +111,14 @@ async fn lists_the_tools_read_only_but_the_ai_jobs_and_changes() -> Result<(), d
     assert_eq!(names, TOOLS);
     for tool in tools {
         let name = tool["name"].as_str().unwrap_or_default();
-        let writes = name.ends_with("_ai_job") || name == "apply_changes" || name == "undo_action";
+        let writes = name.ends_with("_ai_job")
+            || [
+                "apply_changes",
+                "undo_action",
+                "flag_student",
+                "withdraw_flag",
+            ]
+            .contains(&name);
         assert_eq!(tool["annotations"]["readOnlyHint"], !writes, "{tool}");
         if writes {
             // An undo deletes what a batch added, such as a new student.

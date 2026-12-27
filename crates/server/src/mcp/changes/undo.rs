@@ -1,7 +1,8 @@
 //! `undo_action`: one change or a whole batch put back to the values
 //! before it, the last change first, all or none. A change whose values
 //! something else altered since is refused. `give_time` is never undone;
-//! in a batch it is kept and the answer says so.
+//! in a batch it is kept and the answer says so. The flags' writes
+//! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -18,7 +19,10 @@ use super::{
 use crate::{
     AppState,
     ai::jobs::MAX_MODEL_ID,
-    mcp::shared::{ToolResult, app_address},
+    mcp::{
+        flags,
+        shared::{ToolResult, app_address},
+    },
 };
 
 /// The input of `undo_action`.
@@ -197,6 +201,9 @@ async fn one(
     context: &Context,
     action: &Action,
 ) -> Result<String, String> {
+    if matches!(action.kind.as_str(), "flag_student" | "withdraw_flag") {
+        return flags::undo(connection, action).await;
+    }
     let change: Change =
         serde_json::from_value(action.input.clone()).map_err(server("read a journalled change"))?;
     let (before, after): (&Value, &Value) = (&action.before, &action.after);

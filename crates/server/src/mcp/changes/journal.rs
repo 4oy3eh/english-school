@@ -1,10 +1,12 @@
 //! The journal of Claude Code's changes (`mcp_batches`, `mcp_actions`):
 //! written in the batch's transaction, read and marked by `undo_action`.
+//! The flags' writes (`mcp::flags`) are journalled here too, one change
+//! per batch.
 
 use serde_json::Value;
 use sqlx::PgConnection;
 
-use super::{Change, outcome::Outcome};
+use super::outcome::Outcome;
 
 /// A change as the journal keeps it.
 #[derive(Debug)]
@@ -44,8 +46,10 @@ pub struct Entry<'a> {
     pub batch: i64,
     /// Its place in the batch, from 0.
     pub position: usize,
+    /// The change's kind, such as `set_mark` or `flag_student`.
+    pub kind: &'a str,
     /// The change as given.
-    pub change: &'a Change,
+    pub input: &'a Value,
     /// Why.
     pub reason: &'a str,
     /// What it did.
@@ -56,7 +60,7 @@ pub struct Entry<'a> {
 ///
 /// # Errors
 ///
-/// Fails when the database fails or the change does not serialize.
+/// Fails when the database fails or the position does not fit.
 pub async fn record(
     connection: &mut PgConnection,
     entry: Entry<'_>,
@@ -66,8 +70,8 @@ pub async fn record(
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
         entry.batch,
         i16::try_from(entry.position)?,
-        entry.change.kind(),
-        serde_json::to_value(entry.change)?,
+        entry.kind,
+        entry.input,
         entry.reason.trim(),
         entry.outcome.before,
         entry.outcome.after
