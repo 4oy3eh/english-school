@@ -3,6 +3,20 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — MCP server, step 6: a student's colouring as a picture
+
+- `colouring_work` draws a student's colouring (Movers) as a PNG: the
+  strokes under the line art as the student saw it (the line art
+  multiplied over them, as on the page), with the key's guidance, the
+  palette, the mark now and counts: ink per colour, all ink, and the share
+  of ink outside every outlined area. Claude Code looks at it, marks each
+  point of the key by the owner's rules, and sends the mark as a
+  `set_mark` change. The tool only reads; Claude Code calls it without
+  asking.
+- The picture is drawn with `tiny-skia` (BSD-3-Clause), the new
+  dependency; CSS colour names come from a table of our own. Line art
+  that is not PNG is said in the answer, without a picture.
+
 ## 2026-12-27 — MCP server, step 7: reset an attempt, free a name, lift a login wait
 
 - `reset_attempt` (a change of `apply_changes`) gives a student a new

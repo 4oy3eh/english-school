@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 5 and 7 to 9 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 9 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -364,6 +364,46 @@ reading the answers and recording the decision go through MCP tools.
   logins live in memory. The wait is lifted only once the batch is
   committed, never by `check_changes`.
 
+## Step 6: what was found (2026-12-27)
+
+- **The rasteriser is `tiny-skia` 0.12** (BSD-3-Clause, the linebender
+  project; 51M downloads in 90 days, pushed 2026-12-13, 32 contributors,
+  the top one 246 of 320 commits; about 200 KiB in a binary by its
+  README; it adds `png`, `fdeflate`, `arrayvec`, `arrayref`,
+  `strict-num`, a second `miniz_oxide`). It strokes paths with round caps
+  and joins, blends with Multiply, and decodes and encodes PNG. The line
+  art is a PNG or JPEG, GIF, WebP picture, not SVG (the importer refuses
+  SVG), so no SVG parser is needed. Considered: `resvg` 0.51
+  (Apache/MIT, draws through tiny-skia anyway, so we would write an SVG
+  string for it to parse back, and it brings usvg and every decoder);
+  `image` + `imageproc` (every format, but `image` pulls moxcms and
+  rayon and `imageproc` has no smooth thick strokes with round caps);
+  `raqote` (last push 2025-02, 51k downloads: weak); `vello_cpu` (active
+  but 0.x with a changing API). Sources: the crates' pages on crates.io,
+  <https://github.com/linebender/tiny-skia>,
+  <https://github.com/linebender/resvg>.
+- **PNG line art only.** Every colouring line art in the content
+  repository is PNG; a JPEG, GIF or WebP one gets a `problem` in the
+  answer and no picture. Adding `image` with those decoders is an hour.
+- **CSS colour names from a table of our own**, the 148 names of CSS
+  Color 4 generated from the specification's table: `csscolorparser`
+  has one maintainer (297 of 321 commits). A colour a browser cannot draw
+  (a crafted answer) is invisible on the student's page, so it is not
+  drawn here either and comes fenced with 0 %.
+- **The answer is a text block and an image**, no `structuredContent` and
+  no output schema, as `ai_job_picture` (step 2). The PNG's longest side
+  is at most 1568 px, Claude's standard vision tier
+  (<https://platform.claude.com/docs/en/build-with-claude/vision>), so it
+  is never scaled again.
+- **The counts**: ink per colour in percent of the picture, after later
+  strokes and the eraser took it away (a second canvas holds each
+  pixel's colour number, drawn without smoothing); "outside" is ink on
+  pixels reached from the picture's edge without crossing a line (a pixel
+  darker than a light grey), in percent of the ink. A frame around the
+  whole scene makes it small: the answer says the picture decides.
+- **The mark now is in the answer** (`awarded`, `by_teacher`), so Claude
+  sees whether a teacher marked it before sending a `set_mark`.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -450,7 +490,7 @@ The changes `apply_changes` takes:
 |---|---|---|---|---|
 | `key_mismatches` | 0 | test, student or all → each answer the key marked wrong, **grouped by item and answer** across students: question, key, accepted variants, part (Listening, Reading), how many gave it | reading works one by one | built (step 5): gap answers only, those a teacher marked left out |
 | `propose_key_answer` | 2 | test, item, answer, reason → a proposal waiting for the teacher | nothing (new) | built (step 5): a list of proposals per call, one *key check*; an empty list records "nothing should count" |
-| `colouring_work` | 0 | test, student, item → **a PNG** of the strokes over the line art, the key's guidance, the palette, and counts (ink per colour, share of ink outside every outlined area) | the teacher looking at each picture | proposed |
+| `colouring_work` | 0 | test, student, item → **a PNG** of the strokes over the line art, the key's guidance, the palette, and counts (ink per colour, share of ink outside every outlined area) | the teacher looking at each picture | built (step 6) |
 
 **A wrong answer that should count goes to the key as a proposal**
 (owner, 2026-12-26, option b). Claude proposes it with the reason (a
@@ -464,9 +504,9 @@ The app has the list of waiting proposals on the test's results (step 5).
 teacher (`ColourTask`), so no rule can mark it: Claude looks at the
 picture. `colouring_work` draws the strokes under the line art as the
 student saw it; Claude marks each point of the key and sends the total as
-a `set_mark` change, the reason naming each point. Drawing the PNG needs
-an SVG rasteriser in Rust (to be researched: licence and activity,
-`research` skill). The owner's rules (2026-12-26), from real cases:
+a `set_mark` change, the reason naming each point. The PNG is drawn with
+`tiny-skia` (step 6, "Step 6: what was found"). The owner's rules
+(2026-12-26), from real cases:
 
 - The point is for **the object the key names**. Colour that belongs to
   another object does not earn it: the key asked for a pink cloud above
@@ -638,7 +678,7 @@ None now. The owner is thinking of more tools; each is added here as
    teacher's list of proposals on the test's results, where a proposal is
    approved (through "add this answer to the key") or rejected;
    `pipeline_status` and `inbox` show the key check.
-6. `colouring_work` with the rasteriser.
+6. Built (2026-12-27): `colouring_work` with the rasteriser (`tiny-skia`).
 7. Built (2026-12-27): `reset_attempt` (a new route and migration),
    `free_student_name`, `unlock_student`; what was decided is under
    "Step 7: what was found".
