@@ -293,7 +293,7 @@ impl From<std::io::Error> for StoreError {
 }
 
 /// `name`, or with `-2`, `-3`, ... before its extension when `taken` has it.
-fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
+pub(super) fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
     if !taken.contains(name) {
         return name.to_owned();
     }

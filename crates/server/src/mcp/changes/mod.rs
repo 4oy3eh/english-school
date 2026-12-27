@@ -16,13 +16,17 @@ mod accounts;
 mod batch;
 mod feedback;
 pub(super) mod journal;
+mod lessons;
 mod marks;
 mod members;
 pub(super) mod outcome;
+mod roster;
 mod similar;
 #[cfg(test)]
 mod similar_tests;
+mod tests;
 mod time;
+mod times;
 mod undo;
 
 use schemars::JsonSchema;
@@ -83,6 +87,18 @@ pub enum Change {
     /// when picking their name from a test's list; optionally into groups
     /// and tests.
     AddStudent(AddStudent),
+    /// A new test on a published exam for students or a group, in a window
+    /// or on site. Undone while nobody joined it.
+    CreateTest(CreateTest),
+    /// A lesson room on a published exam for students or a group, run by a
+    /// teacher: a mock exam (an on-site test) or answered together. It
+    /// opens once the batch is applied. Cannot be undone: the teacher ends
+    /// it in the app.
+    OpenLesson(OpenLesson),
+    /// When a test in a window opens and closes, or an on-site test started
+    /// now or stopped. Shows how many students are writing now. A stop
+    /// cannot be undone.
+    SetTestTimes(SetTestTimes),
 }
 
 impl Change {
@@ -97,6 +113,9 @@ impl Change {
             Self::SetTestStudents(_) => "set_test_students",
             Self::SetGroupStudents(_) => "set_group_students",
             Self::AddStudent(_) => "add_student",
+            Self::CreateTest(_) => "create_test",
+            Self::OpenLesson(_) => "open_lesson",
+            Self::SetTestTimes(_) => "set_test_times",
         }
     }
 }
@@ -207,6 +226,136 @@ pub struct AddStudent {
     /// Tests to give the student.
     #[serde(default)]
     pub tests: Vec<i64>,
+}
+
+/// Who sits a test or joins a lesson: students, a group's students now,
+/// or both; at least one student.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct Sitters {
+    /// Students, each with the name you expect.
+    #[serde(default)]
+    pub students: Vec<Named>,
+    /// A group, by the id `list_students` gives: its students now (a later
+    /// change of the group does not follow).
+    pub group: Option<i64>,
+}
+
+/// The input of `create_test`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct CreateTest {
+    /// Title, such as "A2 Key for group 1".
+    pub title: String,
+    /// The exam's id; it must be published.
+    pub exam: i64,
+    /// The papers sat, such as `["listening"]`; left out: every paper of the
+    /// exam.
+    #[serde(default)]
+    pub papers: Vec<String>,
+    /// The whole test's minutes, 1 to 600; left out: the exam's minutes of
+    /// the papers.
+    pub minutes: Option<u16>,
+    /// Who sits it.
+    #[serde(flatten)]
+    pub who: Sitters,
+    /// `true`: everyone at once, on site; the test waits for "Start now"
+    /// (`set_test_times`) and has no window. Left out: in a window, from
+    /// `opens` until `closes`, each student starting when they like.
+    #[serde(default)]
+    pub on_site: bool,
+    /// In a window: students join from this time: `now`, or
+    /// `YYYY-MM-DD HH:MM` in the school's local time, optionally with an
+    /// offset such as `+02:00`.
+    pub opens: Option<String>,
+    /// In a window: until before this time, in the same form, after `opens`
+    /// and later than now.
+    pub closes: Option<String>,
+    /// In a window: the readable part of the students' link, lowercase
+    /// latin letters and digits joined by dashes, such as `a2-0900`; left
+    /// out: the exam's level.
+    pub link_name: Option<String>,
+}
+
+/// How a lesson's room answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonMode {
+    /// Every student sits the papers alone as an on-site test with its
+    /// server timer, then the room checks together.
+    MockExam,
+    /// One answer per question for the whole room, no timer.
+    Together,
+}
+
+/// Who moves through the parts of a mock exam.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonPace {
+    /// Each student moves freely, as in a test.
+    Student,
+    /// Every student sees the part the teacher shows.
+    Teacher,
+}
+
+/// Who may switch parts, play and check in a lesson answered together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonControl {
+    /// Only the teacher.
+    Teacher,
+    /// The teacher and every student.
+    Everyone,
+}
+
+/// The input of `open_lesson`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct OpenLesson {
+    /// The exam's id; it must be published.
+    pub exam: i64,
+    /// Who joins.
+    #[serde(flatten)]
+    pub who: Sitters,
+    /// `mock_exam` or `together`.
+    pub mode: LessonMode,
+    /// A mock exam: the papers sat; left out: every paper of the exam.
+    #[serde(default)]
+    pub papers: Vec<String>,
+    /// A mock exam: the minutes, 1 to 600; left out: the exam's minutes of
+    /// the papers.
+    pub minutes: Option<u16>,
+    /// A mock exam: `student` (left out) or `teacher`.
+    pub pace: Option<LessonPace>,
+    /// Answered together: `teacher` (left out) or `everyone`.
+    pub control: Option<LessonControl>,
+    /// The username of the teacher who runs the room; left out: the only
+    /// teacher account.
+    pub teacher: Option<String>,
+}
+
+/// What `set_test_times` does to an on-site test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OnSiteAction {
+    /// Everyone's time starts now.
+    StartNow,
+    /// Every attempt still running is handed in and the test closes.
+    Stop,
+}
+
+/// The input of `set_test_times`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SetTestTimes {
+    /// The test's id.
+    pub test: i64,
+    /// A test in a window: when it opens, `now` or `YYYY-MM-DD HH:MM` in the
+    /// school's local time (an offset such as `+02:00` allowed); left out:
+    /// as it is.
+    pub opens: Option<String>,
+    /// A test in a window: when it closes, in the same form; `now` closes
+    /// it at once and ends the time of every student writing; left out: as
+    /// it is.
+    pub closes: Option<String>,
+    /// An on-site test: `start_now` or `stop`.
+    pub on_site: Option<OnSiteAction>,
 }
 
 /// The answer of `apply_changes` and `check_changes`.
