@@ -3,6 +3,98 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-27 — e2e: one test per exam section
+
+- `exam-items.spec.ts` checks each section of the made-up exam (sideways
+  scroll, axe, Impeccable) in a test of its own, with the default 30 s,
+  instead of all eight in one test with 120 s. That test took 53 s alone
+  and timed out in the local gate under load (2026-12-27, phone and
+  desktop). Its trace showed where the time went: Impeccable's detector,
+  about 5.5 s a section, in a process of its own and so outside the trace;
+  axe took under 1 s. The detector's time grows with the page's DOM and
+  CSS, so the sections now spread over the workers instead.
+
+## 2026-12-27 — MCP server, step 2: AI jobs, also on a server
+
+- Four MCP tools for the app's AI jobs: `next_ai_job` takes the oldest job
+  whose turn is Claude Code's, `ai_job_picture` gives a picture of the job
+  as an image, `finish_ai_job` sends the result (a result of the wrong
+  shape comes back with the reason, and the job stays held) and
+  `fail_ai_job` passes the job to the next provider. They call the queue's
+  own functions, so the lease, the result checks and the `ai_calls` rows
+  are as before.
+- The `ai-worker` skill takes its jobs through these tools instead of curl.
+  The HTTP routes stay for a build without the tools, and the skill keeps a
+  section for them.
+- `school-server` in `.mcp.json` reaches the app on a server through an ssh
+  tunnel, with the server's token copied to a file outside the repository
+  (`.claude/mcp/README.md`). `/mcp` stays loopback only.
+- `DECISIONS.md`: "a skill takes its jobs over HTTP with curl" is replaced.
+
+## 2026-12-27 — dev-db: no Windows Firewall prompt
+
+- `dev-db` picks the database's port on `127.0.0.1` itself.
+  `postgresql_embedded` 0.22 picks it by binding `0.0.0.0`, and Windows
+  Firewall asked whether `dev-db.exe` may accept network connections once
+  for every new build path: every worktree has its own `target/`, so every
+  new worktree asked again. The server has done the same since its
+  embedded database came (`free_local_port` in `crates/server/src/db.rs`).
+
+## 2026-12-27 — e2e: traces from CI, closed contexts, repeatable names
+
+- CI keeps `web/test-results` (the traces of the failed end-to-end tests)
+  as the `e2e-test-results` download when the gate fails. A failure of
+  `students.spec.ts` "a group is made, edited and deleted" [phone] in CI
+  (PR #80) left no trace: the dialog after the second "Delete" never
+  opened, and about 200 runs here (quiet, CPU slowed 6 times, 2 cores,
+  16 workers) did not repeat it.
+- That test waits for each dialog to close before it opens the group's
+  menu again. Its trace showed the menu clicked while "Edit the group" and
+  "Delete the group?" were still fading out (a click intercepted by the
+  closing dialog). This closes the overlap; it is not a proven fix.
+- `anonymousPage`, a fixture of `test` in `web/e2e/accounts.ts`, opens the
+  contexts of `logInAs` and of `pick.spec.ts` and closes them when the test
+  ends. Playwright closes only its own `context` fixture: each login left a
+  student's running test open in the worker's browser until the worker
+  ended, about 18 pages per worker in a full run.
+- `nameOf` adds the repeat's number under `--repeat-each`: repeats of a
+  test ran side by side with the same names, and the server refused the
+  second group ("Another group has this name"), so a test could not be run
+  many times at once. `cards.spec.ts` and `editor.spec.ts` name things
+  without `nameOf` and still collide under `--repeat-each`.
+
+## 2026-12-27 — MCP server, step 1: read-only tools
+
+- `/mcp` on the app's port (`crates/server/src/mcp/`, SDK `rmcp` 3.17.0):
+  stateless Streamable HTTP, plain JSON answers; only from this PC (also
+  behind the reverse proxy) and with the AI worker token; `Host` and
+  `Origin` checked, so a browser page cannot call it.
+- Nine level 0 tools: `inbox`, `lesson_status`, `list_tests`,
+  `test_status`, `pipeline_status`, `student_work`, `list_students`,
+  `student_tests`, `test_results`. Every answer is structured content and
+  the same JSON as text, a student's text comes fenced, every answer about
+  a student's test carries the link of the teacher's page, a wrong input
+  says what to change.
+- `.mcp.json` gains the `school` server; `.claude/mcp/headers.mjs` gives
+  Claude Code the token from the data directory (`headersHelper`); the
+  tools are allowed by name in `.claude/settings.json`.
+- `docs/MCP.md`: what step 1 found (token, structured content, limits);
+  `behaviour_timeline` moves to step 4.
+- `integrity::read::flags_of_test` gives every flag of a test's attempts;
+  the test app of the integration tests has a worker token.
+
+## 2026-12-27 — Docs-only gate
+
+- A change that touches only `*.md` files runs the docs gate
+  (`mise run check-docs`: rumdl, typos, betterleaks, large files, agnix),
+  about a minute instead of about 16 in CI. `mise run check` picks the gate
+  from the changed files (`scripts/changed-scope.sh`, `scripts/check.sh`);
+  the old gate is `mise run check-full`.
+- CI's `check` and `exe` jobs always run and pick the gate first, so the
+  required check still reports; on a docs-only change they skip the Rust,
+  web and exe steps.
+- New check in both gates: no file over 500 KB (`mise run large-files`).
+
 ## 2026-12-26 — The student-report skill
 
 - `.claude/skills/student-report/`: Claude Code writes the short Russian
@@ -27,6 +119,119 @@ followed by bullet points.
   exact phrases only.
 - `export.sh` exports the tests' attempts, marked items and newest feedback
   in a read-only transaction; `gather.py` builds one JSON per attempt.
+
+## 2026-12-26 — integrity-review: answers known before the return, pace inversion
+
+- `returns`: each read question answered within 2 s after a return from
+  2 s or more away, with the time the student had for it before leaving
+  against the time a fast reader (250 words a minute) needs for its prompt
+  and options. Three or more right and too fast is a strong sign: the
+  answers came from where the student went (owner's rule, 2026-12-26).
+- `pace`: each read part's time against the same part in the other
+  attempts, as an index and in words a minute; a part of separate
+  questions is timed by the median gap between answers, a long text from
+  first seen to its last question. Slower than the peers on the separate
+  questions, much faster on the long texts and faster than a native reader
+  is a pace inversion: another reader or process did the long parts.
+- Peers come from other groups and versions too: a question is matched by
+  its content without the id, a part by sharing half its questions
+  (`parts` and `returns` count peers right the same way). `SKILL.md` gives
+  the query that finds them; the skill reads the owner's rules and cases in
+  the content repository first.
+- Fix: time away no longer counts while another page of the test is in
+  front. A second tab left hidden in the background made the whole span
+  "away" in `parts`, `where` and the new reports.
+- "Known limits" moves from `SKILL.md` to `limits.md` beside it, which
+  the skill reads before the report: with the owner's verdicts (steps 0
+  and 7) and the new reports, `SKILL.md` went over the 5000 tokens the
+  Agent Skills spec recommends (agnix).
+
+## 2026-12-26 — MCP server spec (draft)
+
+- `docs/MCP.md`: what MCP is, the decisions so far (protocol 2026-07-28,
+  the `rmcp` SDK, inside the server at `/mcp`, loopback only, the worker
+  token, goal-shaped tools), four levels of tools, the journal with undo,
+  the dangers with their answers, the proposed tools for tests, checking
+  (key mismatches, Movers colouring, Writing), AI jobs, content and
+  reports and the build order.
+- The owner's answers in it: writes go in batches the owner approves once
+  (`apply_changes`); a wrong answer that should count becomes a key
+  proposal the teacher approves in the app; Claude may approve and
+  rewrite feedback; the Movers colouring rules from real cases (the point
+  is for the object the key names; a small neighbour caught in the colour
+  gives 0.5); adding a forgotten student without a password, and to a
+  group.
+- Small tools that chain (classmates, then their results), every answer
+  with a test and a student carries the link of its results page, and the
+  tools `student_tests` (every test of a student, newest first) and
+  `test_results`; `list_students` finds a student's classmates.
+- Changes for a test's times (open or close now), a new test, a lesson
+  room, a password reset that frees the name (no password through
+  Claude), lifting a login wait; lessons and new tests from the bank or
+  generated (`find_exam_parts`, `compose_exam_draft`, generation by a
+  skill into the content repository); mistakes, explanations and cards
+  split into a skill and two draft tools; TODO for cards; Claude's ideas
+  (`inbox`, `lesson_status`, `app_address`).
+- `docs/IDEAS.md`: feedback in the student's own language, logins from
+  the student's name.
+- `inbox` and `lesson_status` approved; explanations per topic later,
+  learnt from the teacher's own; cheating checks part by part during the
+  test, with Claude's flags written into the app (`flag_student`,
+  `withdraw_flag`, a `review_flags` table) and the timeline numbers
+  computed by the server instead of `export.sh` and `review.py`.
+- `docs/PLAN.md`, `docs/IDEAS.md`, `docs/DECISIONS.md` point to it.
+
+## 2026-12-26 — integrity-review learns from the owner
+
+- `.claude/skills/integrity-review/`: before it weighs any sign, the skill
+  reads the owner's verdicts on past cases and the rules distilled from
+  them, in the private content repository
+  (`../english-school-content/students/integrity/`, `cases.md` and
+  `rules.md`: they name students). A rule there overrides a default sign,
+  and the report names the rule. After the owner decides on a new review,
+  the skill appends the case there, the owner's words quoted verbatim, and
+  updates the rules when the reasoning adds one. Without the content
+  repository it says so and uses its default signs.
+- `docs/PLAN.md`: item 1 of "Next, in order" done.
+
+## 2026-12-26 — README for recruiters
+
+- `README.md` rewritten for people reviewing the project: what it is and
+  the exam it ran, iteration 1 in Python and what it taught us, why Rust
+  and TypeScript, the school's problems and what the product does for
+  each, tests built per class, catching cheating (what is recorded, the
+  flags, the `integrity-review` skill, generic example patterns, what is
+  deliberately not treated as cheating), finding weak spots (done and
+  planned kept apart), how Claude Code writes the code under the spec and
+  the gate, engineering highlights, status. The commands and the backups
+  section moved under "Run it".
+
+## 2026-12-26 — Backups: hourly dumps, retention, restore (step 6.1a)
+
+- The server dumps its database (`pg_dump -Fc`, the sessions' rows left
+  out) into `backups/` of its data folder a minute after the start and
+  then whenever the newest dump is over an hour old and the data changed
+  (the WAL position moved); and before migrations run on a database that
+  has some applied (`before-migration-00NN`). Each dump has an info file
+  with its size, SHA-256, last migration, Postgres version, WAL position
+  and every table's rows, taken in the snapshot it was dumped from.
+  Written as `.partial` and renamed; one log line per run; a failure is
+  kept in memory and in `backups/last-failure.json` and never stops the
+  server. With `DATABASE_URL` backups are off unless `PG_BIN_DIR` is set.
+- Retention keeps the newest dump of each of the last 24 hours, 14 days
+  and 12 months that have one (local time; a gap does not count), the
+  last 5 dumps before a migration, the last 3 before a restore and always
+  the newest.
+- `restore <file>` (server stopped) checks the dump against its info
+  file, refuses one of migrations this app does not have, dumps the
+  current database, restores into a database of its own, checks its
+  migrations and row counts, then puts it in place and keeps the replaced
+  one as `english_school_replaced_<time>`; the exam files' id sequence
+  moves past the files on disk. A dump of the exam server (no info file)
+  restores too. `backups` lists the dumps.
+- `tests/backup.rs` restores a filled database into an empty data folder;
+  a damaged dump and one of a newer app are refused. The exe smoke test
+  waits for the exe's first backup and restores it.
 
 ## 2026-12-26 — Behaviour logs: the paragraphs of a long text on screen (step 3.5c)
 

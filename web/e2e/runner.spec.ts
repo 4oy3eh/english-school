@@ -10,9 +10,9 @@
 // and where they were (step 3.5b): every part shown, the review too, every
 // question opened, and the device's screen once per browser; and which
 // paragraphs of a long text stayed on screen (step 3.5c).
-import { type Browser, type Page, expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { createStudent, logInAs, nameOf } from "./accounts.ts";
+import { type AnonymousPage, createStudent, logInAs, nameOf } from "./accounts.ts";
 import { axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
@@ -55,8 +55,8 @@ async function giveTest(
 }
 
 /** Logs a new student in; their first page. */
-async function logInStudent(browser: Browser, username: string): Promise<Page> {
-  const page = await logInAs(browser, username, PASSWORD);
+async function logInStudent(anonymousPage: AnonymousPage, username: string): Promise<Page> {
+  const page = await logInAs(anonymousPage, username, PASSWORD);
   await expect(page.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   return page;
 }
@@ -105,14 +105,14 @@ async function expectClean(page: Page, cdpPort: number, what: string): Promise<v
 
 test("a student answers, reloads mid-test, reviews and hands in", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("rita", testInfo);
   const title = nameOf("Runner hand in", testInfo);
   await giveTest(page, title, await createStudent(page, username, PASSWORD), 3 * HOUR_MS);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   await startTest(student, title);
   await expect(student.getByText("Time left: 30 min")).toBeVisible();
 
@@ -170,13 +170,13 @@ interface AttemptJson {
 
 test("a single choice's letters follow the order shown; the answer is the option's key", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("lina", testInfo);
   const title = nameOf("Runner letters", testInfo);
   await giveTest(page, title, await createStudent(page, username, PASSWORD), 3 * HOUR_MS);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   // The made-up question keeps its printed order (A Open, B Closed); the
   // attempt is served with its options reversed, as a shuffle may give them.
   let attemptUrl = "";
@@ -206,7 +206,7 @@ test("a single choice's letters follow the order shown; the answer is the option
 
 test("the time runs out, the teacher gives more and the student goes on", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("timur", testInfo);
@@ -214,7 +214,7 @@ test("the time runs out, the teacher gives more and the student goes on", async 
   const studentId = await createStudent(page, username, PASSWORD);
   // Logged in first: the test closes 20 s after it is made, and the close
   // time cuts its minutes, so its time runs out then.
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   const testId = await giveTest(page, title, studentId, 20_000);
   await startTest(student, title);
   await expect(student.getByText(/Time left: 0:\d\d/)).toBeVisible();
@@ -290,14 +290,14 @@ async function recordedEvents(page: Page, testId: number, studentId: number): Pr
 
 test("the runner records leaving, pastes and answers; a refused paste is a signal for the teacher", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("irina", testInfo);
   const title = nameOf("Runner integrity", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   await startTest(student, title);
   await student.getByRole("radio", { name: /Closed/ }).click();
   await leaveAndReturn(student);
@@ -351,14 +351,14 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
 
 test("the runner records every part shown, the questions opened and the device once", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("yulia", testInfo);
   const title = nameOf("Runner places", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   await startTest(student, title);
   await openPart(student, "Reading Part 2");
   await student.getByRole("combobox", { name: "Who likes tea?" }).focus();
@@ -420,14 +420,14 @@ test("the runner records every part shown, the questions opened and the device o
 
 test("typing on right after leaving the window is recorded, though Writing's answers are thinned", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("kira", testInfo);
   const title = nameOf("Runner thinning", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   await startTest(student, title);
   await openPart(student, "Writing Part 1");
   const text = student.getByRole("textbox", { name: "Write 25 words." });
@@ -491,7 +491,7 @@ function pageClock(page: Page): Promise<number> {
 
 test("the runner records the paragraphs of a long text that stayed on screen, only those", async ({
   page,
-  browser,
+  anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("oksana", testInfo);
@@ -499,7 +499,7 @@ test("the runner records the paragraphs of a long text that stayed on screen, on
   const exam = await longTextExam(page);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS, ["reading_writing"], exam.id);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   await startTest(student, title);
   const passage = student.locator("[data-passage]");
 
@@ -602,7 +602,7 @@ function reported(page: Page, action: string) {
 
 test("the recordings play in order, a reload keeps the limit, a failed one is skipped", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -610,7 +610,7 @@ test("the recordings play in order, a reload keeps the limit, a failed one is sk
   const title = nameOf("Runner listening", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   await giveTest(page, title, studentId, 3 * HOUR_MS, ["listening"]);
-  const student = await logInStudent(browser, username);
+  const student = await logInStudent(anonymousPage, username);
   // Part 1's recording plays; Part 4's is missing, as a broken file would be.
   await student.route("**/assets/talk.mp3", (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(4) }),

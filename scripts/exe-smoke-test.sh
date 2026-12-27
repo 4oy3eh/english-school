@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Starts dist/english-school.exe as on a clean Windows machine and checks it
-# serves the app; then kills it and starts it again, as after a crash, with
-# its Postgres left running. Prints both start times. Run it through
-# `mise run exe-smoke-test` after `mise run exe`.
+# serves the app and waits for its first backup; then kills it and starts
+# it again, as after a crash, with its Postgres left running; then kills it
+# again, restores that backup with `restore` and starts it once more: the
+# shipped pg_dump and pg_restore and their DLLs work. Prints the start
+# times. Run it through `mise run exe-smoke-test` after `mise run exe`.
 #
 # LOCALAPPDATA points to an empty temporary folder, so the exe unpacks
 # Postgres and creates its database from scratch, and nothing of an earlier
@@ -90,11 +92,35 @@ start
 echo "first start (unpack Postgres, create the database): $STARTUP s"
 check_app
 
+# The first backup comes about a minute after the start.
+BACKUPS="$DATA_ROOT/EnglishSchool/backups"
+waited=$SECONDS
+until compgen -G "$BACKUPS/english_school-*-hourly.dump" >/dev/null; do
+  if ((SECONDS - waited > 240)); then
+    echo "no backup after 240 s" >&2
+    exit 1
+  fi
+  sleep 2
+done
+DUMP="$(compgen -G "$BACKUPS/english_school-*-hourly.dump" | head -n 1)"
+echo "first backup after $((SECONDS - waited)) s: $(basename "$DUMP")"
+
 # A crash: the exe dies without stopping its Postgres.
 kill -9 "$SERVER_PID"
 wait "$SERVER_PID" 2>/dev/null || true
 SERVER_PID=""
 start
 echo "start after a crash (Postgres left running): $STARTUP s"
+check_app
+
+# Another crash, then the restore of the exe's own backup, which stops the
+# Postgres left running first.
+kill -9 "$SERVER_PID"
+wait "$SERVER_PID" 2>/dev/null || true
+SERVER_PID=""
+LOCALAPPDATA="$DATA_ROOT" "$EXE" restore "$DUMP" >>"$LOG" 2>&1
+grep -q "database restored" "$LOG"
+start
+echo "start after a restore: $STARTUP s"
 check_app
 echo "smoke test passed"

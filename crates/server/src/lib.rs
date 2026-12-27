@@ -7,6 +7,7 @@ pub mod ai;
 pub mod assignments;
 pub mod attempts;
 pub mod auth;
+pub mod backup;
 pub mod client;
 pub mod db;
 pub mod exams;
@@ -19,6 +20,7 @@ pub mod integrity;
 pub mod lessons;
 pub mod link_throttle;
 pub mod login;
+pub mod mcp;
 pub mod network;
 pub mod results;
 pub mod students;
@@ -137,8 +139,9 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 }
 
 /// Builds the application router with every route of the server, behind the
-/// session and login middleware. The exe (feature `bundle`) serves the
-/// embedded web app for every other path. Serve it with
+/// session and login middleware, and the MCP server at `/mcp` ([`mcp`]).
+/// The exe (feature `bundle`) serves the embedded web app for every other
+/// path. Serve it with
 /// `into_make_service_with_connect_info::<SocketAddr>()`, so that
 /// [`client::ClientAddr`] knows the peer.
 pub fn router(state: AppState) -> Router {
@@ -149,7 +152,9 @@ pub fn router(state: AppState) -> Router {
         .merge(api_routes);
     #[cfg(feature = "bundle")]
     let routes = routes.fallback(frontend::serve);
-    routes.with_state(state).layer(login_layer)
+    // `/mcp` needs no session: it signs in with the worker token.
+    let mcp = mcp::router(state.clone());
+    routes.with_state(state).layer(login_layer).merge(mcp)
 }
 
 /// Health probe: `ok` while the process serves requests and the database

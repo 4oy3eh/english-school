@@ -161,6 +161,13 @@ impl Rooms {
         }
     }
 
+    /// Every open room, newest first.
+    pub fn all(&self) -> Vec<Arc<Room>> {
+        let mut rooms: Vec<_> = lock(&self.rooms).values().cloned().collect();
+        rooms.sort_by_key(|room| std::cmp::Reverse(room.id));
+        rooms
+    }
+
     /// The rooms `user_id` may join, newest first.
     pub fn joinable_by(&self, user_id: i64) -> Vec<Arc<Room>> {
         let mut rooms: Vec<_> = lock(&self.rooms)

@@ -15,6 +15,16 @@
         "--output-dir",
         ".playwright-mcp"
       ]
+    },
+    "school": {
+      "type": "http",
+      "url": "${SCHOOL_MCP_URL:-http://127.0.0.1:8080/mcp}",
+      "headersHelper": "node .claude/mcp/headers.mjs"
+    },
+    "school-server": {
+      "type": "http",
+      "url": "${SCHOOL_SERVER_MCP_URL:-http://127.0.0.1:8099/mcp}",
+      "headersHelper": "node .claude/mcp/headers.mjs --server"
     }
   }
 }

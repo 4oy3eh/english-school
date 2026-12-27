@@ -29,6 +29,13 @@ pub const SKILL_LEASE: Duration = Duration::from_mins(15);
 /// while it works on one.
 pub const SKILL_PRESENT_FOR: Duration = SKILL_LEASE;
 
+/// Longest model id a provider may report, in characters (as `ai_calls`
+/// allows).
+pub const MAX_MODEL_ID: usize = 200;
+
+/// Longest failure message a skill may send, in characters.
+pub const MAX_ERROR: usize = 2000;
+
 /// The failure written when a lease runs out.
 pub const LEASE_RAN_OUT: &str = "the provider did not finish the job before its lease ran out";
 

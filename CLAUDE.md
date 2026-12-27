@@ -26,6 +26,7 @@ mise run setup          # frontend dependencies (web/)
 mise run web-e2e-setup  # browser of the end-to-end tests (once; the gate needs it)
 hk install --mise       # git hooks (hk.pkl)
 mise run check          # THE quality gate — must pass before every commit and PR
+mise run check-full     # the full gate, whatever changed
 mise run fix            # safe autofixes (rustfmt, clippy --fix, oxfmt, oxlint, typos, rumdl)
 cargo run -p server     # backend on 127.0.0.1:8080 (SERVER_ADDR to change), embedded Postgres
 mise run db-prepare     # after changing a query or migration: regenerate .sqlx/ and commit it
@@ -47,6 +48,12 @@ when one fails). Delete that lock file when no git process is running.
   (`docs/adopt.md`). A new check is proven to fail once before it is trusted.
 - `mise run check` must pass before every commit and every PR; CI runs the same
   command. Tool versions are pinned in `mise.toml`.
+- `mise run check` picks the gate by the change against `origin/main` (CI: the
+  pull request's base): only `*.md` files run `check-docs` (rumdl, typos,
+  betterleaks, large files, agnix), anything else runs `check-full`. Generated
+  and config files (`web/openapi.json`, `.sqlx/`, `mise.toml`, ...) are not
+  docs. Never `paths-ignore` a required check: skipped, it stays pending and
+  blocks the merge (`docs/DECISIONS.md`, "Docs-only gate").
 - Linter rules are never disabled to get green: no `#[allow(...)]` or
   `oxlint-disable` without the rule name and a reason comment, no rule dropped
   from `Cargo.toml`, `clippy.toml` or the oxlint config to pass.

@@ -99,14 +99,14 @@ async function openSection(page: Page, title: string, flag = ""): Promise<void> 
 
 test("the teacher marks the writing and turns a wrong answer right", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("rosa", testInfo);
   const title = nameOf("Results", testInfo);
   const testId = await giveTest(page, title, await createStudent(page, username, PASSWORD));
-  const student = await logInAs(browser, username, PASSWORD);
+  const student = await logInAs(anonymousPage, username, PASSWORD);
   await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   await handIn(student, testId, {
     "What does the sign say?": "A",
@@ -176,7 +176,7 @@ async function publishedCopy(page: Page): Promise<number> {
 
 test("the teacher adds a student's answer to the key", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -184,7 +184,7 @@ test("the teacher adds a student's answer to the key", async ({
   const username = nameOf("tomas", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, nameOf("Key", testInfo), studentId, examId);
-  const student = await logInAs(browser, username, PASSWORD);
+  const student = await logInAs(anonymousPage, username, PASSWORD);
   await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   await handIn(student, testId, { "There is a lot of ___.": "rivalry" });
 
@@ -231,14 +231,14 @@ async function markWriting(page: Page, testId: number, studentId: number, each: 
 
 test("the teacher prints a student's report with the Cambridge scale", async ({
   page,
-  browser,
+  anonymousPage,
   cdpPort,
 }, testInfo) => {
   test.setTimeout(120_000);
   const username = nameOf("pavel", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, nameOf("Report", testInfo), studentId);
-  const student = await logInAs(browser, username, PASSWORD);
+  const student = await logInAs(anonymousPage, username, PASSWORD);
   await expect(student.getByRole("heading", { level: 1, name: "Flashcards" })).toBeVisible();
   const text = "Dear Ann, see you on Tuesday at the shop.";
   await handIn(student, testId, {

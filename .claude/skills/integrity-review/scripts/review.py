@@ -6,6 +6,8 @@
     python -X utf8 review.py DIR replay ATTEMPT [ITEM]  # every revision of a text
     python -X utf8 review.py DIR listening ATTEMPT  # answers during or after the recording
     python -X utf8 review.py DIR timeline ATTEMPT   # every event with its gap, part and question
+    python -X utf8 review.py DIR returns ATTEMPT    # answers right after a return, faster than reading
+    python -X utf8 review.py DIR pace ATTEMPT       # each part's pace against the peers, inversion
     python -X utf8 review.py DIR where ATTEMPT --from 10:41:05 --to 10:45:47
                                                     # where the student was between two times
     python -X utf8 review.py DIR devices            # every browser: its attempts, screen, model
@@ -28,12 +30,20 @@ first words of the paragraphs from `sections.csv`. Paragraphs part at blank
 lines, or at single line breaks in a text without any (`paragraphs`, the
 same rule as the runner's `reading.ts`). Exports without the file or the
 columns still load.
+
+Peers are every other attempt in the folder that had the same question or
+part, whatever its group or version: a question is matched by its content
+without the id (`content_key`), a part by sharing at least half its
+questions (`same_parts`). Export the other groups that took the same test
+with the suspect, and they become the baseline too.
 """
 
 import argparse
 import collections
 import csv
 import datetime as dt
+import itertools
+import json
 import re
 import statistics
 from dataclasses import dataclass, field
@@ -50,6 +60,29 @@ BLANK_LINE = re.compile(f"{SPACE}*\n{SPACE}*\n{SPACE}*")
 LINE_BREAK = re.compile(f"{SPACE}*\n{SPACE}*")
 # Words of a paragraph's start shown in a report.
 FIRST_WORDS = 6
+WORD = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*")
+# Reading speed of a fast reader: adult native silent reading is 238 words a
+# minute for non-fiction, 260 for fiction (Brysbaert 2019, 190 studies).
+FAST_WPM = 250
+# Seconds to find the option and click it, on top of reading.
+CLICK_SECONDS = 2.0
+# A part with a text of at least this many words is read as a whole before
+# its questions; a shorter part is a run of questions that stand alone.
+LONG_TEXT = 100
+# Share of a part's questions another part must have to be the same part.
+SAME_PART = 0.5
+# Share of a long part's questions answered before its time counts, and of
+# right answers before its speed counts as a sign.
+MOST_ANSWERED = 0.8
+MOSTLY_RIGHT = 0.8
+# A pace inversion: this much slower than the peers on separate questions,
+# and this much faster on long texts. Set on the 33 attempts of the winter
+# 2026 exam, where honest students kept their ratio near 1.
+SLOWER = 1.3
+FASTER = 0.7
+# A part's title before its subtitle: `Reading Part 1 – Question 3` is part
+# of `Reading Part 1`, whose questions each have a section of their own.
+SUBTITLE = re.compile(r"\s+[–—-]\s+")
 
 
 @dataclass
@@ -126,6 +159,11 @@ class Data:
             empty for an export made before it).
         devices: Device id to what is known of it across the attempts:
             `attempts`, `loads`, `agents` and the `device_info` row.
+        keys: Item id to its content without the id (`content_key`): the
+            same question in another group's or version's test has the
+            same key under another id.
+        twins: Content key to every item id that has it.
+        parsed: Item id to its content, parsed.
     """
 
     items: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -142,6 +180,9 @@ class Data:
     titles: dict[str, str] = field(default_factory=dict)
     texts: dict[str, str] = field(default_factory=dict)
     devices: dict[str, dict] = field(default_factory=dict)
+    keys: dict[str, str] = field(default_factory=dict)
+    twins: dict[str, set[str]] = field(default_factory=dict)
+    parsed: dict[str, dict] = field(default_factory=dict)
 
 
 def rows(folder: Path, name: str) -> list[dict[str, str]]:
@@ -156,6 +197,22 @@ def rows(folder: Path, name: str) -> list[dict[str, str]]:
     """
     with (folder / f"{name}.csv").open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
+
+
+def content_key(content: dict) -> str:
+    """An item's content without its id, as one comparable string.
+
+    Each group's test gives its items ids of its own (`lvb11630-q1`,
+    `geb1730-q1`), so the same Cambridge question taken by two groups is
+    found by what it asks, not by its id.
+
+    Args:
+        content: The item's content, parsed.
+
+    Returns:
+        The content without `id`, keys sorted.
+    """
+    return json.dumps({key: value for key, value in content.items() if key != "id"}, sort_keys=True, ensure_ascii=False)
 
 
 def stamp(text: str) -> dt.datetime:
@@ -215,6 +272,10 @@ def load(folder: Path) -> Data:
         data.items[row["item_id"]] = row
         data.own.setdefault(row["attempt_id"], []).append(row["item_id"])
         data.titles[row["section_id"]] = row["title"]
+        data.parsed[row["item_id"]] = json.loads(row["content"])
+        key = content_key(data.parsed[row["item_id"]])
+        data.keys[row["item_id"]] = key
+        data.twins.setdefault(key, set()).add(row["item_id"])
     raw = rows(folder, "events")
     data.events = place_events(raw)
     data.devices = gather_devices(raw)
@@ -455,10 +516,13 @@ def visits(data: Data, attempt: str) -> list[tuple[str, dt.datetime, dt.datetime
 
 
 def away_between(data: Data, attempt: str, start: dt.datetime, end: dt.datetime) -> float:
-    """Seconds of a span the page was hidden or the window had lost focus.
+    """Seconds of a span no page of the test was visible and focused.
 
-    Away lasts until both are back, as the server's rules count it; a
-    reload ends an absence of the page before it.
+    Each page is away while hidden or blurred; the student is away while
+    every open page is. A page load forgets the pages before it (a reload
+    closed them); one of them that sends an event again, a second tab, is
+    counted from that event on, so a tab left hidden in the background does
+    not make the student away.
 
     Args:
         data: The export.
@@ -469,29 +533,29 @@ def away_between(data: Data, attempt: str, start: dt.datetime, end: dt.datetime)
     Returns:
         The seconds away within the span.
     """
+    flags = {"hidden": ("hidden", True), "visible": ("hidden", False), "blur": ("blurred", True), "focus": ("blurred", False)}
+    pages: dict[str, dict[str, bool]] = {}
     total = 0.0
-    pages: dict[str, dict] = {}
+    since: dt.datetime | None = None
 
-    def close(page: dict, at: dt.datetime) -> None:
-        nonlocal total
-        if page["since"] is not None:
-            total += max(0.0, (min(at, end) - max(page["since"], start)).total_seconds())
-        page.update(hidden=False, blurred=False, since=None)
+    def overlap(begin: dt.datetime, until: dt.datetime) -> float:
+        return max(0.0, (min(until, end) - max(begin, start)).total_seconds())
 
     for event in data.events.get(attempt, []):
         if event.kind == "page_load":
-            for page in pages.values():
-                close(page, event.at)
-        page = pages.setdefault(event.page, {"hidden": False, "blurred": False, "since": None})
-        flags = {"hidden": ("hidden", True), "visible": ("hidden", False), "blur": ("blurred", True), "focus": ("blurred", False)}
-        if event.kind not in flags:
-            continue
-        name, value = flags[event.kind]
-        page[name] = value
-        if (page["hidden"] or page["blurred"]) and page["since"] is None:
-            page["since"] = event.at
-        elif not (page["hidden"] or page["blurred"]):
-            close(page, event.at)
+            pages.clear()
+        page = pages.setdefault(event.page, {"hidden": False, "blurred": False})
+        if event.kind in flags:
+            name, value = flags[event.kind]
+            page[name] = value
+        present = any(not (state["hidden"] or state["blurred"]) for state in pages.values())
+        if not present and since is None:
+            since = event.at
+        elif present and since is not None:
+            total += overlap(since, event.at)
+            since = None
+    if since is not None:
+        total += overlap(since, end)
     return total
 
 
@@ -593,7 +657,10 @@ def report_away(data: Data, attempt: str, offset: dt.timedelta) -> None:
 
 
 def peer_share(data: Data, item_id: str, attempt: str) -> str:
-    """How many other attempts of the folder got the item right.
+    """How many other attempts of the folder got the same question right.
+
+    The same question is matched by content (`Data.twins`), so the peers
+    include other groups and versions that had it.
 
     Args:
         data: The export.
@@ -603,10 +670,11 @@ def peer_share(data: Data, item_id: str, attempt: str) -> str:
     Returns:
         Such as `1/4`, or `-` when no other attempt has the item.
     """
+    same = data.twins.get(data.keys.get(item_id, ""), {item_id})
     others = [
         mark
         for (other, item), mark in data.marks.items()
-        if item == item_id and other != attempt and mark["awarded"] != ""
+        if item in same and other != attempt and mark["awarded"] != ""
     ]
     right = sum(1 for mark in others if float(mark["awarded"]) >= float(mark["max_marks"]))
     return f"{right}/{len(others)}" if others else "-"
@@ -695,6 +763,424 @@ def report_parts(data: Data, attempt: str, offset: dt.timedelta) -> None:
     review = stay_text(data, attempt, "")
     if review:
         print(f"{'review':44}{review}")
+
+
+def words(text: str) -> int:
+    """Counts the words of a text.
+
+    Args:
+        text: Any text.
+
+    Returns:
+        Its words: letters and digits, with inner apostrophes and hyphens.
+    """
+    return len(WORD.findall(text))
+
+
+def item_words(data: Data, item_id: str) -> int:
+    """Words a student reads in a question: its prompt and its options.
+
+    A picture (a notice in an image) has no words here, so the count is a
+    floor.
+
+    Args:
+        data: The export.
+        item_id: The item.
+
+    Returns:
+        The words of the prompt and the options' texts.
+    """
+    parsed = data.parsed[item_id]
+    texts = [parsed.get("prompt") or ""]
+    texts += [option.get("text") or "" for option in parsed.get("options") or [] if isinstance(option, dict)]
+    return sum(words(text) for text in texts)
+
+
+def read_item(data: Data, item_id: str) -> bool:
+    """Whether an item is a question read on screen, not heard or written.
+
+    Args:
+        data: The export.
+        item_id: The item.
+
+    Returns:
+        False for Listening, Writing and any text answer with a word minimum.
+    """
+    item = data.items.get(item_id)
+    if item is None or item["skill"] in ("listening", "writing"):
+        return False
+    return "word_min" not in data.parsed[item_id]
+
+
+def right_by_key(data: Data, attempt: str, item_id: str) -> bool | None:
+    """Whether the key accepts the final answer, before any teacher's change.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item_id: The item.
+
+    Returns:
+        True or False, or None when the item has no marks.
+    """
+    mark = data.marks.get((attempt, item_id))
+    if not mark or mark["max_marks"] == "":
+        return None
+    given = mark["by_key"] if mark.get("by_key", "") != "" else mark["awarded"]
+    return given != "" and float(given) >= float(mark["max_marks"])
+
+
+@dataclass
+class Return:
+    """An answer given within seconds of coming back to the test.
+
+    Attributes:
+        left: When the page was hidden or the window lost focus.
+        kind: `hidden` or `blur`.
+        away: Seconds away.
+        delay: Seconds from the return to the answer.
+        item_id: The question answered.
+        before: Seconds the student had on screen for that question before
+            leaving: since the last answer to another question, the part
+            shown or the page load, away time left out.
+        needed: Seconds a fast reader needs to read the question and click.
+    """
+
+    left: dt.datetime
+    kind: str
+    away: float
+    delay: float
+    item_id: str
+    before: float
+    needed: float
+
+
+def reading_start(events: list[Event], item_id: str) -> dt.datetime:
+    """Where the student could start reading a question, at the latest.
+
+    Args:
+        events: The attempt's events before the leave, in time order.
+        item_id: The question answered after the return.
+
+    Returns:
+        The last answer to another question, part shown or page load; the
+        first event when there is none.
+    """
+    for event in reversed(events):
+        if event.kind in ("part", "page_load") or (event.kind == "answer" and event.item_id != item_id):
+            return event.at
+    return events[0].at
+
+
+def fast_returns(data: Data, attempt: str, within: float, least_away: float) -> list[Return]:
+    """Every read question answered within seconds after a return.
+
+    A leave that starts while the student is already away (`hidden` and
+    `blur` of one switch) counts once.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        within: Most seconds from the return to the answer.
+        least_away: Fewest seconds away that count.
+
+    Returns:
+        The returns in time order.
+    """
+    events = data.events.get(attempt, [])
+    found: list[Return] = []
+    away_until = None
+    for index, event in enumerate(events):
+        if event.kind not in LEAVE or (away_until is not None and event.at < away_until):
+            continue
+        back = next((e for e in events[index + 1 :] if e.kind in (LEAVE[event.kind], "page_load")), None)
+        if back is None:
+            break
+        away_until = back.at
+        away = (back.at - event.at).total_seconds()
+        answer = next((e for e in events[index + 1 :] if e.at >= back.at and e.kind == "answer"), None)
+        if away < least_away or answer is None or not read_item(data, answer.item_id):
+            continue
+        delay = (answer.at - back.at).total_seconds()
+        if delay > within:
+            continue
+        start = reading_start(events[:index] or [event], answer.item_id)
+        before = (event.at - start).total_seconds() - away_between(data, attempt, start, event.at)
+        needed = item_words(data, answer.item_id) / FAST_WPM * 60 + CLICK_SECONDS
+        found.append(Return(event.at, event.kind, away, delay, answer.item_id, before, needed))
+    return found
+
+
+def report_returns(data: Data, attempt: str, offset: dt.timedelta, within: float = 2.0) -> None:
+    """Prints answers given right after a return, faster than reading allows.
+
+    The owner's rule (2026-12-26): the student leaves the test, comes back
+    and within a second or two clicks the right answer to a question there
+    was no time to read before leaving. Once is chance; again and again
+    means the answers were known before the return.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        offset: Local time minus UTC.
+        within: Most seconds from the return to the answer.
+    """
+    found = fast_returns(data, attempt, within, least_away=2.0)
+    flagged_right = 0
+    for one in found:
+        right = right_by_key(data, attempt, one.item_id)
+        short = one.before < one.needed
+        if short and right:
+            flagged_right += 1
+        print(
+            f"{(one.left + offset):%H:%M:%S} {one.kind:6} away {one.away:5.1f}s, answer +{one.delay:.1f}s  "
+            f"{question_name(data, one.item_id):40} {item_words(data, one.item_id):3} words: "
+            f"{one.before:5.1f}s on it before leaving, reading needs {one.needed:4.1f}s  "
+            f"{'right' if right else 'wrong' if right is False else '?':5} peers right "
+            f"{peer_share(data, one.item_id, attempt):5}{'  << too fast' if short else ''}"
+        )
+    verdict = "strong: 3 or more" if flagged_right >= 3 else "isolated: fewer than 3"
+    print(f"returns answered right faster than reading: {flagged_right} of {len(found)} returns ({verdict})")
+
+
+def read_parts(data: Data, attempt: str) -> dict[str, tuple[str, ...]]:
+    """The read parts of an attempt, its sections grouped by the part's title.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+
+    Returns:
+        The part's title (before any subtitle) to its section ids, in order.
+    """
+    parts: dict[str, list[str]] = {}
+    for item_id in data.own.get(attempt, []):
+        if not read_item(data, item_id):
+            continue
+        section = data.items[item_id]["section_id"]
+        sections = parts.setdefault(SUBTITLE.split(data.items[item_id]["title"], maxsplit=1)[0], [])
+        if section not in sections:
+            sections.append(section)
+    return {title: tuple(sections) for title, sections in parts.items()}
+
+
+def part_ids(data: Data, attempt: str, sections: tuple[str, ...]) -> list[str]:
+    """The read questions of one part of an attempt.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        sections: The part's section ids.
+
+    Returns:
+        Its item ids that `read_item` accepts, in order.
+    """
+    return [i for i in data.own.get(attempt, []) if data.items[i]["section_id"] in sections and read_item(data, i)]
+
+
+def same_parts(data: Data, attempt: str, sections: tuple[str, ...]) -> list[tuple[str, tuple[str, ...]]]:
+    """The same part in the other attempts: other groups and versions too.
+
+    Two parts are the same when at least half the questions of the smaller
+    one have the same content (`Data.keys`).
+
+    Args:
+        data: The export.
+        attempt: The attempt whose part it is.
+        sections: The part's section ids.
+
+    Returns:
+        (attempt id, its section ids) of each match in another attempt.
+    """
+    mine = {data.keys[i] for i in part_ids(data, attempt, sections)}
+    matches = []
+    for other in data.own:
+        if other == attempt:
+            continue
+        for other_sections in read_parts(data, other).values():
+            theirs = {data.keys[i] for i in part_ids(data, other, other_sections)}
+            if mine and theirs and len(mine & theirs) >= SAME_PART * min(len(mine), len(theirs)):
+                matches.append((other, other_sections))
+    return matches
+
+
+def part_seconds(data: Data, attempt: str, sections: tuple[str, ...], long: bool) -> float | None:
+    """Time a part took, measured so that two students compare fairly.
+
+    A part with a long text: from first seen to the first answer of its
+    last question, away time left out, once most of its questions have an
+    answer. A part of separate questions: the median gap between the first
+    answers of its questions, away time left out, so the first question
+    (finding one's way, the warm-up) and one long idle pause do not count.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        sections: The part's section ids.
+        long: Whether the part has a long text.
+
+    Returns:
+        The seconds (per question for a part of separate questions), or
+        None with too few answers or no first view.
+    """
+    ids = set(part_ids(data, attempt, sections))
+    first: dict[str, dt.datetime] = {}
+    for event in data.events.get(attempt, []):
+        if event.kind == "answer" and event.item_id in ids:
+            first.setdefault(event.item_id, event.at)
+    times = sorted(first.values())
+    seen = min((data.seen[(attempt, s)] for s in sections if (attempt, s) in data.seen), default=None)
+    if long and seen is not None and len(times) >= MOST_ANSWERED * len(ids):
+        return (times[-1] - seen).total_seconds() - away_between(data, attempt, seen, times[-1])
+    if not long and len(times) >= 3:
+        gaps = [(b - a).total_seconds() - away_between(data, attempt, a, b) for a, b in itertools.pairwise(times)]
+        return statistics.median(gaps)
+    return None
+
+
+@dataclass
+class Pace:
+    """One part's pace against the same part in the other attempts.
+
+    Attributes:
+        title: The part's title.
+        long: Whether it has a long text (`LONG_TEXT` words or more).
+        seconds: Its time (`part_seconds`), or None.
+        peers: The peers' times.
+        wpm: Words read a minute: the text and the questions for a long
+            part, one question for a part of separate questions.
+        right: Questions the key accepts, and the part's questions.
+        peers_right: The peers' share of right answers, or None.
+    """
+
+    title: str
+    long: bool
+    seconds: float | None
+    peers: list[float]
+    wpm: float | None
+    right: tuple[int, int]
+    peers_right: float | None
+
+    def index(self) -> float | None:
+        """Its time over the peers' median time.
+
+        Returns:
+            Such as 0.5 for twice as fast as the peers, or None without a
+            time or peers.
+        """
+        if self.seconds is None or not self.peers:
+            return None
+        return self.seconds / statistics.median(self.peers)
+
+
+def part_pace(data: Data, attempt: str, title: str, sections: tuple[str, ...]) -> Pace:
+    """Measures one part and the same part in the other attempts.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        title: The part's title.
+        sections: The part's section ids.
+
+    Returns:
+        The part's pace.
+    """
+    ids = part_ids(data, attempt, sections)
+    text_words = sum(words(data.texts.get(section, "")) for section in sections)
+    long = text_words >= LONG_TEXT
+    seconds = part_seconds(data, attempt, sections, long)
+    peers, shares = [], []
+    for other, other_sections in same_parts(data, attempt, sections):
+        theirs = part_seconds(data, other, other_sections, long)
+        if theirs is not None:
+            peers.append(theirs)
+        marks = [right_by_key(data, other, i) for i in part_ids(data, other, other_sections)]
+        known = [mark for mark in marks if mark is not None]
+        if known:
+            shares.append(sum(known) / len(known))
+    counts = [item_words(data, i) for i in ids]
+    read = text_words + sum(counts) if long else statistics.mean(counts)
+    wpm = read / seconds * 60 if seconds else None
+    right = sum(1 for i in ids if right_by_key(data, attempt, i))
+    return Pace(title, long, seconds, peers, wpm, (right, len(ids)), statistics.mean(shares) if shares else None)
+
+
+def pace_line(pace: Pace) -> str:
+    """One part's pace as a report line.
+
+    Args:
+        pace: The part's pace.
+
+    Returns:
+        The line.
+    """
+    kind = "text" if pace.long else "items"
+    own = f"{pace.seconds:6.0f}s" if pace.seconds is not None else "     -"
+    unit = "" if pace.long else "/q"
+    index = pace.index()
+    peers = f"peers {len(pace.peers)} median {statistics.median(pace.peers):5.0f}s{unit}" if pace.peers else "no peers"
+    rate = f"{pace.wpm:4.0f} wpm" if pace.wpm else "   - wpm"
+    share = f" peers right {pace.peers_right:.0%}" if pace.peers_right is not None else ""
+    ratio = f"x{index:.2f}" if index is not None else "x -"
+    return (
+        f"{pace.title[:34]:34} {kind:5} {own}{unit:2} {rate}  {peers}  {ratio}  "
+        f"right {pace.right[0]}/{pace.right[1]}{share}"
+    )
+
+
+def mostly_right(pace: Pace) -> bool:
+    """Whether a part's answers are mostly right: speed then means reading.
+
+    Fast and mostly wrong is skimming or guessing, not a sign.
+
+    Args:
+        pace: The part's pace.
+
+    Returns:
+        True when `MOSTLY_RIGHT` of its questions are right.
+    """
+    right, total = pace.right
+    return total > 0 and right >= MOSTLY_RIGHT * total
+
+
+def report_pace(data: Data, attempt: str, offset: dt.timedelta) -> None:
+    """Prints each read part's pace against the peers and a pace inversion.
+
+    An honest reader keeps about the same pace against the peers in every
+    part, and slows down on long texts. Slower than the peers on the short,
+    easy questions and much faster on the long texts, faster than a native
+    reader, is a pace inversion (owner, 2026-12-26): a different reader or
+    process on the long parts, such as an AI on a second device or another
+    person. It does not say which.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        offset: Local time minus UTC (unused: the report has no times).
+    """
+    del offset
+    if not data.texts:
+        print("no sections.csv in the export: long texts are unknown, every part counts as separate questions")
+    paces = [part_pace(data, attempt, title, sections) for title, sections in read_parts(data, attempt).items()]
+    for pace in paces:
+        print(pace_line(pace))
+    fast = [f"{p.title} {p.wpm:.0f} wpm" for p in paces if p.long and p.wpm and p.wpm > FAST_WPM and mostly_right(p)]
+    if fast:
+        print(f"long texts read faster than a fast native reader ({FAST_WPM} wpm): {'; '.join(fast)}")
+    short = [p.index() for p in paces if not p.long and p.index() is not None]
+    long = [p.index() for p in paces if p.long and p.index() is not None and mostly_right(p)]
+    if not short or not long:
+        print("pace inversion: not measurable (needs separate questions and mostly right long texts, with peers)")
+        return
+    short_index, long_index = statistics.median(short), statistics.median(long)
+    fastest = max((p.wpm for p in paces if p.long and p.wpm and mostly_right(p)), default=0.0)
+    inverted = short_index >= SLOWER and long_index <= FASTER
+    verdict = ("YES" if fastest > FAST_WPM else "partly (no long text above native speed)") if inverted else "no"
+    print(
+        f"pace inversion: {verdict}: separate questions x{short_index:.2f} the peers' time, "
+        f"long texts x{long_index:.2f}; fastest long text {fastest:.0f} wpm (fast native {FAST_WPM}); "
+        f"peers per part {min(len(p.peers) for p in paces if p.peers)}-{max(len(p.peers) for p in paces)}"
+    )
 
 
 def flat(text: str) -> str:
@@ -958,7 +1444,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
     parser.add_argument(
-        "report", choices=["away", "parts", "writing", "replay", "listening", "timeline", "where", "devices"]
+        "report",
+        choices=["away", "parts", "writing", "replay", "listening", "timeline", "where", "devices", "returns", "pace"],
     )
     parser.add_argument("attempt", nargs="?", default="")
     parser.add_argument("item", nargs="?", help="replay: one item id (default: every item)")
@@ -984,7 +1471,14 @@ def main() -> None:
             parser.error("where needs --from and --to")
         report_where(data, args.attempt, offset, (args.start, args.end))
     else:
-        reports = {"away": report_away, "parts": report_parts, "listening": report_listening, "timeline": report_timeline}
+        reports = {
+            "away": report_away,
+            "parts": report_parts,
+            "listening": report_listening,
+            "timeline": report_timeline,
+            "returns": report_returns,
+            "pace": report_pace,
+        }
         reports[args.report](data, args.attempt, offset)
 
 
