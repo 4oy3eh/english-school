@@ -27,7 +27,7 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 27] = [
+const TOOLS: [&str; 28] = [
     "ai_job_picture",
     "apply_changes",
     "behaviour_timeline",
@@ -47,6 +47,7 @@ const TOOLS: [&str; 27] = [
     "list_tests",
     "next_ai_job",
     "pipeline_status",
+    "propose_explanation",
     "propose_key_answer",
     "student_report_data",
     "student_tests",
@@ -109,7 +110,8 @@ async fn a_page_in_a_browser_is_refused() -> Result<(), db::Error> {
 }
 
 #[tokio::test]
-async fn lists_the_tools_read_only_but_the_ai_jobs_changes_and_flags() -> Result<(), db::Error> {
+async fn lists_the_tools_read_only_but_the_ai_jobs_changes_flags_and_drafts()
+-> Result<(), db::Error> {
     let app = App::start().await?;
     let listed = call(&app, "tools/list", json!({})).await?;
     let tools = listed["tools"].as_array().ok_or("no tools")?;
@@ -131,6 +133,7 @@ async fn lists_the_tools_read_only_but_the_ai_jobs_changes_and_flags() -> Result
                 "import_exam_draft",
                 "edit_exam_draft",
                 "compose_exam_draft",
+                "propose_explanation",
             ]
             .contains(&name);
         assert_eq!(tool["annotations"]["readOnlyHint"], !writes, "{tool}");

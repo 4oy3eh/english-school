@@ -20,6 +20,7 @@ mod changes;
 mod colouring;
 mod drafts;
 mod exam_parts;
+mod explain;
 mod flags;
 mod guard;
 mod inbox;

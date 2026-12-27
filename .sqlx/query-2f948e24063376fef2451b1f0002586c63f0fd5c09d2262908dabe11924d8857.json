@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_calls (job_id, provider, model_id, latency_ms, outcome)\n         VALUES ($1, 'claude_code', $2, 0, 'done')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2f948e24063376fef2451b1f0002586c63f0fd5c09d2262908dabe11924d8857"
+}

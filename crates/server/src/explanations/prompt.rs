@@ -10,6 +10,7 @@
 //! word limit, drawn short or full per draft to learn which works; it is
 //! about the question, never the student (Kluger and `DeNisi` 1996).
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -32,7 +33,7 @@ pub const TEXT_LIMIT: usize = 2000;
 
 /// The length a draft is asked for: drawn at random per draft, so the
 /// teacher's marks compare the two.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Length {
     /// At most 40 words.
@@ -240,7 +241,7 @@ pub fn prompt(basis: &Basis, place: &str, length: Length, nonce: &str) -> String
 }
 
 /// An explanation in each language a text is shown in.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]
 pub struct Texts {
     /// In English.
     pub en: String,

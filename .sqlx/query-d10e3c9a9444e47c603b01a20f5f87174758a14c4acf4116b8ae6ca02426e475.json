@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.exam_id AS \"exam_id!\", c.level AS \"level!\", c.title AS \"title!\",\n                  c.skill AS \"skill!\", c.stimulus AS \"stimulus!\", c.id AS \"id!\",\n                  c.content AS \"content!\", c.line AS \"line!\", c.number AS \"number!\"\n           FROM (SELECT v.exam_id, v.level, s.title, s.skill, s.stimulus, i.id, i.content,\n                        COALESCE(i.lineage, i.id) AS line,\n                        row_number() OVER (PARTITION BY s.id ORDER BY i.position) AS number\n                 FROM exam_items i\n                 JOIN exam_sections s ON s.id = i.section_id\n                 JOIN exam_versions v ON v.id = s.version_id\n                 WHERE v.state = 'published') c\n           WHERE NOT EXISTS (SELECT 1 FROM explanation_jobs e JOIN ai_jobs j ON j.id = e.job_id\n                             WHERE e.exam_id = c.exam_id AND e.line = c.line\n                               AND j.status <> 'failed')\n           ORDER BY random()",
+  "query": "SELECT c.exam_id AS \"exam_id!\", c.level AS \"level!\", c.title AS \"title!\",\n                  c.skill AS \"skill!\", c.stimulus AS \"stimulus!\", c.id AS \"id!\",\n                  c.content AS \"content!\", c.line AS \"line!\", c.number AS \"number!\"\n           FROM (SELECT v.exam_id, v.level, s.title, s.skill, s.stimulus, i.id, i.content,\n                        COALESCE(i.lineage, i.id) AS line,\n                        row_number() OVER (PARTITION BY s.id ORDER BY i.position) AS number\n                 FROM exam_items i\n                 JOIN exam_sections s ON s.id = i.section_id\n                 JOIN exam_versions v ON v.id = s.version_id\n                 WHERE v.state = 'published') c\n           WHERE NOT EXISTS (SELECT 1 FROM explanation_jobs e JOIN ai_jobs j ON j.id = e.job_id\n                             WHERE e.exam_id = c.exam_id AND e.line = c.line\n                               AND j.status <> 'failed' AND e.withdrawn_at IS NULL)\n           ORDER BY random()",
   "describe": {
     "columns": [
       {
@@ -108,5 +108,5 @@
       null
     ]
   },
-  "hash": "d8165dceed89722551622fdb074d488b16f610bb41cf1721b47f68770ee9360d"
+  "hash": "d10e3c9a9444e47c603b01a20f5f87174758a14c4acf4116b8ae6ca02426e475"
 }

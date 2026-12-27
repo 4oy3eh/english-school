@@ -11,11 +11,15 @@
 //! - `drafts`: the random drafts, the queue the teacher reviews and the
 //!   teacher's mark;
 //! - [`stats`]: the satisfied share and the word counts, as pure functions;
-//! - `approved`: the approved texts of an exam's items, for its preview.
+//! - `approved`: the approved texts of an exam's items, for its preview;
+//! - [`proposed`]: drafts Claude Code writes through MCP
+//!   (`propose_explanation`), stored as done jobs and withdrawn while
+//!   unmarked.
 
 mod approved;
 mod drafts;
 pub mod prompt;
+pub mod proposed;
 pub mod stats;
 
 #[cfg(test)]

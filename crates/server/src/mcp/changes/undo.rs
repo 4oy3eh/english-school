@@ -4,7 +4,8 @@
 //! `free_student_name` and `unlock_student` are never undone; in a batch
 //! they are kept and the answer says so. The flags' writes
 //! (`flag_student`, `withdraw_flag`) are undone by `mcp::flags::undo`, a
-//! key check (`propose_key_answer`) by `mcp::key::undo`. The drafts' writes
+//! key check (`propose_key_answer`) by `mcp::key::undo`, an explanation
+//! draft (`propose_explanation`) by `mcp::explain::undo`. The drafts' writes
 //! (`import_exam_draft`, `edit_exam_draft`, `compose_exam_draft`) are never
 //! undone: a draft reaches no student, and it is edited again or discarded.
 //! Nor are `open_lesson` (the teacher ends the room) and a `set_test_times`
@@ -27,7 +28,7 @@ use crate::{
     AppState,
     ai::jobs::MAX_MODEL_ID,
     mcp::{
-        flags, key,
+        explain, flags, key,
         shared::{ToolResult, app_address},
     },
 };
@@ -233,6 +234,9 @@ async fn one(
     }
     if action.kind == "propose_key_answer" {
         return key::undo(connection, action).await;
+    }
+    if action.kind == "propose_explanation" {
+        return explain::undo(connection, action).await;
     }
     let change: Change =
         serde_json::from_value(action.input.clone()).map_err(server("read a journalled change"))?;
