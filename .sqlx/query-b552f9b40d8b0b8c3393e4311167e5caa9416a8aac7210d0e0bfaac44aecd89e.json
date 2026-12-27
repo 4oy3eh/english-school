@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE feedback_approvals\n             SET feedback = $2, job_id = $3, teacher_id = $4,\n                 approved_at = to_timestamp($5::bigint / 1000.0)\n             WHERE attempt_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Jsonb",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b552f9b40d8b0b8c3393e4311167e5caa9416a8aac7210d0e0bfaac44aecd89e"
+}

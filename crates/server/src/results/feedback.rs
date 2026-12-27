@@ -453,33 +453,60 @@ async fn apply(
 /// attempt, or the status of the refusal.
 async fn change(
     state: &AppState,
-    (id, student_id): (i64, i64),
+    of: (i64, i64),
     teacher: i64,
     action: &Action,
 ) -> Result<Result<i64, StatusCode>, db::Error> {
     let mut transaction = state.pool.begin().await?;
-    let Some(attempt) = attempt_of(&mut transaction, id, student_id).await? else {
+    let changed = change_in(&mut transaction, of, teacher, action).await?;
+    if changed.is_ok() {
+        transaction.commit().await?;
+    }
+    Ok(changed)
+}
+
+/// Approves `feedback` by `teacher` on the work of student `of.1` at test
+/// `of.0` in the caller's transaction, which commits it: the attempt, or
+/// the status of the refusal (`NOT_FOUND`: not started; `CONFLICT`: not
+/// marked; `UNPROCESSABLE_ENTITY`: no text of the AI on the work as it is,
+/// or the text is not on its skills within the limits).
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored exam does not read.
+pub async fn approve_in(
+    connection: &mut PgConnection,
+    of: (i64, i64),
+    teacher: i64,
+    feedback: Feedback,
+) -> Result<Result<i64, StatusCode>, db::Error> {
+    change_in(connection, of, teacher, &Action::Approve(feedback)).await
+}
+
+/// Does `action` in the caller's transaction with the attempt's row held;
+/// the attempt, or the status of the refusal.
+async fn change_in(
+    connection: &mut PgConnection,
+    (id, student_id): (i64, i64),
+    teacher: i64,
+    action: &Action,
+) -> Result<Result<i64, StatusCode>, db::Error> {
+    let Some(attempt) = attempt_of(connection, id, student_id).await? else {
         return Ok(Err(StatusCode::NOT_FOUND));
     };
-    let Some((time, _)) = locked_time(&mut transaction, attempt, true).await? else {
+    let Some((time, _)) = locked_time(connection, attempt, true).await? else {
         return Ok(Err(StatusCode::NOT_FOUND));
     };
-    if marked_stop(&mut transaction, attempt, time)
-        .await?
-        .is_none()
-    {
+    if marked_stop(connection, attempt, time).await?.is_none() {
         return Ok(Err(StatusCode::CONFLICT));
     }
-    let sat = job::sat_attempt(&mut transaction, attempt).await?;
+    let sat = job::sat_attempt(connection, attempt).await?;
     let applied = match action {
-        Action::Approve(feedback) => {
-            approve(&mut transaction, attempt, &sat, feedback, teacher).await?
-        }
-        Action::Ask => ask_again(&mut transaction, attempt, &sat, teacher).await?,
+        Action::Approve(feedback) => approve(connection, attempt, &sat, feedback, teacher).await?,
+        Action::Ask => ask_again(connection, attempt, &sat, teacher).await?,
     };
     if !applied {
         return Ok(Err(StatusCode::UNPROCESSABLE_ENTITY));
     }
-    transaction.commit().await?;
     Ok(Ok(attempt))
 }

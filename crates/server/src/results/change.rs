@@ -12,7 +12,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::Deserialize;
-use sqlx::{PgConnection, Postgres, Transaction};
+use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -52,7 +52,8 @@ struct MarkInput {
 }
 
 /// What a change found wrong.
-enum Refusal {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
     /// No such started student or item of the papers sat.
     NotFound,
     /// The student answers again, or the marks are coming.
@@ -73,7 +74,7 @@ impl From<Refusal> for StatusCode {
 
 /// A change to item `item` of a locked, marked attempt.
 #[derive(Debug, Clone)]
-enum Change {
+pub enum Change {
     /// The teacher's marks.
     Set(f64),
     /// The key's marks again.
@@ -89,6 +90,9 @@ enum Change {
     },
     /// The AI marks the text again after every provider failed.
     AskAi,
+    /// No hand mark, whatever marks the item: undoes the first hand mark
+    /// of an item the key does not mark (`undo_action` of the MCP server).
+    Unset,
 }
 
 /// Sets the marks of an item of a student's work, over the key's.
@@ -312,7 +316,7 @@ async fn ask_ai(
 
 /// The item a change is for, and who makes it.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Target {
+pub struct Target {
     /// Test id.
     pub id: i64,
     /// The student.
@@ -354,35 +358,53 @@ async fn change_work(
     change: &Change,
 ) -> Result<Result<i64, Refusal>, db::Error> {
     let mut transaction = state.pool.begin().await?;
-    let Some(attempt) = attempt_of(&mut transaction, target.id, target.student_id).await? else {
+    let changed = change_in(&mut transaction, target, change).await?;
+    if changed.is_ok() {
+        transaction.commit().await?;
+    }
+    Ok(changed)
+}
+
+/// Stores `change` in the caller's transaction with the attempt's row held, then
+/// marks the attempt again; the attempt, or why it was refused. The caller
+/// commits, or rolls back on a refusal: a refused change may have written.
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored exam does not read.
+pub async fn change_in(
+    connection: &mut PgConnection,
+    target: Target,
+    change: &Change,
+) -> Result<Result<i64, Refusal>, db::Error> {
+    let Some(attempt) = attempt_of(connection, target.id, target.student_id).await? else {
         return Ok(Err(Refusal::NotFound));
     };
-    let Some((time, _)) = locked_time(&mut transaction, attempt, true).await? else {
+    let Some((time, _)) = locked_time(connection, attempt, true).await? else {
         return Ok(Err(Refusal::NotFound));
     };
-    let Some((stopped_ms, graded_ms)) = marked_stop(&mut transaction, attempt, time).await? else {
+    let Some((stopped_ms, graded_ms)) = marked_stop(connection, attempt, time).await? else {
         return Ok(Err(Refusal::NotMarked));
     };
-    let stored = store(&mut transaction, attempt, target, change).await?;
+    let stored = store(connection, attempt, target, change).await?;
     if let Err(refusal) = stored {
         return Ok(Err(refusal));
     }
-    job::mark(&mut transaction, attempt, stopped_ms, Some(graded_ms)).await?;
-    transaction.commit().await?;
+    job::mark(connection, attempt, stopped_ms, Some(graded_ms)).await?;
     Ok(Ok(attempt))
 }
 
 /// Stores `change` for `target` on `attempt`, after checking it applies.
 async fn store(
-    transaction: &mut Transaction<'_, Postgres>,
+    connection: &mut PgConnection,
     attempt: i64,
     target: Target,
     change: &Change,
 ) -> Result<Result<(), Refusal>, db::Error> {
-    let Some(mark) = stored_mark(transaction, attempt, target.item_id).await? else {
+    let Some(mark) = stored_mark(connection, attempt, target.item_id).await? else {
         return Ok(Err(Refusal::NotFound));
     };
-    let applies = check_or_store(transaction, attempt, target, &mark, change).await?;
+    let applies = check_or_store(connection, attempt, target, &mark, change).await?;
     if !applies {
         return Ok(Err(Refusal::Invalid));
     }
@@ -395,10 +417,10 @@ async fn store(
                 awarded,
                 teacher: target.teacher,
             };
-            set_override(transaction, mark).await?;
+            set_override(connection, mark).await?;
             return Ok(Ok(()));
         }
-        Change::Clear => sqlx::query!(
+        Change::Clear | Change::Unset => sqlx::query!(
             "DELETE FROM mark_overrides WHERE attempt_id = $1 AND item_id = $2",
             attempt,
             target.item_id
@@ -414,7 +436,7 @@ async fn store(
             target.teacher
         ),
     };
-    query.execute(&mut **transaction).await?;
+    query.execute(&mut *connection).await?;
     Ok(Ok(()))
 }
 
@@ -434,6 +456,7 @@ async fn check_or_store(
                 && !writing::is_scaled(connection, attempt, target.item_id).await?
         }
         Change::Clear => mark.by_key,
+        Change::Unset => true,
         Change::Pick => mark.written_in_group,
         Change::Subscale { criterion, mark } => {
             let change = SubscaleMark {

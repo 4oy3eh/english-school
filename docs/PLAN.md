@@ -72,7 +72,9 @@ After the exam days the owner set this order. One PR each, a session each.
    built (2026-12-27): `/mcp`, the worker token, `.mcp.json`, the nine
    level 0 tools of group A. Step 2 built (2026-12-27): the AI job tools,
    the `ai-worker` skill on them, `school-server` for an app on a server
-   through an ssh tunnel; step 3 (the journal and `apply_changes`) next.
+   through an ssh tunnel. Step 3 built (2026-12-27): `check_changes`,
+   `apply_changes` and `undo_action` with the journal, as Claude Code's
+   own account; step 4 (cheating checks part by part) next.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM users\n         WHERE id = $1 AND role = 'student' AND password_hash IS NULL\n           AND NOT EXISTS (SELECT 1 FROM exam_attempts WHERE student_id = $1)\n         RETURNING username",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a6cd8c7367092ea49d5fe2bea9c33e4e64ad7f31ea9e11bbd3d31f65b6615fe8"
+}

@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, kind, input, before, after, undone_at IS NOT NULL AS \"undone!\"\n           FROM mcp_actions\n           WHERE ($1::bigint IS NULL OR id = $1) AND ($2::bigint IS NULL OR batch_id = $2)\n           ORDER BY batch_id DESC, position DESC\n           FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "mcp_actions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mcp_actions",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "input",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "mcp_actions",
+            "name": "input"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "before",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "mcp_actions",
+            "name": "before"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "after",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "mcp_actions",
+            "name": "after"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "undone!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "7943e9c66475c2e5f978d8dda60c4a21764b9ae5e7202b10f5ba9018b8e31a5e"
+}

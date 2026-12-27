@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mark FROM criterion_overrides\n         WHERE attempt_id = $1 AND item_id = $2 AND criterion = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mark",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "criterion_overrides",
+            "name": "mark"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "34105ab5c9607e6a7199f529eecb2db5fa13a5c99d4032adb150505b2515857b"
+}

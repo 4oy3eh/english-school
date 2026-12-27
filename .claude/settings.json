@@ -15,6 +15,7 @@
       "mcp__school__finish_ai_job",
       "mcp__school__ai_job_picture",
       "mcp__school__fail_ai_job",
+      "mcp__school__check_changes",
       "mcp__school-server__inbox",
       "mcp__school-server__lesson_status",
       "mcp__school-server__list_tests",
@@ -27,7 +28,8 @@
       "mcp__school-server__next_ai_job",
       "mcp__school-server__ai_job_picture",
       "mcp__school-server__finish_ai_job",
-      "mcp__school-server__fail_ai_job"
+      "mcp__school-server__fail_ai_job",
+      "mcp__school-server__check_changes"
     ]
   },
   "hooks": {

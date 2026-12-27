@@ -20,7 +20,7 @@ pub mod listening;
 pub mod splice;
 mod stop;
 mod student;
-mod teacher;
+pub mod teacher;
 pub mod time;
 mod tracks;
 mod view;

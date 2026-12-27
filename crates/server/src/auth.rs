@@ -9,7 +9,7 @@ use std::{fmt, sync::LazyLock};
 
 use axum_login::{AuthUser, AuthnBackend, UserId};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use utoipa::ToSchema;
 
 /// Shortest password [`create_user`] accepts (NIST SP 800-63B minimum).
@@ -197,15 +197,19 @@ impl AuthnBackend for Backend {
 }
 
 /// Builds a [`User`] from the columns of `users`; `None` for an account
-/// without a password, which cannot be logged in.
+/// without a password, which cannot be logged in: an unclaimed student, or
+/// Claude Code's own account, whose role is no [`Role`].
 fn user_from_row(
     id: i64,
     username: String,
     password_hash: Option<String>,
     role: &str,
 ) -> Result<Option<User>, Error> {
+    let Some(password_hash) = password_hash else {
+        return Ok(None);
+    };
     let role = Role::parse(role).ok_or_else(|| Error::UnknownRole(role.to_owned()))?;
-    Ok(password_hash.map(|password_hash| User {
+    Ok(Some(User {
         id,
         username,
         role,
@@ -273,15 +277,15 @@ pub async fn create_user(
 /// Refuses an empty username and one that exists already; fails when the
 /// database does.
 pub async fn create_unclaimed_student(
-    pool: &PgPool,
+    executor: impl PgExecutor<'_>,
     username: &str,
 ) -> Result<i64, CreateUserError> {
-    insert_user(pool, username, None, Role::Student).await
+    insert_user(executor, username, None, Role::Student).await
 }
 
 /// Inserts an account with the given hash, or none, and returns its id.
 async fn insert_user(
-    pool: &PgPool,
+    executor: impl PgExecutor<'_>,
     username: &str,
     hash: Option<String>,
     role: Role,
@@ -295,7 +299,7 @@ async fn insert_user(
         hash,
         role.as_str()
     )
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await;
     match inserted {
         Ok(id) => Ok(id),
