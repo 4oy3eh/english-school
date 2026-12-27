@@ -1,7 +1,7 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 9 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 10 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -404,6 +404,40 @@ reading the answers and recording the decision go through MCP tools.
 - **The mark now is in the answer** (`awarded`, `by_teacher`), so Claude
   sees whether a teacher marked it before sending a `set_mark`.
 
+## Step 10: what was found (2026-12-27)
+
+- **Approved explanations do not reach students yet.** Only the
+  teacher's exam preview shows them (`DECISIONS.md`, "Explanations":
+  students later, in homework, never in an exam); group F said otherwise
+  and is corrected. Building the student side is outside this step.
+- **Claude's draft is an `item.explain` job already done** (provider
+  `claude_code`, the texts as its result), with the model id in its
+  `ai_calls` row (no tokens, as for every Claude Code call; latency 0,
+  since the app made no call) and the usual `explanation_jobs` row asked
+  by Claude's account. So the review, the statistics and the preview read
+  it unchanged, and the page shows "Written by AI (model)". The AI worker
+  never takes it: only `pending` jobs are claimed.
+- **One draft a question at a time** (owner's question, decided simply):
+  refused while a draft of the question waits (the AI's or Claude's),
+  while its approved text is current (the message quotes it), and after
+  the teacher's last mark "not worth explaining"; allowed after a failure,
+  an unsatisfied mark for another reason, or once the approved text is
+  stale. Only Reading and Use of English without pictures, as for the AI's
+  drafts; a question in an unpublished draft version is refused.
+- **Claude chooses the length** (`short` or `full`) and the texts are
+  checked against its hard limit; the random draw of the AI's drafts is
+  not imitated, so Claude's drafts are told apart by their model id (or
+  `ai_jobs.input.written_by`) in a later look at the statistics.
+- **`undo_action` withdraws a draft no teacher has marked**
+  (`explanation_jobs.withdrawn_at`, migration 0036): it leaves the queue,
+  `inbox` and the random candidates and is kept. The teacher's mark and
+  the withdrawal both lock the draft's row first, so they never cross; a
+  marked draft stays.
+- **No screen changed**: the reason behind a proposal stays in the
+  journal (`mcp_actions.reason`).
+- **Migration 0036**, the last of the lanes: its `mcp_actions_kind_check`
+  lists every lane's kinds.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -573,15 +607,17 @@ the student got wrong and why, and leaves an explanation (and later a
 card), so that in lessons and homework the student gets the answer to
 that mistake. Split in three, each with one job:
 
-1. **A skill finds the mistakes** (to be written, `mistake-analysis`):
+1. **A skill finds the mistakes** (`mistake-analysis`, written in step 10):
    the method. It reads `student_tests` and `student_work`, groups the
    wrong answers by cause (a grammar point, a word, a trap of the part)
    and decides what deserves an explanation. No new tool: it chains the
    level 0 tools.
 2. **`propose_explanation`** (level 2): an item and its explanation →
    a draft in the existing explanations review (`explanations/`), where
-   the teacher marks it satisfied or not; approved explanations already
-   reach the student's review of that item. Status: proposed.
+   the teacher marks it satisfied or not; an approved one shows in the
+   exam's preview (students see explanations later, in homework: "Step
+   10: what was found"). Journalled; `undo_action` withdraws it while
+   unmarked. Status: built (step 10).
 3. **`propose_cards`** (level 2): words for a student or for everyone who
    took a test → a draft deck. TODO: cards from tests and from mistakes
    are not built yet, and creating a deck now gives it to the students at
@@ -686,4 +722,5 @@ None now. The owner is thinking of more tools; each is added here as
    skills moved to it.
 9. Built (2026-12-27): group E, `find_exam_parts`, `compose_exam_draft`,
    and the changes `create_test`, `open_lesson` and `set_test_times`.
-10. Group F after its skill.
+10. Built (2026-12-27): group F's skill `mistake-analysis` and
+    `propose_explanation`; `propose_cards` waits for a draft deck (TODO).

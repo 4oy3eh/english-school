@@ -24,7 +24,7 @@ them are in `docs/DECISIONS.md`, "Explanations".
 
 Tables (migration `0021_explanations.sql`): `explanation_jobs` (the item
 a job explains, its line, its basis, the length and language, who asked;
-`withdrawn_at`, migration 0032, for a draft Claude Code took back: never
+`withdrawn_at`, migration 0036, for a draft Claude Code took back: never
 listed, never marked, kept)
 and `explanation_reviews` (the mark, the reason and comment, the approved
 texts). The AI's own text stays in `ai_jobs.result`.
