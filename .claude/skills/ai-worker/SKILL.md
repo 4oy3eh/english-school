@@ -1,15 +1,22 @@
 ---
 name: ai-worker
-description: Use when asked to do the app's pending AI jobs, or to run the AI worker. Takes the English School app's AI jobs through its MCP tools one by one, does each in this context window, and sends back the result or the failure with the model id.
+description: Use when asked to do the app's pending AI jobs, or to run the AI worker. Takes the English School app's AI jobs one by one (through its MCP tools on this PC, over HTTP on another server), does each in this context window, and sends back the result or the failure with the model id.
 ---
 
 # AI worker: the app's AI jobs
 
 The app queues AI tasks as jobs. Claude Code is the first provider in the
 teacher's order: while this skill asks for work, the app keeps the jobs for it
-instead of sending them to a paid API. The jobs come through the app's MCP
-server `school` (`docs/MCP.md`, group C); the queue is described in
+instead of sending them to a paid API. The queue is described in
 `crates/server/src/ai/README.md`.
+
+Where the app runs decides the way:
+
+- **On this PC** (the usual case): the app's MCP server `school`
+  (`docs/MCP.md`, group C), steps 1 to 3 below.
+- **On another server** (a remote exam server, or a build without the MCP
+  job tools): the same steps over HTTP with curl, as the last section says.
+  The kinds' instructions in step 2 are the same.
 
 ## 1. Take a job
 
@@ -17,7 +24,8 @@ Call `mcp__school__next_ai_job`.
 
 - The tool is missing or the call fails to connect: the app is not running on
   this PC, or this session has not loaded the `school` server from
-  `.mcp.json`. Say so and stop.
+  `.mcp.json`. Say so and stop, unless the owner named another server: then
+  work over HTTP (last section).
 - `job` is `null`: no job waits for Claude Code. Report how many jobs you did
   and stop.
 - Otherwise `job` is `{"job_id", "kind", "input", "lease_seconds",
@@ -37,8 +45,9 @@ For a kind not listed here, give the job back with the error
 
 Input: `{"prompt", "pictures", "criteria": [{"name", "max"}]}`.
 
-1. `pictures` are file names in the job's `assets_dir`. Open each one with
-   the Read tool before marking: the task refers to them (a story about three
+1. `pictures` are file names in the job's `assets_dir` (over HTTP: the
+   `assets` folder in the server's data directory). Open each one with the
+   Read tool before marking: the task refers to them (a story about three
    pictures, a sentence about one).
 2. Do what `prompt` says. It has the Cambridge assessment scale of the exam,
    the task and the student's text between fences with a random id. Mark as
@@ -113,3 +122,27 @@ already finished: drop it and take the next.
 them, and the app writes none for this provider.
 
 Then go back to step 1 until `job` is `null`.
+
+## Another server: over HTTP
+
+The same three steps as routes of the app, for an app that does not run on
+this PC. `<app>` is the server's address.
+
+- **Token**: the file `ai-worker-token` in the server's data directory. Read
+  it into a shell variable; never print it, paste it into a message or commit
+  it. Every request carries `Authorization: Bearer <token>`; a `401` means a
+  wrong token.
+- **Take**: `curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer
+  $TOKEN" <app>/api/ai/jobs/claim`. `204`: no job. `200`: `{"id", "kind",
+  "input", "lease_seconds"}`, `id` being the job id.
+- **Send**: write the JSON body to a file in the scratchpad and send it with
+  `-H 'Content-Type: application/json' --data-binary @file`, so no quoting
+  breaks it.
+  - Done: `POST <app>/api/ai/jobs/{id}/result` with `{"result": <the kind's
+    result>, "model_id": "<your exact model id>"}`.
+  - Not possible: `POST <app>/api/ai/jobs/{id}/failure` with `{"error":
+    "<why, one sentence>", "model_id": "<your exact model id>"}`.
+- **Answers**: `204` written; `409` you no longer hold the job (take the
+  next); `422` with a sentence in the body: the result was refused, you still
+  hold the job (fix it or send a failure); `422` with no body: an empty or too
+  long model id or error.
