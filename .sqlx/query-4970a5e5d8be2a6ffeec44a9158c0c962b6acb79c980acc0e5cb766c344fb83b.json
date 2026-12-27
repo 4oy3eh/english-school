@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT line, normalized, status FROM key_proposals\n         WHERE id = $1 AND assignment_id = $2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "line",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "key_proposals",
+            "name": "line"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "normalized",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "key_proposals",
+            "name": "normalized"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "key_proposals",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4970a5e5d8be2a6ffeec44a9158c0c962b6acb79c980acc0e5cb766c344fb83b"
+}

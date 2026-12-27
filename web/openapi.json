@@ -441,6 +441,159 @@
         }
       }
     },
+    "/api/assignments/{id}/key-proposals": {
+      "get": {
+        "tags": ["results"],
+        "summary": "The proposals of test `id` waiting for the teacher.",
+        "operationId": "list_key_proposals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The waiting proposals, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeyProposal"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/key-proposals/{proposal_id}/approve": {
+      "post": {
+        "tags": ["results"],
+        "summary": "Approves a proposal: its answer goes into the key as \"Add this answer\nto the key\" puts it, for a student of the test who gave it.",
+        "operationId": "approve_key_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "The proposal's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "In the key and published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalApproved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such proposal of the test"
+          },
+          "422": {
+            "description": "Not approved, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/key-proposals/{proposal_id}/reject": {
+      "post": {
+        "tags": ["results"],
+        "summary": "Rejects a proposal: the key stays as it is.",
+        "operationId": "reject_key_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Test id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "The proposal's id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Rejected"
+          },
+          "401": {
+            "description": "No session"
+          },
+          "403": {
+            "description": "Not a teacher"
+          },
+          "404": {
+            "description": "No such proposal of the test"
+          },
+          "422": {
+            "description": "Decided already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/lesson": {
       "post": {
         "tags": ["lessons"],
@@ -6783,6 +6936,76 @@
           }
         }
       },
+      "KeyProposal": {
+        "type": "object",
+        "description": "An answer proposed for the key, waiting for the teacher.",
+        "required": [
+          "id",
+          "item_id",
+          "section",
+          "number",
+          "question",
+          "key",
+          "answer",
+          "reason",
+          "model_id",
+          "proposed_at",
+          "students"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The answer proposed, as a student wrote it."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The proposal's id."
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The gap, as one of the students sat it."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key's right answers, ` / ` between them."
+          },
+          "model_id": {
+            "type": "string",
+            "description": "The model that proposed it."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Its number in the section, from 1.",
+            "minimum": 0
+          },
+          "proposed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When, RFC 3339 in UTC."
+          },
+          "question": {
+            "type": "string",
+            "description": "The question, shortened."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it should count, in Claude's words."
+          },
+          "section": {
+            "type": "string",
+            "description": "The title of its section, such as \"Listening Part 1\"."
+          },
+          "students": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many students of the test gave this answer and the key marked\nit wrong.",
+            "minimum": 0
+          }
+        }
+      },
       "KeyRefusal": {
         "oneOf": [
           {
@@ -7549,6 +7772,97 @@
             "description": "The section it is in; none for the exam as a whole."
           }
         }
+      },
+      "ProposalApproved": {
+        "type": "object",
+        "description": "The proposal is approved: the answer is in the key and published.",
+        "required": ["students"],
+        "properties": {
+          "students": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many students of the test now have the answer counted.",
+            "minimum": 0
+          }
+        }
+      },
+      "ProposalRefusal": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The proposal was approved, rejected or withdrawn already.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["decided"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Every student who gave the answer is answering again.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["answering"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "No student of the test has the answer marked wrong by the key now.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["nobody"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The key counts the answer already.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["not_applicable"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The question is no longer in the exam's draft.",
+            "required": ["code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["not_in_draft"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The exam's draft has problems to fix in the editor first.",
+            "required": ["problems", "code"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["draft_problems"]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "description": "What to fix."
+              }
+            }
+          }
+        ],
+        "description": "Why a proposal was not approved or rejected; nothing changed."
       },
       "ProviderName": {
         "type": "string",

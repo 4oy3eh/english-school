@@ -2616,6 +2616,41 @@ export interface KeyAdded {
 }
 
 /**
+ * An answer proposed for the key, waiting for the teacher.
+ */
+export interface KeyProposal {
+  /** The answer proposed, as a student wrote it. */
+  answer: string;
+  /** The proposal's id. */
+  id: number;
+  /** The gap, as one of the students sat it. */
+  item_id: number;
+  /** The key's right answers, ` / ` between them. */
+  key: string;
+  /** The model that proposed it. */
+  model_id: string;
+  /**
+   * Its number in the section, from 1.
+   * @minimum 0
+   */
+  number: number;
+  /** When, RFC 3339 in UTC. */
+  proposed_at: string;
+  /** The question, shortened. */
+  question: string;
+  /** Why it should count, in Claude's words. */
+  reason: string;
+  /** The title of its section, such as "Listening Part 1". */
+  section: string;
+  /**
+   * How many students of the test gave this answer and the key marked
+   * it wrong.
+   * @minimum 0
+   */
+  students: number;
+}
+
+/**
  * Why the answer did not go into the key; nothing changed.
  */
 export type KeyRefusal =
@@ -2889,6 +2924,42 @@ export interface Person {
   /** Username. */
   username: string;
 }
+
+/**
+ * The proposal is approved: the answer is in the key and published.
+ */
+export interface ProposalApproved {
+  /**
+   * How many students of the test now have the answer counted.
+   * @minimum 0
+   */
+  students: number;
+}
+
+/**
+ * Why a proposal was not approved or rejected; nothing changed.
+ */
+export type ProposalRefusal =
+  | {
+      code: "decided";
+    }
+  | {
+      code: "answering";
+    }
+  | {
+      code: "nobody";
+    }
+  | {
+      code: "not_applicable";
+    }
+  | {
+      code: "not_in_draft";
+    }
+  | {
+      code: "draft_problems";
+      /** What to fix. */
+      problems: Problem[];
+    };
 
 /**
  * A provider of AI work, as `ai_providers.name` stores it.
@@ -4891,6 +4962,437 @@ export const useDeleteAssignment = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getDeleteAssignmentMutationOptions(options), queryClient);
+};
+
+export type listKeyProposalsResponse200 = {
+  data: KeyProposal[];
+  status: 200;
+};
+
+export type listKeyProposalsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type listKeyProposalsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type listKeyProposalsResponseSuccess = listKeyProposalsResponse200 & {
+  headers: Headers;
+};
+export type listKeyProposalsResponseError = (
+  | listKeyProposalsResponse401
+  | listKeyProposalsResponse403
+) & {
+  headers: Headers;
+};
+
+export type listKeyProposalsResponse =
+  | listKeyProposalsResponseSuccess
+  | listKeyProposalsResponseError;
+
+export const getListKeyProposalsUrl = (id: number) => {
+  return `/api/assignments/${id}/key-proposals`;
+};
+
+/**
+ * @summary The proposals of test `id` waiting for the teacher.
+ */
+export const listKeyProposals = async (
+  id: number,
+  options?: RequestInit,
+): Promise<listKeyProposalsResponse> => {
+  const res = await fetch(getListKeyProposalsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listKeyProposalsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as listKeyProposalsResponse;
+};
+
+export const getListKeyProposalsQueryKey = (id: number) => {
+  const queryKey = [`/api/assignments/${id}/key-proposals`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listKeyProposals>>, void>;
+};
+
+export const getListKeyProposalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listKeyProposals>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListKeyProposalsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listKeyProposals>>> = ({ signal }) =>
+    listKeyProposals(id, { signal, ...fetchOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+  };
+};
+
+export type ListKeyProposalsQueryResult = NonNullable<Awaited<ReturnType<typeof listKeyProposals>>>;
+export type ListKeyProposalsQueryError = void;
+
+/** @summary The proposals of test `id` waiting for the teacher. */
+export function useListKeyProposals<
+  TData = Awaited<ReturnType<typeof listKeyProposals>>,
+  TError = void,
+>(
+  id: number,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKeyProposals>>,
+          TError,
+          Awaited<ReturnType<typeof listKeyProposals>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+};
+/** @summary The proposals of test `id` waiting for the teacher. */
+export function useListKeyProposals<
+  TData = Awaited<ReturnType<typeof listKeyProposals>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKeyProposals>>,
+          TError,
+          Awaited<ReturnType<typeof listKeyProposals>>
+        >,
+        "initialData"
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+};
+/** @summary The proposals of test `id` waiting for the teacher. */
+export function useListKeyProposals<
+  TData = Awaited<ReturnType<typeof listKeyProposals>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+};
+/** @summary The proposals of test `id` waiting for the teacher. */
+export function useListKeyProposals<
+  TData = Awaited<ReturnType<typeof listKeyProposals>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listKeyProposals>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+} {
+  const queryOptions = getListKeyProposalsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKeyProposals>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type approveKeyProposalResponse200 = {
+  data: ProposalApproved;
+  status: 200;
+};
+
+export type approveKeyProposalResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type approveKeyProposalResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type approveKeyProposalResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type approveKeyProposalResponse422 = {
+  data: ProposalRefusal;
+  status: 422;
+};
+
+export type approveKeyProposalResponseSuccess = approveKeyProposalResponse200 & {
+  headers: Headers;
+};
+export type approveKeyProposalResponseError = (
+  | approveKeyProposalResponse401
+  | approveKeyProposalResponse403
+  | approveKeyProposalResponse404
+  | approveKeyProposalResponse422
+) & {
+  headers: Headers;
+};
+
+export type approveKeyProposalResponse =
+  | approveKeyProposalResponseSuccess
+  | approveKeyProposalResponseError;
+
+export const getApproveKeyProposalUrl = (id: number, proposalId: number) => {
+  return `/api/assignments/${id}/key-proposals/${proposalId}/approve`;
+};
+
+/**
+ * @summary Approves a proposal: its answer goes into the key as "Add this answer
+to the key" puts it, for a student of the test who gave it.
+ */
+export const approveKeyProposal = async (
+  id: number,
+  proposalId: number,
+  options?: RequestInit,
+): Promise<approveKeyProposalResponse> => {
+  const res = await fetch(getApproveKeyProposalUrl(id, proposalId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: approveKeyProposalResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as approveKeyProposalResponse;
+};
+
+export const getApproveKeyProposalMutationKey = () => ["approveKeyProposal"] as const;
+
+export const getApproveKeyProposalMutationOptions = <
+  TError = void | ProposalRefusal,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approveKeyProposal>>,
+    TError,
+    ApproveKeyProposalMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof approveKeyProposal>>,
+  TError,
+  ApproveKeyProposalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getApproveKeyProposalMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof approveKeyProposal>>,
+    ApproveKeyProposalMutationVariables
+  > = (props) => {
+    const { id, proposalId } = props ?? {};
+
+    return approveKeyProposal(id, proposalId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApproveKeyProposalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof approveKeyProposal>>
+>;
+
+export type ApproveKeyProposalMutationError = void | ProposalRefusal;
+export type ApproveKeyProposalMutationVariables = { id: number; proposalId: number };
+
+/**
+ * @summary Approves a proposal: its answer goes into the key as "Add this answer
+to the key" puts it, for a student of the test who gave it.
+ */
+export const useApproveKeyProposal = <TError = void | ProposalRefusal, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof approveKeyProposal>>,
+      TError,
+      ApproveKeyProposalMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof approveKeyProposal>>,
+  TError,
+  ApproveKeyProposalMutationVariables,
+  TContext
+> => {
+  return useMutation(getApproveKeyProposalMutationOptions(options), queryClient);
+};
+
+export type rejectKeyProposalResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type rejectKeyProposalResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type rejectKeyProposalResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type rejectKeyProposalResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type rejectKeyProposalResponse422 = {
+  data: ProposalRefusal;
+  status: 422;
+};
+
+export type rejectKeyProposalResponseSuccess = rejectKeyProposalResponse204 & {
+  headers: Headers;
+};
+export type rejectKeyProposalResponseError = (
+  | rejectKeyProposalResponse401
+  | rejectKeyProposalResponse403
+  | rejectKeyProposalResponse404
+  | rejectKeyProposalResponse422
+) & {
+  headers: Headers;
+};
+
+export type rejectKeyProposalResponse =
+  | rejectKeyProposalResponseSuccess
+  | rejectKeyProposalResponseError;
+
+export const getRejectKeyProposalUrl = (id: number, proposalId: number) => {
+  return `/api/assignments/${id}/key-proposals/${proposalId}/reject`;
+};
+
+/**
+ * @summary Rejects a proposal: the key stays as it is.
+ */
+export const rejectKeyProposal = async (
+  id: number,
+  proposalId: number,
+  options?: RequestInit,
+): Promise<rejectKeyProposalResponse> => {
+  const res = await fetch(getRejectKeyProposalUrl(id, proposalId), {
+    ...options,
+    method: "POST",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: rejectKeyProposalResponse["data"] = body ? JSON.parse(body) : undefined;
+  return { data, status: res.status, headers: res.headers } as rejectKeyProposalResponse;
+};
+
+export const getRejectKeyProposalMutationKey = () => ["rejectKeyProposal"] as const;
+
+export const getRejectKeyProposalMutationOptions = <
+  TError = void | ProposalRefusal,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectKeyProposal>>,
+    TError,
+    RejectKeyProposalMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectKeyProposal>>,
+  TError,
+  RejectKeyProposalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRejectKeyProposalMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectKeyProposal>>,
+    RejectKeyProposalMutationVariables
+  > = (props) => {
+    const { id, proposalId } = props ?? {};
+
+    return rejectKeyProposal(id, proposalId, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RejectKeyProposalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rejectKeyProposal>>
+>;
+
+export type RejectKeyProposalMutationError = void | ProposalRefusal;
+export type RejectKeyProposalMutationVariables = { id: number; proposalId: number };
+
+/** @summary Rejects a proposal: the key stays as it is. */
+export const useRejectKeyProposal = <TError = void | ProposalRefusal, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof rejectKeyProposal>>,
+      TError,
+      RejectKeyProposalMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof rejectKeyProposal>>,
+  TError,
+  RejectKeyProposalMutationVariables,
+  TContext
+> => {
+  return useMutation(getRejectKeyProposalMutationOptions(options), queryClient);
 };
 
 export type openTestLessonResponse200 = {

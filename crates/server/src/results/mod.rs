@@ -12,6 +12,8 @@
 //! - [`scale`]: the approximate Cambridge English Scale score of a work;
 //! - [`change`]: the teacher's marks and the "choose one" task that counts;
 //! - [`to_key`]: "Add this answer to the key";
+//! - [`proposals`]: the answers Claude Code proposed for the key, which
+//!   the teacher approves (through [`to_key`]) or rejects;
 //! - [`writing`]: writing marked by AI on its Cambridge scale;
 //! - [`feedback`]: the feedback by skill on a work, written by AI and
 //!   approved by the teacher; its prompt and check in [`feedback_prompt`].
@@ -22,6 +24,7 @@ pub mod feedback;
 pub mod feedback_prompt;
 pub mod job;
 mod marks;
+pub mod proposals;
 pub mod scale;
 pub mod table;
 pub mod to_key;
@@ -57,6 +60,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(work::routes())
         .merge(change::routes())
         .merge(to_key::routes())
+        .merge(proposals::routes())
         .merge(feedback::routes())
 }
 
