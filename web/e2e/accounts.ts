@@ -4,9 +4,15 @@
 import { type Browser, type Page, type TestInfo, expect } from "@playwright/test";
 import { WEB_URL } from "./env.ts";
 
-/** A name no other test or viewport uses: `base` with the viewport's name. */
+/**
+ * A name no other test, viewport or repeat uses: `base` with the viewport's
+ * name, and the repeat's number under `--repeat-each` (repeats of one test
+ * run side by side, and the server refuses a second group or account of the
+ * same name).
+ */
 export function nameOf(base: string, testInfo: TestInfo): string {
-  return `${base}-${testInfo.project.name}`;
+  const repeat = testInfo.repeatEachIndex === 0 ? "" : `-${testInfo.repeatEachIndex}`;
+  return `${base}-${testInfo.project.name}${repeat}`;
 }
 
 /** Creates a student account as the teacher of `page`; its id. */
