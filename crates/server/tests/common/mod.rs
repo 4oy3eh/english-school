@@ -85,6 +85,26 @@ impl App {
 
     /// [`App::start_with_network`] on the migrated `database`.
     pub async fn start_on(database: TestDatabase, network: Network) -> Result<Self, db::Error> {
+        let ai = Ai {
+            providers: Vec::new(),
+            worker_token: WORKER_TOKEN.to_owned(),
+        };
+        Self::start_with(database, network, ai).await
+    }
+
+    /// [`App::start`] with the AI providers and worker token of `ai`.
+    #[allow(dead_code, reason = "only the AI tests start with providers")]
+    pub async fn start_with_ai(ai: Ai) -> Result<Self, db::Error> {
+        Self::start_with(TestDatabase::migrated().await?, Network::default(), ai).await
+    }
+
+    /// Starts the app on `database` with the network switch `network` and
+    /// the AI of `ai`.
+    async fn start_with(
+        database: TestDatabase,
+        network: Network,
+        ai: Ai,
+    ) -> Result<Self, db::Error> {
         let pool = database.pool();
         let teacher_id =
             auth::create_user(pool, "teacher", PASSWORD.to_owned(), Role::Teacher).await?;
@@ -98,10 +118,7 @@ impl App {
         ));
         let mut state = AppState::new(pool.clone(), Config::default(), assets_dir.clone())?;
         state.network = Arc::new(network);
-        state.ai = Arc::new(Ai {
-            providers: Vec::new(),
-            worker_token: WORKER_TOKEN.to_owned(),
-        });
+        state.ai = Arc::new(ai);
         let router = router(state);
         Ok(Self {
             database,

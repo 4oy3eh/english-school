@@ -115,6 +115,20 @@ followed by bullet points.
   web and exe steps.
 - New check in both gates: no file over 500 KB (`mise run large-files`).
 
+## 2026-12-26 — An AI provider without its key is off; bounded retries
+
+- `crates/server/src/ai/`: an API provider without its key or model can no
+  longer be turned on: `PUT /api/ai/providers` answers `422` with the
+  reason, `GET` lists it off with `configured: false`, and the fall
+  through counts it as off whatever its saved switch says. Before, a job
+  that failed at the Claude Code worker went back to `pending` for such a
+  provider and waited forever.
+- A job ends as `failed` with its last error when no provider that can be
+  on is left untried, or after `MAX_FAILURES` (3) failed calls.
+- Settings › AI: the switch of such a provider is disabled and its state
+  says why ("Off: the server has no key or model for it, so it cannot be
+  turned on."), in English, Ukrainian and Russian.
+
 ## 2026-12-26 — The student-report skill
 
 - `.claude/skills/student-report/`: Claude Code writes the short Russian

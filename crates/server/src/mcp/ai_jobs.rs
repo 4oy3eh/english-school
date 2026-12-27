@@ -127,7 +127,8 @@ pub async fn finish(state: &AppState, params: FinishParams) -> ToolResult<Record
 }
 
 /// Gives back a job Claude Code holds and could not do: it goes to the
-/// next provider, or fails once every enabled one failed on it.
+/// next provider that can be on, or fails when none is left or after
+/// [`crate::ai::jobs::MAX_FAILURES`] failed calls.
 ///
 /// # Errors
 ///
@@ -145,9 +146,16 @@ pub async fn give_back(state: &AppState, params: FailParams) -> ToolResult<Recor
         message: message.to_owned(),
     };
     let id = params.job_id;
-    let finish = fail(&state.pool, id, ProviderName::ClaudeCode, &failure)
-        .await
-        .map_err(|error| failed("give back an AI job", &error))?;
+    let api_available = |name: ProviderName| state.ai.is_available(name);
+    let finish = fail(
+        &state.pool,
+        id,
+        ProviderName::ClaudeCode,
+        &failure,
+        api_available,
+    )
+    .await
+    .map_err(|error| failed("give back an AI job", &error))?;
     recorded(id, finish)
 }
 

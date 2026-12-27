@@ -1,7 +1,9 @@
 //! Integration tests of the AI layer (step 4.1) with fake providers: the
 //! teacher's order, the fall through on a failure, a job done once when two
 //! workers take it, the log row of every call, a Claude Code skill
-//! taking its jobs over HTTP, and the teacher setting the order.
+//! taking its jobs over HTTP, a job that ends failed when no provider is
+//! left or its retries ran out, and the teacher setting the order (an API
+//! without its key cannot be turned on).
 
 mod common;
 
@@ -444,7 +446,8 @@ async fn a_skill_failure_or_a_lease_that_ran_out_passes_the_job_on() -> Result<(
         .bind(forgotten)
         .execute(pool)
         .await?;
-    assert_eq!(jobs::expire_leases(pool).await?, 1);
+    let api_available = |name: ProviderName| name == ProviderName::OpenAi;
+    assert_eq!(jobs::expire_leases(pool, api_available).await?, 1);
     let late = json!({ "result": {}, "model_id": "claude-opus-5-5" });
     let uri = format!("/api/ai/jobs/{forgotten}/result");
     assert_eq!(
@@ -463,6 +466,63 @@ async fn a_skill_failure_or_a_lease_that_ran_out_passes_the_job_on() -> Result<(
         let (status, provider, _) = job_row(pool, id).await?;
         assert_eq!((status.as_str(), provider.as_str()), ("done", "openai"));
     }
+    database.stop().await
+}
+
+/// Status and error of job `id`.
+async fn outcome_of(pool: &PgPool, id: i64) -> Result<(String, Option<String>), db::Error> {
+    Ok(
+        sqlx::query_as("SELECT status, error FROM ai_jobs WHERE id = $1")
+            .bind(id)
+            .fetch_one(pool)
+            .await?,
+    )
+}
+
+#[tokio::test]
+async fn a_job_the_skill_fails_ends_failed_when_no_api_has_its_key() -> Result<(), db::Error> {
+    let database = TestDatabase::migrated().await?;
+    let pool = database.pool();
+    // Every provider is on, as the app starts, but no API has its key.
+    let router = skill_router(pool, Vec::new())?;
+    let job = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+    let claimed = skill_post(&router, "/api/ai/jobs/claim", Some(TOKEN), None).await?;
+    assert_eq!(claimed.1["id"], job);
+
+    let uri = format!("/api/ai/jobs/{job}/failure");
+    let failure = json!({ "error": "the essay is not in English" });
+    let sent = skill_post(&router, &uri, Some(TOKEN), Some(failure)).await?;
+
+    assert_eq!(sent.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        outcome_of(pool, job).await?,
+        (
+            "failed".to_owned(),
+            Some("the essay is not in English".to_owned())
+        )
+    );
+    database.stop().await
+}
+
+#[tokio::test]
+async fn a_job_ends_failed_once_its_retries_run_out() -> Result<(), db::Error> {
+    let database = TestDatabase::migrated().await?;
+    let pool = database.pool();
+    // Every provider is on and set up; no skill came by, so the three APIs
+    // try in turn, and Claude Code is left untried.
+    let openai = Arc::new(Fake::failing(ProviderName::OpenAi));
+    let claude_api = Arc::new(Fake::failing(ProviderName::ClaudeApi));
+    let gemini = Arc::new(Fake::failing(ProviderName::Gemini));
+    let job = jobs::enqueue(pool, "test.echo", &json!({})).await?;
+
+    let calls = run_once(pool, &shared(&[&openai, &claude_api, &gemini])).await?;
+
+    assert_eq!(usize::try_from(jobs::MAX_FAILURES)?, 3);
+    assert_eq!(calls, 3);
+    assert_eq!(
+        outcome_of(pool, job).await?,
+        ("failed".to_owned(), Some("gemini is down".to_owned()))
+    );
     database.stop().await
 }
 
@@ -496,9 +556,26 @@ async fn assert_the_queue_follows_the_new_order(pool: &PgPool) -> Result<(), db:
     Ok(())
 }
 
+/// The app with every API set up (fakes with their key and model).
+async fn app_with_every_api() -> Result<App, db::Error> {
+    let apis = [
+        ProviderName::OpenAi,
+        ProviderName::ClaudeApi,
+        ProviderName::Gemini,
+    ];
+    App::start_with_ai(Ai {
+        providers: apis
+            .into_iter()
+            .map(|name| Arc::new(Fake::new(name)) as Arc<dyn Provider>)
+            .collect(),
+        worker_token: String::new(),
+    })
+    .await
+}
+
 #[tokio::test]
 async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db::Error> {
-    let app = App::start().await?;
+    let app = app_with_every_api().await?;
     let pool = app.database.pool();
     let teacher = app.login("teacher").await?;
 
@@ -512,7 +589,8 @@ async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db
     );
     assert_eq!(
         before[0],
-        json!({ "name": "claude_code", "enabled": true, "ready": false, "seen_seconds_ago": null })
+        json!({ "name": "claude_code", "enabled": true, "configured": true, "ready": false,
+                "seen_seconds_ago": null })
     );
 
     let order = json!([
@@ -541,7 +619,8 @@ async fn a_teacher_sets_the_order_and_the_next_job_follows_it() -> Result<(), db
         .await?;
     assert_eq!(
         seen[1],
-        json!({ "name": "claude_code", "enabled": false, "ready": true, "seen_seconds_ago": 0 })
+        json!({ "name": "claude_code", "enabled": false, "configured": true, "ready": true,
+                "seen_seconds_ago": 0 })
     );
     app.stop().await
 }
@@ -595,5 +674,64 @@ async fn the_order_names_every_provider_once_and_only_a_teacher_sets_it() -> Res
         names_of(&unchanged),
         ["claude_code", "openai", "claude_api", "gemini"]
     );
+    app.stop().await
+}
+
+#[tokio::test]
+async fn a_provider_without_its_key_cannot_be_turned_on() -> Result<(), db::Error> {
+    // No API has its key; every provider is on in the database, as the app
+    // starts.
+    let app = App::start().await?;
+    let teacher = app.login("teacher").await?;
+    let off = |name: &str| {
+        json!({ "name": name, "enabled": false, "configured": false, "ready": false,
+                "seen_seconds_ago": null })
+    };
+
+    let (_, before, _) = app
+        .call("GET", "/api/ai/providers", Some(&teacher), None)
+        .await?;
+    assert_eq!(before[0]["enabled"], true);
+    assert_eq!(before[0]["configured"], true);
+    for (index, name) in [(1, "openai"), (2, "claude_api"), (3, "gemini")] {
+        assert_eq!(before[index], off(name));
+    }
+
+    let with_openai = json!([
+        { "name": "claude_code", "enabled": true },
+        { "name": "openai", "enabled": true },
+        { "name": "claude_api", "enabled": false },
+        { "name": "gemini", "enabled": false },
+    ]);
+    let (status, refused, _) = app
+        .call(
+            "PUT",
+            "/api/ai/providers",
+            Some(&teacher),
+            Some(with_openai),
+        )
+        .await?;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        refused["reason"],
+        "openai has no key or model in the server's environment, so it cannot be turned on"
+    );
+
+    let (status, after, _) = app
+        .call(
+            "PUT",
+            "/api/ai/providers",
+            Some(&teacher),
+            Some(json!([
+                { "name": "gemini", "enabled": false },
+                { "name": "claude_code", "enabled": true },
+                { "name": "openai", "enabled": false },
+                { "name": "claude_api", "enabled": false },
+            ])),
+        )
+        .await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(after[0], off("gemini"));
+    assert_eq!(after[1]["enabled"], true);
     app.stop().await
 }

@@ -258,7 +258,8 @@ impl School {
 
     #[tool(
         description = "Gives back an AI job you hold and cannot do, with why in one sentence and \
-                       your exact model id: it goes to the next provider in the teacher's order.",
+                       your exact model id: it goes to the next provider in the teacher's order, or \
+                       ends as failed when no provider is left.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

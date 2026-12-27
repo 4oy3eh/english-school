@@ -293,7 +293,7 @@ the transport: Claude takes the job through group C instead of curl.
 | `next_ai_job` | AI | — → the oldest job whose turn is Claude Code's, held for its lease | `POST /api/ai/jobs/claim` | built (step 2) |
 | `ai_job_picture` | 0 | job, picture name from its input → the picture as an image | reading the assets folder | built (step 2) |
 | `finish_ai_job` | AI | job, result, model id → done | `POST …/result` | built (step 2) |
-| `fail_ai_job` | AI | job, error, model id → passed to the next provider | `POST …/failure` | built (step 2) |
+| `fail_ai_job` | AI | job, error, model id → passed to the next provider, or failed when none is left | `POST …/failure` | built (step 2) |
 
 ### D. Content and reports
 

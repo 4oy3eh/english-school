@@ -383,7 +383,8 @@ async fn a_job_given_back_or_kept_too_long_goes_on() -> Result<(), db::Error> {
         .bind(forgotten)
         .execute(pool)
         .await?;
-    assert_eq!(jobs::expire_leases(pool).await?, 1);
+    let no_api = |_| false;
+    assert_eq!(jobs::expire_leases(pool, no_api).await?, 1);
     let late = json!({ "job_id": forgotten, "result": {}, "model_id": "claude-opus-5-5" });
     assert!(
         refused(&app, "finish_ai_job", late)

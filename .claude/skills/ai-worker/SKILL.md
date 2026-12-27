@@ -113,7 +113,8 @@ A refused result works as for `writing.grade`.
 - Done: `mcp__school__finish_ai_job` with `job_id`, `result` (the kind's
   result as a JSON object) and `model_id`.
 - Not possible: `mcp__school__fail_ai_job` with `job_id`, `error` (why, one
-  sentence) and `model_id`; the job goes to the next provider.
+  sentence) and `model_id`; the job goes to the next provider, or ends as
+  failed when no provider with a key is left (the teacher asks again).
 
 An error saying you do not hold the job means its lease ran out or it was
 already finished: drop it and take the next.
