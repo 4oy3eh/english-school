@@ -1683,7 +1683,12 @@ tell.
   a `paste_blocked` with `input_type` `insertText` and its text (as in
   "The text of a refused paste"). The student's own text moved within the
   test is allowed: the check is the paste's, copied in the test, shown on
-  the page or in one of its fields. A text composed by the keyboard
+  the page or in one of its fields. Allowed, it is recorded as a `paste`
+  with `input_type` `insertText` (owner, 2026-12-29), not as an `insert`:
+  as an `insert` of 40+ characters, the rule `text_without_typing` and the
+  MCP screening flagged an honest student's own text (an annul tier). Its
+  `chars` is the text's length, not the field's growth, which is negative
+  when the text replaces a longer selection. A text composed by the keyboard
   (Gboard's dictation and swipe usually are) cannot be blocked
   (`beforeinput` of a composition is not cancelable); it is counted as a
   phrase or a word.

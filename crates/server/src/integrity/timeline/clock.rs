@@ -31,8 +31,8 @@ pub struct Placed {
     pub scripted: Option<bool>,
     /// A refused paste: its text, as the student pasted it (unfenced).
     pub refused_text: Option<String>,
-    /// A page load: the device id and the browser; an insert: its input
-    /// type; else empty.
+    /// A page load: the device id and the browser; an insert, or a
+    /// keyboard's paste of the test's own text: its input type; else empty.
     pub detail: String,
     /// The page load it happened on.
     pub page: String,
@@ -96,7 +96,8 @@ pub fn place(events: &[RecordedEvent]) -> Vec<Placed> {
     placed
 }
 
-/// A page load's device and browser, else an insert's input type.
+/// A page load's device and browser, else an insert's or a paste's input
+/// type.
 fn detail(event: &RecordedEvent) -> String {
     let device: String = (event.device.as_deref().unwrap_or_default())
         .chars()

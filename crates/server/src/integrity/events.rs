@@ -67,7 +67,9 @@ pub enum Kind {
     Focus,
     /// The student changed an item's answer.
     Answer,
-    /// Text copied inside the test was pasted (allowed).
+    /// Text copied inside the test was pasted (allowed), or a keyboard
+    /// put in at once text that is on the page already (`input_type`): the
+    /// student's own, never text that came in without typing.
     Paste,
     /// A paste or drop of text from outside the test, refused.
     PasteBlocked,
@@ -239,11 +241,11 @@ pub struct EventInput {
     /// `paste_blocked`: the refused text, its first 4000 code points; no
     /// NUL character.
     pub refused_text: Option<String>,
-    /// `insert` (and `paste_blocked` of the keyboard's text): the
-    /// browser's input type.
+    /// `insert` (and `paste` or `paste_blocked` of the keyboard's text):
+    /// the browser's input type.
     pub input_type: Option<String>,
-    /// `insert` (and `paste_blocked` of the keyboard's text): whether a
-    /// script made the input.
+    /// `insert` (and `paste` or `paste_blocked` of the keyboard's text):
+    /// whether a script made the input.
     pub scripted: Option<bool>,
     /// `page_load`, `device_info`: the browser's id kept in its storage.
     pub device: Option<String>,
@@ -368,6 +370,15 @@ const TRANSLATED: Fields = Fields {
     ..NOTHING
 };
 
+/// The fields of a `paste`: the item optional, the characters, and the
+/// input type of a keyboard's text optional.
+const PASTE: Fields = Fields {
+    item: Need::Optional,
+    chars: Need::Required,
+    input: Need::Optional,
+    ..NOTHING
+};
+
 /// The fields of `kind`.
 const fn fields_of(kind: Kind) -> Fields {
     use Need::{Optional, Required};
@@ -381,17 +392,10 @@ const fn fields_of(kind: Kind) -> Fields {
             item: Required,
             ..NOTHING
         },
-        Kind::Paste => Fields {
-            item: Optional,
-            chars: Required,
-            ..NOTHING
-        },
+        Kind::Paste => PASTE,
         Kind::PasteBlocked => Fields {
-            item: Optional,
-            chars: Required,
             text: Optional,
-            input: Optional,
-            ..NOTHING
+            ..PASTE
         },
         Kind::Insert => Fields {
             item: Required,

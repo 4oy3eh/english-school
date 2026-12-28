@@ -3,6 +3,17 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — Integrity: the keyboard's own text is no longer flagged
+
+- A keyboard's text of 12+ characters that is on the page or in a field
+  already (the student moving their own text) is recorded as an allowed
+  `paste` with `input_type` `insertText`, not as an `insert`. Before, the
+  rule `text_without_typing` and the MCP `integrity_flags` screening
+  flagged it, the latter in the annul tier. The teacher's list of events
+  reads "The keyboard put in N characters of the test's own text".
+- Events recorded before this change are not rewritten: an `insert` of
+  `insertText` from then may still be the student's own text.
+
 ## 2026-12-28 — MCP: `integrity_flags`, a screening pass over a test
 
 - New level 0 MCP tool `integrity_flags`: a test (or one student, or a

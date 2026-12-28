@@ -849,8 +849,8 @@ export interface EventInput {
   dpr_pct?: number | null;
   input_stats?: InputStats | null;
   /**
-   * `insert` (and `paste_blocked` of the keyboard's text): the
-   * browser's input type.
+   * `insert` (and `paste` or `paste_blocked` of the keyboard's text):
+   * the browser's input type.
    * @nullable
    */
   input_type?: string | null;
@@ -896,8 +896,8 @@ export interface EventInput {
    */
   screen_w?: number | null;
   /**
-   * `insert` (and `paste_blocked` of the keyboard's text): whether a
-   * script made the input.
+   * `insert` (and `paste` or `paste_blocked` of the keyboard's text):
+   * whether a script made the input.
    * @nullable
    */
   scripted?: boolean | null;

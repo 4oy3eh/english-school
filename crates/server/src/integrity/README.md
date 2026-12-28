@@ -56,7 +56,8 @@ Kinds: `page_load` (with the browser's id kept in its storage; the server
 adds the User-Agent), `hidden` and `visible` (the page left and back),
 `blur` and `focus` (the window lost focus with the page visible),
 `answer` (an item's answer changed), `paste` (text copied inside the test,
-allowed), `paste_blocked` (a paste or drop from outside, refused), `insert`
+allowed; with `input_type` `insertText`, a keyboard's text of 12+ characters
+that is on the page or in a field already), `paste_blocked` (a paste or drop from outside, refused), `insert`
 (text that came into an item without typing: one input of 12 characters or
 more, or any made by a script). Lengths only, never the text, except a
 refused paste's: since 2026-12-28 (`0037_refused_paste_text.sql`) a

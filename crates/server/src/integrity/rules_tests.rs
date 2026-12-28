@@ -118,6 +118,13 @@ fn an_honest_attempt_has_no_flags() {
         .answer(1, 20_000)
         .answer(2, 40_000)
         .with(Kind::Paste, 50_000, |event| event.chars = Some(80))
+        // The student's own text of the page, put in by the keyboard.
+        .with(Kind::Paste, 52_000, |event| {
+            event.item_id = Some(3);
+            event.chars = Some(300);
+            event.input_type = Some("insertText".to_owned());
+            event.scripted = Some(false);
+        })
         .with(Kind::PasteBlocked, 55_000, |event| event.chars = Some(12))
         .leave(60_000, 63_000)
         .answer(3, 90_000);

@@ -88,7 +88,11 @@ function EventText({ event, naming }: { event: RecordedEvent; naming: Naming }) 
     case "answer":
       return <Trans>Answered {question}</Trans>;
     case "paste":
-      return <Trans>Pasted {chars} characters copied in the test</Trans>;
+      return event.input_type ? (
+        <Trans>The keyboard put in {chars} characters of the test's own text</Trans>
+      ) : (
+        <Trans>Pasted {chars} characters copied in the test</Trans>
+      );
     case "paste_blocked":
       return event.input_type ? (
         <Trans>

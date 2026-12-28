@@ -3255,6 +3255,10 @@ msgstr "Ключове слово рахується. Якщо залишити 
 msgid "The key word is missing or changed."
 msgstr "Ключового слова немає або його змінено."
 
+#: src/results/BehaviourEvent.tsx
+msgid "The keyboard put in {chars} characters of the test's own text"
+msgstr "Клавіатура вставила текст із тесту, символів: {chars}"
+
 #: src/results/flags.tsx
 msgid "The largest had {largest} characters."
 msgstr "Найбільша — символів: {largest}."

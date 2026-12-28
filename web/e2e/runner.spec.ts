@@ -643,6 +643,14 @@ test("the runner counts how a text arrived and refuses a keyboard's text from ou
   expect(blocked.map((event) => [event.input_type, event.chars, event.refused_text])).toEqual([
     ["insertText", outside.length, outside],
   ]);
+  // The page's own text is an allowed paste, not text that came in without typing.
+  const own = recorded.filter((event) => event.kind === "paste");
+  expect(own.map((event) => [event.input_type, event.chars])).toEqual([["insertText", 15]]);
+  // (The test's autocorrect is a script's replacement: an insert of its own kind.)
+  const typedIn = recorded.filter(
+    (event) => event.kind === "insert" && event.input_type === "insertText",
+  );
+  expect(typedIn, "no insert of the page's text").toEqual([]);
 
   // The teacher reads both in the list of events.
   await page.goto(`/teacher/tests/${testId}/results`);
@@ -654,6 +662,9 @@ test("the runner counts how a text arrived and refuses a keyboard's text from ou
     ),
   ).toBeVisible();
   await expect(page.getByText(/2 characters typed one by one, 2 whole words/)).toBeVisible();
+  await expect(
+    page.getByText("The keyboard put in 15 characters of the test's own text"),
+  ).toBeVisible();
 });
 
 /** Paragraphs of the long text of {@link longTextExam}. */
