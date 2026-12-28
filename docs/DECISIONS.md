@@ -1640,6 +1640,70 @@ reviewing #47–#53.
   public PR or an outside service.
 - Events recorded before this change have only the length.
 
+### Page translation (2026-12-28)
+
+- **Blocked on every page, and recorded when it still happens** (owner).
+  Edge translated a Reading test into Russian by itself; the owner judged
+  that the app's fault, since the page never asked not to be translated.
+  The app's interface has its own languages (en, uk, ru), so the whole app
+  asks, not only the runner. Once it asks, a translation means the student
+  turned it on, and the integrity review annuls the answers given while it
+  lasted; the app records and shows the evidence and changes no mark.
+- **Three markers, because no single one is honoured everywhere:**
+  `translate="no"` on `<html>` (HTML standard; MDN says it "is respected by
+  automatic translation systems such as Google Translate",
+  <https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_Attributes/translate>),
+  class `notranslate` (Google Translate's own) and
+  `<meta name="google" content="notranslate">` (Chrome's switch in the
+  Chromium design doc,
+  <https://www.chromium.org/developers/design-documents/translate/>).
+  Edge's built-in translator is reported to ignore the first two
+  (<https://techcommunity.microsoft.com/discussions/edgeinsiderdiscussions/-is-not-working-on-edge/3729951>),
+  and Firefox still offers manual translation of a page whose root says
+  `translate="no"`, honouring it only for the automatic offer and for inner
+  elements (<https://bugzilla.mozilla.org/show_bug.cgi?id=1860987>). Safari
+  publishes nothing on it, and WebKit has an open bug for inputs
+  (<https://bugs.webkit.org/show_bug.cgi?id=270495>). So blocking cannot
+  be relied on alone: detection is the evidence.
+- **Detection by what translators leave**, since no browser tells a page
+  (<https://www.ctrl.blog/entry/detect-machine-translated-webpages/>):
+  - `class`: Chrome puts `translated-ltr` or `translated-rtl` on `<html>`,
+    a few hundred milliseconds before it touches text (undocumented,
+    measured by translation-resilience,
+    <https://cdn.jsdelivr.net/npm/translation-resilience@0.5.0/README.md>);
+    the exact values are matched, since extensions put other classes on
+    `<html>`.
+  - `lang`: Chrome and Safari rewrite an existing `<html lang>`, Firefox
+    does since 123 (<https://bugzilla.mozilla.org/show_bug.cgi?id=1842804>);
+    Edge does not. A value other than the interface language the app set
+    counts, and gives `translated_to`.
+  - `font`: Edge wraps translated text in `<font>` with `_msttexthash`,
+    `_msthash` or `_mstmutation`; Chrome and the Google Translate extension
+    in `<font style="vertical-align: inherit;">` (translation-resilience,
+    ctrl.blog).
+  - `sentinel`: a hidden English sentence (clipped, not `display: none`,
+    which a translator may skip) whose text changes, for any other
+    translator; it inherits `translate="no"`, so it changes only when a
+    translator ignores the block, which is what counts.
+- **Our own `MutationObserver`, no package.** `detect-translation`
+  (MIT, 5 stars, <https://github.com/ClaudiuCeia/detect-translation>) and
+  `translation-resilience` (MIT, one author, 0.5.0) are small and young;
+  the checks above are about a hundred lines, and the runner already owns its
+  event pipeline. The observer watches `<html>`'s class and `lang`, the
+  body's added children and the sentence; each callback reads one class
+  list, one attribute, one `querySelector` and one text.
+- **`translated` a second after the first sign, with its time**: Chrome
+  writes `lang` just after its class, so the event carries every sign and
+  the language seen in that second. `untranslated` when every sign is
+  gone; a page load also ends it in the reports (a reload or a closed
+  page).
+- **Not detectable**: a phone's camera translator or a second device, a
+  translator in another window the text is copied into (a `blur` and a
+  `paste_blocked` show that), dictionary pop-ups that do not touch the
+  page, and a translator that ignores `translate="no"`, leaves no marker
+  and skips the hidden sentence. Translations before 2026-12-28 were never
+  recorded and are the app's fault.
+
 ## Build speed (2026-12-23)
 
 - Debug builds keep only line tables for our crates and no debug info for
