@@ -120,7 +120,7 @@ pub fn report(data: &Data, from: i64, to: i64) -> Window {
     let paragraphs_before =
         (views_before.filter(|event| event.kind == Kind::Para)).map(|event| moment(data, event));
     let inside: Vec<&Placed> = (events.iter())
-        .filter(|event| from <= event.at && event.at <= to && event.kind != Kind::DeviceInfo)
+        .filter(|event| from <= event.at && event.at <= to && !event.kind.is_summary())
         .collect();
     let listed = (inside.iter().take(MAX_EVENTS))
         .map(|event| moment(data, event))

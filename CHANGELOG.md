@@ -3,6 +3,31 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-28 — How a phone's keyboard wrote the answer
+
+- Gap fills, word formation and Writing ask the keyboard for no
+  suggestions, autocorrect, capitals or spelling marks (`autocomplete`,
+  `autocorrect`, `autocapitalize` off, `spellcheck="false"`). Chrome for
+  Android passes the first two to the keyboard as hints; a keyboard may
+  ignore them, and nothing turns off its microphone or translator.
+- The runner counts how each field's text arrived: inputs of one
+  character, of a word (2–11 at once: a suggestion, a swipe), of a phrase
+  (12 or more: dictation) and replacements (autocorrect), with their
+  characters, and sends them per item as an `input_stats` event when the
+  field loses the focus or the page is hidden. Numbers only; migration
+  0039 adds the kind and a seven-number `input_stats` column, and the
+  server refuses impossible counts (`422`).
+- A keyboard's text of 12 or more characters at once from outside the test
+  (its clipboard panel, which fires no `paste`, or a dictation committed
+  whole) is refused like an outside paste, with the same note, and kept as
+  a `paste_blocked` with `input_type` `insertText` and its text. The
+  student's own text moved within the test is let in: the paste check now
+  also looks at the page's fields.
+- The teacher's behaviour list shows both; the `integrity-review` export
+  reads `input_stats`, and `review.py writing` gives the share of the final
+  text that arrived as whole words or phrases. `DECISIONS.md`, "How the
+  text arrived", has the research behind it.
+
 ## 2026-12-28 — The browser's page translation blocked and recorded
 
 - Every page of the app asks translators not to translate it:

@@ -5,7 +5,11 @@
  * pasted, as in Cambridge's digital exam; text from outside is refused.
  * No typed text or key is ever recorded, only lengths; of the clipboard
  * only a refused paste's text, so a review can see what came from outside
- * (its first {@link MAX_REFUSED_TEXT} code points).
+ * (its first {@link MAX_REFUSED_TEXT} code points). A keyboard's text of
+ * 12 or more characters at once (its clipboard panel, a dictation
+ * committed whole) is refused and kept the same way, unless it is on the
+ * page already. How the text of each field arrived, letter by letter or a
+ * word at once, is counted (`inputStats.ts`).
  * Where the student was (step 3.5b): every part shown (the review too) and
  * every question opened; and which paragraphs of a long text stayed on
  * screen (step 3.5c, measured by `reading.ts`); and whether the browser
@@ -13,17 +17,16 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { ParagraphRange } from "./reading.ts";
+import { InputCounter, PASTE_INPUTS, PHRASE_MIN_CHARS } from "./inputStats.ts";
 import { EventRecorder, type Recorded } from "./recorder.ts";
 import { watchTranslation } from "./translation.ts";
 
-/** Input types the paste and drop listeners already handle. */
-const PASTE_INPUTS = new Set(["insertFromPaste", "insertFromDrop", "insertFromPasteAsQuotation"]);
-
 /**
  * Fewest characters of one input that count as text that came in without
- * typing; a word replaced by autocorrect or typed by swiping stays below.
+ * typing, and of a keyboard's text that is refused when it comes from
+ * outside; a word replaced by autocorrect or typed by swiping stays below.
  */
-const INSERT_MIN_CHARS = 12;
+const INSERT_MIN_CHARS = PHRASE_MIN_CHARS;
 
 /** An item's answer moments closer than this are one. */
 const ANSWER_GAP_MS = 2000;
@@ -130,16 +133,37 @@ interface Memory {
   paras: number;
   /** When the last paragraph event was recorded (`performance.now()`). */
   paraAt: number;
+  /** How the text of each field arrived, not sent yet. */
+  inputs: InputCounter;
 }
 
-/** Whether pasted `text` comes from inside the test. */
+/** The text of every field on the page: the student's own answers. */
+function fieldTexts(): string {
+  return Array.from(
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"),
+    (field) => field.value,
+  ).join("\n");
+}
+
+/**
+ * Whether pasted `text` comes from inside the test: copied in it, shown on
+ * the page, or in one of its fields (the student moving their own text).
+ */
 function fromInside(text: string, memory: Memory): boolean {
   const pasted = normal(text);
   return (
     pasted === "" ||
     memory.copied.includes(pasted) ||
-    normal(document.body.innerText).includes(pasted)
+    normal(document.body.innerText).includes(pasted) ||
+    normal(fieldTexts()).includes(pasted)
   );
+}
+
+/** Records the counts of how every field's text arrived that are not sent yet. */
+function flushInputs(recorder: EventRecorder, memory: Memory): void {
+  for (const event of memory.inputs.flush()) {
+    recorder.record(event);
+  }
 }
 
 /** Records an answer moment of `item` unless one was just recorded. */
@@ -202,6 +226,7 @@ function presence(
     recorder.record({ kind: document.hidden ? "hidden" : "visible" });
     memory.moved = true;
     if (document.hidden) {
+      flushInputs(recorder, memory);
       recorder.sendNow();
     }
   };
@@ -217,7 +242,14 @@ function presence(
     [document, "visibilitychange", visibility],
     [window, "blur", of("blur")],
     [window, "focus", of("focus")],
-    [window, "pagehide", () => recorder.sendNow()],
+    [
+      window,
+      "pagehide",
+      () => {
+        flushInputs(recorder, memory);
+        recorder.sendNow();
+      },
+    ],
   ];
 }
 
@@ -280,12 +312,47 @@ function clipboard(
   ];
 }
 
+/**
+ * The text of a keyboard's input to refuse: one `insertText` of
+ * {@link INSERT_MIN_CHARS} characters or more at once (the keyboard's
+ * clipboard panel, a dictation committed whole, a long suggested word)
+ * that is not on the page already. A paste is the clipboard listeners'.
+ */
+function keyboardText(event: Event, memory: Memory): string | undefined {
+  if (
+    !(event instanceof InputEvent) ||
+    !event.isTrusted ||
+    !event.cancelable ||
+    event.inputType !== "insertText" ||
+    !isField(event.target)
+  ) {
+    return undefined;
+  }
+  const text = normal(event.data ?? "");
+  return text.length >= INSERT_MIN_CHARS && !fromInside(text, memory) ? text : undefined;
+}
+
 /** The listeners of typing in an answer. */
 function typing(
   recorder: EventRecorder,
   memory: Memory,
+  refused: () => void,
 ): Array<[EventTarget, string, EventListener]> {
   const before = (event: Event) => {
+    const text = keyboardText(event, memory);
+    if (text !== undefined) {
+      event.preventDefault();
+      recorder.record({
+        kind: "paste_blocked",
+        chars: text.length,
+        item_id: itemOf(event.target),
+        refused_text: refusedText(text),
+        input_type: "insertText",
+        scripted: false,
+      });
+      refused();
+      return;
+    }
     const length = lengthOf(event.target);
     if (event.target !== null && length !== undefined) {
       memory.lengths.set(event.target, length);
@@ -300,16 +367,62 @@ function typing(
     if (event.target instanceof HTMLTextAreaElement) {
       memory.long.add(item);
     }
-    const added = length - (memory.lengths.get(event.target ?? document) ?? length);
+    const field = event.target ?? document;
+    const added = length - (memory.lengths.get(field) ?? length);
     const unusual = unusualInput(event, added, item);
     if (unusual !== undefined) {
       recorder.record(unusual);
+    }
+    const full = memory.inputs.count(event, field, item, added);
+    if (full !== undefined) {
+      recorder.record(full);
     }
     answer(recorder, memory, item);
   };
   return [
     [document, "beforeinput", before],
     [document, "input", input],
+    ...composing(recorder, memory),
+  ];
+}
+
+/**
+ * The listeners of a keyboard's composition (a word being typed on a
+ * phone), which tell a replaced word, and of a field losing the focus,
+ * which sends its counts.
+ */
+function composing(
+  recorder: EventRecorder,
+  memory: Memory,
+): Array<[EventTarget, string, EventListener]> {
+  return [
+    [
+      document,
+      "compositionstart",
+      (event) => {
+        if (event.target !== null && event instanceof CompositionEvent) {
+          memory.inputs.compositionStart(event.target, event.data);
+        }
+      },
+    ],
+    [
+      document,
+      "compositionend",
+      (event) => {
+        if (event.target !== null) {
+          memory.inputs.compositionEnd(event.target);
+        }
+      },
+    ],
+    [
+      document,
+      "focusout",
+      (event) => {
+        if (isField(event.target)) {
+          flushInputs(recorder, memory);
+        }
+      },
+    ],
   ];
 }
 
@@ -393,6 +506,7 @@ function newMemory(): Memory {
     read: new Map(),
     paras: 0,
     paraAt: Number.NEGATIVE_INFINITY,
+    inputs: new InputCounter(),
   };
 }
 
@@ -401,7 +515,7 @@ function listen(recorder: EventRecorder, memory: Memory, refused: () => void): (
   const listeners = [
     ...presence(recorder, memory),
     ...clipboard(recorder, memory, refused),
-    ...typing(recorder, memory),
+    ...typing(recorder, memory, refused),
     ...opens(recorder, memory),
   ];
   for (const [target, type, listener] of listeners) {
@@ -462,6 +576,7 @@ export function useBehaviour(
       unwatch();
       clearTimeout(note);
       recording.current = null;
+      flushInputs(recorder, memory);
       recorder.sendNow();
       recorder.stop();
     };

@@ -9,7 +9,7 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 
 use super::{
-    events::{Kind, NOT_FOR_RULES},
+    events::{InputStats, Kind, NOT_FOR_RULES},
     rules::{Flag, Severity, evaluate},
 };
 use crate::{
@@ -60,6 +60,8 @@ pub struct RecordedEvent {
     pub(super) para_from: Option<i16>,
     /// Paragraphs on screen: the last, from 0.
     pub(super) para_to: Option<i16>,
+    /// How the text of the item's field arrived; none before 2026-12-28.
+    pub(super) input_stats: Option<InputStats>,
     /// A translation: the language the page was translated into, when the
     /// translator told it.
     pub(super) translated_to: Option<String>,
@@ -156,6 +158,8 @@ struct EventRow {
     translated_to: Option<String>,
     /// See [`RecordedEvent`].
     detected_by: Option<String>,
+    /// The stored counts, read by [`InputStats::from_slice`].
+    input_stats: Option<Vec<i32>>,
     /// See [`RecordedEvent`].
     received_ms: i64,
 }
@@ -184,6 +188,7 @@ impl EventRow {
             para_to: self.para_to,
             translated_to: self.translated_to,
             detected_by: self.detected_by,
+            input_stats: self.input_stats.as_deref().and_then(InputStats::from_slice),
             received_at: rfc3339(self.received_ms),
             received_ms: self.received_ms,
         })
@@ -208,7 +213,7 @@ pub(super) async fn events_of(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
                   e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text,
-                  e.translated_to, e.detected_by,
+                  e.translated_to, e.detected_by, e.input_stats,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id

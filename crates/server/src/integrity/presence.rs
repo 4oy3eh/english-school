@@ -158,6 +158,7 @@ impl Page {
             | Kind::Open
             | Kind::DeviceInfo
             | Kind::Para
+            | Kind::InputStats
             | Kind::Translated
             | Kind::Untranslated => {}
         }

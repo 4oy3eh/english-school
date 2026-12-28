@@ -10,24 +10,21 @@ The runner records behaviour events (`integrity_events`, migration
 the page (`hidden`, `blur`) and coming back, every change of an answer,
 pastes from inside the test (allowed), pastes and drops from outside
 (`paste_blocked`, refused; its text too since 2026-12-28) and text that came
-in without typing (`insert`). Since step 3.5b (migration
-`0028_behaviour_views.sql`) it also records where the student was: every
-part shown, the review screen too (`part` with `section_id`; empty for the
-review), every question opened (`open`: a focus or a press on one of its
-controls), and once per browser its screen and pixel ratio, with the model
-where the browser tells it (`device_info`; no model on the classroom's plain
-`http`). Since step 3.5c (migration `0029_paragraph_views.sql`) it records
-which paragraphs of a part's long text stayed in the middle of the screen
-(`para` with `section_id`, `para_from` and `para_to`, from 0). Each event has
-the page's monotonic clock, so the gaps between events of one page are
-exact.
+in without typing (`insert`). Since step 3.5b (migration 0028) it also
+records where the student was: every part shown, the review too (`part`,
+`section_id` empty for the review), every question opened (`open`), and once
+per browser its screen and pixel ratio, with the model where the browser
+tells it (`device_info`; none on the classroom's `http`). Since step 3.5c
+(0029): which paragraphs of a long text stayed mid-screen (`para`,
+`para_from`..`para_to` from 0). Since 2026-12-28 (0039): `input_stats`, how
+each field's text arrived, and a keyboard's 12+ characters from outside
+refused as `paste_blocked` with `input_type` (`limits.md`). Each event has
+the page's monotonic clock: gaps within one page are exact.
 
-Since step 3.5a the server also keeps every save of every answer
-(`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
-save, in code points, deleted text included. Replayed in order from an
-empty text it gives the saved answer, so how a Writing text was composed,
-what was deleted and what came in at once can be read exactly. Attempts
-from before have no revisions.
+Since step 3.5a (0027) the server keeps every save of every answer
+(`answer_revisions`): one splice per save, in code points, deletions
+included; replayed from an empty text it shows exactly how a Writing text
+was composed. Older attempts have none.
 
 The review gives the teacher evidence to talk to the student, not a
 punishment. The teacher decides what counts.
@@ -189,8 +186,6 @@ python -X utf8 $R <dir> translated <attempt> # each page translation, the answer
   the old …" … "Then the boats …"` (`events.csv` counts from 0). The
   paragraphs are split as the runner splits them: at blank lines, or at
   single line breaks in a text without any.
-- `parts` uses the current marks: after a teacher annulled a part, its answers
-  show 0. The key's own result is `by_key` in `marks.csv`.
 - `writing` places each pause exactly, where the save after it changed the
   text, and gives the largest single insert and the characters deleted.
   Without revisions (an older attempt) it places a pause by the share of
@@ -251,6 +246,9 @@ elsewhere.
   is fluent, error-free and generic. A learner's text has calques from the
   first language, the same grammar slip again and again, and simpler words
   around hard ones.
+- **Words that arrive whole.** `writing`'s `keyboard:` line: a third or
+  more of the text as whole words or phrases, where peers typed letters,
+  means the phone's keyboard wrote it (owner: cheating).
 - **A text that grows in long even inserts and is never revised.** A save
   comes a second after typing stops, so one insert of 150 characters or
   more is that much typed without a pause; a learner stops to think. Few

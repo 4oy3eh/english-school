@@ -83,6 +83,10 @@ pub enum Kind {
     /// Paragraphs of a part's long text on screen (`section_id`,
     /// `para_from` to `para_to`).
     Para,
+    /// How the text of an item's field arrived since the last such event
+    /// of its page: inputs of one character, of a word, of a phrase, and
+    /// replacements (`input_stats`).
+    InputStats,
     /// The browser started translating the page (`detected_by`, and
     /// `translated_to` when the page tells it).
     Translated,
@@ -95,12 +99,14 @@ pub enum Kind {
 pub const VIEW_KINDS: [Kind; 3] = [Kind::Part, Kind::Open, Kind::Para];
 
 /// The kinds no rule reads: where the student was, on which device, and
-/// whether the page was translated (the integrity review reads that).
-pub const NOT_FOR_RULES: [Kind; 6] = [
+/// how the text arrived, and whether the page was translated (the
+/// integrity review reads that).
+pub const NOT_FOR_RULES: [Kind; 7] = [
     Kind::Part,
     Kind::Open,
     Kind::DeviceInfo,
     Kind::Para,
+    Kind::InputStats,
     Kind::Translated,
     Kind::Untranslated,
 ];
@@ -112,10 +118,106 @@ impl Kind {
         VIEW_KINDS.contains(&self)
     }
 
+    /// Whether it sums something up rather than marks a moment: a
+    /// device's info, how a field's text arrived. A window of the
+    /// behaviour timeline leaves them out.
+    #[must_use]
+    pub const fn is_summary(self) -> bool {
+        matches!(self, Self::DeviceInfo | Self::InputStats)
+    }
+
     /// Whether a rule reads it.
     #[must_use]
     pub fn for_rules(self) -> bool {
         !NOT_FOR_RULES.contains(&self)
+    }
+}
+
+/// How the text of one field arrived, counted by the page between two
+/// `input_stats` events: each input that added text, by how many
+/// characters it added at once (`docs/DECISIONS.md`, "How the text
+/// arrived"). An input of one character adds one, so its characters are
+/// its count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InputStats {
+    /// Inputs that added one character: typed letter by letter.
+    pub typed: i32,
+    /// Inputs that added 2 to 11 characters at once: a word from the
+    /// keyboard's suggestions, swipe typing, a short dictation.
+    pub words: i32,
+    /// The characters the `words` inputs added.
+    pub word_chars: i32,
+    /// Inputs that added 12 or more characters at once: dictation, a
+    /// phrase from the keyboard.
+    pub phrases: i32,
+    /// The characters the `phrases` inputs added.
+    pub phrase_chars: i32,
+    /// Replacements: `insertReplacementText` (autocorrect, a spelling
+    /// suggestion) or a word being composed that became another word.
+    pub replaced: i32,
+    /// The characters of the replacing words.
+    pub replaced_chars: i32,
+}
+
+impl InputStats {
+    /// The numbers in the order the database keeps them (`integer[]`).
+    #[must_use]
+    pub const fn to_array(self) -> [i32; 7] {
+        [
+            self.typed,
+            self.words,
+            self.word_chars,
+            self.phrases,
+            self.phrase_chars,
+            self.replaced,
+            self.replaced_chars,
+        ]
+    }
+
+    /// The counts read back from the database's order; `None` for an array
+    /// of another length.
+    #[must_use]
+    pub fn from_slice(numbers: &[i32]) -> Option<Self> {
+        let [
+            typed,
+            words,
+            word_chars,
+            phrases,
+            phrase_chars,
+            replaced,
+            replaced_chars,
+        ] = *numbers
+        else {
+            return None;
+        };
+        Some(Self {
+            typed,
+            words,
+            word_chars,
+            phrases,
+            phrase_chars,
+            replaced,
+            replaced_chars,
+        })
+    }
+
+    /// Whether the counts are possible: none negative or past
+    /// [`MAX_CHARS`], at least one input, a word's 2 to 11 characters and a
+    /// phrase's 12 or more.
+    fn is_valid(self) -> bool {
+        let in_range = self
+            .to_array()
+            .iter()
+            .all(|number| (0..=MAX_CHARS).contains(number));
+        let words = i64::from(self.words);
+        let word_chars = i64::from(self.word_chars);
+        in_range
+            && self.typed + self.words + self.phrases + self.replaced > 0
+            && (2 * words..=11 * words).contains(&word_chars)
+            && i64::from(self.phrase_chars) >= 12 * i64::from(self.phrases)
+            && (self.phrases > 0 || self.phrase_chars == 0)
+            && (self.replaced > 0 || self.replaced_chars == 0)
     }
 }
 
@@ -137,9 +239,11 @@ pub struct EventInput {
     /// `paste_blocked`: the refused text, its first 4000 code points; no
     /// NUL character.
     pub refused_text: Option<String>,
-    /// `insert`: the browser's input type.
+    /// `insert` (and `paste_blocked` of the keyboard's text): the
+    /// browser's input type.
     pub input_type: Option<String>,
-    /// `insert`: whether a script made the input.
+    /// `insert` (and `paste_blocked` of the keyboard's text): whether a
+    /// script made the input.
     pub scripted: Option<bool>,
     /// `page_load`, `device_info`: the browser's id kept in its storage.
     pub device: Option<String>,
@@ -158,6 +262,8 @@ pub struct EventInput {
     pub para_from: Option<i16>,
     /// `para`: the last paragraph on screen, from 0.
     pub para_to: Option<i16>,
+    /// `input_stats`: how the text of `item_id`'s field arrived.
+    pub input_stats: Option<InputStats>,
     /// `translated`: the language the page was translated into, when the
     /// translator wrote it into `<html lang>`.
     pub translated_to: Option<String>,
@@ -236,6 +342,8 @@ struct Fields {
     para: Need,
     /// `refused_text`.
     text: Need,
+    /// `input_stats`.
+    stats: Need,
     /// `detected_by` (with `translated_to` optional).
     translation: Need,
 }
@@ -250,7 +358,14 @@ const NOTHING: Fields = Fields {
     screen: Need::Absent,
     para: Need::Absent,
     text: Need::Absent,
+    stats: Need::Absent,
     translation: Need::Absent,
+};
+
+/// The fields of a `translated`: what showed it, the language optional.
+const TRANSLATED: Fields = Fields {
+    translation: Need::Required,
+    ..NOTHING
 };
 
 /// The fields of `kind`.
@@ -275,6 +390,7 @@ const fn fields_of(kind: Kind) -> Fields {
             item: Optional,
             chars: Required,
             text: Optional,
+            input: Optional,
             ..NOTHING
         },
         Kind::Insert => Fields {
@@ -297,10 +413,12 @@ const fn fields_of(kind: Kind) -> Fields {
             para: Required,
             ..NOTHING
         },
-        Kind::Translated => Fields {
-            translation: Required,
+        Kind::InputStats => Fields {
+            item: Required,
+            stats: Required,
             ..NOTHING
         },
+        Kind::Translated => TRANSLATED,
     }
 }
 
@@ -399,6 +517,8 @@ fn is_valid(event: &EventInput) -> bool {
         && screen_ok(event, fields.screen)
         && para_ok(event, fields.para)
         && text_ok(event, fields.text)
+        && fields.stats.met(event.input_stats.is_some())
+        && event.input_stats.is_none_or(InputStats::is_valid)
         && translation_ok(event, fields.translation)
 }
 

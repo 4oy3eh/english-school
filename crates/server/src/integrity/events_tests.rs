@@ -1,8 +1,8 @@
 //! Tests of what an event of each kind may carry.
 
 use super::events::{
-    Batch, EventInput, Invalid, Kind, MAX_BATCH, MAX_REFUSED_TEXT, MAX_VIEWS_PER_ATTEMPT, validate,
-    within_view_budget,
+    Batch, EventInput, InputStats, Invalid, Kind, MAX_BATCH, MAX_REFUSED_TEXT,
+    MAX_VIEWS_PER_ATTEMPT, validate, within_view_budget,
 };
 
 /// An event of `kind` with nothing optional.
@@ -24,6 +24,7 @@ fn bare(kind: Kind) -> EventInput {
         dpr_pct: None,
         para_from: None,
         para_to: None,
+        input_stats: None,
         translated_to: None,
         detected_by: None,
     }
@@ -77,6 +78,14 @@ fn batch(events: Vec<EventInput>) -> Batch {
     }
 }
 
+/// A bare event of `kind` on item 7.
+fn on_item(kind: Kind) -> EventInput {
+    EventInput {
+        item_id: Some(7),
+        ..bare(kind)
+    }
+}
+
 /// An event of every kind, each with what its kind needs.
 fn one_of_each() -> Vec<EventInput> {
     vec![
@@ -88,10 +97,7 @@ fn one_of_each() -> Vec<EventInput> {
         bare(Kind::Visible),
         bare(Kind::Blur),
         bare(Kind::Focus),
-        EventInput {
-            item_id: Some(7),
-            ..bare(Kind::Answer)
-        },
+        on_item(Kind::Answer),
         EventInput {
             item_id: Some(7),
             chars: Some(30),
@@ -115,10 +121,7 @@ fn one_of_each() -> Vec<EventInput> {
         },
         // The review screen.
         bare(Kind::Part),
-        EventInput {
-            item_id: Some(7),
-            ..bare(Kind::Open)
-        },
+        on_item(Kind::Open),
         device_info(),
         EventInput {
             model: Some("Pixel 7".to_owned()),
@@ -126,6 +129,7 @@ fn one_of_each() -> Vec<EventInput> {
         },
         para(2, 4),
         para(0, 0),
+        input_stats(STATS),
         translated(Some("ru"), "class,lang"),
         translated(None, "sentinel"),
         bare(Kind::Untranslated),
@@ -147,6 +151,7 @@ fn a_kind_without_what_it_needs_is_refused() {
         Kind::Open,
         Kind::DeviceInfo,
         Kind::Para,
+        Kind::InputStats,
         Kind::Translated,
     ] {
         assert_eq!(
@@ -439,6 +444,126 @@ fn only_a_refused_paste_carries_a_text() {
             "{kind:?}"
         );
     }
+}
+
+/// Counts of a Writing text typed on a phone: letters, two suggested words
+/// of 9 characters, a dictated phrase of 40 and an autocorrected word.
+const STATS: InputStats = InputStats {
+    typed: 300,
+    words: 2,
+    word_chars: 18,
+    phrases: 1,
+    phrase_chars: 40,
+    replaced: 1,
+    replaced_chars: 4,
+};
+
+/// An `input_stats` of item 7 with `stats`.
+fn input_stats(stats: InputStats) -> EventInput {
+    EventInput {
+        item_id: Some(7),
+        input_stats: Some(stats),
+        ..bare(Kind::InputStats)
+    }
+}
+
+#[test]
+fn input_stats_hold_an_item_and_possible_counts() {
+    assert_eq!(validate(&batch(vec![input_stats(STATS)])), Ok(()));
+    let one_letter = InputStats {
+        typed: 1,
+        words: 0,
+        word_chars: 0,
+        phrases: 0,
+        phrase_chars: 0,
+        replaced: 0,
+        replaced_chars: 0,
+    };
+    assert_eq!(validate(&batch(vec![input_stats(one_letter)])), Ok(()));
+    let wrong = [
+        // Nothing arrived.
+        InputStats {
+            typed: 0,
+            ..one_letter
+        },
+        InputStats { typed: -1, ..STATS },
+        InputStats {
+            typed: 1_000_001,
+            ..STATS
+        },
+        // Two words cannot add 1 or 23 characters.
+        InputStats {
+            word_chars: 1,
+            ..STATS
+        },
+        InputStats {
+            word_chars: 23,
+            ..STATS
+        },
+        // A phrase adds 12 characters or more.
+        InputStats {
+            phrase_chars: 11,
+            ..STATS
+        },
+        // Characters without an input.
+        InputStats {
+            phrases: 0,
+            phrase_chars: 0,
+            replaced: 0,
+            ..STATS
+        },
+    ];
+    for (index, stats) in wrong.into_iter().enumerate() {
+        assert_eq!(
+            validate(&batch(vec![input_stats(stats)])),
+            Err(Invalid::Event(0)),
+            "case {index}"
+        );
+    }
+}
+
+#[test]
+fn input_stats_need_their_item_and_no_other_kind_has_them() {
+    let no_item = EventInput {
+        item_id: None,
+        ..input_stats(STATS)
+    };
+    let no_stats = EventInput {
+        input_stats: None,
+        ..input_stats(STATS)
+    };
+    let on_answer = EventInput {
+        kind: Kind::Answer,
+        ..input_stats(STATS)
+    };
+    for (index, event) in [no_item, no_stats, on_answer].into_iter().enumerate() {
+        assert_eq!(
+            validate(&batch(vec![event])),
+            Err(Invalid::Event(0)),
+            "case {index}"
+        );
+    }
+}
+
+#[test]
+fn input_stats_keep_their_order_in_the_database() {
+    assert_eq!(InputStats::from_slice(&STATS.to_array()), Some(STATS));
+    assert_eq!(InputStats::from_slice(&[1, 2, 3]), None);
+}
+
+#[test]
+fn a_refused_keyboard_text_says_its_input_type() {
+    let keyboard = EventInput {
+        input_type: Some("insertText".to_owned()),
+        scripted: Some(false),
+        ..refused("A ready sentence from the clipboard.")
+    };
+    assert_eq!(validate(&batch(vec![keyboard])), Ok(()));
+    let half = EventInput {
+        input_type: Some("insertText".to_owned()),
+        ..refused("A ready sentence from the clipboard.")
+    };
+    assert_eq!(validate(&batch(vec![half])), Err(Invalid::Event(0)));
 }
 
 #[test]

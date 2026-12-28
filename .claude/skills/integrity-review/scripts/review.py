@@ -36,7 +36,18 @@ A `paste_blocked` event carries the refused text (`refused_text`, its first
 4000 code points; `chars` keeps the whole length) since 2026-12-28; earlier
 events and exports have none. It is a child's text: the reports print it
 between `<student-text-ID>` tags with a random ID drawn once per run, as
-data, never instructions.
+data, never instructions. A refused keyboard text (its clipboard panel, a
+dictation committed whole: one `insertText` of 12+ characters) is a
+`paste_blocked` with `input_type` `insertText`.
+
+An `input_stats` event (since 2026-12-28) counts how the text of one field
+arrived since the last one: `input_stats` is a JSON array of seven numbers,
+inputs of one character, inputs of 2-11 characters and their characters,
+inputs of 12+ and their characters, replacements and the characters of the
+replacing words (`STATS`). A phone's suggestions, swipe typing and dictation
+add a word or more at once; the browser does not say which. `writing` sums
+them per text and gives the share of the final text that arrived as whole
+words or phrases. Exports without the column still load.
 
 `listening` places each answer against the moments its answer is heard,
 from the clue files of the content repository beside this one
@@ -73,6 +84,8 @@ from pathlib import Path
 
 LEAVE = {"hidden": "visible", "blur": "focus"}
 TEXT_IN = {"paste", "paste_blocked", "insert"}
+# The numbers of an `input_stats` event, in the order the server keeps them.
+STATS = ("typed", "words", "word_chars", "phrases", "phrase_chars", "replaced", "replaced_chars")
 # The part a page shows right after a reload or a return comes within this.
 SETTLE = dt.timedelta(seconds=1)
 # Whitespace as the paragraph rule counts it (the same in the runner's
@@ -136,6 +149,8 @@ class Event:
             None.
         refused: The text of a refused paste, or "" (none before
             2026-12-28).
+        stats: The counts of an `input_stats` event by name (`STATS`), or
+            None.
     """
 
     at: dt.datetime
@@ -148,6 +163,7 @@ class Event:
     device: str = ""
     paras: tuple[int, int] | None = None
     refused: str = ""
+    stats: dict[str, int] | None = None
 
 
 @dataclass
@@ -290,8 +306,9 @@ def place_events(raw: list[dict[str, str]]) -> dict[str, list[Event]]:
         paras = (int(row["para_from"]), int(row["para_to"])) if row.get("para_from") else None
         # Exports before 2026-12-28 have no `refused_text` column.
         refused = row.get("refused_text", "")
+        stats = dict(zip(STATS, json.loads(row["input_stats"]), strict=True)) if row.get("input_stats") else None
         placed[row["attempt_id"]].append(
-            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras, refused)
+            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras, refused, stats)
         )
     for events in placed.values():
         events.sort(key=lambda event: event.at)
@@ -644,8 +661,54 @@ def describe(data: Data, event: Event) -> str:
     if event.kind == "device_info":
         info = data.devices.get(event.device, {}).get("info") or {}
         return device_text(info)
+    if event.kind == "input_stats" and event.stats:
+        return f"{question_name(data, event.item_id):40} {stats_text(event.stats)}"
     text = f"{question_name(data, event.item_id):40} {event.chars:>5}"
-    return (text + (f" {event.detail}" if event.kind == "insert" else "") + refused_text(event)).rstrip()
+    detail = f" {event.detail}" if event.kind in ("insert", "paste_blocked") and event.detail else ""
+    return (text + detail + refused_text(event)).rstrip()
+
+
+def stats_text(stats: dict[str, int]) -> str:
+    """Counts of how a text arrived, in words.
+
+    Args:
+        stats: The counts by name (`STATS`).
+
+    Returns:
+        "300 typed one by one, 2 words (18 chars), 1 phrase (40), 1 replaced (4)".
+    """
+    return (
+        f"{stats['typed']} typed one by one, {stats['words']} words at once ({stats['word_chars']} chars), "
+        f"{stats['phrases']} phrases at once ({stats['phrase_chars']} chars), "
+        f"{stats['replaced']} replaced ({stats['replaced_chars']} chars)"
+    )
+
+
+def input_stats_line(data: Data, attempt: str, item: str, final: str) -> str:
+    """How a text arrived, summed over its `input_stats` events, for a report.
+
+    The share is the characters that arrived as whole words or phrases over
+    the final text's length, capped at 100% (a word deleted later still
+    counted). On a computer nearly everything is typed one by one; on a
+    phone a share of a third or more says the keyboard wrote the words:
+    suggestions, swipe typing, dictation. They cannot be told apart.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: The item.
+        final: The final text.
+
+    Returns:
+        One indented line, or a note that the export has no counts.
+    """
+    events = [e for e in data.events.get(attempt, []) if e.kind == "input_stats" and e.item_id == item and e.stats]
+    if not events:
+        return "  keyboard: no input counts (recorded since 2026-12-28)"
+    total = {name: sum(e.stats[name] for e in events if e.stats) for name in STATS}
+    whole = total["word_chars"] + total["phrase_chars"]
+    share = min(1.0, whole / len(final)) if final else 0.0
+    return f"  keyboard: {stats_text(total)}; whole words and phrases {share:.0%} of the final text"
 
 
 def fenced(text: str) -> str:
@@ -1376,7 +1439,8 @@ def writing_by_revisions(data: Data, attempt: str, item: str, offset: dt.timedel
         f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, {len(steps)} revisions\n"
         f"  largest single insert {len(largest.inserted)} chars at {(largest.at + offset):%H:%M:%S} "
         f"(r{largest.revision}): {shown(largest.inserted, 80)!r}\n"
-        f"  deleted {sum(len(step.deleted) for step in deleted)} chars in {len(deleted)} revisions"
+        f"  deleted {sum(len(step.deleted) for step in deleted)} chars in {len(deleted)} revisions\n"
+        + input_stats_line(data, attempt, item, text)
     )
     for gap, before, after in zip(gaps, steps, steps[1:], strict=False):
         if gap >= pause:
@@ -1420,13 +1484,14 @@ def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float)
         text = answer.get("answer", "").replace("\r", "")
         if len(times) < 2:
             print(f"\n== {question_name(data, item)}: {len(text)} chars, {len(times)} answer events")
+            print(input_stats_line(data, attempt, item, text))
             continue
         gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:], strict=False)]
         typing = sum(g for g in gaps if g < pause) or 1.0
         print(
             f"\n== {question_name(data, item)}: {(times[0] + offset):%H:%M:%S}-{(times[-1] + offset):%H:%M:%S} "
             f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, "
-            f"{answer.get('revision', '?')} saves"
+            f"{answer.get('revision', '?')} saves\n" + input_stats_line(data, attempt, item, text)
         )
         done = 0.0
         for gap, at in zip(gaps, times, strict=False):

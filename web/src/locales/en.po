@@ -292,6 +292,10 @@ msgstr "A file adds at most {MAX_FILE_CARDS} cards. Split it into smaller files.
 msgid "A file is too large."
 msgstr "A file is too large."
 
+#: src/results/BehaviourEvent.tsx
+msgid "A keyboard's text of {chars} characters (its clipboard or dictation) was refused"
+msgstr "A keyboard's text of {chars} characters (its clipboard or dictation) was refused"
+
 #: src/bank/ExamDialogs.tsx
 msgid "A lesson on this exam is open. End the lesson first."
 msgstr "A lesson on this exam is open. End the lesson first."
@@ -1451,6 +1455,10 @@ msgstr "Highlighting"
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "Home"
+
+#: src/results/BehaviourEvent.tsx
+msgid "How {question} was written: {typed} characters typed one by one, {words} whole words at once ({wordChars} characters), {phrases} phrases at once ({phraseChars} characters), {replaced} words replaced"
+msgstr "How {question} was written: {typed} characters typed one by one, {words} whole words at once ({wordChars} characters), {phrases} phrases at once ({phraseChars} characters), {replaced} words replaced"
 
 #: src/runner/TrackPanel.tsx
 msgid "How far the recording got"

@@ -5847,9 +5847,20 @@
             "format": "int32",
             "description": "`device_info`: the device's pixel ratio, in percent."
           },
+          "input_stats": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InputStats",
+                "description": "`input_stats`: how the text of `item_id`'s field arrived."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "input_type": {
             "type": ["string", "null"],
-            "description": "`insert`: the browser's input type."
+            "description": "`insert` (and `paste_blocked` of the keyboard's text): the\nbrowser's input type."
           },
           "item_id": {
             "type": ["integer", "null"],
@@ -5895,7 +5906,7 @@
           },
           "scripted": {
             "type": ["boolean", "null"],
-            "description": "`insert`: whether a script made the input."
+            "description": "`insert` (and `paste_blocked` of the keyboard's text): whether a\nscript made the input."
           },
           "section_id": {
             "type": ["integer", "null"],
@@ -6584,6 +6595,57 @@
           }
         }
       },
+      "InputStats": {
+        "type": "object",
+        "description": "How the text of one field arrived, counted by the page between two\n`input_stats` events: each input that added text, by how many\ncharacters it added at once (`docs/DECISIONS.md`, \"How the text\narrived\"). An input of one character adds one, so its characters are\nits count.",
+        "required": [
+          "typed",
+          "words",
+          "word_chars",
+          "phrases",
+          "phrase_chars",
+          "replaced",
+          "replaced_chars"
+        ],
+        "properties": {
+          "phrase_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters the `phrases` inputs added."
+          },
+          "phrases": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added 12 or more characters at once: dictation, a\nphrase from the keyboard."
+          },
+          "replaced": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Replacements: `insertReplacementText` (autocorrect, a spelling\nsuggestion) or a word being composed that became another word."
+          },
+          "replaced_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters of the replacing words."
+          },
+          "typed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added one character: typed letter by letter."
+          },
+          "word_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters the `words` inputs added."
+          },
+          "words": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added 2 to 11 characters at once: a word from the\nkeyboard's suggestions, swipe typing, a short dictation."
+          }
+        },
+        "additionalProperties": false
+      },
       "Item": {
         "oneOf": [
           {
@@ -7126,6 +7188,7 @@
           "open",
           "device_info",
           "para",
+          "input_stats",
           "translated",
           "untranslated"
         ]
@@ -8246,6 +8309,17 @@
             "type": ["integer", "null"],
             "format": "int32",
             "description": "A device's info: the pixel ratio, in percent."
+          },
+          "input_stats": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InputStats",
+                "description": "How the text of the item's field arrived; none before 2026-12-28."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "input_type": {
             "type": ["string", "null"],

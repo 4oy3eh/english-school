@@ -1640,6 +1640,83 @@ reviewing #47–#53.
   public PR or an outside service.
 - Events recorded before this change have only the length.
 
+### How the text arrived (2026-12-28)
+
+On phones students enter answers with the keyboard's features instead of
+typing letters: a suggested word, swipe typing, autocorrect, dictation, the
+keyboard's translator or its clipboard panel. The owner counts all of them
+as cheating in Writing and word formation. The browser does not say which
+input method was used ([ProseMirror on Android][pm-android], [Input Events
+discussion, 2025][ie-2025]), so only the size and the kind of each input
+tell.
+
+- **The fields ask the keyboard for less.** Gap fills, word formation and
+  Writing carry `autocomplete="off"`, `autocorrect="off"`,
+  `autocapitalize="off"` and `spellcheck="false"`. Chrome for Android turns
+  `autocomplete="off"` into the IME flag `TYPE_TEXT_FLAG_NO_SUGGESTIONS`
+  and `autocorrect="off"` into leaving out `TYPE_TEXT_FLAG_AUTO_CORRECT`
+  ([`ImeUtils.java`][ime-utils], [`input_method_controller.cc`][imc]).
+  They are hints: Android says the keyboard "does not need to" show
+  candidates and that gesture typing relies on them ([`InputType`][input-type]),
+  and Gboard and Samsung Keyboard are reported to show the strip anyway
+  ([B4X forum][b4x]). No attribute turns off voice input or Gboard's
+  translator; Chrome sets no `privateImeOptions`. Harmless: spelling and
+  capitals are what the tasks test, and Cambridge's computer-based exam has
+  no spell-checker either ([Cambridge FAQ][cam-faq]). What a real phone's
+  keyboard does with them is not tested (Playwright's emulation has no
+  keyboard app).
+- **Counted per field** (`input_stats` events, `web/src/runner/inputStats.ts`):
+  inputs that added one character, inputs that added 2–11 at once (a word:
+  a suggestion, a swipe, a short dictation) and their characters, inputs of
+  12 or more (a phrase) and their characters, and replacements
+  (`insertReplacementText`, or a word being composed that became another
+  word: autocorrect, a suggestion picked over a typed word) and the
+  characters of the replacing words. Sent when the field loses the focus,
+  the page is hidden or closed, or every 500 inputs. Seven integers in one
+  `integer[]` column, about 60 bytes per event and a few events per field;
+  no text. Read by no rule: the review weighs it (`review.py writing` gives
+  the share of the final text that arrived as whole words or phrases).
+- **A keyboard's text from outside is refused** (owner, 2026-12-28): one
+  `insertText` of 12 or more characters at once that is not on the page
+  already (the keyboard's clipboard panel, which fires no `paste` event, or
+  a dictation committed whole) is blocked like an outside paste and kept as
+  a `paste_blocked` with `input_type` `insertText` and its text (as in
+  "The text of a refused paste"). The student's own text moved within the
+  test is allowed: the check is the paste's, copied in the test, shown on
+  the page or in one of its fields. A text composed by the keyboard
+  (Gboard's dictation and swipe usually are) cannot be blocked
+  (`beforeinput` of a composition is not cancelable); it is counted as a
+  phrase or a word.
+- **Why refuse rather than allow and annul.** Deterrence research finds
+  that the certainty of being caught deters far more than the severity of
+  the penalty ([NIJ][nij]); designing out the opportunity works without
+  relying on detection alone ([Hodgkinson et al. 2016][scp]); after webcam proctoring came in,
+  online exam scores fell in a quasi-experiment ([Dendir & Maxwell
+  2020][dendir]), so friction changes what students do. Refusing costs no
+  evidence: the refused text is kept, and a student who retypes it is still
+  found by comparing the refused text with the answer, and by typing
+  rhythm (transcription told from composition at 99% on 1,000 essays,
+  [Crossley et al. 2024][crossley]). Allowing it gives the same evidence
+  with nothing to stop the copy, and an annulled answer measures nothing.
+  No study isolates blocking a keyboard's clipboard, so this is a judgment
+  from neighbouring evidence.
+- **What it cannot tell**: a suggested word from a swiped one or a dictated
+  one; a one-letter word ("a", "I") from a typed letter; a text typed on a
+  computer through a remote keyboard app. `limits.md` of the skill keeps
+  the list.
+
+[pm-android]: https://discuss.prosemirror.net/t/contenteditable-on-android-is-the-absolute-worst/3810
+[ie-2025]: https://lists.w3.org/Archives/Public/public-webapps-github/2025Nov/0260.html
+[ime-utils]: https://source.chromium.org/chromium/chromium/src/+/main:content/public/android/java/src/org/chromium/content/browser/input/ImeUtils.java
+[imc]: https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/core/editing/ime/input_method_controller.cc
+[input-type]: https://developer.android.com/reference/android/text/InputType#TYPE_TEXT_FLAG_NO_SUGGESTIONS
+[b4x]: https://www.b4x.com/android/forum/threads/how-to-disable-keyboard-suggestions.88224/
+[cam-faq]: https://www.cambridgeenglish.org/Images/662077-computer-based-faqs.pdf
+[nij]: https://nij.ojp.gov/topics/articles/five-things-about-deterrence
+[scp]: https://eprints.whiterose.ac.uk/id/eprint/97472/
+[dendir]: https://doi.org/10.1016/j.chbr.2020.100033
+[crossley]: https://educationaldatamining.org/EDM2024/proceedings/2024.EDM-short-papers.47/index.html
+
 ### Page translation (2026-12-28)
 
 - **Blocked on every page, and recorded when it still happens** (owner).

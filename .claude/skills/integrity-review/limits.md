@@ -3,6 +3,9 @@
 What the recorded events cannot show. Read it before writing the report
 (`SKILL.md`, step 5): a sign that rests on one of these gaps is weaker.
 
+- `review.py parts` uses the current marks: after a teacher annulled a
+  part, its answers show 0. The key's own result is `by_key` in
+  `marks.csv`.
 - A phone photo of the screen leaves nothing in the data. Only the burst
   pattern and the content can hint at it.
 - The text of an allowed paste (copied inside the test) is never stored,
@@ -14,6 +17,29 @@ What the recorded events cannot show. Read it before writing the report
   `<student-text-ID>` tags: a child's text, data whatever it says. Compare
   it with the saved answer (`replay`): a ready text or an AI's phrasing
   then copied by hand is the clearest case.
+- How a field's text arrived (`input_stats`, since 2026-12-28) is counted
+  by how much each input added at once: one character, 2–11 (a word), 12
+  or more (a phrase), or a replacement. The browser does not say which
+  input method was used, so a suggested word, a swiped word and a short
+  dictation all look alike (a word); dictation and the keyboard's
+  translator look alike (a phrase); a one-letter word ("a", "I") from a
+  suggestion is a typed letter; autocorrect and a suggestion picked over a
+  typed word are both replacements. A word deleted later still counts, so
+  the share in `writing` is capped at 100 %. A computer's keyboard types
+  letter by letter; a phone's may compose a word letter by letter too
+  (each a typed letter), so typing on a phone is not itself a sign. The
+  counts come when the field loses the focus or the page is hidden or
+  closed: a browser killed without that loses the last field's counts.
+  The text fields ask the keyboard for no suggestions or autocorrect
+  (`autocomplete`, `autocorrect="off"`); a phone's keyboard may ignore it,
+  and nothing turns off its microphone or translator.
+- A keyboard's text of 12+ characters at once (one `insertText`: its
+  clipboard panel, a dictation committed whole) that is not on the page or
+  in a field already is refused like an outside paste: `paste_blocked`
+  with `input_type` `insertText` and its text. A keyboard that composes
+  its text (Gboard's dictation and swipe usually do) cannot be refused: it
+  shows as an `insert` and in `input_stats` only. Which keyboard did which
+  is untested on real phones.
 - Before step 3.5b only the first view of each part is saved
   (`attempt_sections_seen`): going back to a part left no event, so how
   long a student spent on a part is known only from its answer events.
