@@ -49,6 +49,7 @@ impl Page {
             dpr_pct: None,
             para_from: None,
             para_to: None,
+            input_stats: None,
             received_at: "2026-12-23T10:00:00Z".to_owned(),
             received_ms: 0,
         };

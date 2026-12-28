@@ -9,7 +9,7 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 
 use super::{
-    events::{Kind, NOT_FOR_RULES},
+    events::{InputStats, Kind, NOT_FOR_RULES},
     rules::{Flag, Severity, evaluate},
 };
 use crate::{
@@ -60,6 +60,8 @@ pub struct RecordedEvent {
     pub(super) para_from: Option<i16>,
     /// Paragraphs on screen: the last, from 0.
     pub(super) para_to: Option<i16>,
+    /// How the text of the item's field arrived; none before 2026-12-28.
+    pub(super) input_stats: Option<InputStats>,
     /// When the server got it, RFC 3339 in UTC.
     pub(super) received_at: String,
     /// When the server got it, in milliseconds since the epoch: the
@@ -123,6 +125,7 @@ pub(super) async fn events_of(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
                   e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text,
+                  e.input_stats,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
@@ -158,6 +161,7 @@ pub(super) async fn events_of(
             dpr_pct: row.dpr_pct,
             para_from: row.para_from,
             para_to: row.para_to,
+            input_stats: row.input_stats.as_deref().and_then(InputStats::from_slice),
             received_at: rfc3339(row.received_ms),
             received_ms: row.received_ms,
         };

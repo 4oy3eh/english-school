@@ -11,7 +11,9 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use super::{
     TAG,
-    events::{Batch, EventInput, MAX_PER_ATTEMPT, VIEW_KINDS, validate, within_view_budget},
+    events::{
+        Batch, EventInput, InputStats, MAX_PER_ATTEMPT, VIEW_KINDS, validate, within_view_budget,
+    },
     internal_error,
 };
 use crate::{
@@ -214,6 +216,13 @@ fn column<T>(events: &[&EventInput], field: impl Fn(&EventInput) -> T) -> Vec<T>
     events.iter().map(|event| field(event)).collect()
 }
 
+/// The counts of an `input_stats` event as one text, "1,2,3,4,5,6,7": a
+/// one-dimensional array per event cannot go through `unnest`, which
+/// flattens an array of arrays.
+fn stats_text(stats: InputStats) -> String {
+    stats.to_array().map(|number| number.to_string()).join(",")
+}
+
 /// Inserts `events` of page `page`; one already kept (same page and
 /// number) is skipped. The User-Agent goes with the page loads only.
 async fn insert(
@@ -231,16 +240,18 @@ async fn insert(
         "INSERT INTO integrity_events
              (attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
               device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from,
-              para_to, refused_text, received_at)
+              para_to, refused_text, input_stats, received_at)
          SELECT $1, $2, e.seq, e.kind, e.page_ms, e.item_id, e.chars, e.input_type, e.scripted,
                 e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, e.section_id, e.model,
-                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text, now()
+                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text,
+                string_to_array(e.input_stats, ',')::int[], now()
          FROM unnest($4::int[], $5::text[], $6::bigint[], $7::bigint[], $8::int[], $9::text[],
                      $10::bool[], $11::text[], $12::bigint[], $13::text[], $14::int[],
-                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[], $19::text[])
+                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[], $19::text[],
+                     $20::text[])
               AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device,
                    section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
-                   refused_text)
+                   refused_text, input_stats)
          ON CONFLICT (attempt_id, page, seq) DO NOTHING",
         attempt,
         page,
@@ -261,6 +272,7 @@ async fn insert(
         &column(events, |event| event.para_from) as &[Option<i16>],
         &column(events, |event| event.para_to) as &[Option<i16>],
         &column(events, |event| event.refused_text.clone()) as &[Option<String>],
+        &column(events, |event| event.input_stats.map(stats_text)) as &[Option<String>],
     )
     .execute(connection)
     .await?;
