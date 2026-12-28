@@ -142,6 +142,18 @@ fn an_event_of_every_kind_with_its_fields_is_taken() {
 }
 
 #[test]
+fn a_keyboards_own_text_is_a_paste_with_its_input_type() {
+    let own = EventInput {
+        item_id: Some(7),
+        chars: Some(15),
+        input_type: Some("insertText".to_owned()),
+        scripted: Some(false),
+        ..bare(Kind::Paste)
+    };
+    assert_eq!(validate(&batch(vec![own])), Ok(()));
+}
+
+#[test]
 fn a_kind_without_what_it_needs_is_refused() {
     for kind in [
         Kind::PageLoad,
@@ -177,6 +189,11 @@ fn a_field_of_another_kind_is_refused() {
         EventInput {
             device: Some("device-01".to_owned()),
             ..bare(Kind::Blur)
+        },
+        EventInput {
+            section_id: Some(3),
+            chars: Some(5),
+            ..bare(Kind::Paste)
         },
         EventInput {
             input_type: Some("insertText".to_owned()),

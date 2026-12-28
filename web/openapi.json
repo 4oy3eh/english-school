@@ -5860,7 +5860,7 @@
           },
           "input_type": {
             "type": ["string", "null"],
-            "description": "`insert` (and `paste_blocked` of the keyboard's text): the\nbrowser's input type."
+            "description": "`insert` (and `paste` or `paste_blocked` of the keyboard's text):\nthe browser's input type."
           },
           "item_id": {
             "type": ["integer", "null"],
@@ -5906,7 +5906,7 @@
           },
           "scripted": {
             "type": ["boolean", "null"],
-            "description": "`insert` (and `paste_blocked` of the keyboard's text): whether a\nscript made the input."
+            "description": "`insert` (and `paste` or `paste_blocked` of the keyboard's text):\nwhether a script made the input."
           },
           "section_id": {
             "type": ["integer", "null"],

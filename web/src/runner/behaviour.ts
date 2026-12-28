@@ -8,7 +8,8 @@
  * (its first {@link MAX_REFUSED_TEXT} code points). A keyboard's text of
  * 12 or more characters at once (its clipboard panel, a dictation
  * committed whole) is refused and kept the same way, unless it is on the
- * page already. How the text of each field arrived, letter by letter or a
+ * page already: then it is an allowed `paste` with its `input_type`, not
+ * text that came in without typing. How the text of each field arrived, letter by letter or a
  * word at once, is counted (`inputStats.ts`).
  * Where the student was (step 3.5b): every part shown (the review too) and
  * every question opened; and which paragraphs of a long text stayed on
@@ -135,6 +136,8 @@ interface Memory {
   paraAt: number;
   /** How the text of each field arrived, not sent yet. */
   inputs: InputCounter;
+  /** The keyboard's coming input of the test's own text, let in: its field and length. */
+  ownText: { field: EventTarget; chars: number } | undefined;
 }
 
 /** The text of every field on the page: the student's own answers. */
@@ -199,6 +202,15 @@ function unusualInput(event: InputEvent, added: number, item: number): Recorded 
     input_type: kind.slice(0, 48),
     scripted: !event.isTrusted,
   };
+}
+
+/**
+ * The event of a keyboard's text of `chars` characters that is the test's
+ * own (on the page or in a field already): an allowed paste, as the
+ * clipboard's own, with its input type so the review tells the two apart.
+ */
+function ownText(chars: number, item: number): Recorded {
+  return { kind: "paste", chars, item_id: item, input_type: "insertText", scripted: false };
 }
 
 /** Whether `target` is a field the student types in. */
@@ -312,13 +324,22 @@ function clipboard(
   ];
 }
 
+/** A keyboard's text of {@link INSERT_MIN_CHARS} characters or more at once. */
+interface KeyboardText {
+  /** The text, line ends and outer spaces aside. */
+  text: string;
+  /** It is on the page or in a field already: the student's own, let in. */
+  inside: boolean;
+}
+
 /**
- * The text of a keyboard's input to refuse: one `insertText` of
+ * A keyboard's input checked like a paste: one `insertText` of
  * {@link INSERT_MIN_CHARS} characters or more at once (the keyboard's
- * clipboard panel, a dictation committed whole, a long suggested word)
- * that is not on the page already. A paste is the clipboard listeners'.
+ * clipboard panel, a dictation committed whole, a long suggested word),
+ * refused unless it is on the page already. A paste is the clipboard
+ * listeners'.
  */
-function keyboardText(event: Event, memory: Memory): string | undefined {
+function keyboardText(event: Event, memory: Memory): KeyboardText | undefined {
   if (
     !(event instanceof InputEvent) ||
     !event.isTrusted ||
@@ -329,7 +350,7 @@ function keyboardText(event: Event, memory: Memory): string | undefined {
     return undefined;
   }
   const text = normal(event.data ?? "");
-  return text.length >= INSERT_MIN_CHARS && !fromInside(text, memory) ? text : undefined;
+  return text.length >= INSERT_MIN_CHARS ? { text, inside: fromInside(text, memory) } : undefined;
 }
 
 /** The listeners of typing in an answer. */
@@ -339,14 +360,18 @@ function typing(
   refused: () => void,
 ): Array<[EventTarget, string, EventListener]> {
   const before = (event: Event) => {
-    const text = keyboardText(event, memory);
-    if (text !== undefined) {
+    const keyboard = keyboardText(event, memory);
+    memory.ownText =
+      keyboard?.inside === true && event.target !== null
+        ? { field: event.target, chars: keyboard.text.length }
+        : undefined;
+    if (keyboard !== undefined && !keyboard.inside) {
       event.preventDefault();
       recorder.record({
         kind: "paste_blocked",
-        chars: text.length,
+        chars: keyboard.text.length,
         item_id: itemOf(event.target),
-        refused_text: refusedText(text),
+        refused_text: refusedText(keyboard.text),
         input_type: "insertText",
         scripted: false,
       });
@@ -369,7 +394,12 @@ function typing(
     }
     const field = event.target ?? document;
     const added = length - (memory.lengths.get(field) ?? length);
-    const unusual = unusualInput(event, added, item);
+    const own = memory.ownText?.field === event.target ? memory.ownText : undefined;
+    memory.ownText = undefined;
+    const unusual =
+      own !== undefined && event.inputType === "insertText"
+        ? ownText(own.chars, item)
+        : unusualInput(event, added, item);
     if (unusual !== undefined) {
       recorder.record(unusual);
     }
@@ -507,6 +537,7 @@ function newMemory(): Memory {
     paras: 0,
     paraAt: Number.NEGATIVE_INFINITY,
     inputs: new InputCounter(),
+    ownText: undefined,
   };
 }
 

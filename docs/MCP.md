@@ -497,7 +497,8 @@ reading the answers and recording the decision go through MCP tools.
   and the devices are checked in the review, step 13); a short insert
   (a phone keyboard's suggestion or dictation replaces a word the same
   way); text the student copied inside the test and pasted back is an
-  allowed `paste`, never a sign.
+  allowed `paste`, never a sign, and so is the test's own text put in by
+  the keyboard (a `paste` with `input_type`, since 2026-12-29).
 
 ## Levels
 

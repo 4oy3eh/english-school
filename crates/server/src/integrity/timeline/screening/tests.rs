@@ -269,6 +269,22 @@ fn a_big_insert_or_a_scripted_one_annuls_a_short_one_does_not() {
         screen(&found, &Extra::default()).is_empty(),
         "a keyboard's suggestion"
     );
+    let own = Placed {
+        kind: Kind::Paste,
+        detail: "insertText".to_owned(),
+        ..insert(1_000, 120, false)
+    };
+    let found = data(
+        items.clone(),
+        vec![(
+            1,
+            attempt(&[31], vec![event(0, Kind::PageLoad), own], &[], &[]),
+        )],
+    );
+    assert!(
+        screen(&found, &Extra::default()).is_empty(),
+        "the student's own text of the page, by the keyboard"
+    );
     let big = vec![
         event(0, Kind::PageLoad),
         insert(1_000, 120, false),
