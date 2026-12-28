@@ -33,19 +33,7 @@ use crate::{
 /// Fails when the database fails or a stored event does not read.
 pub async fn load(connection: &mut PgConnection, attempt: i64) -> Result<Data, db::Error> {
     let pairs = peer_ids(connection, attempt).await?;
-    let ids: Vec<i64> = pairs.iter().map(|(id, _)| *id).collect();
-    let mut data = Data {
-        attempt,
-        ..Data::default()
-    };
-    read_items(connection, &ids, &mut data).await?;
-    for &(id, test) in &pairs {
-        data.attempts.entry(id).or_default().test_id = test;
-        let events = events_of(connection, Scope::Attempt(id), Kinds::All).await?;
-        let placed = events.get(&id).map_or_else(Vec::new, |list| place(list));
-        data.attempts.entry(id).or_default().events = placed;
-    }
-    read_marks(connection, &ids, &mut data).await?;
+    let mut data = fill(connection, &pairs, attempt).await?;
     let answers = sqlx::query!(
         "SELECT item_id, answer FROM attempt_answers WHERE attempt_id = $1",
         attempt
@@ -56,6 +44,71 @@ pub async fn load(connection: &mut PgConnection, attempt: i64) -> Result<Data, d
         .map(|row| (row.item_id, row.answer))
         .collect();
     Ok(data)
+}
+
+/// Every current attempt of test `test` and their peers, for a review of
+/// the whole test: the attempts of other tests whose exam has a question
+/// with the same content as one of the test's, without the id. The
+/// attempt reviewed is none (0): set [`Data::attempt`] to each attempt of
+/// the test in turn. No saved answers.
+///
+/// # Errors
+///
+/// Fails when the database fails or a stored event does not read.
+pub async fn load_test(connection: &mut PgConnection, test: i64) -> Result<Data, db::Error> {
+    let pairs = test_peer_ids(connection, test).await?;
+    fill(connection, &pairs, 0).await
+}
+
+/// The items, events, first views and marks of the attempts `pairs` (id
+/// and test), `attempt` the one reviewed.
+async fn fill(
+    connection: &mut PgConnection,
+    pairs: &[(i64, i64)],
+    attempt: i64,
+) -> Result<Data, db::Error> {
+    let ids: Vec<i64> = pairs.iter().map(|(id, _)| *id).collect();
+    let mut data = Data {
+        attempt,
+        ..Data::default()
+    };
+    read_items(connection, &ids, &mut data).await?;
+    for &(id, test) in pairs {
+        data.attempts.entry(id).or_default().test_id = test;
+        let events = events_of(connection, Scope::Attempt(id), Kinds::All).await?;
+        let placed = events.get(&id).map_or_else(Vec::new, |list| place(list));
+        data.attempts.entry(id).or_default().events = placed;
+    }
+    read_marks(connection, &ids, &mut data).await?;
+    Ok(data)
+}
+
+/// The current attempts of test `test` and of the other tests sharing a
+/// question with it by content: id and test.
+async fn test_peer_ids(
+    connection: &mut PgConnection,
+    test: i64,
+) -> Result<Vec<(i64, i64)>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"WITH mine AS (
+               SELECT DISTINCT i.content - 'id' AS content
+               FROM exam_attempts a
+               JOIN exam_sections s ON s.version_id = a.version_id
+               JOIN exam_items i ON i.section_id = s.id
+               WHERE a.assignment_id = $1 AND a.replaced_at IS NULL)
+           SELECT a.id AS "id!", a.assignment_id AS "test!" FROM exam_attempts a
+           WHERE a.assignment_id = $1 AND a.replaced_at IS NULL
+           UNION
+           SELECT a.id, a.assignment_id FROM exam_attempts a
+           JOIN exam_sections s ON s.version_id = a.version_id
+           JOIN exam_items i ON i.section_id = s.id
+           WHERE i.content - 'id' IN (SELECT content FROM mine) AND a.replaced_at IS NULL
+           ORDER BY 1"#,
+        test
+    )
+    .fetch_all(connection)
+    .await?;
+    Ok(rows.into_iter().map(|row| (row.id, row.test)).collect())
 }
 
 /// The attempt and its peers, the attempt included: id and test.

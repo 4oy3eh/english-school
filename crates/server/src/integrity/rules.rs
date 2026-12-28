@@ -20,7 +20,7 @@ const LARGE_PASTE_CHARS: i32 = 50;
 
 /// Text inserted without typing into one item is flagged from this many
 /// characters …
-const INSERTED_MIN_CHARS: i64 = 40;
+pub(crate) const INSERTED_MIN_CHARS: i64 = 40;
 
 /// … when it is also at least this share of the final answer, in percent.
 const INSERTED_MIN_PERCENT: i64 = 25;

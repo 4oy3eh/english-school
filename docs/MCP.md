@@ -1,7 +1,8 @@
 # MCP server: specification (draft)
 
 Status: **draft, being written with the owner** (started 2026-12-26).
-Steps 1 to 10 built (2026-12-27, `crates/server/src/mcp/`). Each tool below is
+Steps 1 to 10 built (2026-12-27, `crates/server/src/mcp/`); step 11,
+`integrity_flags`, built 2026-12-28, steps 12 and 13 planned. Each tool below is
 `proposed` until the owner approves it, then `approved`, then `built` with
 the PR that added it.
 
@@ -438,6 +439,66 @@ reading the answers and recording the decision go through MCP tools.
 - **Migration 0036**, the last of the lanes: its `mcp_actions_kind_check`
   lists every lane's kinds.
 
+## Step 11: what was found (2026-12-28)
+
+- **A screening pass before the review** (owner, 2026-12-28): a test's
+  raw behaviour events are about 32 KB (some 9,000 tokens) per attempt,
+  some 400,000 tokens for a test of 47 attempts, so the skill cannot read
+  them all. `integrity_flags` gives per attempt only the signs it
+  tripped, each with its tier, part, numbers and one line of evidence,
+  and one line per clean attempt; `behaviour_timeline` then serves the
+  flagged students only.
+
+- **Two tiers, the owner's**: `suspicion` tells the caller the student is
+  under suspicion, to dig further; `annul` is a strong sign the review
+  annuls after ruling out false alarms (a lost connection batching
+  events, so time by `page_ms`; an allowed paste from inside the page; a
+  dark phone screen during a recording). Only two verdicts exist (honest
+  or dishonest): a flag means "inspect", the tool decides nothing and
+  touches no mark.
+
+- **Built on the timeline**: the leaves come from `away`, the returns from
+  `returns` (its 250 words a minute and 2 s to click), the pace inversion
+  and the long texts from `pace`, times from its clock; the big insert
+  reuses the rules' 40 characters. The test is loaded once with every
+  peer (`load_test`: the test's current attempts and the attempts of
+  other tests sharing a question by content, as `behaviour_timeline`
+  finds them), and each attempt screened in turn.
+
+- **The signs** (each threshold a named constant with its reason, in
+  `integrity/timeline/screening/`):
+
+  | Code | Tier | Trips when |
+  |---|---|---|
+  | `leaves_3_plus` | suspicion | 3 leaves or more (one switch's `blur` and `hidden` once) |
+  | `fast_return` | suspicion once; annul twice in a row or 3 times | a read question answered right within 2 s of a return, with less time on it before leaving than reading needs |
+  | `refused_paste` | suspicion | any refused paste: count, the largest length, whether the text is in the question's final answer (typed in by hand), the first three texts cut to 200 characters and fenced |
+  | `silent_part` | suspicion | 60 s with no event at all (no scrolling) between a part's first view and its first answer, then 80 % or more of its 3+ questions right |
+  | `pace_inversion` | suspicion | `pace`'s inversion `yes` or `partly` |
+  | `hard_over_easy` | suspicion | 30 points better on the part the peers found hardest than on the easiest (their shares 20 points apart) |
+  | `many_moves` | suspicion | moves between parts per part of the exam twice the peers' median and 6 moves more |
+  | `fixed_on_return` | suspicion | 3+ answers changed to the right one after the student first left their part, 75 % of such changes fixes, more than 9 in 10 peers |
+  | `even_pace` | suspicion | 8+ gaps between answers within parts varying under 25 % of their mean, 80 % right |
+  | `shifted_answers` | suspicion | in a part, 3+ answers and 60 % of neighbours with different keys equal to the next (or previous) question's key |
+  | `strong_and_weak` | suspicion | a part 80 %+ right and 20 points over the peers next to one 40 % or less and 20 points under; the strong part to inspect |
+  | `writing_no_pause` | annul at 80 %+ of the mark (suspicion while unmarked) | a text of 50+ words with no 20 s between saves, under 3 % deleted and no change before its end |
+  | `text_without_typing` | annul | one insert of 40+ characters, or any a script made; a short replacement (a phone keyboard's suggestion) stays out |
+  | `beyond_chance` | annul | 4+ right of the questions with options answered sooner after the part's first view than a fast reader needs for them and every one before, with the chance of guessing so well under 1 in 1000 (the probability given) |
+  | `faster_than_native` | annul for a text a native reads in a minute or more, else suspicion | a long text read above 238 words a minute (Brysbaert 2019), 80 %+ right |
+  | `burst_after_silence` | annul | 120 s with no event, then 5+ first answers each within 10 s, at most one wrong (how many of them most peers got wrong is given) |
+  | `shared_rare_wrong` | annul | 3+ wrong answers identical with one other attempt, each given by at most a fifth of the 4+ attempts answering (never a popular distractor), with who answered first |
+
+- **Not built, and why**: Listening answers before or far from their
+  clue (the clue times are in the content folder, step 12); a page
+  translated (not recorded yet; the runner will refuse automatic
+  translation and catch Chrome's and Edge's `translated-ltr` class, a
+  separate change); traps answered right (no item says which option is
+  a trap); a second device (the rules' `device_changed` already flags it,
+  and the devices are checked in the review, step 13); a short insert
+  (a phone keyboard's suggestion or dictation replaces a word the same
+  way); text the student copied inside the test and pasted back is an
+  allowed `paste`, never a sign.
+
 ## Levels
 
 Every tool has one level. The level decides what it may change and how
@@ -500,6 +561,7 @@ Name, level, what goes in and out, what it replaces today, status.
 | `check_changes` | 0 | the same batch as `apply_changes` → what each change would do, rolled back: the values before and after, similar names for `add_student`, or the change that would be refused | nothing (new) | built (step 3; owner, 2026-12-27) |
 | `apply_changes` | 1 | a batch: changes, each with its `reason` → each change's result and the batch id; all or nothing | the screens, one click at a time | built (step 3) |
 | `undo_action` | 1 | a change or a batch → the values restored | nothing (new) | built (step 3) |
+| `notify_student` | 1 | one student or several, a text → a small pop-up on the student's page, like a phone notification, that hides itself after a few seconds and never blocks the test (no modal, no focus taken, the timer untouched): "do not leave the page", "only one of the two Part 2 questions" | telling the student aloud | proposed (owner, 2026-12-28) |
 
 The changes `apply_changes` takes:
 
@@ -646,6 +708,9 @@ before Claude judges.
 | `behaviour_timeline` (group A) | 0 | test, student, optional `part`, `reports` and a window `from`–`to` → the numbers `review.py` computed, done by the server: `away`, `parts`, `returns`, `pace`, `window` | `export.sh` over ssh and most of `review.py` | built (step 4b) |
 | `flag_student` | flags | test, student, expect_name, part (or none: the whole attempt), the signs, each with its confidence (low, medium, high, never "certain") and evidence → the flags; no sign: reviewed and clean; again on the same part replaces its flags, a whole review replaces all | the skill's report as text | built (step 4a) |
 | `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | built (step 4a) |
+| `integrity_flags` | 0 | test, optional student or group → per attempt the signs it tripped, each with its tier (`suspicion`, `annul`), part, numbers and one line of evidence; one line per clean attempt | reading every attempt's events | built (step 11, owner 2026-12-28) |
+| `behaviour_timeline`: `listening` | 0 | test, student → each Listening answer against the moments its answer is heard (hearing, start, end): before the clue, in time, far, right or wrong, per part; and `integrity_flags` signs on it | `review.py listening` over an export | planned (step 12, owner 2026-12-28) |
+| `behaviour_timeline`: `writing`, `devices`, `timeline` | 0 | test, student → the replay of a text's saves (pauses placed in the text, deletions, the largest insert), every browser of the attempt (screen, model, page loads, shared with another attempt), every event with its gap | `export.sh` and `review.py` | planned (step 13, owner 2026-12-28) |
 
 - **Claude's flags are their own rows** (`review_flags` under
   `integrity_reviews`: part, sign, confidence, evidence, model id, time),
@@ -673,6 +738,14 @@ before Claude judges.
   tool would publish without approval. Later, as a draft deck, if wanted.
 - A server of its own: an app on a server gets no MCP of its own; Claude
   Code reaches its `/mcp` through an ssh tunnel (`school-server`).
+
+**`notify_student`, open questions** (owner, 2026-12-28): it reaches a
+student, so it goes as a change through `check_changes` and
+`apply_changes` like the others: the owner sees the text before it goes
+out, as nothing reaches a student without a person. It is journalled
+(who sent what, when, and that the page showed it), so a later integrity
+review knows the student was warned. The student's page needs a live
+channel: the lesson room has one, a test page may need one.
 
 ## TODO (not built in the app yet)
 
@@ -724,3 +797,24 @@ None now. The owner is thinking of more tools; each is added here as
    and the changes `create_test`, `open_lesson` and `set_test_times`.
 10. Built (2026-12-27): group F's skill `mistake-analysis` and
     `propose_explanation`; `propose_cards` waits for a draft deck (TODO).
+11. Built (2026-12-28): `integrity_flags`, the screening pass over a test
+    (level 0, read only); the `integrity-review` skill starts with it and
+    inspects closely only the flagged students. What was decided is under
+    "Step 11: what was found".
+12. Planned (owner, 2026-12-28): the Listening clue times in the
+    database: per item its hearing, start and end, a new table imported
+    from the content folder's `assets-src/listening-clues.json` with the
+    exam (`import_exam_draft`, the importer) and copied with its items;
+    `behaviour_timeline` gains a `listening` report (answers before, in
+    time with or far from their clue, against the 10 s window from the
+    clue's end, as `listening.md` says), and `integrity_flags` its signs
+    (an answer before its clue; many right far from their clue; answers
+    replaced after the recording ended a suspicion, never an annul), so
+    no export is needed for them. A migration and the import.
+13. Planned (owner, 2026-12-28): `writing` (the replay of a text's saves
+    with its pauses placed in the text, the deletions and the largest
+    insert), `devices` (each browser of the attempt: screen, model, page
+    loads, shared with other attempts) and the full `timeline` (every
+    event with its gap and the part on screen) as reports of
+    `behaviour_timeline`, so the skill no longer needs `export.sh` and
+    `review.py`; then both are removed.

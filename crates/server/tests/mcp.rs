@@ -27,7 +27,7 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 28] = [
+const TOOLS: [&str; 29] = [
     "ai_job_picture",
     "apply_changes",
     "behaviour_timeline",
@@ -41,6 +41,7 @@ const TOOLS: [&str; 28] = [
     "flag_student",
     "import_exam_draft",
     "inbox",
+    "integrity_flags",
     "key_mismatches",
     "lesson_status",
     "list_students",

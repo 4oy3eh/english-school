@@ -15,9 +15,9 @@ use rmcp::{
 };
 
 use super::{
-    ai_jobs, ai_picture, changes, colouring, drafts, exam_parts, explain, flags, inbox, key,
-    lesson_status, list_tests, pipeline, report, student_tests, student_work, students,
-    test_results, test_status, timeline,
+    ai_jobs, ai_picture, changes, colouring, drafts, exam_parts, explain, flags, inbox,
+    integrity_flags, key, lesson_status, list_tests, pipeline, report, student_tests, student_work,
+    students, test_results, test_status, timeline,
 };
 use crate::AppState;
 
@@ -185,6 +185,26 @@ impl School {
         let started = Instant::now();
         let answer = timeline::run(&self.state, params).await;
         log_call("behaviour_timeline", started);
+        answer
+    }
+
+    #[tool(
+        description = "Screens a test's attempts for signs of cheating before an integrity \
+                       review: per attempt, each sign it tripped with its tier, part, numbers \
+                       and one line of evidence; one line per clean attempt. `suspicion`: dig \
+                       further; `annul`: a strong sign, rule out false alarms (a lost \
+                       connection, an allowed paste, a dark screen) before deciding. A sign \
+                       means inspect, never a verdict. `student_id` or `group_id` narrows it; \
+                       then `behaviour_timeline` on the flagged students only.",
+        annotations(read_only_hint = true)
+    )]
+    async fn integrity_flags(
+        &self,
+        Parameters(params): Parameters<integrity_flags::Params>,
+    ) -> Result<Json<integrity_flags::Answer>, String> {
+        let started = Instant::now();
+        let answer = integrity_flags::run(&self.state, params).await;
+        log_call("integrity_flags", started);
         answer
     }
 

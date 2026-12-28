@@ -3,6 +3,25 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-28 — MCP: `integrity_flags`, a screening pass over a test
+
+- New level 0 MCP tool `integrity_flags`: a test (or one student, or a
+  group) → per attempt the signs it tripped, each with its tier
+  (`suspicion`: dig further; `annul`: a strong sign to rule out false
+  alarms first), part, numbers and one line of evidence, annul first; one
+  line per clean attempt. 17 signs, from three leaves and a refused paste
+  (its text fenced, and whether it was typed in) to answers right beyond
+  any chance of guessing, a burst after a silence and rare wrong answers
+  shared with another attempt (`docs/MCP.md`, step 11). It reuses the
+  behaviour timeline's reports and loads the test once with every peer.
+  Never a verdict, never a mark.
+- The `integrity-review` skill starts a review with it and inspects only
+  the flagged students closely.
+- `docs/MCP.md` plans steps 12 (Listening clue times in the database, a
+  `listening` report) and 13 (`writing`, `devices` and `timeline` reports,
+  the end of `export.sh`), and proposes `notify_student` (a pop-up to a
+  student, through an approved batch).
+
 ## 2026-12-28 — Integrity review: Listening's 30 s window and answers after the end
 
 - `review.py listening` counts an answer `in time` up to 30 s after its
