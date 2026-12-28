@@ -45,6 +45,12 @@ const DPR_PCT: std::ops::RangeInclusive<i16> = 50..=800;
 /// The paragraph numbers taken, from 0.
 const PARAGRAPHS: std::ops::RangeInclusive<i16> = 0..=999;
 
+/// Longest language tag taken (BCP 47 allows 35 characters).
+const MAX_LANG: usize = 35;
+
+/// The ways a page translation is seen, as `detected_by` names them.
+pub const TRANSLATION_SIGNS: [&str; 4] = ["class", "lang", "font", "sentinel"];
+
 /// What the page recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -77,14 +83,27 @@ pub enum Kind {
     /// Paragraphs of a part's long text on screen (`section_id`,
     /// `para_from` to `para_to`).
     Para,
+    /// The browser started translating the page (`detected_by`, and
+    /// `translated_to` when the page tells it).
+    Translated,
+    /// The page is back in its own language.
+    Untranslated,
 }
 
 /// The view kinds: where the student was. They have their own budget
 /// ([`MAX_VIEWS_PER_ATTEMPT`]).
 pub const VIEW_KINDS: [Kind; 3] = [Kind::Part, Kind::Open, Kind::Para];
 
-/// The kinds no rule reads: where the student was and on which device.
-pub const NOT_FOR_RULES: [Kind; 4] = [Kind::Part, Kind::Open, Kind::DeviceInfo, Kind::Para];
+/// The kinds no rule reads: where the student was, on which device, and
+/// whether the page was translated (the integrity review reads that).
+pub const NOT_FOR_RULES: [Kind; 6] = [
+    Kind::Part,
+    Kind::Open,
+    Kind::DeviceInfo,
+    Kind::Para,
+    Kind::Translated,
+    Kind::Untranslated,
+];
 
 impl Kind {
     /// Whether it is a view kind (its own budget).
@@ -139,6 +158,12 @@ pub struct EventInput {
     pub para_from: Option<i16>,
     /// `para`: the last paragraph on screen, from 0.
     pub para_to: Option<i16>,
+    /// `translated`: the language the page was translated into, when the
+    /// translator wrote it into `<html lang>`.
+    pub translated_to: Option<String>,
+    /// `translated`: what showed it, comma separated, each once, from
+    /// `class`, `lang`, `font` and `sentinel`.
+    pub detected_by: Option<String>,
 }
 
 /// Events of one page load.
@@ -211,6 +236,8 @@ struct Fields {
     para: Need,
     /// `refused_text`.
     text: Need,
+    /// `detected_by` (with `translated_to` optional).
+    translation: Need,
 }
 
 /// No optional field.
@@ -223,6 +250,7 @@ const NOTHING: Fields = Fields {
     screen: Need::Absent,
     para: Need::Absent,
     text: Need::Absent,
+    translation: Need::Absent,
 };
 
 /// The fields of `kind`.
@@ -233,7 +261,7 @@ const fn fields_of(kind: Kind) -> Fields {
             device: Required,
             ..NOTHING
         },
-        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus => NOTHING,
+        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus | Kind::Untranslated => NOTHING,
         Kind::Answer | Kind::Open => Fields {
             item: Required,
             ..NOTHING
@@ -267,6 +295,10 @@ const fn fields_of(kind: Kind) -> Fields {
         Kind::Para => Fields {
             section: Required,
             para: Required,
+            ..NOTHING
+        },
+        Kind::Translated => Fields {
+            translation: Required,
             ..NOTHING
         },
     }
@@ -321,6 +353,33 @@ fn text_ok(event: &EventInput, need: Need) -> bool {
         })
 }
 
+/// Whether `lang` looks like a language tag: 1–35 ASCII letters, digits
+/// or dashes.
+fn is_lang(lang: &str) -> bool {
+    (1..=MAX_LANG).contains(&lang.len())
+        && lang
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+/// Whether the translation fields of `event` meet `need`: the signs known
+/// and each named once, the language a tag and only with the signs.
+fn translation_ok(event: &EventInput, need: Need) -> bool {
+    match &event.detected_by {
+        Some(signs) => {
+            let named: Vec<&str> = signs.split(',').collect();
+            let known = named.iter().all(|sign| TRANSLATION_SIGNS.contains(sign));
+            let once = (named.iter().enumerate()).all(|(index, sign)| {
+                !named
+                    .get(..index)
+                    .is_some_and(|before| before.contains(sign))
+            });
+            need.met(true) && known && once && event.translated_to.as_deref().is_none_or(is_lang)
+        }
+        None => need.met(false) && event.translated_to.is_none(),
+    }
+}
+
 /// Whether `event` carries what its kind needs and nothing else, in range.
 fn is_valid(event: &EventInput) -> bool {
     let fields = fields_of(event.kind);
@@ -340,6 +399,7 @@ fn is_valid(event: &EventInput) -> bool {
         && screen_ok(event, fields.screen)
         && para_ok(event, fields.para)
         && text_ok(event, fields.text)
+        && translation_ok(event, fields.translation)
 }
 
 /// The events of a batch to keep when the attempt already holds

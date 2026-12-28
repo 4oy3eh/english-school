@@ -3077,6 +3077,14 @@ msgstr "The behaviour did not load. Reload the page."
 msgid "The browser stopped the recording at {at}."
 msgstr "The browser stopped the recording at {at}."
 
+#: src/results/BehaviourEvent.tsx
+msgid "The browser translated the page into {language}: answers given while it is translated do not count"
+msgstr "The browser translated the page into {language}: answers given while it is translated do not count"
+
+#: src/results/BehaviourEvent.tsx
+msgid "The browser translated the page: answers given while it is translated do not count"
+msgstr "The browser translated the page: answers given while it is translated do not count"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "The card was not added. Try again."
@@ -3283,6 +3291,10 @@ msgstr "The new link was not made. Reload the page and try again."
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "The new section shows"
+
+#: src/results/BehaviourEvent.tsx
+msgid "The page is back in English"
+msgstr "The page is back in English"
 
 #: src/pages/PickNamePage.tsx
 msgid "The password needs at least {MIN_PASSWORD} characters."

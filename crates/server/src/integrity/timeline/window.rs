@@ -55,7 +55,8 @@ pub struct Moment {
     /// What happened.
     pub kind: Kind,
     /// What it concerns: the part shown, the question with its characters,
-    /// the paragraphs with their first words, the browser of a page load.
+    /// the paragraphs with their first words, the browser of a page load,
+    /// the language of a translation and what showed it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub what: String,
     /// A refused paste: the text the student tried to paste, its first
@@ -88,6 +89,7 @@ fn describe(data: &Data, event: &Placed) -> String {
         Kind::PageLoad => event.detail.clone(),
         Kind::Part => data.screen_name(event.section_id.map_or(Screen::Review, Screen::Part)),
         Kind::Para => data.para_text(event.section_id, event.paras.unwrap_or_default()),
+        Kind::Translated => super::translated::signs_text(event),
         _ => {
             let question = event.item_id.map(|item| data.question_name(item));
             let chars = event.chars.map(|chars| chars.to_string());

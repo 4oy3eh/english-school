@@ -3,6 +3,33 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-28 — The browser's page translation blocked and recorded
+
+- Every page of the app asks translators not to translate it:
+  `translate="no"` and class `notranslate` on `<html>`, and
+  `<meta name="google" content="notranslate">` (owner, after Edge
+  translated a Reading test into Russian by itself). The app's own
+  interface is in English, Ukrainian and Russian, so no browser translation
+  is needed.
+- The runner records a translation that happens anyway: `translated` with
+  what showed it (`class`: Chrome's `translated-ltr`/`-rtl` on `<html>`;
+  `lang`: `<html lang>` rewritten; `font`: Edge's and Google Translate's
+  `<font>` wrappers; `sentinel`: a hidden English sentence changed) and the
+  language when the translator wrote it, then `untranslated` when every
+  sign is gone. Migration 0038 adds the kinds and the columns
+  `translated_to` and `detected_by`; read by no rule.
+- The teacher's event list shows both ("The browser translated the page
+  into ru: answers given while it is translated do not count").
+  `behaviour_timeline` has a `translated` report (on by default): each
+  translation, its length, how it ended and the questions answered on that
+  page meanwhile. `export.sh` exports the columns; `review.py translated`
+  prints the same, and `timeline` marks those answers.
+- The `integrity-review` skill annuls the answers given while the page was
+  translated after this change; a translation before it was the app's
+  fault. `limits.md` says what cannot be seen (a phone's camera
+  translator, a translator in another window, an extension that does not
+  touch the page).
+
 ## 2026-12-28 — The text of a refused paste is kept
 
 - When the runner refuses a paste or a drop from outside the test, it still

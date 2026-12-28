@@ -4066,7 +4066,7 @@
     "/api/my/attempts/{id}/events": {
       "post": {
         "tags": ["integrity"],
-        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened, paragraphs\nof a long text on screen and the device's screen. An event sent again\n(same page and number) is kept once. Taken also after the time stopped:\nthe page sends what it could not send before. Past 8 000 moves, opens\nand paragraphs, those are skipped and the rest of the batch is kept.",
+        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened, paragraphs\nof a long text on screen, the device's screen, and the page's\ntranslation by the browser starting and ending. An event sent again\n(same page and number) is kept once. Taken also after the time stopped:\nthe page sends what it could not send before. Past 8 000 moves, opens\nand paragraphs, those are skipped and the rest of the batch is kept.",
         "operationId": "record_events",
         "parameters": [
           {
@@ -5834,6 +5834,10 @@
             "format": "int32",
             "description": "`paste`, `paste_blocked`, `insert`: how many characters."
           },
+          "detected_by": {
+            "type": ["string", "null"],
+            "description": "`translated`: what showed it, comma separated, each once, from\n`class`, `lang`, `font` and `sentinel`."
+          },
           "device": {
             "type": ["string", "null"],
             "description": "`page_load`, `device_info`: the browser's id kept in its storage."
@@ -5902,6 +5906,10 @@
             "type": "integer",
             "format": "int32",
             "description": "The event's number on its page, from 0."
+          },
+          "translated_to": {
+            "type": ["string", "null"],
+            "description": "`translated`: the language the page was translated into, when the\ntranslator wrote it into `<html lang>`."
           }
         },
         "additionalProperties": false
@@ -7117,7 +7125,9 @@
           "part",
           "open",
           "device_info",
-          "para"
+          "para",
+          "translated",
+          "untranslated"
         ]
       },
       "KwtAnswer": {
@@ -8224,6 +8234,10 @@
             "format": "int32",
             "description": "How many characters were pasted or inserted."
           },
+          "detected_by": {
+            "type": ["string", "null"],
+            "description": "A translation: what showed it (`class`, `lang`, `font`,\n`sentinel`, comma separated)."
+          },
           "device": {
             "type": ["string", "null"],
             "description": "A page load or a device's info: the browser's id kept in its\nstorage."
@@ -8300,6 +8314,10 @@
             "type": "integer",
             "format": "int32",
             "description": "Its number on the page."
+          },
+          "translated_to": {
+            "type": ["string", "null"],
+            "description": "A translation: the language the page was translated into, when the\ntranslator told it."
           },
           "user_agent": {
             "type": ["string", "null"],

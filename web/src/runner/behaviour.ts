@@ -8,11 +8,13 @@
  * (its first {@link MAX_REFUSED_TEXT} code points).
  * Where the student was (step 3.5b): every part shown (the review too) and
  * every question opened; and which paragraphs of a long text stayed on
- * screen (step 3.5c, measured by `reading.ts`).
+ * screen (step 3.5c, measured by `reading.ts`); and whether the browser
+ * translated the page (`translation.ts`).
  */
 import { useEffect, useRef, useState } from "react";
 import type { ParagraphRange } from "./reading.ts";
 import { EventRecorder, type Recorded } from "./recorder.ts";
+import { watchTranslation } from "./translation.ts";
 
 /** Input types the paste and drop listeners already handle. */
 const PASTE_INPUTS = new Set(["insertFromPaste", "insertFromDrop", "insertFromPasteAsQuotation"]);
@@ -452,10 +454,12 @@ export function useBehaviour(
       note = setTimeout(() => setPasteRefused(false), NOTE_MS);
     };
     const unlisten = listen(recorder, memory, refused);
+    const unwatch = watchTranslation((what, pageMs) => recorder.record(what, pageMs));
     recording.current = { recorder, memory };
     show(recorder, memory, partRef.current);
     return () => {
       unlisten();
+      unwatch();
       clearTimeout(note);
       recording.current = null;
       recorder.sendNow();
