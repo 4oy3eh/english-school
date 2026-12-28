@@ -3,7 +3,9 @@
  * leaving the page, the window losing focus, answer moments, pastes and
  * text that came in without typing. Text copied inside the test may be
  * pasted, as in Cambridge's digital exam; text from outside is refused.
- * No typed text, clipboard text or key is ever recorded, only lengths.
+ * No typed text or key is ever recorded, only lengths; of the clipboard
+ * only a refused paste's text, so a review can see what came from outside
+ * (its first {@link MAX_REFUSED_TEXT} code points).
  * Where the student was (step 3.5b): every part shown (the review too) and
  * every question opened; and which paragraphs of a long text stayed on
  * screen (step 3.5c, measured by `reading.ts`).
@@ -49,6 +51,9 @@ const NOTE_MS = 5000;
 /** Most texts copied in the test that are remembered. */
 const MAX_COPIED = 50;
 
+/** Most code points of a refused paste's text sent; the server takes no more. */
+const MAX_REFUSED_TEXT = 4000;
+
 /**
  * The item of the question that holds `target`, if any: a gap in a text
  * names its item (`data-item`), a question's block has its id.
@@ -69,6 +74,22 @@ function itemOf(target: EventTarget | null): number | undefined {
 /** Text as it is compared: line ends and outer spaces aside. */
 function normal(text: string): string {
   return text.replaceAll("\r\n", "\n").trim();
+}
+
+/**
+ * What a refused paste of `text` sends of it: its first
+ * {@link MAX_REFUSED_TEXT} code points, with NUL and a lone surrogate
+ * (which the server's JSON or database refuses, losing the whole batch)
+ * replaced by U+FFFD, the length unchanged; none for an empty text.
+ */
+function refusedText(text: string): string | undefined {
+  const points = Array.from(text, (point) =>
+    point === "\0" || (point.length === 1 && point >= "\uD800" && point <= "\uDFFF")
+      ? "\uFFFD"
+      : point,
+  );
+  const kept = points.slice(0, MAX_REFUSED_TEXT).join("");
+  return kept === "" ? undefined : kept;
 }
 
 /** The text selected for a copy: in a field, or on the page. */
@@ -215,7 +236,8 @@ function clipboard(
       return;
     }
     const item = itemOf(event.target);
-    const chars = normal(text).length;
+    const pasted = normal(text);
+    const chars = pasted.length;
     if (fromInside(text, memory)) {
       if (kind === "paste" && chars > 0) {
         recorder.record({ kind: "paste", chars, item_id: item });
@@ -223,7 +245,12 @@ function clipboard(
       return;
     }
     event.preventDefault();
-    recorder.record({ kind: "paste_blocked", chars, item_id: item });
+    recorder.record({
+      kind: "paste_blocked",
+      chars,
+      item_id: item,
+      refused_text: refusedText(pasted),
+    });
     refused();
   };
   return [

@@ -37,6 +37,7 @@ impl Page {
             page_ms,
             item_id: None,
             chars: None,
+            refused_text: None,
             input_type: None,
             scripted: None,
             device: None,

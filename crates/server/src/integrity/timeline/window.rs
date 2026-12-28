@@ -58,6 +58,10 @@ pub struct Moment {
     /// the paragraphs with their first words, the browser of a page load.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub what: String,
+    /// A refused paste: the text the student tried to paste, its first
+    /// 4000 code points; fenced as a student's text by `behaviour_timeline`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused_text: Option<String>,
 }
 
 /// A part's time on screen in the window.
@@ -94,6 +98,16 @@ fn describe(data: &Data, event: &Placed) -> String {
     }
 }
 
+/// `event` as a moment of the window.
+fn moment(data: &Data, event: &Placed) -> Moment {
+    Moment {
+        at: event.at,
+        kind: event.kind,
+        what: describe(data, event),
+        refused_text: event.refused_text.clone(),
+    }
+}
+
 /// The window `from`..=`to` of the attempt reviewed.
 #[must_use]
 pub fn report(data: &Data, from: i64, to: i64) -> Window {
@@ -102,20 +116,12 @@ pub fn report(data: &Data, from: i64, to: i64) -> Window {
         matches!(event.kind, Kind::Para | Kind::Part | Kind::PageLoad) && event.at < from
     });
     let paragraphs_before =
-        (views_before.filter(|event| event.kind == Kind::Para)).map(|event| Moment {
-            at: event.at,
-            kind: event.kind,
-            what: describe(data, event),
-        });
+        (views_before.filter(|event| event.kind == Kind::Para)).map(|event| moment(data, event));
     let inside: Vec<&Placed> = (events.iter())
         .filter(|event| from <= event.at && event.at <= to && event.kind != Kind::DeviceInfo)
         .collect();
     let listed = (inside.iter().take(MAX_EVENTS))
-        .map(|event| Moment {
-            at: event.at,
-            kind: event.kind,
-            what: describe(data, event),
-        })
+        .map(|event| moment(data, event))
         .collect();
     let mut on_screen: Vec<OnScreen> = Vec::new();
     for (shown, start, end) in visits(events) {

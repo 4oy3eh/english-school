@@ -1566,6 +1566,10 @@ msgstr "It is wrong"
 msgid "It plays once, without a pause."
 msgstr "It plays once, without a pause."
 
+#: src/results/BehaviourEvent.tsx
+msgid "Its beginning, {kept} characters:"
+msgstr "Its beginning, {kept} characters:"
+
 #: src/results/Behaviour.tsx
 msgid "Its events"
 msgstr "Its events"

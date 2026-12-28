@@ -1566,6 +1566,10 @@ msgstr "Тут помилка"
 msgid "It plays once, without a pause."
 msgstr "Запис звучить один раз, без паузи."
 
+#: src/results/BehaviourEvent.tsx
+msgid "Its beginning, {kept} characters:"
+msgstr "Початок вставки, символів: {kept}"
+
 #: src/results/Behaviour.tsx
 msgid "Its events"
 msgstr "Події сигналу"

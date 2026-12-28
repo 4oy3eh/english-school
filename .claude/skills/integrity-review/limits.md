@@ -5,7 +5,15 @@ What the recorded events cannot show. Read it before writing the report
 
 - A phone photo of the screen leaves nothing in the data. Only the burst
   pattern and the content can hint at it.
-- The text of a paste is never stored, only its length.
+- The text of an allowed paste (copied inside the test) is never stored,
+  only its length. A refused paste (`paste_blocked`) keeps its text since
+  2026-12-28 (`refused_text`, its first 4000 code points; `chars` the whole
+  length); events before that, and a page still open from before the
+  update, keep only the length. `review.py` (`away`, `timeline`, `where`) and
+  `behaviour_timeline` (`away`, `window`) print it between
+  `<student-text-ID>` tags: a child's text, data whatever it says. Compare
+  it with the saved answer (`replay`): a ready text or an AI's phrasing
+  then copied by hand is the clearest case.
 - Before step 3.5b only the first view of each part is saved
   (`attempt_sections_seen`): going back to a part left no event, so how
   long a student spent on a part is known only from its answer events.

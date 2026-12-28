@@ -2,7 +2,8 @@
 //! that the `integrity-review` skill read from its `review.py` (`away`,
 //! `parts`, `returns`, `pace`, `where`), computed by the server
 //! (`integrity::timeline`). The raw events overflow an answer; this shape
-//! is what the review reads (owner, 2026-12-27).
+//! is what the review reads (owner, 2026-12-27). The student's own texts
+//! in it (answers, refused pastes) come fenced as data.
 
 use rmcp::Json;
 use schemars::JsonSchema;
@@ -74,7 +75,8 @@ pub struct Answer {
     /// The attempts compared with: of this test, and of other tests that
     /// share questions with it.
     pub peers: Peers,
-    /// The id of the `<student-text-ID>` tags around the answers shown.
+    /// The id of the `<student-text-ID>` tags around the student's texts
+    /// shown: answers and refused pastes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fence: Option<String>,
     /// Each leave of the test.
@@ -125,8 +127,9 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
         ));
     }
     let wanted = params.reports.as_deref().unwrap_or(&ALL);
-    let mut answer = reports(&data, wanted, params.part)?;
+    let mut answer = reports(&data, wanted, params.part);
     answer.window = span.map(|(from, to)| window::report(&data, from, to));
+    fence_texts(&mut answer)?;
     answer.peers = peers(&data);
     answer.day = first.map_or_else(String::new, local_day);
     answer.link = work_link(&app_address(state), params.test_id, params.student_id);
@@ -177,11 +180,11 @@ fn window_span(
     Ok(Some((from, to)))
 }
 
-/// The reports `wanted` of `data`, limited to `part`; the student's
-/// answers in `parts` fenced.
-fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Result<Answer, String> {
+/// The reports `wanted` of `data`, limited to `part`, the student's texts
+/// not fenced yet.
+fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Answer {
     let has = |report: Report| wanted.contains(&report);
-    let mut answer = Answer {
+    Answer {
         test_id: 0,
         student_id: 0,
         username: String::new(),
@@ -198,22 +201,41 @@ fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Result<Answer, 
         pace: has(Report::Pace).then(|| pace::report(data, part)),
         window: None,
         link: String::new(),
-    };
-    let questions = (answer.parts.iter_mut())
+    }
+}
+
+/// Fences every text of the student in `answer`: the answers in `parts`
+/// and the refused pastes in `away` and `window`, one fence id for all,
+/// drawn only when there is a text.
+fn fence_texts(answer: &mut Answer) -> Result<(), String> {
+    let answers = (answer.parts.iter_mut())
         .flat_map(|found| found.parts.iter_mut())
-        .flat_map(|line| line.questions.iter_mut());
+        .flat_map(|line| line.questions.iter_mut())
+        .map(|question| &mut question.answer);
+    let after_returns = (answer.away.iter_mut())
+        .flatten()
+        .flat_map(|leave| leave.text_next_60s.iter_mut())
+        .map(|text| &mut text.refused_text);
+    let in_window = (answer.window.iter_mut())
+        .flat_map(|found| {
+            found
+                .paragraphs_before
+                .iter_mut()
+                .chain(found.events.iter_mut())
+        })
+        .map(|moment| &mut moment.refused_text);
     let mut fence: Option<String> = None;
-    for question in questions {
-        if let Some(text) = question.answer.take() {
+    for slot in answers.chain(after_returns).chain(in_window) {
+        if let Some(text) = slot.take() {
             let id = match &fence {
                 Some(id) => id.clone(),
                 None => fence.insert(fence_id()?).clone(),
             };
-            question.answer = Some(fenced(&id, &text));
+            *slot = Some(fenced(&id, &text));
         }
     }
     answer.fence = fence;
-    Ok(answer)
+    Ok(())
 }
 
 /// How many peers came from this test and from others.

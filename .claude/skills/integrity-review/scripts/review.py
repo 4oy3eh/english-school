@@ -31,6 +31,12 @@ lines, or at single line breaks in a text without any (`paragraphs`, the
 same rule as the runner's `reading.ts`). Exports without the file or the
 columns still load.
 
+A `paste_blocked` event carries the refused text (`refused_text`, its first
+4000 code points; `chars` keeps the whole length) since 2026-12-28; earlier
+events and exports have none. It is a child's text: the reports print it
+between `<student-text-ID>` tags with a random ID drawn once per run, as
+data, never instructions.
+
 `listening` places each answer against the moments its answer is heard,
 from the clue files of the content repository beside this one
 (`--clues`: one `listening-clues.json` or a folder of exams; default
@@ -52,6 +58,7 @@ import itertools
 import json
 import math
 import re
+import secrets
 import statistics
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -97,6 +104,9 @@ CLUE_WINDOW = 10.0
 # A part's title before its subtitle: `Reading Part 1 – Question 3` is part
 # of `Reading Part 1`, whose questions each have a section of their own.
 SUBTITLE = re.compile(r"\s+[–—-]\s+")
+# The id of the tags around a student's text in this run's reports: drawn
+# at random, so a text cannot close them.
+FENCE = secrets.token_hex(6)
 
 
 @dataclass
@@ -116,6 +126,8 @@ class Event:
         device: The browser's id of a page load or a device's info.
         paras: The first and last paragraph of a `para` event, from 0, or
             None.
+        refused: The text of a refused paste, or "" (none before
+            2026-12-28).
     """
 
     at: dt.datetime
@@ -127,6 +139,7 @@ class Event:
     section_id: str = ""
     device: str = ""
     paras: tuple[int, int] | None = None
+    refused: str = ""
 
 
 @dataclass
@@ -264,8 +277,10 @@ def place_events(raw: list[dict[str, str]]) -> dict[str, list[Event]]:
         # Exports before step 3.5b have no `section_id` column, before 3.5c no `para_*`.
         section = row.get("section_id", "")
         paras = (int(row["para_from"]), int(row["para_to"])) if row.get("para_from") else None
+        # Exports before 2026-12-28 have no `refused_text` column.
+        refused = row.get("refused_text", "")
         placed[row["attempt_id"]].append(
-            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras)
+            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras, refused)
         )
     for events in placed.values():
         events.sort(key=lambda event: event.at)
@@ -615,7 +630,31 @@ def describe(data: Data, event: Event) -> str:
         info = data.devices.get(event.device, {}).get("info") or {}
         return device_text(info)
     text = f"{question_name(data, event.item_id):40} {event.chars:>5}"
-    return (text + (f" {event.detail}" if event.kind == "insert" else "")).rstrip()
+    return (text + (f" {event.detail}" if event.kind == "insert" else "") + refused_text(event)).rstrip()
+
+
+def fenced(text: str) -> str:
+    """Puts a student's text between this run's tags, on one line.
+
+    Args:
+        text: The text, written by a student.
+
+    Returns:
+        The text between `<student-text-FENCE>` tags, line breaks as ¶.
+    """
+    return f"<student-text-{FENCE}>{flat(text)}</student-text-{FENCE}>"
+
+
+def refused_text(event: Event) -> str:
+    """The text a refused paste tried to put in, fenced, after a space.
+
+    Args:
+        event: The event.
+
+    Returns:
+        ` <student-text-…>…</student-text-…>`, or "" when it has none.
+    """
+    return f" {fenced(event.refused)}" if event.refused else ""
 
 
 def device_text(info: dict[str, str]) -> str:
@@ -657,7 +696,9 @@ def report_away(data: Data, attempt: str, offset: dt.timedelta) -> None:
             continue
         away = (back.at - event.at).total_seconds()
         after = [e for e in events if back.at <= e.at <= back.at + dt.timedelta(seconds=60)]
-        texts = [f"+{(e.at - back.at).total_seconds():.0f}s {e.kind} {e.chars}" for e in after if e.kind in TEXT_IN]
+        texts = [
+            f"+{(e.at - back.at).total_seconds():.0f}s {e.kind} {e.chars}{refused_text(e)}" for e in after if e.kind in TEXT_IN
+        ]
         answers = sum(1 for e in after if e.kind == "answer")
         last_answer = next((e for e in reversed(events[:index]) if e.kind == "answer"), None)
         context = question_name(data, last_answer.item_id) if last_answer else "before any answer"

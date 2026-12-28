@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-28 — The text of a refused paste is kept
+
+- When the runner refuses a paste or a drop from outside the test, it still
+  refuses it exactly as before, and now also sends the refused text with
+  the `paste_blocked` event: its first 4000 code points, the whole length
+  still in `chars`. The server refuses a text on any other kind, an empty
+  one, a longer one or one with a NUL character (`422`); migration 0037
+  adds the nullable column `refused_text` with the same cap as a check.
+- The teacher's behaviour list shows the text under the event (with how
+  much of it is shown when it was cut). `behaviour_timeline` gives it in
+  `away` (the minute after a return) and in `window`, and the
+  `integrity-review` skill's export and `review.py` print it (`away`,
+  `timeline`, `where`); both fence it as a child's text. The export reads
+  the column through `to_jsonb`, so it still works on a server not updated
+  yet.
+- Events recorded before this change keep only the length;
+  `integrity-review`'s `limits.md` says so.
+
 ## 2026-12-28 — Integrity review: Listening answers against their clues
 
 - `review.py listening` places every Listening answer against the moments

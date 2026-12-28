@@ -60,6 +60,10 @@ pub struct TextIn {
     pub kind: Kind,
     /// Its characters.
     pub chars: Option<i32>,
+    /// A refused paste: the text the student tried to paste, its first
+    /// 4000 code points; fenced as a student's text by `behaviour_timeline`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused_text: Option<String>,
 }
 
 /// The kind that ends a leave of `kind`.
@@ -129,6 +133,7 @@ fn next_minute(events: &[Placed], back: i64, leave: &mut Leave) {
                 after_s: tenth(seconds(event.at - back)),
                 kind: event.kind,
                 chars: event.chars,
+                refused_text: event.refused_text.clone(),
             }),
             _ => {}
         }

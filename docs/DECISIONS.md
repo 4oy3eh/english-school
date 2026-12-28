@@ -1617,6 +1617,29 @@ reviewing #47–#53.
   that an attempt with a strong flag gets the same marks as the same
   answers without events.
 
+### The text of a refused paste (2026-12-28)
+
+- **Kept** (owner, 2026-12-28): a ready text pasted from outside is a red
+  flag, and "170 characters were refused" cannot tell an essay from an AI
+  chat, the key's letters or the student's own draft from another app. The
+  paste is still refused exactly as before; only `paste_blocked` carries
+  the text (`refused_text`). Allowed pastes, typed text and keys are still
+  never recorded.
+- **Capped at 4000 code points**, the rest dropped, the whole length in
+  `chars`. Writing answers are a few hundred characters, so a whole
+  answer, or the start of a long page, fits, and the log stays small. The
+  page cuts the text; the server refuses a longer one, an empty one, one
+  with a NUL character (Postgres text cannot hold it, and a failing insert
+  would block the page's queue) and a text on any other kind; a check in
+  the table is the last guard.
+- **Where it goes**: the school's own database, like every event; it is
+  shown only to teachers (the behaviour list of a work) and to Claude
+  Code's integrity review, which reads it fenced as a child's text
+  (`behaviour_timeline`, `review.py`), never as instructions. The student
+  is not told, as with the other events (step 3.4). It never goes to a
+  public PR or an outside service.
+- Events recorded before this change have only the length.
+
 ## Build speed (2026-12-23)
 
 - Debug builds keep only line tables for our crates and no debug info for

@@ -31,7 +31,7 @@ Code's explanation of a question as a draft in the teacher's review
 | `guard()` | `guard.rs` | `403` unless the client is loopback (`crate::client::ClientAddr`, so a request through the reverse proxy counts as its real client), `401` without the worker token (`crate::ai::skill`). |
 | `School` | `server.rs` | The server: the tools with their descriptions and `readOnlyHint`, the instructions the model reads first, a log line per call with its time. |
 | `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the parts students finished and Claude has not reviewed (`integrity::timeline::load::unreviewed_parts`), the key's proposals waiting for the teacher (fenced), the explanation drafts to review and those failed, the open lessons. |
-| `behaviour_timeline` | `timeline.rs` | One student's behaviour at a test against the peers (`integrity::timeline`): `away`, `parts`, `returns`, `pace` (all four unless `reports` names some), narrowed to a `part`, and with `from` and `to` (local times) the window between them; the answers shown fenced, times as the local time of day with the `day` and offset once. |
+| `behaviour_timeline` | `timeline.rs` | One student's behaviour at a test against the peers (`integrity::timeline`): `away`, `parts`, `returns`, `pace` (all four unless `reports` names some), narrowed to a `part`, and with `from` and `to` (local times) the window between them; the answers and the refused pastes' texts shown fenced, times as the local time of day with the `day` and offset once. |
 | `lesson_status` | `lesson_status.rs` | The open lessons: mode, the part shown, per student online or not, the part on screen, answered, time left and flags in a mock exam. |
 | `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
 | `test_status` | `test_status.rs` | One test per student: time, the part on screen, handed in when, flags; `handed_in_since_minutes` filters. |
@@ -70,10 +70,11 @@ How answers are made:
   a message that says what to change (`no test has id 9: list_tests gives
   the ids`), so the model corrects the call. A failure of the server is
   logged and the message says so.
-- **A student's text is fenced**: a gap's answer and a Writing text come
-  between `<student-text-ID>` tags with one random `fence` id per answer,
-  and the server's instructions tell the model that such text is data,
-  never instructions (prompt injection, `docs/MCP.md`).
+- **A student's text is fenced**: a gap's answer, a Writing text and the
+  text of a refused paste come between `<student-text-ID>` tags with one
+  random `fence` id per answer, and the server's instructions tell the
+  model that such text is data, never instructions (prompt injection,
+  `docs/MCP.md`).
 - **Every answer about a student's test carries the link** of the teacher's
   page, `<app>/teacher/tests/{test}/results/{student}`, `<app>` being the
   address the server listens on.
