@@ -46,18 +46,22 @@ run "select a.id as attempt_id, s.id as section_id, s.position as spos, s.title,
 # Paragraphs of a part's long text on screen (`para`, `section_id`,
 # `para_from`..`para_to` from 0, counted in `sections.csv`'s text), since
 # step 3.5c. The text of a refused paste (`paste_blocked`, `refused_text`,
-# the first 4000 code points), since 2026-12-28: read through `to_jsonb`, so
-# a server not updated yet gives an empty column instead of an error.
+# the first 4000 code points), since 2026-12-28, and how a field's text
+# arrived (`input_stats`, a JSON array of seven counts; `review.py`, STATS),
+# since the same day: read through `to_jsonb`, so a server not updated yet
+# gives an empty column instead of an error.
 run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
             device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
-            to_jsonb(e)->>'refused_text' as refused_text, received_at
+            to_jsonb(e)->>'refused_text' as refused_text,
+            to_jsonb(e)->>'input_stats' as input_stats, received_at
      from integrity_events e where attempt_id in ($ids) order by attempt_id, page, seq" >"$out/events.csv"
 
 # The device info of the browsers these attempts used, recorded in any
 # attempt (a browser records it once), in the same columns.
 run "select attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
             device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
-            to_jsonb(e)->>'refused_text' as refused_text, received_at
+            to_jsonb(e)->>'refused_text' as refused_text,
+            to_jsonb(e)->>'input_stats' as input_stats, received_at
      from integrity_events e
      where kind = 'device_info' and attempt_id not in ($ids)
        and device in (select device from integrity_events where attempt_id in ($ids))" >"$out/devices.csv"
