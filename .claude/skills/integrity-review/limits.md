@@ -109,10 +109,22 @@ What the recorded events cannot show. Read it before writing the report
 - `far` is not suspicious alone. Students often wait for the end of an
   extract, or fill a matching part after its last speaker, or check every
   answer when the recording ends: a run of answers right after a part or
-  the recording ends, in question order, is that. The copied pattern is
-  right answers at random moments, out of order, long after their clues
-  and `in time` with none (`in time with L14's clue` names the clue an
-  answer came with instead: filled in while listening on).
+  the recording ends, in question order, is that (`batch after the part`).
+  The copied pattern is right answers at random moments, out of order,
+  long after their clues and `in time` with none (`in time with L14's
+  clue` names the clue an answer came with instead: filled in while
+  listening on).
+- An answer decided while listening and held in the head, without notes,
+  fades within a minute or two: recall of three letters fell from about
+  80 % after 3 s to about 10 % after 18 s when rehearsal was prevented
+  (Peterson & Peterson 1959), and the mind holds only about four chunks
+  at once (Cowan 2001). So
+  answers `right after` the end (60 s at most) can still be the student's
+  own; many right ones `late` or `far after` it need notes on paper, or
+  another source. This is wording for the report, not a hard rule: a
+  student rehearsing one word keeps it longer, and on the real attempts
+  40 % of the answers after a recording came more than five minutes after
+  it (checking at the end).
 - The chance by guessing treats every question alone: in a matching part
   whose letters are used once, or a Movers "draw lines" part, a right
   guess narrows the next one, so the real chance is somewhat higher than

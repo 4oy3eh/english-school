@@ -3,6 +3,27 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-28 — Integrity review: Listening's 30 s window and answers after the end
+
+- `review.py listening` counts an answer `in time` up to 30 s after its
+  clue's end (was 10 s): on 87 real attempts a 10 s window left a third of
+  the answers given during the recording `far`, most of them 10–30 s after
+  their clue, when the speaker finished the extract.
+- Per part and for the paper it counts the answers `before`, `during` the
+  recording, `right after` its end (60 s at most), `late` (61–120 s) and
+  `far after` (over 120 s), each with how many are right, and ends with the
+  student's summary line (`during N, right after N, late N, far after N`).
+  The chance by guessing is given for the `before` answers and for the
+  `far` ones apart; the sign of `before` rests on that chance, not on the
+  count.
+- A `batch after the part` (three or more answers after the end, each at
+  most 10 s after the one before) is shown with its order and accuracy
+  against the student's own in-time answers and the peers. It is a sign
+  only when much more accurate, out of question order, right after a leave
+  or a silence of minutes, or when answers wrong at the end became right.
+- `listening.md` and `limits.md` say so, with how long a decided answer
+  stays in mind without notes (Peterson & Peterson 1959, Cowan 2001).
+
 ## 2026-12-28 — How a phone's keyboard wrote the answer
 
 - Gap fills, word formation and Writing ask the keyboard for no
