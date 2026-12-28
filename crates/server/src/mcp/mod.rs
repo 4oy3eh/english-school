@@ -24,6 +24,7 @@ mod explain;
 mod flags;
 mod guard;
 mod inbox;
+mod integrity_flags;
 mod key;
 mod lesson_status;
 mod list_tests;

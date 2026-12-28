@@ -1,6 +1,6 @@
 # mcp
 
-The app's MCP server (`docs/MCP.md`, steps 1 to 10): tools for Claude Code on the
+The app's MCP server (`docs/MCP.md`, steps 1 to 11): tools for Claude Code on the
 same PC at `/mcp`, on the app's own port. MCP (Model Context Protocol) is an
 API for an AI harness: the server lists its tools, each with a description
 and the JSON schemas of its input and output, and the harness calls them as
@@ -23,7 +23,8 @@ Step 6 draws a student's colouring as a picture for Claude to mark
 (`drafts/`, level 2: drafts only) and the data of a student's report
 (`report/`). Step 10 writes Claude
 Code's explanation of a question as a draft in the teacher's review
-(`explain.rs`).
+(`explain.rs`). Step 11 screens a whole test for signs of cheating
+(`integrity_flags.rs`), so a review inspects only the flagged students.
 
 | Item | Where | What it does |
 |---|---|---|
@@ -31,6 +32,7 @@ Code's explanation of a question as a draft in the teacher's review
 | `guard()` | `guard.rs` | `403` unless the client is loopback (`crate::client::ClientAddr`, so a request through the reverse proxy counts as its real client), `401` without the worker token (`crate::ai::skill`). |
 | `School` | `server.rs` | The server: the tools with their descriptions and `readOnlyHint`, the instructions the model reads first, a log line per call with its time. |
 | `inbox` | `inbox.rs` | What waits across the tests with a start or a grading in the last `since_hours` (a week by default): each work handed in and not checked to the end or flagged (as `pipeline_status` gives it), the parts students finished and Claude has not reviewed (`integrity::timeline::load::unreviewed_parts`), the key's proposals waiting for the teacher (fenced), the explanation drafts to review and those failed, the open lessons. |
+| `integrity_flags` | `integrity_flags.rs` | A screening pass over a test (one student or a group with `student_id`, `group_id`): per attempt the signs it tripped (`integrity::timeline::screening`), each with its tier (`suspicion` or `annul`), part, numbers and one line of evidence, annul first; the refused texts fenced; one line `username (id)` per clean attempt. Loads the test once (`load_test`) and screens each attempt in turn. |
 | `behaviour_timeline` | `timeline.rs` | One student's behaviour at a test against the peers (`integrity::timeline`): `away`, `parts`, `returns`, `pace` (all four unless `reports` names some), narrowed to a `part`, and with `from` and `to` (local times) the window between them; the answers and the refused pastes' texts shown fenced, times as the local time of day with the `day` and offset once. |
 | `lesson_status` | `lesson_status.rs` | The open lessons: mode, the part shown, per student online or not, the part on screen, answered, time left and flags in a mock exam. |
 | `list_tests` | `list_tests.rs` | The tests (`open`, `closed`, `all`): exam, level, kind, status, window or start, students joined, writing, handed in. |
