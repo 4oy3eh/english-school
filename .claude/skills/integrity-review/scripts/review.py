@@ -4,7 +4,7 @@
     python -X utf8 review.py DIR parts ATTEMPT      # per part: time, pace, peers
     python -X utf8 review.py DIR writing ATTEMPT    # typing runs and pauses
     python -X utf8 review.py DIR replay ATTEMPT [ITEM]  # every revision of a text
-    python -X utf8 review.py DIR listening ATTEMPT  # answers during or after the recording
+    python -X utf8 review.py DIR listening ATTEMPT  # answers against the recording and its clues
     python -X utf8 review.py DIR timeline ATTEMPT   # every event with its gap, part and question
     python -X utf8 review.py DIR returns ATTEMPT    # answers right after a return, faster than reading
     python -X utf8 review.py DIR pace ATTEMPT       # each part's pace against the peers, inversion
@@ -31,6 +31,12 @@ lines, or at single line breaks in a text without any (`paragraphs`, the
 same rule as the runner's `reading.ts`). Exports without the file or the
 columns still load.
 
+`listening` places each answer against the moments its answer is heard,
+from the clue files of the content repository beside this one
+(`--clues`: one `listening-clues.json` or a folder of exams; default
+`../english-school-content/exams`). An export's items are matched to a clue
+file's questions by content (`heard_key`), never by id.
+
 Peers are every other attempt in the folder that had the same question or
 part, whatever its group or version: a question is matched by its content
 without the id (`content_key`), a part by sharing at least half its
@@ -44,6 +50,7 @@ import csv
 import datetime as dt
 import itertools
 import json
+import math
 import re
 import statistics
 from dataclasses import dataclass, field
@@ -80,6 +87,13 @@ MOSTLY_RIGHT = 0.8
 # 2026 exam, where honest students kept their ratio near 1.
 SLOWER = 1.3
 FASTER = 0.7
+# Listening clues (`listening`): the content repository beside this one
+# holds, per exam, when each answer is heard (`tools/listening_clues.py`).
+CONTENT_REPO = "english-school-content"
+CLUE_FILE = "listening-clues.json"
+# Seconds after a clue's end within which an answer is in time with it:
+# hearing the answer, finding the option and clicking it.
+CLUE_WINDOW = 10.0
 # A part's title before its subtitle: `Reading Part 1 – Question 3` is part
 # of `Reading Part 1`, whose questions each have a section of their own.
 SUBTITLE = re.compile(r"\s+[–—-]\s+")
@@ -1338,18 +1352,21 @@ def report_replay(data: Data, attempt: str, item: str | None, offset: dt.timedel
             print(note)
 
 
-def report_listening(data: Data, attempt: str, offset: dt.timedelta) -> None:
+def report_listening(data: Data, attempt: str, offset: dt.timedelta, clues: Path | None = None) -> None:
     """Prints each Listening answer against the end of its recording.
 
     Honest answers mostly come while the recording plays, on the first or
     the second hearing. Answers all after the end, or a silence after it
     and then a fast run, are worth a look; writing on paper first and
-    copying is the innocent reading of the same pattern.
+    copying is the innocent reading of the same pattern. With a clue file
+    (`clue_files`), each answer is then placed against the moments its
+    answer is heard (`report_clues`).
 
     Args:
         data: The export.
         attempt: The attempt id.
         offset: Local time minus UTC.
+        clues: A clue file or a folder of them; None: none looked for.
     """
     sections = dict.fromkeys(
         data.items[i]["section_id"] for i in data.own.get(attempt, []) if data.items[i]["skill"] == "listening"
@@ -1373,6 +1390,407 @@ def report_listening(data: Data, attempt: str, offset: dt.timedelta) -> None:
             f"plays {track['plays_started']}: {len(times)} answer events, {during} while it played; "
             f"seconds from that moment {[round((t - at).total_seconds()) for t in times]}"
         )
+    if clues is not None:
+        report_clues(data, attempt, clue_files(clues), offset)
+
+
+@dataclass
+class Clue:
+    """A moment of a recording where a question's answer is heard.
+
+    Attributes:
+        hearing: 1 or 2, 0 when the clue file does not know which.
+        start: Seconds of the served file.
+        end: Seconds of the served file.
+    """
+
+    hearing: int
+    start: float
+    end: float
+
+
+@dataclass
+class Heard:
+    """A question of a clue file, matched to an item of the export.
+
+    Attributes:
+        file: The recording it plays under (the served file's name).
+        number: Its number in the clue file's Listening paper.
+        clues: When its answer is heard, in time order.
+        choices: Options to choose from, 0 for a written answer.
+        confidence: The clue file's `high`, `medium` or `low`.
+    """
+
+    file: str
+    number: int
+    clues: list[Clue]
+    choices: int
+    confidence: str
+
+
+def default_clues() -> Path | None:
+    """The content repository's exams, next to this repository.
+
+    Looked for beside every folder above this script, so a worktree inside
+    the repository finds it too.
+
+    Returns:
+        `../english-school-content/exams`, or None when it is not cloned.
+    """
+    for folder in Path(__file__).resolve().parents:
+        exams = folder / CONTENT_REPO / "exams"
+        if exams.is_dir():
+            return exams
+    return None
+
+
+def clue_files(path: Path) -> dict[str, dict]:
+    """Reads one clue file, or every exam's in a folder of exams.
+
+    Args:
+        path: A `listening-clues.json`, or a folder with
+            `<exam>/assets-src/listening-clues.json` inside.
+
+    Returns:
+        The file's path to its content.
+    """
+    found = [path] if path.is_file() else sorted(path.glob(f"*/assets-src/{CLUE_FILE}"))
+    return {str(one): json.loads(one.read_text(encoding="utf-8")) for one in found}
+
+
+def heard_key(prompt: str, image: str | None, options: list[str]) -> str:
+    """What a Listening question asks, without its id or its key.
+
+    The same question has other ids in another group's test, and a key the
+    teacher widened ("t shirt" credited) changes the content: the prompt,
+    the picture and the options do not.
+
+    Args:
+        prompt: The question as printed.
+        image: Its picture's asset id, or None.
+        options: Each option's text, or its picture's asset id.
+
+    Returns:
+        One comparable string.
+    """
+    text = " ".join((prompt or "").split()).lower()
+    return json.dumps([text, image or "", [option or "" for option in options]], ensure_ascii=False)
+
+
+def item_heard_key(content: dict) -> str:
+    """`heard_key` of an item of the export.
+
+    Args:
+        content: The item's content, parsed.
+
+    Returns:
+        The key, as the clue file's question gives it.
+    """
+    options = [
+        option.get("text") or option.get("asset_id") or ""
+        for option in content.get("options") or []
+        if isinstance(option, dict)
+    ]
+    return heard_key(content.get("prompt", ""), content.get("image") or content.get("asset_id"), options)
+
+
+def match_clues(data: Data, attempt: str, files: dict[str, dict]) -> tuple[str, dict[str, Heard]]:
+    """Each Listening item of an attempt with its question in a clue file.
+
+    The clue file that has most of the attempt's items is the exam's; its
+    questions are matched by content (`heard_key`), in order where two ask
+    the same.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        files: Every clue file (`clue_files`).
+
+    Returns:
+        The clue file's path and item id to its question; "" and nothing
+        when no file has any of the items.
+    """
+    ids = [i for i in data.own.get(attempt, []) if data.items[i]["skill"] == "listening"]
+    best_name, best = "", {}
+    for name, content in files.items():
+        pool: dict[str, list[dict]] = collections.defaultdict(list)
+        for question in content["questions"]:
+            pool[heard_key(question["prompt"], question.get("image"), question.get("options") or [])].append(question)
+        found = {}
+        for item in ids:
+            same = pool.get(item_heard_key(data.parsed[item]))
+            if same:
+                question = same.pop(0)
+                clues = [Clue(clue["hearing"], clue["start"], clue["end"]) for clue in question["clues"]]
+                confidence = question["confidence"] or ""
+                found[item] = Heard(question["file"], question["number"], clues, question.get("choices", 0), confidence)
+        if len(found) > len(best):
+            best_name, best = name, found
+    return best_name, best
+
+
+def track_start(track: dict[str, str] | None, length: float) -> tuple[dt.datetime | None, str]:
+    """When the play of a recording started, from its last state.
+
+    Args:
+        track: The track's row of `tracks.csv`, or None.
+        length: The served file's seconds (the clue file's `duration`).
+
+    Returns:
+        The moment its position was 0, or None, and how it was found. A
+        stop and a resume after a reload shift every earlier moment by the
+        pause: the estimate holds from the last resume (`playing`,
+        `stopped`) or for a play without a stop (`ended`).
+    """
+    if track is None:
+        return None, "never played"
+    at = stamp(track["changed_at"])
+    if track["phase"] in ("playing", "stopped"):
+        return at - dt.timedelta(milliseconds=int(track["position_ms"])), f"{track['phase']}: changed_at - position"
+    if track["phase"] == "ended":
+        return at - dt.timedelta(seconds=length), "ended: end - the file's length, no stop assumed"
+    return None, track["phase"]
+
+
+def place_answer(position: float, clues: list[Clue], length: float) -> tuple[str, str]:
+    """Where an answer falls against its question's clues.
+
+    Args:
+        position: Seconds of the recording when it was given.
+        clues: The question's clues.
+        length: The recording's seconds.
+
+    Returns:
+        `before` (earlier than the first hearing's clue), `in time` (from a
+        clue's start to `CLUE_WINDOW` seconds after its end) or `far`, and
+        the detail.
+    """
+    first = min((clue.start for clue in clues if clue.hearing == 1), default=clues[0].start)
+    if position < first:
+        return "before", f"{math.ceil(first - position)} s before the first hearing's clue"
+    for clue in clues:
+        if clue.start <= position <= clue.end + CLUE_WINDOW:
+            return "in time", f"h{clue.hearing} +{position - clue.start:.0f} s"
+    last = max((clue for clue in clues if clue.end <= position), key=lambda clue: clue.end)
+    ended = ", after the recording ended" if position > length else ""
+    return "far", f"{math.ceil(position - last.end)} s after h{last.hearing}'s clue{ended}"
+
+
+def guess_chance(chances: list[float], right: int) -> float:
+    """The chance of `right` or more right answers by guessing alone.
+
+    Args:
+        chances: Each answer's chance of being right by a guess.
+        right: How many were right.
+
+    Returns:
+        The probability (Poisson binomial tail).
+    """
+    spread = [1.0]
+    for chance in chances:
+        spread = [
+            stay * (1 - chance) + move * chance
+            for stay, move in zip([*spread, 0.0], [0.0, *spread], strict=True)
+        ]
+    return sum(spread[right:])
+
+
+def signed_clock(seconds: float) -> str:
+    """`clock` with a sign for a moment before the recording started.
+
+    Args:
+        seconds: Seconds from the start of the recording.
+
+    Returns:
+        Such as `3:05` or `-0:12`.
+    """
+    return f"-{clock(-seconds)}" if seconds < 0 else clock(seconds)
+
+
+@dataclass
+class Placed:
+    """A Listening item's final answer placed against its clues.
+
+    Attributes:
+        section: The part's section id.
+        kind: `before`, `in time` or `far` (`place_answer`).
+        right: Whether the key accepts the final answer, None without marks.
+        choices: Options to choose from, 0 for a written answer.
+    """
+
+    section: str
+    kind: str
+    right: bool | None
+    choices: int
+
+
+def other_clue(position: float, heard: Heard, peers: list[Heard]) -> str:
+    """Names another question whose clue an answer came with.
+
+    An answer far from its own clue but in time with another's was given
+    while the student listened on: filled in as the recording went, or
+    copied.
+
+    Args:
+        position: Seconds of the recording when it was given.
+        heard: Its own question.
+        peers: Every question of the same recording.
+
+    Returns:
+        Such as `, in time with L14's clue`, or "".
+    """
+    near = [
+        other.number
+        for other in peers
+        if other is not heard and any(c.start <= position <= c.end + CLUE_WINDOW for c in other.clues)
+    ]
+    return f", in time with L{near[0]}'s clue" if near else ""
+
+
+def clue_line(
+    data: Data, attempt: str, item: str, heard: Heard, play: tuple[dt.datetime, float, list[Heard]]
+) -> Placed | None:
+    """Prints one item's answers against its clues.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: The item id.
+        heard: Its question in the clue file.
+        play: When the recording's position was 0, its seconds, and every
+            question of the recording.
+
+    Returns:
+        Its last answer placed, or None when it was never answered.
+    """
+    start, length, peers = play
+    times = [e.at for e in data.events.get(attempt, []) if e.kind == "answer" and e.item_id == item]
+    spans = " ".join(f"h{clue.hearing} {clock(clue.start)}" for clue in heard.clues) or "-"
+    head = f"    L{heard.number:<3} clue {spans} ({heard.confidence or 'none'})"
+    if not times or not heard.clues:
+        print(f"{head}: {'no answer' if not times else 'no clue'}")
+        return None
+    positions = [(moment - start).total_seconds() for moment in times]
+    kind, detail = place_answer(positions[-1], heard.clues, length)
+    if kind != "in time":
+        detail += other_clue(positions[-1], heard, peers)
+    right = right_by_key(data, attempt, item)
+    verdict = {True: "right", False: "wrong", None: "no mark"}[right]
+    earlier = ""
+    if len(positions) > 1:
+        first_kind = place_answer(positions[0], heard.clues, length)[0]
+        earlier = f"  (first {first_kind}; answers at {', '.join(signed_clock(p) for p in positions)})"
+    print(f"{head}: answer {signed_clock(positions[-1])} {kind:7} {detail}, {verdict}{earlier}")
+    return Placed(data.items[item]["section_id"], kind, right, heard.choices)
+
+
+def clue_file_part(
+    data: Data,
+    attempt: str,
+    recording: tuple[str, float],
+    items: list[str],
+    heard: dict[str, Heard],
+    offset: dt.timedelta,
+) -> list[Placed]:
+    """Prints the items of one recording against their clues.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        recording: The recording's file name and seconds.
+        items: Its items, in the attempt's order.
+        heard: Item id to its question in the clue file.
+        offset: Local time minus UTC.
+
+    Returns:
+        Each answered item placed.
+    """
+    served, length = recording
+    sections = list(dict.fromkeys(data.items[item]["section_id"] for item in items))
+    track = next((data.tracks[(attempt, s)] for s in sections if (attempt, s) in data.tracks), None)
+    start, how = track_start(track, length)
+    print(f"  {served} ({clock(length)}): {data.titles.get(sections[0], '')[:44]}")
+    if start is None:
+        print(f"    no play start ({how})")
+        return []
+    print(f"    position 0 at {(start + offset):%H:%M:%S} ({how})")
+    peers = [heard[item] for item in items]
+    placed = [clue_line(data, attempt, item, heard[item], (start, length, peers)) for item in items]
+    return [one for one in placed if one is not None]
+
+
+def percent(chance: float) -> str:
+    """A probability as a percentage that keeps small ones readable.
+
+    Args:
+        chance: From 0 to 1.
+
+    Returns:
+        Such as `23.4%` or `0.0017%`.
+    """
+    return f"{chance:.1%}" if chance >= 0.001 else f"{chance * 100:.2g}%"
+
+
+def tally(placed: list[Placed]) -> str:
+    """Counts answers by where they fall, with the chance of the far ones.
+
+    Args:
+        placed: The answers placed.
+
+    Returns:
+        Such as `before 1 (right 1), in time 4, far 3 (right 3); 2 right
+        choices far or before: 4.2% by guessing; 1 right gap`.
+    """
+    count = collections.Counter(one.kind for one in placed)
+    odd = [one for one in placed if one.kind != "in time"]
+    right = [one for one in odd if one.right]
+    text = (
+        f"before {count['before']} (right {sum(1 for o in odd if o.kind == 'before' and o.right)}), "
+        f"in time {count['in time']}, far {count['far']} (right {sum(1 for o in odd if o.kind == 'far' and o.right)})"
+    )
+    choices = [one for one in odd if one.choices]
+    hits = sum(1 for one in choices if one.right)
+    if hits:
+        chance = guess_chance([1 / one.choices for one in choices], hits)
+        text += f"; {hits} of {len(choices)} choices before or far right: {percent(chance)} by guessing"
+    gaps = len(right) - hits
+    if gaps:
+        text += f"; {gaps} written answers before or far right (not guessable)"
+    return text
+
+
+def report_clues(data: Data, attempt: str, files: dict[str, dict], offset: dt.timedelta) -> None:
+    """Prints each Listening answer against when its answer is heard.
+
+    An answer before the first hearing's clue was known before it was heard;
+    one within `CLUE_WINDOW` seconds after a clue was heard and given; one
+    far from every clue was decided later. One far answer is a guess or a
+    decision on the second thought; many far and right ones, more than
+    guessing explains, say the answers came from elsewhere.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        files: Every clue file (`clue_files`).
+        offset: Local time minus UTC.
+    """
+    ids = [i for i in data.own.get(attempt, []) if data.items[i]["skill"] == "listening"]
+    name, heard = match_clues(data, attempt, files)
+    if not heard:
+        print(f"no clue file has these questions ({len(files)} read): tools/listening_clues.py in {CONTENT_REPO}")
+        return
+    print(f"clues: {name}: {len(heard)} of {len(ids)} Listening items matched by content")
+    missing = [question_name(data, item) for item in ids if item not in heard]
+    if missing:
+        print(f"  no clue for: {', '.join(missing)}")
+    recordings = files[name]["files"]
+    placed: list[Placed] = []
+    for served in dict.fromkeys(one.file for one in heard.values()):
+        items = [item for item in ids if item in heard and heard[item].file == served]
+        placed += clue_file_part(data, attempt, (served, recordings[served]["duration"]), items, heard, offset)
+    for section in dict.fromkeys(one.section for one in placed):
+        print(f"  {data.titles.get(section, section)[:44]:44} {tally([o for o in placed if o.section == section])}")
+    print(f"  {'all Listening':44} {tally(placed)}")
 
 
 def local_moment(data: Data, attempt: str, text: str, offset: dt.timedelta) -> dt.datetime:
@@ -1453,6 +1871,12 @@ def main() -> None:
     parser.add_argument("--pause", type=float, default=8.0, help="writing, replay: seconds that make a pause")
     parser.add_argument("--from", dest="start", help="where: local time HH:MM:SS")
     parser.add_argument("--to", dest="end", help="where: local time HH:MM:SS")
+    parser.add_argument(
+        "--clues",
+        type=Path,
+        default=default_clues(),
+        help=f"listening: a {CLUE_FILE} or a folder of exams (default: ../{CONTENT_REPO}/exams when cloned)",
+    )
     args = parser.parse_args()
     data = load(args.folder)
     offset = dt.timedelta(hours=args.utc_offset)
@@ -1470,11 +1894,12 @@ def main() -> None:
         if not (args.start and args.end):
             parser.error("where needs --from and --to")
         report_where(data, args.attempt, offset, (args.start, args.end))
+    elif args.report == "listening":
+        report_listening(data, args.attempt, offset, args.clues)
     else:
         reports = {
             "away": report_away,
             "parts": report_parts,
-            "listening": report_listening,
             "timeline": report_timeline,
             "returns": report_returns,
             "pace": report_pace,
