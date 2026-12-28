@@ -152,7 +152,7 @@ python -X utf8 $R <dir> away <attempt>      # each leave, its length, the 60 s a
 python -X utf8 $R <dir> parts <attempt>     # per part: first seen, pace, marks, peers right
 python -X utf8 $R <dir> writing <attempt>   # Writing: speed, saves, pauses placed in the text
 python -X utf8 $R <dir> replay <attempt> [<item>]  # every save: deleted, inserted, text at each pause
-python -X utf8 $R <dir> listening <attempt> # answers while the recording played or after
+python -X utf8 $R <dir> listening <attempt> # answers against their clues: listening.md
 python -X utf8 $R <dir> timeline <attempt>  # every event with the gap, the part on screen, the question
 python -X utf8 $R <dir> where <attempt> --from 10:41:05 --to 10:45:47
                                             # the part on screen, moves, opens, paragraphs, answers, leaves between
@@ -231,6 +231,8 @@ elsewhere.
 
 ### Medium: together they make a case, alone they do not
 
+- **Listening answers known before their clue, or many right ones far
+  from it**, more than guessing explains (`listening.md`).
 - **Long silence, then a burst.** No event for minutes, then a part's
   answers a few seconds apart, all right, including items most peers got
   wrong. A phone photo and an AI's answers look exactly like this, and leave
@@ -280,11 +282,7 @@ elsewhere.
 
 ### Signs of honest work
 
-- **Listening in time with the recording.** Answers given while the
-  speaker says them, changed in the second play, falling for the
-  recording's distractors as peers do. Compare with the answer windows of
-  the transcript and the track's start (`tracks.csv`: `changed_at` minus
-  `position_ms` while playing).
+- **Listening in time with the recording** (`listening.md`).
 - **Learner's mistakes, not only typos.** Wrong tense, missing articles,
   calques. Mistakes the student also makes in Reading.
 - **Pauses where a person thinks:** before a new idea, at the start of a

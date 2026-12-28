@@ -21,6 +21,24 @@ followed by bullet points.
 - Events recorded before this change keep only the length;
   `integrity-review`'s `limits.md` says so.
 
+## 2026-12-28 — Integrity review: Listening answers against their clues
+
+- `review.py listening` places every Listening answer against the moments
+  its answer is heard on each hearing: `before` the first hearing's clue
+  (known before it was heard), `in time` (up to 10 s after a clue) or
+  `far` (decided later, no clue near), right or wrong, with counts per part
+  and for the paper and the chance of the right `before` and `far` choices
+  by guessing.
+- The moments come from the private content repository's clue files
+  (`exams/*/assets-src/listening-clues.json`, made with the exam by its
+  `tools/listening_clues.py` from local word-level transcripts); found
+  beside the repository or named with `--clues`. Items are matched to the
+  clue file's questions by content (prompt, picture, options), never by
+  id, so another group's copy of the same Listening finds them.
+- The `integrity-review` skill describes the report and the new sign;
+  `limits.md` says what it cannot tell (a play stopped and resumed, clues
+  placed by a model's transcript, guessing chances in matching parts).
+
 ## 2026-12-27 — MCP server, step 10: explanations of mistakes
 
 - `propose_explanation` writes Claude Code's explanation of why the key of

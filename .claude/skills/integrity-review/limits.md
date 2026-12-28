@@ -65,6 +65,29 @@ What the recorded events cannot show. Read it before writing the report
 - Answers given only after a recording ends, never while it plays, can be
   notes on paper copied in (a shifted gap fill shows it) as well as help:
   `listening` shows which.
+- A clue is where the clue file's maker (Claude, from the transcript and
+  the key) heard the answer decided; a student may decide a few seconds
+  earlier, from what leads up to it, or only when the speaker sums up.
+  A `before` of a few seconds is weak; tens of seconds, or before the
+  extract started, is not. The clue file's `confidence` says how sure the
+  place is: `medium` (a key word said several times, one hearing put by
+  the shift of the others) and `low` (one hearing) deserve a look at the
+  transcript.
+- The recording's start is estimated from its last state: once it ended,
+  the end minus the file's length. A play stopped by a reload and resumed
+  started earlier than that by the pause, so every answer before the stop
+  looks later than it was (more `far`, fewer `before`).
+- `far` is not suspicious alone. Students often wait for the end of an
+  extract, or fill a matching part after its last speaker, or check every
+  answer when the recording ends: a run of answers right after a part or
+  the recording ends, in question order, is that. The copied pattern is
+  right answers at random moments, out of order, long after their clues
+  and `in time` with none (`in time with L14's clue` names the clue an
+  answer came with instead: filled in while listening on).
+- The chance by guessing treats every question alone: in a matching part
+  whose letters are used once, or a Movers "draw lines" part, a right
+  guess narrows the next one, so the real chance is somewhat higher than
+  printed. Weigh it as an order of magnitude.
 - Peer baselines are small: two or three students of one group. Add the
   other groups that took the same parts (section 1), and say how many
   peers each part had.
