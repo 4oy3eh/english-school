@@ -60,7 +60,7 @@ function adds(kind: string): boolean {
 
 /**
  * Whether a composition moving from `composed` to `data` replaced a word
- * rather than added to it or took letters off its end ("the" → "the").
+ * rather than added to it or took letters off its end ("form" → "from").
  */
 function replacedWord(composed: string | undefined, data: string): boolean {
   return (

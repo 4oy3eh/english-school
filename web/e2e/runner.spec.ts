@@ -141,8 +141,12 @@ test("a student answers, reloads mid-test, reviews and hands in", async ({
 
   await openPart(student, "Writing Part 1");
   const typed = answerSaved(student);
-  // No blur: the answer is sent after a pause in typing.
-  await student.getByRole("textbox", { name: "Write 25 words." }).fill("See you on Tuesday.");
+  // No blur: the answer is sent after a pause in typing. Typed key by key:
+  // `fill` puts the text in at once, as a keyboard's clipboard does, and a
+  // text from outside the test is refused.
+  await student
+    .getByRole("textbox", { name: "Write 25 words." })
+    .pressSequentially("See you on Tuesday.");
   await typed;
   await student.reload();
   await expect(student.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
@@ -502,7 +506,7 @@ test("the runner counts how a text arrived and refuses a keyboard's text from ou
   anonymousPage,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const username = nameOf("vera", testInfo);
+  const username = nameOf("ulyana", testInfo);
   const title = nameOf("Runner keyboard", testInfo);
   const studentId = await createStudent(page, username, PASSWORD);
   const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
@@ -526,14 +530,15 @@ test("the runner counts how a text arrived and refuses a keyboard's text from ou
   await text.pressSequentially("Hi");
   await student.keyboard.insertText(" there");
   const cdp = await student.context().newCDPSession(student);
-  for (const word of [" the", " the"]) {
+  for (const word of [" form", " from"]) {
     await cdp.send("Input.imeSetComposition", {
       text: word,
       selectionStart: word.length,
       selectionEnd: word.length,
     });
   }
-  await student.keyboard.insertText(" the");
+  // The keyboard commits the composed word as it stands.
+  await student.keyboard.insertText(" from");
   await autocorrect(student, "Write 25 words.", "friend");
   // The keyboard's clipboard: a text from outside is refused and kept, the
   // text of the page is let in.
@@ -555,9 +560,9 @@ test("the runner counts how a text arrived and refuses a keyboard's text from ou
   const recorded = await events();
   const stats = summed(recorded.filter((event) => event.kind === "input_stats"));
   expect(stats.typed, "letters typed one by one").toBe(2);
-  expect([stats.words, stats.word_chars], "' there' and ' the' at once").toEqual([2, 10]);
+  expect([stats.words, stats.word_chars], "' there' and ' form' at once").toEqual([2, 11]);
   expect([stats.phrases, stats.phrase_chars], "the page's text at once").toEqual([1, 15]);
-  expect(stats.replaced, "' the' composed into ' the', 'friend' autocorrected").toBe(2);
+  expect(stats.replaced, "' form' composed into ' from', 'friend' autocorrected").toBe(2);
   const blocked = recorded.filter((event) => event.kind === "paste_blocked");
   expect(blocked.map((event) => [event.input_type, event.chars, event.refused_text])).toEqual([
     ["insertText", outside.length, outside],
