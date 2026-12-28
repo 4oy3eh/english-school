@@ -48,6 +48,8 @@ fn event(at: i64, kind: Kind) -> Placed {
         page: "p1".to_owned(),
         section_id: None,
         paras: None,
+        translated_to: None,
+        detected_by: None,
     }
 }
 

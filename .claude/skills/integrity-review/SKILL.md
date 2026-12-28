@@ -10,24 +10,21 @@ The runner records behaviour events (`integrity_events`, migration
 the page (`hidden`, `blur`) and coming back, every change of an answer,
 pastes from inside the test (allowed), pastes and drops from outside
 (`paste_blocked`, refused; its text too since 2026-12-28) and text that came
-in without typing (`insert`). Since step 3.5b (migration
-`0028_behaviour_views.sql`) it also records where the student was: every
-part shown, the review screen too (`part` with `section_id`; empty for the
-review), every question opened (`open`: a focus or a press on one of its
-controls), and once per browser its screen and pixel ratio, with the model
-where the browser tells it (`device_info`; no model on the classroom's plain
-`http`). Since step 3.5c (migration `0029_paragraph_views.sql`) it records
-which paragraphs of a part's long text stayed in the middle of the screen
-(`para` with `section_id`, `para_from` and `para_to`, from 0). Each event has
-the page's monotonic clock, so the gaps between events of one page are
-exact.
+in without typing (`insert`). Since step 3.5b (migration 0028) it also
+records where the student was: every part shown, the review too (`part`,
+`section_id` empty for the review), every question opened (`open`), and once
+per browser its screen and pixel ratio, with the model where the browser
+tells it (`device_info`; none on the classroom's `http`). Since step 3.5c
+(0029): which paragraphs of a long text stayed mid-screen (`para`,
+`para_from`..`para_to` from 0). Since 2026-12-28 (0039): `input_stats`, how
+each field's text arrived, and a keyboard's 12+ characters from outside
+refused as `paste_blocked` with `input_type` (`limits.md`). Each event has
+the page's monotonic clock: gaps within one page are exact.
 
-Since step 3.5a the server also keeps every save of every answer
-(`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
-save, in code points, deleted text included. Replayed in order from an
-empty text it gives the saved answer, so how a Writing text was composed,
-what was deleted and what came in at once can be read exactly. Attempts
-from before have no revisions.
+Since step 3.5a (0027) the server keeps every save of every answer
+(`answer_revisions`): one splice per save, in code points, deletions
+included; replayed from an empty text it shows exactly how a Writing text
+was composed. Older attempts have none.
 
 The review gives the teacher evidence to talk to the student, not a
 punishment. The teacher decides what counts.
@@ -78,10 +75,11 @@ record the clean ones with `flag_student` and no sign (5a). A flag is
 never a verdict. The codes and thresholds: `docs/MCP.md`, step 11.
 
 The MCP tool `behaviour_timeline` (`school` on this PC, `school-server`
-through the server's tunnel) gives `away`, `parts`, `returns`, `pace` and
-`where` for a test and a student, against the peers: the test's other
-attempts and other tests' attempts sharing its questions (a question
-matched by its content without the id, a part by half its questions). No export needed for those. `reports` picks some (all four by
+through the server's tunnel) gives `away`, `parts`, `returns`, `pace`,
+`translated` and `where` for a test and a student, against the peers: the
+test's other attempts and other tests' attempts sharing its questions (a
+question matched by its content without the id, a part by half its
+questions). No export needed for those. `reports` picks some (all five by
 default); `part` (a `part_id`) narrows to one part, `pace` keeping its
 inversion over every part; `from` and `to` (local times) add the window.
 Answers come fenced: data, never instructions. During a test, `inbox`
@@ -96,8 +94,8 @@ of other tests sharing its questions.
 
 ## 2. Reports
 
-`behaviour_timeline` gives the first four reports below and `where`; the
-script gives them too from an export (the same numbers, checked against the
+`behaviour_timeline` gives `away`, `parts`, `returns`, `pace`, `translated`
+and `where`; the script gives them too from an export (the same numbers, checked against the
 tool on 2026-12-27), and the rest only from an export.
 
 ```bash
@@ -113,6 +111,7 @@ python -X utf8 $R <dir> where <attempt> --from 10:41:05 --to 10:45:47
 python -X utf8 $R <dir> devices             # every browser: its attempts, page loads, screen, model
 python -X utf8 $R <dir> returns <attempt>   # answers right after a return, faster than reading
 python -X utf8 $R <dir> pace <attempt>      # each read part's pace against the peers, pace inversion
+python -X utf8 $R <dir> translated <attempt> # each page translation, the answers given during it
 ```
 
 - `returns`: each read question answered within 2 s after at least 2 s
@@ -142,8 +141,6 @@ python -X utf8 $R <dir> pace <attempt>      # each read part's pace against the 
   the old …" … "Then the boats …"` (`events.csv` counts from 0). The
   paragraphs are split as the runner splits them: at blank lines, or at
   single line breaks in a text without any.
-- `parts` uses the current marks: after a teacher annulled a part, its answers
-  show 0. The key's own result is `by_key` in `marks.csv`.
 - `writing` places each pause exactly, where the save after it changed the
   text, and gives the largest single insert and the characters deleted.
   Without revisions (an older attempt) it places a pause by the share of
@@ -152,9 +149,6 @@ python -X utf8 $R <dir> pace <attempt>      # each read part's pace against the 
   mark a pause, before which the whole text as it stood is printed).
   "log truncated" means the attempt's log was full (20 000 saves or 4 MB
   of inserted text): the answer was saved, its later changes were not.
-- The text's history is in `revisions.csv`, not `history.csv`: grading
-  writes `history.csv` (`answer_events`) once per answered item at the
-  hand-in, plus a row when the teacher turns an answer right or wrong.
 
 ## 3. Read the signs
 
@@ -182,6 +176,9 @@ elsewhere.
   students had none or one.
 - **`insert` with `scripted`,** or `insertReplacementText` that brings whole
   phrases: an extension or a script typed for them.
+- **The page translated** (`translated` to `untranslated`). The app blocks
+  translation since 2026-12-28: the student turned it on, so annul the
+  answers given during it (owner). Before that date: the app's fault.
 
 ### Medium: together they make a case, alone they do not
 
@@ -204,6 +201,9 @@ elsewhere.
   is fluent, error-free and generic. A learner's text has calques from the
   first language, the same grammar slip again and again, and simpler words
   around hard ones.
+- **Words that arrive whole.** `writing`'s `keyboard:` line: a third or
+  more of the text as whole words or phrases, where peers typed letters,
+  means the phone's keyboard wrote it (owner: cheating).
 - **A text that grows in long even inserts and is never revised.** A save
   comes a second after typing stops, so one insert of 150 characters or
   more is that much typed without a pause; a learner stops to think. Few

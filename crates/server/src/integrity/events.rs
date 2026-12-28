@@ -45,6 +45,12 @@ const DPR_PCT: std::ops::RangeInclusive<i16> = 50..=800;
 /// The paragraph numbers taken, from 0.
 const PARAGRAPHS: std::ops::RangeInclusive<i16> = 0..=999;
 
+/// Longest language tag taken (BCP 47 allows 35 characters).
+const MAX_LANG: usize = 35;
+
+/// The ways a page translation is seen, as `detected_by` names them.
+pub const TRANSLATION_SIGNS: [&str; 4] = ["class", "lang", "font", "sentinel"];
+
 /// What the page recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -77,14 +83,33 @@ pub enum Kind {
     /// Paragraphs of a part's long text on screen (`section_id`,
     /// `para_from` to `para_to`).
     Para,
+    /// How the text of an item's field arrived since the last such event
+    /// of its page: inputs of one character, of a word, of a phrase, and
+    /// replacements (`input_stats`).
+    InputStats,
+    /// The browser started translating the page (`detected_by`, and
+    /// `translated_to` when the page tells it).
+    Translated,
+    /// The page is back in its own language.
+    Untranslated,
 }
 
 /// The view kinds: where the student was. They have their own budget
 /// ([`MAX_VIEWS_PER_ATTEMPT`]).
 pub const VIEW_KINDS: [Kind; 3] = [Kind::Part, Kind::Open, Kind::Para];
 
-/// The kinds no rule reads: where the student was and on which device.
-pub const NOT_FOR_RULES: [Kind; 4] = [Kind::Part, Kind::Open, Kind::DeviceInfo, Kind::Para];
+/// The kinds no rule reads: where the student was, on which device, and
+/// how the text arrived, and whether the page was translated (the
+/// integrity review reads that).
+pub const NOT_FOR_RULES: [Kind; 7] = [
+    Kind::Part,
+    Kind::Open,
+    Kind::DeviceInfo,
+    Kind::Para,
+    Kind::InputStats,
+    Kind::Translated,
+    Kind::Untranslated,
+];
 
 impl Kind {
     /// Whether it is a view kind (its own budget).
@@ -93,10 +118,106 @@ impl Kind {
         VIEW_KINDS.contains(&self)
     }
 
+    /// Whether it sums something up rather than marks a moment: a
+    /// device's info, how a field's text arrived. A window of the
+    /// behaviour timeline leaves them out.
+    #[must_use]
+    pub const fn is_summary(self) -> bool {
+        matches!(self, Self::DeviceInfo | Self::InputStats)
+    }
+
     /// Whether a rule reads it.
     #[must_use]
     pub fn for_rules(self) -> bool {
         !NOT_FOR_RULES.contains(&self)
+    }
+}
+
+/// How the text of one field arrived, counted by the page between two
+/// `input_stats` events: each input that added text, by how many
+/// characters it added at once (`docs/DECISIONS.md`, "How the text
+/// arrived"). An input of one character adds one, so its characters are
+/// its count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InputStats {
+    /// Inputs that added one character: typed letter by letter.
+    pub typed: i32,
+    /// Inputs that added 2 to 11 characters at once: a word from the
+    /// keyboard's suggestions, swipe typing, a short dictation.
+    pub words: i32,
+    /// The characters the `words` inputs added.
+    pub word_chars: i32,
+    /// Inputs that added 12 or more characters at once: dictation, a
+    /// phrase from the keyboard.
+    pub phrases: i32,
+    /// The characters the `phrases` inputs added.
+    pub phrase_chars: i32,
+    /// Replacements: `insertReplacementText` (autocorrect, a spelling
+    /// suggestion) or a word being composed that became another word.
+    pub replaced: i32,
+    /// The characters of the replacing words.
+    pub replaced_chars: i32,
+}
+
+impl InputStats {
+    /// The numbers in the order the database keeps them (`integer[]`).
+    #[must_use]
+    pub const fn to_array(self) -> [i32; 7] {
+        [
+            self.typed,
+            self.words,
+            self.word_chars,
+            self.phrases,
+            self.phrase_chars,
+            self.replaced,
+            self.replaced_chars,
+        ]
+    }
+
+    /// The counts read back from the database's order; `None` for an array
+    /// of another length.
+    #[must_use]
+    pub fn from_slice(numbers: &[i32]) -> Option<Self> {
+        let [
+            typed,
+            words,
+            word_chars,
+            phrases,
+            phrase_chars,
+            replaced,
+            replaced_chars,
+        ] = *numbers
+        else {
+            return None;
+        };
+        Some(Self {
+            typed,
+            words,
+            word_chars,
+            phrases,
+            phrase_chars,
+            replaced,
+            replaced_chars,
+        })
+    }
+
+    /// Whether the counts are possible: none negative or past
+    /// [`MAX_CHARS`], at least one input, a word's 2 to 11 characters and a
+    /// phrase's 12 or more.
+    fn is_valid(self) -> bool {
+        let in_range = self
+            .to_array()
+            .iter()
+            .all(|number| (0..=MAX_CHARS).contains(number));
+        let words = i64::from(self.words);
+        let word_chars = i64::from(self.word_chars);
+        in_range
+            && self.typed + self.words + self.phrases + self.replaced > 0
+            && (2 * words..=11 * words).contains(&word_chars)
+            && i64::from(self.phrase_chars) >= 12 * i64::from(self.phrases)
+            && (self.phrases > 0 || self.phrase_chars == 0)
+            && (self.replaced > 0 || self.replaced_chars == 0)
     }
 }
 
@@ -118,9 +239,11 @@ pub struct EventInput {
     /// `paste_blocked`: the refused text, its first 4000 code points; no
     /// NUL character.
     pub refused_text: Option<String>,
-    /// `insert`: the browser's input type.
+    /// `insert` (and `paste_blocked` of the keyboard's text): the
+    /// browser's input type.
     pub input_type: Option<String>,
-    /// `insert`: whether a script made the input.
+    /// `insert` (and `paste_blocked` of the keyboard's text): whether a
+    /// script made the input.
     pub scripted: Option<bool>,
     /// `page_load`, `device_info`: the browser's id kept in its storage.
     pub device: Option<String>,
@@ -139,6 +262,14 @@ pub struct EventInput {
     pub para_from: Option<i16>,
     /// `para`: the last paragraph on screen, from 0.
     pub para_to: Option<i16>,
+    /// `input_stats`: how the text of `item_id`'s field arrived.
+    pub input_stats: Option<InputStats>,
+    /// `translated`: the language the page was translated into, when the
+    /// translator wrote it into `<html lang>`.
+    pub translated_to: Option<String>,
+    /// `translated`: what showed it, comma separated, each once, from
+    /// `class`, `lang`, `font` and `sentinel`.
+    pub detected_by: Option<String>,
 }
 
 /// Events of one page load.
@@ -211,6 +342,10 @@ struct Fields {
     para: Need,
     /// `refused_text`.
     text: Need,
+    /// `input_stats`.
+    stats: Need,
+    /// `detected_by` (with `translated_to` optional).
+    translation: Need,
 }
 
 /// No optional field.
@@ -223,6 +358,14 @@ const NOTHING: Fields = Fields {
     screen: Need::Absent,
     para: Need::Absent,
     text: Need::Absent,
+    stats: Need::Absent,
+    translation: Need::Absent,
+};
+
+/// The fields of a `translated`: what showed it, the language optional.
+const TRANSLATED: Fields = Fields {
+    translation: Need::Required,
+    ..NOTHING
 };
 
 /// The fields of `kind`.
@@ -233,7 +376,7 @@ const fn fields_of(kind: Kind) -> Fields {
             device: Required,
             ..NOTHING
         },
-        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus => NOTHING,
+        Kind::Hidden | Kind::Visible | Kind::Blur | Kind::Focus | Kind::Untranslated => NOTHING,
         Kind::Answer | Kind::Open => Fields {
             item: Required,
             ..NOTHING
@@ -247,6 +390,7 @@ const fn fields_of(kind: Kind) -> Fields {
             item: Optional,
             chars: Required,
             text: Optional,
+            input: Optional,
             ..NOTHING
         },
         Kind::Insert => Fields {
@@ -269,6 +413,12 @@ const fn fields_of(kind: Kind) -> Fields {
             para: Required,
             ..NOTHING
         },
+        Kind::InputStats => Fields {
+            item: Required,
+            stats: Required,
+            ..NOTHING
+        },
+        Kind::Translated => TRANSLATED,
     }
 }
 
@@ -321,6 +471,33 @@ fn text_ok(event: &EventInput, need: Need) -> bool {
         })
 }
 
+/// Whether `lang` looks like a language tag: 1–35 ASCII letters, digits
+/// or dashes.
+fn is_lang(lang: &str) -> bool {
+    (1..=MAX_LANG).contains(&lang.len())
+        && lang
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+}
+
+/// Whether the translation fields of `event` meet `need`: the signs known
+/// and each named once, the language a tag and only with the signs.
+fn translation_ok(event: &EventInput, need: Need) -> bool {
+    match &event.detected_by {
+        Some(signs) => {
+            let named: Vec<&str> = signs.split(',').collect();
+            let known = named.iter().all(|sign| TRANSLATION_SIGNS.contains(sign));
+            let once = (named.iter().enumerate()).all(|(index, sign)| {
+                !named
+                    .get(..index)
+                    .is_some_and(|before| before.contains(sign))
+            });
+            need.met(true) && known && once && event.translated_to.as_deref().is_none_or(is_lang)
+        }
+        None => need.met(false) && event.translated_to.is_none(),
+    }
+}
+
 /// Whether `event` carries what its kind needs and nothing else, in range.
 fn is_valid(event: &EventInput) -> bool {
     let fields = fields_of(event.kind);
@@ -340,6 +517,9 @@ fn is_valid(event: &EventInput) -> bool {
         && screen_ok(event, fields.screen)
         && para_ok(event, fields.para)
         && text_ok(event, fields.text)
+        && fields.stats.met(event.input_stats.is_some())
+        && event.input_stats.is_none_or(InputStats::is_valid)
+        && translation_ok(event, fields.translation)
 }
 
 /// The events of a batch to keep when the attempt already holds

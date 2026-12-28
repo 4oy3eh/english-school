@@ -40,6 +40,11 @@ pub struct Placed {
     pub section_id: Option<i64>,
     /// Paragraphs on screen: the first and the last, from 0.
     pub paras: Option<(i16, i16)>,
+    /// A translation: the language translated into, when the page told it.
+    pub translated_to: Option<String>,
+    /// A translation: what showed it (`class`, `lang`, `font`,
+    /// `sentinel`, comma separated).
+    pub detected_by: Option<String>,
 }
 
 /// What a page shows at a moment.
@@ -82,6 +87,8 @@ pub fn place(events: &[RecordedEvent]) -> Vec<Placed> {
                 page: event.page.clone(),
                 section_id: event.section_id,
                 paras: event.para_from.zip(event.para_to),
+                translated_to: event.translated_to.clone(),
+                detected_by: event.detected_by.clone(),
             }
         })
         .collect();

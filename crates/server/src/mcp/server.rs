@@ -171,7 +171,10 @@ impl School {
                        minute after), `parts` (first seen, visits, time on screen, answer \
                        pace, marks against the peers), `returns` (read questions answered \
                        within 2 s of a return, against reading time), `pace` (each read part \
-                       against the peers, the pace inversion). `part` narrows to one part; \
+                       against the peers, the pace inversion), `translated` (each time the \
+                       browser translated the page and the questions answered meanwhile: \
+                       annulled since the app blocks translation, 2026-12-28). `part` narrows \
+                       to one part; \
                        `from` and `to` (local times) add where the student was between them.",
         annotations(read_only_hint = true)
     )]

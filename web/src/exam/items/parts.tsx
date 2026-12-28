@@ -85,7 +85,10 @@ export function PromptedField({
 /**
  * A text field whose answer lives outside it: the typed text is sent when
  * the field loses focus or on Enter. Labelled by a `Label` for `name`, or
- * by `aria-label`.
+ * by `aria-label`. It asks the keyboard for no suggestions, autocorrect,
+ * capitals or spelling marks: spelling is what the task tests, as in
+ * Cambridge's computer-based exam (`docs/DECISIONS.md`, "How the text
+ * arrived"); a phone's keyboard may still ignore it.
  */
 export function TextField({
   name,
@@ -109,6 +112,8 @@ export function TextField({
       type="text"
       name={name}
       autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="off"
       spellCheck={false}
       inputMode={numeric ? "numeric" : "text"}
       disabled={disabled && !readOnly}

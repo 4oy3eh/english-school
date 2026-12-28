@@ -17,7 +17,7 @@ use super::{
     finished::{Finished, Reviewed, finished, unreviewed},
     pace, parts, returns,
     text::{first_words, paragraphs, part_title, words},
-    window,
+    translated, window,
 };
 use crate::integrity::events::Kind;
 
@@ -56,6 +56,8 @@ fn event(at: i64, kind: Kind) -> Placed {
         page: "p1".to_owned(),
         section_id: None,
         paras: None,
+        translated_to: None,
+        detected_by: None,
     }
 }
 
@@ -407,4 +409,64 @@ fn a_part_is_finished_by_a_move_after_an_answer_or_the_hand_in() {
         at: 65_000,
     }];
     assert_eq!(unreviewed(&all, &whole), last);
+}
+
+/// A `translated` at `at` into `lang`, seen by `signs`.
+fn translation(at: i64, lang: Option<&str>, signs: &str) -> Placed {
+    Placed {
+        translated_to: lang.map(str::to_owned),
+        detected_by: Some(signs.to_owned()),
+        ..event(at, Kind::Translated)
+    }
+}
+
+#[test]
+fn answers_while_the_page_was_translated_are_listed() {
+    let mut data = data();
+    if let Some(attempt) = data.attempts.get_mut(&1) {
+        attempt.events.extend([
+            translation(41_000, Some("ru"), "class,lang"),
+            event(55_000, Kind::Untranslated),
+            translation(65_000, None, "sentinel"),
+            answer(66_000, 21),
+            answer(67_000, 21),
+        ]);
+        attempt.events.sort_by_key(|event| event.at);
+    }
+    let found = translated::report(&data, None);
+    assert_eq!(found.len(), 2);
+    let first = &found[0];
+    assert_eq!(first.lasted_s, Some(14.0));
+    assert_eq!(first.ended_by, Some(Kind::Untranslated));
+    assert_eq!(first.translated_to.as_deref(), Some("ru"));
+    assert_eq!(first.detected_by, "class,lang");
+    assert_eq!(first.answered_while_translated, ["Reading Part 5 q1"]);
+    let second = &found[1];
+    assert_eq!((second.lasted_s, second.ended_by), (None, None));
+    assert_eq!(second.answered_while_translated, ["Reading Part 5 q1"]);
+    assert!(translated::report(&data, Some(1)).is_empty());
+    assert_eq!(translated::report(&data, Some(2)).len(), 2);
+}
+
+#[test]
+fn a_translation_ends_at_a_page_load_and_counts_its_own_page_only() {
+    let mut data = data();
+    if let Some(attempt) = data.attempts.get_mut(&1) {
+        let other_page = Placed {
+            page: "p2".to_owned(),
+            ..translation(45_000, Some("uk"), "font")
+        };
+        attempt
+            .events
+            .extend([other_page, event(58_000, Kind::PageLoad)]);
+        attempt.events.sort_by_key(|event| event.at);
+    }
+    let found = translated::report(&data, None);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].ended_by, Some(Kind::PageLoad));
+    assert_eq!(found[0].lasted_s, Some(13.0));
+    assert!(
+        found[0].answered_while_translated.is_empty(),
+        "the answer at 50 s was on page p1"
+    );
 }
