@@ -3077,6 +3077,14 @@ msgstr "Поведение не загрузилось. Обновите стр�
 msgid "The browser stopped the recording at {at}."
 msgstr "Браузер остановил запись на {at}."
 
+#: src/results/BehaviourEvent.tsx
+msgid "The browser translated the page into {language}: answers given while it is translated do not count"
+msgstr "Браузер перевёл страницу на {language}: ответы, данные, пока она переведена, не засчитываются"
+
+#: src/results/BehaviourEvent.tsx
+msgid "The browser translated the page: answers given while it is translated do not count"
+msgstr "Браузер перевёл страницу: ответы, данные, пока она переведена, не засчитываются"
+
 #: src/cards/DeckCards.tsx
 msgid "The card was not added. Try again."
 msgstr "Карточка не добавлена. Попробуйте ещё раз."
@@ -3283,6 +3291,10 @@ msgstr "Новая ссылка не создана. Обновите стран
 #: src/editor/ExamEditor.tsx
 msgid "The new section shows"
 msgstr "Новый раздел показывает"
+
+#: src/results/BehaviourEvent.tsx
+msgid "The page is back in English"
+msgstr "Страница снова на английском"
 
 #: src/pages/PickNamePage.tsx
 msgid "The password needs at least {MIN_PASSWORD} characters."
