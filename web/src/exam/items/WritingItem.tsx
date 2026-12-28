@@ -59,7 +59,11 @@ export function WritingItem({
   );
 }
 
-/** The text area of a writing task with its word count under it. */
+/**
+ * The text area of a writing task with its word count under it; like
+ * `TextField`, it asks the keyboard for no suggestions, autocorrect,
+ * capitals or spelling marks.
+ */
 function WritingArea({ name, value, onChange, disabled, readOnly = false }: FieldProps) {
   const countId = useId();
   const { draft, type, commit } = useDraft(value, onChange);
@@ -68,6 +72,9 @@ function WritingArea({ name, value, onChange, disabled, readOnly = false }: Fiel
       <Textarea
         id={name}
         name={name}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         spellCheck={false}
         disabled={disabled && !readOnly}
         readOnly={readOnly}

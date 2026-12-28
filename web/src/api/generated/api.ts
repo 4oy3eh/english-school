@@ -766,6 +766,39 @@ export interface AudioView {
 }
 
 /**
+ * How the text of one field arrived, counted by the page between two
+ * `input_stats` events: each input that added text, by how many
+ * characters it added at once (`docs/DECISIONS.md`, "How the text
+ * arrived"). An input of one character adds one, so its characters are
+ * its count.
+ */
+export interface InputStats {
+  /** The characters the `phrases` inputs added. */
+  phrase_chars: number;
+  /**
+   * Inputs that added 12 or more characters at once: dictation, a
+   * phrase from the keyboard.
+   */
+  phrases: number;
+  /**
+   * Replacements: `insertReplacementText` (autocorrect, a spelling
+   * suggestion) or a word being composed that became another word.
+   */
+  replaced: number;
+  /** The characters of the replacing words. */
+  replaced_chars: number;
+  /** Inputs that added one character: typed letter by letter. */
+  typed: number;
+  /** The characters the `words` inputs added. */
+  word_chars: number;
+  /**
+   * Inputs that added 2 to 11 characters at once: a word from the
+   * keyboard's suggestions, swipe typing, a short dictation.
+   */
+  words: number;
+}
+
+/**
  * What the page recorded.
  */
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -784,6 +817,9 @@ export const Kind = {
   open: "open",
   device_info: "device_info",
   para: "para",
+  input_stats: "input_stats",
+  translated: "translated",
+  untranslated: "untranslated",
 } as const;
 
 /**
@@ -796,6 +832,12 @@ export interface EventInput {
    */
   chars?: number | null;
   /**
+   * `translated`: what showed it, comma separated, each once, from
+   * `class`, `lang`, `font` and `sentinel`.
+   * @nullable
+   */
+  detected_by?: string | null;
+  /**
    * `page_load`, `device_info`: the browser's id kept in its storage.
    * @nullable
    */
@@ -805,8 +847,10 @@ export interface EventInput {
    * @nullable
    */
   dpr_pct?: number | null;
+  input_stats?: InputStats | null;
   /**
-   * `insert`: the browser's input type.
+   * `insert` (and `paste_blocked` of the keyboard's text): the
+   * browser's input type.
    * @nullable
    */
   input_type?: string | null;
@@ -852,7 +896,8 @@ export interface EventInput {
    */
   screen_w?: number | null;
   /**
-   * `insert`: whether a script made the input.
+   * `insert` (and `paste_blocked` of the keyboard's text): whether a
+   * script made the input.
    * @nullable
    */
   scripted?: boolean | null;
@@ -864,6 +909,12 @@ export interface EventInput {
   section_id?: number | null;
   /** The event's number on its page, from 0. */
   seq: number;
+  /**
+   * `translated`: the language the page was translated into, when the
+   * translator wrote it into `<html lang>`.
+   * @nullable
+   */
+  translated_to?: string | null;
 }
 
 /**
@@ -954,6 +1005,12 @@ export interface RecordedEvent {
    */
   chars?: number | null;
   /**
+   * A translation: what showed it (`class`, `lang`, `font`,
+   * `sentinel`, comma separated).
+   * @nullable
+   */
+  detected_by?: string | null;
+  /**
    * A page load or a device's info: the browser's id kept in its
    * storage.
    * @nullable
@@ -964,6 +1021,7 @@ export interface RecordedEvent {
    * @nullable
    */
   dpr_pct?: number | null;
+  input_stats?: InputStats | null;
   /**
    * The browser's input type of an insert.
    * @nullable
@@ -1026,6 +1084,12 @@ export interface RecordedEvent {
   section_id?: number | null;
   /** Its number on the page. */
   seq: number;
+  /**
+   * A translation: the language the page was translated into, when the
+   * translator told it.
+   * @nullable
+   */
+  translated_to?: string | null;
   /**
    * A page load: the browser's User-Agent.
    * @nullable
@@ -15772,7 +15836,8 @@ export const getRecordEventsUrl = (id: number) => {
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
 typing, page loads, moves between parts, questions opened, paragraphs
-of a long text on screen and the device's screen. An event sent again
+of a long text on screen, the device's screen, and the page's
+translation by the browser starting and ending. An event sent again
 (same page and number) is kept once. Taken also after the time stopped:
 the page sends what it could not send before. Past 8 000 moves, opens
 and paragraphs, those are skipped and the rest of the batch is kept.
@@ -15839,7 +15904,8 @@ export type RecordEventsMutationVariables = { id: number; data: Batch };
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
 typing, page loads, moves between parts, questions opened, paragraphs
-of a long text on screen and the device's screen. An event sent again
+of a long text on screen, the device's screen, and the page's
+translation by the browser starting and ending. An event sent again
 (same page and number) is kept once. Taken also after the time stopped:
 the page sends what it could not send before. Past 8 000 moves, opens
 and paragraphs, those are skipped and the rest of the batch is kept.

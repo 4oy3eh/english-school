@@ -9,7 +9,9 @@
 // the page, answers and pastes; a paste from outside the test is refused;
 // and where they were (step 3.5b): every part shown, the review too, every
 // question opened, and the device's screen once per browser; and which
-// paragraphs of a long text stayed on screen (step 3.5c).
+// paragraphs of a long text stayed on screen (step 3.5c). The page asks
+// browsers not to translate it, and a translation that happens anyway is
+// recorded with its end (owner, 2026-12-28).
 import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { type AnonymousPage, createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -141,8 +143,12 @@ test("a student answers, reloads mid-test, reviews and hands in", async ({
 
   await openPart(student, "Writing Part 1");
   const typed = answerSaved(student);
-  // No blur: the answer is sent after a pause in typing.
-  await student.getByRole("textbox", { name: "Write 25 words." }).fill("See you on Tuesday.");
+  // No blur: the answer is sent after a pause in typing. Typed key by key:
+  // `fill` puts the text in at once, as a keyboard's clipboard does, and a
+  // text from outside the test is refused.
+  await student
+    .getByRole("textbox", { name: "Write 25 words." })
+    .pressSequentially("See you on Tuesday.");
   await typed;
   await student.reload();
   await expect(student.getByRole("textbox", { name: "Write 25 words." })).toHaveValue(
@@ -279,6 +285,56 @@ interface Recorded {
   page_ms: number;
   para_from: number | null;
   para_to: number | null;
+  input_type: string | null;
+  input_stats: InputStats | null;
+  translated_to: string | null;
+  detected_by: string | null;
+}
+
+/** How a field's text arrived, as an `input_stats` event counts it. */
+interface InputStats {
+  typed: number;
+  words: number;
+  word_chars: number;
+  phrases: number;
+  phrase_chars: number;
+  replaced: number;
+  replaced_chars: number;
+}
+
+/** The sum of the `input_stats` events of `events`. */
+function summed(events: Recorded[]): InputStats {
+  const total: InputStats = {
+    typed: 0,
+    words: 0,
+    word_chars: 0,
+    phrases: 0,
+    phrase_chars: 0,
+    replaced: 0,
+    replaced_chars: 0,
+  };
+  for (const stats of events.map((event) => event.input_stats)) {
+    for (const name of Object.keys(total) as (keyof InputStats)[]) {
+      total[name] += stats?.[name] ?? 0;
+    }
+  }
+  return total;
+}
+
+/**
+ * Puts `word` at the end of the field named `name` as autocorrect does: an
+ * `insertReplacementText` input (made by a script here; a browser makes no
+ * trusted one on demand).
+ */
+function autocorrect(page: Page, name: string, word: string): Promise<void> {
+  return page.getByRole("textbox", { name }).evaluate((field, data) => {
+    const area = field as HTMLTextAreaElement;
+    const options = { inputType: "insertReplacementText", data, bubbles: true };
+    area.dispatchEvent(new InputEvent("beforeinput", { ...options, cancelable: true }));
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+    setter?.call(area, `${area.value} ${data}`);
+    area.dispatchEvent(new InputEvent("input", options));
+  }, word);
 }
 
 /** The events the teacher's route lists for a student's attempt at a test. */
@@ -352,6 +408,78 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
     flag.getByText(`A paste of ${outside.length} characters from outside was refused`),
   ).toBeVisible();
   await expect(flag.getByRole("blockquote")).toHaveText(outside);
+});
+
+test("the page asks not to be translated, and a translation and its end are recorded", async ({
+  page,
+  anonymousPage,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("olena", testInfo);
+  const title = nameOf("Runner translation", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(anonymousPage, username);
+  await startTest(student, title);
+  const markers = await student.evaluate(() => ({
+    translate: document.documentElement.translate,
+    notranslate: document.documentElement.classList.contains("notranslate"),
+    google: document.querySelector('meta[name="google"]')?.getAttribute("content"),
+  }));
+  expect(markers).toEqual({ translate: false, notranslate: true, google: "notranslate" });
+
+  // What Chrome does: its class on <html>, then the target language.
+  const appLang = await student.evaluate(() => document.documentElement.lang);
+  await student.evaluate(() => {
+    document.documentElement.classList.add("translated-ltr");
+    document.documentElement.lang = "ru";
+  });
+  await student.getByRole("radio", { name: /Closed/ }).click();
+  await student.evaluate((lang) => {
+    document.documentElement.classList.remove("translated-ltr");
+    document.documentElement.lang = lang;
+  }, appLang);
+  // Another translator that only replaces the text: the hidden sentence.
+  await student.evaluate(() => {
+    const sentinel = document.querySelector("[data-translation-sentinel]");
+    if (sentinel) {
+      sentinel.textContent = "Прочитайте текст и ответьте на вопросы.";
+    }
+  });
+  await student.waitForTimeout(1500);
+  await student.evaluate(() => {
+    const sentinel = document.querySelector("[data-translation-sentinel]");
+    if (sentinel) {
+      sentinel.textContent = "Read the text and answer the questions.";
+    }
+  });
+
+  const translation = async () =>
+    (await recordedEvents(page, testId, studentId)).filter(
+      (event) => event.kind === "translated" || event.kind === "untranslated",
+    );
+  await expect
+    .poll(async () => (await translation()).map((event) => event.kind), { timeout: 30_000 })
+    .toEqual(["translated", "untranslated", "translated", "untranslated"]);
+  const [byClass, , bySentinel] = await translation();
+  expect([byClass?.detected_by, byClass?.translated_to]).toEqual(["class,lang", "ru"]);
+  expect([bySentinel?.detected_by, bySentinel?.translated_to]).toEqual(["sentinel", null]);
+  const all = await recordedEvents(page, testId, studentId);
+  const kinds = all.map((event) => event.kind);
+  expect(kinds.indexOf("answer"), "the answer came while translated").toBeGreaterThan(
+    kinds.indexOf("translated"),
+  );
+  expect(kinds.indexOf("answer")).toBeLessThan(kinds.indexOf("untranslated"));
+
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await page.getByRole("link", { name: username }).click();
+  await page.getByRole("button", { name: /Everything recorded/ }).click();
+  await expect(
+    page.getByText(
+      "The browser translated the page into ru: answers given while it is translated do not count",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("The page is back in English")).toHaveCount(2);
 });
 
 test("the runner records every part shown, the questions opened and the device once", async ({
@@ -447,6 +575,85 @@ test("typing on right after leaving the window is recorded, though Writing's ans
     return blur >= 0 && events.slice(blur + 1).some((event) => event.kind === "answer");
   };
   await expect.poll(afterBlur, { timeout: 30_000 }).toBe(true);
+});
+
+test("the runner counts how a text arrived and refuses a keyboard's text from outside", async ({
+  page,
+  anonymousPage,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("ulyana", testInfo);
+  const title = nameOf("Runner keyboard", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(anonymousPage, username);
+  await startTest(student, title);
+  await openPart(student, "Writing Part 1");
+  const text = student.getByRole("textbox", { name: "Write 25 words." });
+  // The keyboard is asked for no suggestions, autocorrect, capitals or spelling marks.
+  const asked: [string, string][] = [
+    ["autocomplete", "off"],
+    ["autocorrect", "off"],
+    ["autocapitalize", "off"],
+    ["spellcheck", "false"],
+  ];
+  for (const [name, value] of asked) {
+    await expect(text, name).toHaveAttribute(name, value);
+  }
+  await text.click();
+  // Two letters typed, a word at once (a suggestion or a swipe), a word
+  // composed and replaced, a word autocorrected.
+  await text.pressSequentially("Hi");
+  await student.keyboard.insertText(" there");
+  const cdp = await student.context().newCDPSession(student);
+  for (const word of [" form", " from"]) {
+    await cdp.send("Input.imeSetComposition", {
+      text: word,
+      selectionStart: word.length,
+      selectionEnd: word.length,
+    });
+  }
+  // The keyboard commits the composed word as it stands.
+  await student.keyboard.insertText(" from");
+  await autocorrect(student, "Write 25 words.", "friend");
+  // The keyboard's clipboard: a text from outside is refused and kept, the
+  // text of the page is let in.
+  const outside = "A ready letter from a website, forty characters long.";
+  await student.keyboard.insertText(outside);
+  await expect(student.getByText("Only text from this test can be pasted.")).toBeVisible();
+  await expect(text).not.toHaveValue(/website/);
+  await student.keyboard.insertText("Write 25 words.");
+  await expect(text).toHaveValue(/Write 25 words\.$/);
+  // Leaving the field sends the counts.
+  await text.blur();
+
+  const events = () => recordedEvents(page, testId, studentId);
+  await expect
+    .poll(async () => (await events()).filter((event) => event.kind === "input_stats").length, {
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(0);
+  const recorded = await events();
+  const stats = summed(recorded.filter((event) => event.kind === "input_stats"));
+  expect(stats.typed, "letters typed one by one").toBe(2);
+  expect([stats.words, stats.word_chars], "' there' and ' form' at once").toEqual([2, 11]);
+  expect([stats.phrases, stats.phrase_chars], "the page's text at once").toEqual([1, 15]);
+  expect(stats.replaced, "' form' composed into ' from', 'friend' autocorrected").toBe(2);
+  const blocked = recorded.filter((event) => event.kind === "paste_blocked");
+  expect(blocked.map((event) => [event.input_type, event.chars, event.refused_text])).toEqual([
+    ["insertText", outside.length, outside],
+  ]);
+
+  // The teacher reads both in the list of events.
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await page.getByRole("link", { name: username }).click();
+  await page.getByRole("button", { name: /Everything recorded/ }).click();
+  await expect(
+    page.getByText(
+      `A keyboard's text of ${outside.length} characters (its clipboard or dictation)`,
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/2 characters typed one by one, 2 whole words/)).toBeVisible();
 });
 
 /** Paragraphs of the long text of {@link longTextExam}. */

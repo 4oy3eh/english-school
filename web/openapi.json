@@ -4066,7 +4066,7 @@
     "/api/my/attempts/{id}/events": {
       "post": {
         "tags": ["integrity"],
-        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened, paragraphs\nof a long text on screen and the device's screen. An event sent again\n(same page and number) is kept once. Taken also after the time stopped:\nthe page sends what it could not send before. Past 8 000 moves, opens\nand paragraphs, those are skipped and the rest of the batch is kept.",
+        "summary": "Keeps what the runner page recorded during the attempt: leaving the\ntab, losing focus, answer moments, pastes, text that came in without\ntyping, page loads, moves between parts, questions opened, paragraphs\nof a long text on screen, the device's screen, and the page's\ntranslation by the browser starting and ending. An event sent again\n(same page and number) is kept once. Taken also after the time stopped:\nthe page sends what it could not send before. Past 8 000 moves, opens\nand paragraphs, those are skipped and the rest of the batch is kept.",
         "operationId": "record_events",
         "parameters": [
           {
@@ -5834,6 +5834,10 @@
             "format": "int32",
             "description": "`paste`, `paste_blocked`, `insert`: how many characters."
           },
+          "detected_by": {
+            "type": ["string", "null"],
+            "description": "`translated`: what showed it, comma separated, each once, from\n`class`, `lang`, `font` and `sentinel`."
+          },
           "device": {
             "type": ["string", "null"],
             "description": "`page_load`, `device_info`: the browser's id kept in its storage."
@@ -5843,9 +5847,20 @@
             "format": "int32",
             "description": "`device_info`: the device's pixel ratio, in percent."
           },
+          "input_stats": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InputStats",
+                "description": "`input_stats`: how the text of `item_id`'s field arrived."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "input_type": {
             "type": ["string", "null"],
-            "description": "`insert`: the browser's input type."
+            "description": "`insert` (and `paste_blocked` of the keyboard's text): the\nbrowser's input type."
           },
           "item_id": {
             "type": ["integer", "null"],
@@ -5891,7 +5906,7 @@
           },
           "scripted": {
             "type": ["boolean", "null"],
-            "description": "`insert`: whether a script made the input."
+            "description": "`insert` (and `paste_blocked` of the keyboard's text): whether a\nscript made the input."
           },
           "section_id": {
             "type": ["integer", "null"],
@@ -5902,6 +5917,10 @@
             "type": "integer",
             "format": "int32",
             "description": "The event's number on its page, from 0."
+          },
+          "translated_to": {
+            "type": ["string", "null"],
+            "description": "`translated`: the language the page was translated into, when the\ntranslator wrote it into `<html lang>`."
           }
         },
         "additionalProperties": false
@@ -6576,6 +6595,57 @@
           }
         }
       },
+      "InputStats": {
+        "type": "object",
+        "description": "How the text of one field arrived, counted by the page between two\n`input_stats` events: each input that added text, by how many\ncharacters it added at once (`docs/DECISIONS.md`, \"How the text\narrived\"). An input of one character adds one, so its characters are\nits count.",
+        "required": [
+          "typed",
+          "words",
+          "word_chars",
+          "phrases",
+          "phrase_chars",
+          "replaced",
+          "replaced_chars"
+        ],
+        "properties": {
+          "phrase_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters the `phrases` inputs added."
+          },
+          "phrases": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added 12 or more characters at once: dictation, a\nphrase from the keyboard."
+          },
+          "replaced": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Replacements: `insertReplacementText` (autocorrect, a spelling\nsuggestion) or a word being composed that became another word."
+          },
+          "replaced_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters of the replacing words."
+          },
+          "typed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added one character: typed letter by letter."
+          },
+          "word_chars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The characters the `words` inputs added."
+          },
+          "words": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Inputs that added 2 to 11 characters at once: a word from the\nkeyboard's suggestions, swipe typing, a short dictation."
+          }
+        },
+        "additionalProperties": false
+      },
       "Item": {
         "oneOf": [
           {
@@ -7117,7 +7187,10 @@
           "part",
           "open",
           "device_info",
-          "para"
+          "para",
+          "input_stats",
+          "translated",
+          "untranslated"
         ]
       },
       "KwtAnswer": {
@@ -8224,6 +8297,10 @@
             "format": "int32",
             "description": "How many characters were pasted or inserted."
           },
+          "detected_by": {
+            "type": ["string", "null"],
+            "description": "A translation: what showed it (`class`, `lang`, `font`,\n`sentinel`, comma separated)."
+          },
           "device": {
             "type": ["string", "null"],
             "description": "A page load or a device's info: the browser's id kept in its\nstorage."
@@ -8232,6 +8309,17 @@
             "type": ["integer", "null"],
             "format": "int32",
             "description": "A device's info: the pixel ratio, in percent."
+          },
+          "input_stats": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InputStats",
+                "description": "How the text of the item's field arrived; none before 2026-12-28."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "input_type": {
             "type": ["string", "null"],
@@ -8300,6 +8388,10 @@
             "type": "integer",
             "format": "int32",
             "description": "Its number on the page."
+          },
+          "translated_to": {
+            "type": ["string", "null"],
+            "description": "A translation: the language the page was translated into, when the\ntranslator told it."
           },
           "user_agent": {
             "type": ["string", "null"],

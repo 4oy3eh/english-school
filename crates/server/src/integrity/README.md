@@ -65,7 +65,21 @@ paste, cut by the page to its first 4000 code points (`MAX_REFUSED_TEXT`;
 `chars` keeps the whole length). The server refuses it on any other kind,
 empty, longer or with a NUL character (`422`), and a check in the table is
 the last guard. Teachers read it in the behaviour list; Claude Code reads it
-fenced (`behaviour_timeline`, the skill's `review.py`).
+fenced (`behaviour_timeline`, the skill's `review.py`). Since 2026-12-28 a refused keyboard text (one `insertText` of 12
+characters or more from outside: the keyboard's clipboard panel, a
+dictation committed whole) is a `paste_blocked` with `input_type` and
+`scripted`.
+
+How the text of a field arrived (2026-12-28, `0039_input_stats.sql`), read
+by no rule: `input_stats` of an item carries `InputStats`, seven counts
+since the last such event of its page: inputs of one character (`typed`),
+of 2–11 (`words`, `word_chars`), of 12 or more (`phrases`,
+`phrase_chars`) and replacements (`replaced`, `replaced_chars`). The
+server refuses impossible counts (none at all, a negative one, words of
+fewer than 2 or more than 11 characters each, phrases under 12) and keeps
+them as one `integer[]` in that order (`InputStats::to_array`). A window of
+`behaviour_timeline` leaves them out with the device's info
+(`Kind::is_summary`).
 
 Where the student was and on which device (step 3.5b), read by no rule,
 only by the teacher's list and the `integrity-review` skill: `part` (a part
@@ -82,10 +96,20 @@ breaks in a text without any). `part`, `open` and `para` are views: their
 own budget of 8 000 per attempt, so they can never cause a `413` that loses
 a leave.
 
+The browser's translation of the page (2026-12-28), read by no rule, only
+by the teacher's list, `behaviour_timeline` (`translated`) and the skill:
+`translated` when it starts (`detected_by`: `class`, `lang`, `font`,
+`sentinel`, comma separated, each once; `translated_to`, a language tag,
+when the translator wrote one into `<html lang>`) and `untranslated` when
+it ends (the runner's `web/src/runner/translation.ts`). The app asks every
+translator not to translate its pages, so the integrity review annuls the
+answers given in between; `docs/DECISIONS.md`, "Page translation".
+
 How it is stored (`0017_integrity_events.sql`, the view kinds and the
 device's columns in `0028_behaviour_views.sql`, `para` and its columns in
 `0029_paragraph_views.sql`, a refused paste's text in
-`0037_refused_paste_text.sql`):
+`0037_refused_paste_text.sql`, the translation kinds and their columns in
+`0038_page_translation.sql`, `input_stats` in `0039_input_stats.sql`):
 
 - `integrity_events`: one row per event, unique by attempt, page load and
   the event's number on the page, so a retry or the unsent events of a

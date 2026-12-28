@@ -1640,6 +1640,147 @@ reviewing #47–#53.
   public PR or an outside service.
 - Events recorded before this change have only the length.
 
+### How the text arrived (2026-12-28)
+
+On phones students enter answers with the keyboard's features instead of
+typing letters: a suggested word, swipe typing, autocorrect, dictation, the
+keyboard's translator or its clipboard panel. The owner counts all of them
+as cheating in Writing and word formation. The browser does not say which
+input method was used ([ProseMirror on Android][pm-android], [Input Events
+discussion, 2025][ie-2025]), so only the size and the kind of each input
+tell.
+
+- **The fields ask the keyboard for less.** Gap fills, word formation and
+  Writing carry `autocomplete="off"`, `autocorrect="off"`,
+  `autocapitalize="off"` and `spellcheck="false"`. Chrome for Android turns
+  `autocomplete="off"` into the IME flag `TYPE_TEXT_FLAG_NO_SUGGESTIONS`
+  and `autocorrect="off"` into leaving out `TYPE_TEXT_FLAG_AUTO_CORRECT`
+  ([`ImeUtils.java`][ime-utils], [`input_method_controller.cc`][imc]).
+  They are hints: Android says the keyboard "does not need to" show
+  candidates and that gesture typing relies on them ([`InputType`][input-type]),
+  and Gboard and Samsung Keyboard are reported to show the strip anyway
+  ([B4X forum][b4x]). No attribute turns off voice input or Gboard's
+  translator; Chrome sets no `privateImeOptions`. Harmless: spelling and
+  capitals are what the tasks test, and Cambridge's computer-based exam has
+  no spell-checker either ([Cambridge FAQ][cam-faq]). What a real phone's
+  keyboard does with them is not tested (Playwright's emulation has no
+  keyboard app).
+- **Counted per field** (`input_stats` events, `web/src/runner/inputStats.ts`):
+  inputs that added one character, inputs that added 2–11 at once (a word:
+  a suggestion, a swipe, a short dictation) and their characters, inputs of
+  12 or more (a phrase) and their characters, and replacements
+  (`insertReplacementText`, or a word being composed that became another
+  word: autocorrect, a suggestion picked over a typed word) and the
+  characters of the replacing words. Sent when the field loses the focus,
+  the page is hidden or closed, or every 500 inputs. Seven integers in one
+  `integer[]` column, about 60 bytes per event and a few events per field;
+  no text. Read by no rule: the review weighs it (`review.py writing` gives
+  the share of the final text that arrived as whole words or phrases).
+- **A keyboard's text from outside is refused** (owner, 2026-12-28): one
+  `insertText` of 12 or more characters at once that is not on the page
+  already (the keyboard's clipboard panel, which fires no `paste` event, or
+  a dictation committed whole) is blocked like an outside paste and kept as
+  a `paste_blocked` with `input_type` `insertText` and its text (as in
+  "The text of a refused paste"). The student's own text moved within the
+  test is allowed: the check is the paste's, copied in the test, shown on
+  the page or in one of its fields. A text composed by the keyboard
+  (Gboard's dictation and swipe usually are) cannot be blocked
+  (`beforeinput` of a composition is not cancelable); it is counted as a
+  phrase or a word.
+- **Why refuse rather than allow and annul.** Deterrence research finds
+  that the certainty of being caught deters far more than the severity of
+  the penalty ([NIJ][nij]); designing out the opportunity works without
+  relying on detection alone ([Hodgkinson et al. 2016][scp]); after webcam proctoring came in,
+  online exam scores fell in a quasi-experiment ([Dendir & Maxwell
+  2020][dendir]), so friction changes what students do. Refusing costs no
+  evidence: the refused text is kept, and a student who retypes it is still
+  found by comparing the refused text with the answer, and by typing
+  rhythm (transcription told from composition at 99% on 1,000 essays,
+  [Crossley et al. 2024][crossley]). Allowing it gives the same evidence
+  with nothing to stop the copy, and an annulled answer measures nothing.
+  No study isolates blocking a keyboard's clipboard, so this is a judgment
+  from neighbouring evidence.
+- **What it cannot tell**: a suggested word from a swiped one or a dictated
+  one; a one-letter word ("a", "I") from a typed letter; a text typed on a
+  computer through a remote keyboard app. `limits.md` of the skill keeps
+  the list.
+
+[pm-android]: https://discuss.prosemirror.net/t/contenteditable-on-android-is-the-absolute-worst/3810
+[ie-2025]: https://lists.w3.org/Archives/Public/public-webapps-github/2025Nov/0260.html
+[ime-utils]: https://source.chromium.org/chromium/chromium/src/+/main:content/public/android/java/src/org/chromium/content/browser/input/ImeUtils.java
+[imc]: https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/core/editing/ime/input_method_controller.cc
+[input-type]: https://developer.android.com/reference/android/text/InputType#TYPE_TEXT_FLAG_NO_SUGGESTIONS
+[b4x]: https://www.b4x.com/android/forum/threads/how-to-disable-keyboard-suggestions.88224/
+[cam-faq]: https://www.cambridgeenglish.org/Images/662077-computer-based-faqs.pdf
+[nij]: https://nij.ojp.gov/topics/articles/five-things-about-deterrence
+[scp]: https://eprints.whiterose.ac.uk/id/eprint/97472/
+[dendir]: https://doi.org/10.1016/j.chbr.2020.100033
+[crossley]: https://educationaldatamining.org/EDM2024/proceedings/2024.EDM-short-papers.47/index.html
+
+### Page translation (2026-12-28)
+
+- **Blocked on every page, and recorded when it still happens** (owner).
+  Edge translated a Reading test into Russian by itself; the owner judged
+  that the app's fault, since the page never asked not to be translated.
+  The app's interface has its own languages (en, uk, ru), so the whole app
+  asks, not only the runner. Once it asks, a translation means the student
+  turned it on, and the integrity review annuls the answers given while it
+  lasted; the app records and shows the evidence and changes no mark.
+- **Three markers, because no single one is honoured everywhere:**
+  `translate="no"` on `<html>` (HTML standard; MDN says it "is respected by
+  automatic translation systems such as Google Translate",
+  <https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_Attributes/translate>),
+  class `notranslate` (Google Translate's own) and
+  `<meta name="google" content="notranslate">` (Chrome's switch in the
+  Chromium design doc,
+  <https://www.chromium.org/developers/design-documents/translate/>).
+  Edge's built-in translator is reported to ignore the first two
+  (<https://techcommunity.microsoft.com/discussions/edgeinsiderdiscussions/-is-not-working-on-edge/3729951>),
+  and Firefox still offers manual translation of a page whose root says
+  `translate="no"`, honouring it only for the automatic offer and for inner
+  elements (<https://bugzilla.mozilla.org/show_bug.cgi?id=1860987>). Safari
+  publishes nothing on it, and WebKit has an open bug for inputs
+  (<https://bugs.webkit.org/show_bug.cgi?id=270495>). So blocking cannot
+  be relied on alone: detection is the evidence.
+- **Detection by what translators leave**, since no browser tells a page
+  (<https://www.ctrl.blog/entry/detect-machine-translated-webpages/>):
+  - `class`: Chrome puts `translated-ltr` or `translated-rtl` on `<html>`,
+    a few hundred milliseconds before it touches text (undocumented,
+    measured by translation-resilience,
+    <https://cdn.jsdelivr.net/npm/translation-resilience@0.5.0/README.md>);
+    the exact values are matched, since extensions put other classes on
+    `<html>`.
+  - `lang`: Chrome and Safari rewrite an existing `<html lang>`, Firefox
+    does since 123 (<https://bugzilla.mozilla.org/show_bug.cgi?id=1842804>);
+    Edge does not. A value other than the interface language the app set
+    counts, and gives `translated_to`.
+  - `font`: Edge wraps translated text in `<font>` with `_msttexthash`,
+    `_msthash` or `_mstmutation`; Chrome and the Google Translate extension
+    in `<font style="vertical-align: inherit;">` (translation-resilience,
+    ctrl.blog).
+  - `sentinel`: a hidden English sentence (clipped, not `display: none`,
+    which a translator may skip) whose text changes, for any other
+    translator; it inherits `translate="no"`, so it changes only when a
+    translator ignores the block, which is what counts.
+- **Our own `MutationObserver`, no package.** `detect-translation`
+  (MIT, 5 stars, <https://github.com/ClaudiuCeia/detect-translation>) and
+  `translation-resilience` (MIT, one author, 0.5.0) are small and young;
+  the checks above are about a hundred lines, and the runner already owns its
+  event pipeline. The observer watches `<html>`'s class and `lang`, the
+  body's added children and the sentence; each callback reads one class
+  list, one attribute, one `querySelector` and one text.
+- **`translated` a second after the first sign, with its time**: Chrome
+  writes `lang` just after its class, so the event carries every sign and
+  the language seen in that second. `untranslated` when every sign is
+  gone; a page load also ends it in the reports (a reload or a closed
+  page).
+- **Not detectable**: a phone's camera translator or a second device, a
+  translator in another window the text is copied into (a `blur` and a
+  `paste_blocked` show that), dictionary pop-ups that do not touch the
+  page, and a translator that ignores `translate="no"`, leaves no marker
+  and skips the hidden sentence. Translations before 2026-12-28 were never
+  recorded and are the app's fault.
+
 ## Build speed (2026-12-23)
 
 - Debug builds keep only line tables for our crates and no debug info for

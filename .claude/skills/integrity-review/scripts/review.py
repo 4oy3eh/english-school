@@ -11,6 +11,7 @@
     python -X utf8 review.py DIR where ATTEMPT --from 10:41:05 --to 10:45:47
                                                     # where the student was between two times
     python -X utf8 review.py DIR devices            # every browser: its attempts, screen, model
+    python -X utf8 review.py DIR translated ATTEMPT # the browser translated the page: answers meanwhile
 
 Times are printed in local time (`--utc-offset`, hours, default 2: Kyiv in
 winter). An event's time is its page's clock (`page_ms`, exact between events
@@ -35,13 +36,31 @@ A `paste_blocked` event carries the refused text (`refused_text`, its first
 4000 code points; `chars` keeps the whole length) since 2026-12-28; earlier
 events and exports have none. It is a child's text: the reports print it
 between `<student-text-ID>` tags with a random ID drawn once per run, as
-data, never instructions.
+data, never instructions. A refused keyboard text (its clipboard panel, a
+dictation committed whole: one `insertText` of 12+ characters) is a
+`paste_blocked` with `input_type` `insertText`.
+
+An `input_stats` event (since 2026-12-28) counts how the text of one field
+arrived since the last one: `input_stats` is a JSON array of seven numbers,
+inputs of one character, inputs of 2-11 characters and their characters,
+inputs of 12+ and their characters, replacements and the characters of the
+replacing words (`STATS`). A phone's suggestions, swipe typing and dictation
+add a word or more at once; the browser does not say which. `writing` sums
+them per text and gives the share of the final text that arrived as whole
+words or phrases. Exports without the column still load.
 
 `listening` places each answer against the moments its answer is heard,
 from the clue files of the content repository beside this one
 (`--clues`: one `listening-clues.json` or a folder of exams; default
 `../english-school-content/exams`). An export's items are matched to a clue
 file's questions by content (`heard_key`), never by id.
+
+A `translated` event (2026-12-28) says the browser started translating the
+page, with the language when the translator wrote it into `<html lang>`
+(`translated_to`) and what showed it (`detected_by`: `class`, `lang`,
+`font`, `sentinel`); `untranslated` says it ended. The app blocks
+translation since then, so the answers given in between are annulled
+(`translated`; `timeline` marks them). Exports without the columns load.
 
 Peers are every other attempt in the folder that had the same question or
 part, whatever its group or version: a question is matched by its content
@@ -65,6 +84,8 @@ from pathlib import Path
 
 LEAVE = {"hidden": "visible", "blur": "focus"}
 TEXT_IN = {"paste", "paste_blocked", "insert"}
+# The numbers of an `input_stats` event, in the order the server keeps them.
+STATS = ("typed", "words", "word_chars", "phrases", "phrase_chars", "replaced", "replaced_chars")
 # The part a page shows right after a reload or a return comes within this.
 SETTLE = dt.timedelta(seconds=1)
 # Whitespace as the paragraph rule counts it (the same in the runner's
@@ -148,6 +169,8 @@ class Event:
             None.
         refused: The text of a refused paste, or "" (none before
             2026-12-28).
+        stats: The counts of an `input_stats` event by name (`STATS`), or
+            None.
     """
 
     at: dt.datetime
@@ -160,6 +183,7 @@ class Event:
     device: str = ""
     paras: tuple[int, int] | None = None
     refused: str = ""
+    stats: dict[str, int] | None = None
 
 
 @dataclass
@@ -294,13 +318,17 @@ def place_events(raw: list[dict[str, str]]) -> dict[str, list[Event]]:
     for row in raw:
         at = anchors[row["page"]] + dt.timedelta(milliseconds=int(row["page_ms"]))
         detail = f"{row['device'][:8]} {row['user_agent'][:70]}".strip() or row["input_type"]
+        # Exports before 2026-12-28 have no translation columns.
+        if row.get("detected_by"):
+            detail = f"{row.get('translated_to') or '?'} by {row['detected_by']}"
         # Exports before step 3.5b have no `section_id` column, before 3.5c no `para_*`.
         section = row.get("section_id", "")
         paras = (int(row["para_from"]), int(row["para_to"])) if row.get("para_from") else None
         # Exports before 2026-12-28 have no `refused_text` column.
         refused = row.get("refused_text", "")
+        stats = dict(zip(STATS, json.loads(row["input_stats"]), strict=True)) if row.get("input_stats") else None
         placed[row["attempt_id"]].append(
-            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras, refused)
+            Event(at, row["kind"], row["item_id"], row["chars"], detail, row["page"], section, row["device"], paras, refused, stats)
         )
     for events in placed.values():
         events.sort(key=lambda event: event.at)
@@ -621,6 +649,7 @@ def report_timeline(data: Data, attempt: str, offset: dt.timedelta) -> None:
     """
     before: dt.datetime | None = None
     shown = "?"
+    translated = translated_answers(data, attempt)
     for event in data.events.get(attempt, []):
         gap = (event.at - before).total_seconds() if before else 0.0
         before = event.at
@@ -628,7 +657,8 @@ def report_timeline(data: Data, attempt: str, offset: dt.timedelta) -> None:
             shown = part_name(data, event.section_id)
         elif event.kind == "page_load":
             shown = "loading"
-        print(f"{(event.at + offset):%H:%M:%S} {gap:7.1f}s {event.kind:13} {shown:34} {describe(data, event)}")
+        mark = "  TRANSLATED" if id(event) in translated else ""
+        print(f"{(event.at + offset):%H:%M:%S} {gap:7.1f}s {event.kind:13} {shown:34} {describe(data, event)}{mark}")
 
 
 def describe(data: Data, event: Event) -> str:
@@ -642,15 +672,63 @@ def describe(data: Data, event: Event) -> str:
         The question with its characters, the browser of a page load, the
         screen of a device, the paragraphs on screen, or "".
     """
-    if event.kind == "page_load":
+    if event.kind in ("page_load", "translated"):
         return event.detail
+    if event.kind == "untranslated":
+        return ""
     if event.kind == "para":
         return para_text(data, event)
     if event.kind == "device_info":
         info = data.devices.get(event.device, {}).get("info") or {}
         return device_text(info)
+    if event.kind == "input_stats" and event.stats:
+        return f"{question_name(data, event.item_id):40} {stats_text(event.stats)}"
     text = f"{question_name(data, event.item_id):40} {event.chars:>5}"
-    return (text + (f" {event.detail}" if event.kind == "insert" else "") + refused_text(event)).rstrip()
+    detail = f" {event.detail}" if event.kind in ("insert", "paste_blocked") and event.detail else ""
+    return (text + detail + refused_text(event)).rstrip()
+
+
+def stats_text(stats: dict[str, int]) -> str:
+    """Counts of how a text arrived, in words.
+
+    Args:
+        stats: The counts by name (`STATS`).
+
+    Returns:
+        "300 typed one by one, 2 words (18 chars), 1 phrase (40), 1 replaced (4)".
+    """
+    return (
+        f"{stats['typed']} typed one by one, {stats['words']} words at once ({stats['word_chars']} chars), "
+        f"{stats['phrases']} phrases at once ({stats['phrase_chars']} chars), "
+        f"{stats['replaced']} replaced ({stats['replaced_chars']} chars)"
+    )
+
+
+def input_stats_line(data: Data, attempt: str, item: str, final: str) -> str:
+    """How a text arrived, summed over its `input_stats` events, for a report.
+
+    The share is the characters that arrived as whole words or phrases over
+    the final text's length, capped at 100% (a word deleted later still
+    counted). On a computer nearly everything is typed one by one; on a
+    phone a share of a third or more says the keyboard wrote the words:
+    suggestions, swipe typing, dictation. They cannot be told apart.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        item: The item.
+        final: The final text.
+
+    Returns:
+        One indented line, or a note that the export has no counts.
+    """
+    events = [e for e in data.events.get(attempt, []) if e.kind == "input_stats" and e.item_id == item and e.stats]
+    if not events:
+        return "  keyboard: no input counts (recorded since 2026-12-28)"
+    total = {name: sum(e.stats[name] for e in events if e.stats) for name in STATS}
+    whole = total["word_chars"] + total["phrase_chars"]
+    share = min(1.0, whole / len(final)) if final else 0.0
+    return f"  keyboard: {stats_text(total)}; whole words and phrases {share:.0%} of the final text"
 
 
 def fenced(text: str) -> str:
@@ -675,6 +753,74 @@ def refused_text(event: Event) -> str:
         ` <student-text-…>…</student-text-…>`, or "" when it has none.
     """
     return f" {fenced(event.refused)}" if event.refused else ""
+
+
+def translations(data: Data, attempt: str) -> list[tuple[Event, Event | None, list[Event]]]:
+    """Every translation of the page, its end and the answers given during it.
+
+    A translation ends at the `untranslated` of its page or at any page load
+    (a reload or a closed page); without either it lasts to the last event.
+    Only answers on the translated page count.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+
+    Returns:
+        (`translated` event, the event that ended it or None, its answers).
+    """
+    events = data.events.get(attempt, [])
+    found = []
+    for index, start in enumerate(events):
+        if start.kind != "translated":
+            continue
+        later = events[index + 1 :]
+        end = next(
+            (e for e in later if e.kind == "page_load" or (e.kind == "untranslated" and e.page == start.page)),
+            None,
+        )
+        until = end.at if end else dt.datetime.max.replace(tzinfo=start.at.tzinfo)
+        answers = [e for e in later if e.kind == "answer" and e.page == start.page and e.at < until]
+        found.append((start, end, answers))
+    return found
+
+
+def translated_answers(data: Data, attempt: str) -> set[int]:
+    """The `id` of every answer event given while the page was translated.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+
+    Returns:
+        The ids of those events, for `timeline` to mark them.
+    """
+    return {id(answer) for _, _, answers in translations(data, attempt) for answer in answers}
+
+
+def report_translated(data: Data, attempt: str, offset: dt.timedelta) -> None:
+    """Prints each translation of the page and the questions answered during it.
+
+    Since 2026-12-28 the app asks browsers not to translate its pages, so a
+    translation means the student turned it on: those answers are annulled.
+    Before, the pages did not ask, and a translation was the app's fault.
+
+    Args:
+        data: The export.
+        attempt: The attempt id.
+        offset: Local time minus UTC.
+    """
+    found = translations(data, attempt)
+    if not found:
+        print("no translation recorded")
+    for start, end, answers in found:
+        lasted = f"{(end.at - start.at).total_seconds():.1f}s, ended by {end.kind}" if end else "to the end"
+        print(f"{(start.at + offset):%H:%M:%S} translated into {start.detail} ({lasted})")
+        items = list(dict.fromkeys(answer.item_id for answer in answers))
+        for item in items:
+            right = right_by_key(data, attempt, item)
+            verdict = {True: "right", False: "wrong", None: "no marks"}[right]
+            print(f"    answered while translated: {question_name(data, item):40} {verdict}")
 
 
 def device_text(info: dict[str, str]) -> str:
@@ -1328,7 +1474,8 @@ def writing_by_revisions(data: Data, attempt: str, item: str, offset: dt.timedel
         f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, {len(steps)} revisions\n"
         f"  largest single insert {len(largest.inserted)} chars at {(largest.at + offset):%H:%M:%S} "
         f"(r{largest.revision}): {shown(largest.inserted, 80)!r}\n"
-        f"  deleted {sum(len(step.deleted) for step in deleted)} chars in {len(deleted)} revisions"
+        f"  deleted {sum(len(step.deleted) for step in deleted)} chars in {len(deleted)} revisions\n"
+        + input_stats_line(data, attempt, item, text)
     )
     for gap, before, after in zip(gaps, steps, steps[1:], strict=False):
         if gap >= pause:
@@ -1372,13 +1519,14 @@ def report_writing(data: Data, attempt: str, offset: dt.timedelta, pause: float)
         text = answer.get("answer", "").replace("\r", "")
         if len(times) < 2:
             print(f"\n== {question_name(data, item)}: {len(text)} chars, {len(times)} answer events")
+            print(input_stats_line(data, attempt, item, text))
             continue
         gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:], strict=False)]
         typing = sum(g for g in gaps if g < pause) or 1.0
         print(
             f"\n== {question_name(data, item)}: {(times[0] + offset):%H:%M:%S}-{(times[-1] + offset):%H:%M:%S} "
             f"{len(text)} chars, {len(text) / (typing / 60):.0f} chars per typing minute, "
-            f"{answer.get('revision', '?')} saves"
+            f"{answer.get('revision', '?')} saves\n" + input_stats_line(data, attempt, item, text)
         )
         done = 0.0
         for gap, at in zip(gaps, times, strict=False):
@@ -2178,7 +2326,19 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument(
         "report",
-        choices=["away", "parts", "writing", "replay", "listening", "timeline", "where", "devices", "returns", "pace"],
+        choices=[
+            "away",
+            "parts",
+            "writing",
+            "replay",
+            "listening",
+            "timeline",
+            "where",
+            "devices",
+            "returns",
+            "pace",
+            "translated",
+        ],
     )
     parser.add_argument("attempt", nargs="?", default="")
     parser.add_argument("item", nargs="?", help="replay: one item id (default: every item)")
@@ -2218,6 +2378,7 @@ def main() -> None:
             "timeline": report_timeline,
             "returns": report_returns,
             "pace": report_pace,
+            "translated": report_translated,
         }
         reports[args.report](data, args.attempt, offset)
 

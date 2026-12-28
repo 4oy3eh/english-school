@@ -486,3 +486,127 @@ async fn a_refused_paste_keeps_its_text_up_to_four_thousand_code_points() -> Res
     assert!(stored.is_err(), "the database refuses a longer text too");
     app.stop().await
 }
+
+#[tokio::test]
+async fn input_stats_are_kept_in_order_and_impossible_ones_refused() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let item = first_item(&started)?;
+    let stats = json!({ "typed": 300, "words": 2, "word_chars": 18, "phrases": 1,
+                        "phrase_chars": 40, "replaced": 1, "replaced_chars": 4 });
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "input_stats", "page_ms": 9000, "item_id": item,
+              "input_stats": stats },
+            { "seq": 2, "kind": "paste_blocked", "page_ms": 9500, "item_id": item, "chars": 36,
+              "refused_text": "A ready sentence from the clipboard.",
+              "input_type": "insertText", "scripted": false },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let (_, list) = events(&app, &started).await?;
+    assert_eq!(list[1]["input_stats"], stats, "read back by name");
+    assert_eq!(list[0]["input_stats"], Value::Null);
+    assert_eq!(list[2]["input_type"], "insertText");
+    let stored: Vec<i32> = sqlx::query_scalar(
+        "SELECT unnest(input_stats) FROM integrity_events
+         WHERE attempt_id = $1 AND kind = 'input_stats'",
+    )
+    .bind(started.attempt)
+    .fetch_all(app.database.pool())
+    .await?;
+    assert_eq!(
+        stored,
+        [300, 2, 18, 1, 40, 1, 4],
+        "one array in the server's order"
+    );
+    refuses_impossible_counts(&app, &started, item).await?;
+    app.stop().await
+}
+
+/// Checks that impossible counts are refused with a `422`, and counts on
+/// another kind by the database.
+async fn refuses_impossible_counts(
+    app: &App,
+    started: &Started,
+    item: i64,
+) -> Result<(), db::Error> {
+    // Two words cannot add 30 characters.
+    let wrong = json!({ "page": "page-first", "events": [
+        { "seq": 3, "kind": "input_stats", "page_ms": 9900, "item_id": item,
+          "input_stats": { "typed": 0, "words": 2, "word_chars": 30, "phrases": 0,
+                           "phrase_chars": 0, "replaced": 0, "replaced_chars": 0 } },
+    ] });
+    assert_eq!(
+        post(app, &started.student, started.attempt, &wrong).await?,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let direct = sqlx::query(
+        "INSERT INTO integrity_events (attempt_id, page, seq, kind, page_ms, input_stats,
+                                       received_at)
+         VALUES ($1, 'page-direct', 0, 'answer', 0, '{1,0,0,0,0,0,0}', now())",
+    )
+    .bind(started.attempt)
+    .execute(app.database.pool())
+    .await;
+    assert!(
+        direct.is_err(),
+        "the database keeps counts only on input_stats"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_translation_and_its_end_are_kept_with_the_language_and_signs() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let item = first_item(&started)?;
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "translated", "page_ms": 2000, "translated_to": "ru",
+              "detected_by": "class,lang" },
+            { "seq": 2, "kind": "answer", "page_ms": 4000, "item_id": item },
+            { "seq": 3, "kind": "untranslated", "page_ms": 9000 },
+            { "seq": 4, "kind": "translated", "page_ms": 12000, "detected_by": "sentinel" },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let (_, list) = events(&app, &started).await?;
+    let kinds = [
+        "page_load",
+        "translated",
+        "answer",
+        "untranslated",
+        "translated",
+    ];
+    assert_eq!(column(&list, "kind"), kinds.map(Value::from));
+    assert_eq!(
+        [&list[1]["translated_to"], &list[1]["detected_by"]],
+        [&json!("ru"), &json!("class,lang")]
+    );
+    assert_eq!(list[3]["detected_by"], Value::Null);
+    assert_eq!(
+        list[4]["translated_to"],
+        Value::Null,
+        "the language unknown"
+    );
+    let unknown_sign = json!({
+        "page": "page-second",
+        "events": [{ "seq": 0, "kind": "translated", "page_ms": 10, "detected_by": "camera" }],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &unknown_sign).await?,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    app.stop().await
+}

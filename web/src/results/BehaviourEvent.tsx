@@ -90,7 +90,13 @@ function EventText({ event, naming }: { event: RecordedEvent; naming: Naming }) 
     case "paste":
       return <Trans>Pasted {chars} characters copied in the test</Trans>;
     case "paste_blocked":
-      return <Trans>A paste of {chars} characters from outside was refused</Trans>;
+      return event.input_type ? (
+        <Trans>
+          A keyboard's text of {chars} characters (its clipboard or dictation) was refused
+        </Trans>
+      ) : (
+        <Trans>A paste of {chars} characters from outside was refused</Trans>
+      );
     case "insert":
       return event.scripted === true ? (
         <Trans>
@@ -109,7 +115,60 @@ function EventText({ event, naming }: { event: RecordedEvent; naming: Naming }) 
       return <DeviceText event={event} naming={naming} />;
     case "para":
       return <ParaText event={event} naming={naming} />;
+    case "input_stats":
+      return <InputStatsText event={event} question={question} />;
+    case "translated":
+      return <TranslatedText event={event} />;
+    case "untranslated":
+      return <Trans>The page is back in English</Trans>;
   }
+}
+
+/**
+ * How the text of a question's field arrived since the last such event:
+ * letters typed one by one, whole words and phrases at once (a phone's
+ * suggestions, swipe typing, dictation), words replaced (autocorrect).
+ */
+function InputStatsText({ event, question }: { event: RecordedEvent; question: string | null }) {
+  const stats = event.input_stats;
+  const typed = stats?.typed ?? 0;
+  const words = stats?.words ?? 0;
+  const wordChars = stats?.word_chars ?? 0;
+  const phrases = stats?.phrases ?? 0;
+  const phraseChars = stats?.phrase_chars ?? 0;
+  const replaced = stats?.replaced ?? 0;
+  return (
+    <Trans>
+      How {question} was written: {typed} characters typed one by one, {words} whole words at once (
+      {wordChars} characters), {phrases} phrases at once ({phraseChars} characters), {replaced}{" "}
+      words replaced
+    </Trans>
+  );
+}
+
+/**
+ * The browser started translating the page: since the app blocks it
+ * (2026-12-28), the student turned it on, and the answers given until the
+ * page is back in English are annulled by the integrity review.
+ */
+function TranslatedText({ event }: { event: RecordedEvent }) {
+  const language = event.translated_to ?? null;
+  const signs = event.detected_by ?? "";
+  return (
+    <>
+      {language === null ? (
+        <Trans>
+          The browser translated the page: answers given while it is translated do not count
+        </Trans>
+      ) : (
+        <Trans>
+          The browser translated the page into {language}: answers given while it is translated do
+          not count
+        </Trans>
+      )}{" "}
+      <span className="text-muted-foreground">({signs})</span>
+    </>
+  );
 }
 
 /**
