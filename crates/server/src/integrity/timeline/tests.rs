@@ -50,6 +50,7 @@ fn event(at: i64, kind: Kind) -> Placed {
         kind,
         item_id: None,
         chars: None,
+        scripted: None,
         refused_text: None,
         detail: String::new(),
         page: "p1".to_owned(),

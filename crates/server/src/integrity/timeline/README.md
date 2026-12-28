@@ -27,11 +27,14 @@ the part shown after a return (`SETTLE`).
 | `pace::report` | `pace.rs` | Each read part (sections grouped by title): `text` or `items`, seconds, words a minute, the peers' median and the index, right against the peers; the long texts above native speed; the pace inversion over every read part. |
 | `window::report` | `window.rs` | Between two moments: the part at the start, the paragraphs last on screen before, every event (at most 300, a refused paste with its text, fenced by `behaviour_timeline`), the time on screen per part and the time away. |
 | `finished`, `unreviewed` | `finished.rs` | The parts finished (moved on after an answer, or handed in) and those no review covers (a review of the part, or of the whole attempt after it was finished). |
-| `load`, `unreviewed_parts` | `load.rs` | The attempt and its peers (its test's other attempts and every attempt of another test sharing a question by content) from the database; the parts of a test finished and not reviewed. |
+| `load`, `load_test`, `unreviewed_parts` | `load.rs` | The attempt and its peers (its test's other attempts and every attempt of another test sharing a question by content) from the database; every attempt of a test with all their peers at once (`load_test`, for screening); the parts of a test finished and not reviewed. |
+| `screening::screen`, `Flag`, `Tier`, `Extra`, `load_extra` | `screening/` | The signs one attempt tripped for `integrity_flags`, each with its tier, part, numbers and evidence, built on `away`, `returns`, `pace` and the clock: `leaves.rs` (three leaves, right answers too fast after returns), `inputs.rs` (refused pastes, big or scripted inserts), `silence.rs` (a silent part then right, a burst after a silence), `parts.rs` (pace inversion, hard over easy, strong and weak, faster than a native, many moves), `answers.rs` (fixed on a return, an even pace, shifted answers), `chance.rs` (right beyond chance, rare wrong answers shared), `writing.rs` (a long text with no pause and no revising). `load.rs` reads every attempt's answers and saves and its student. Each threshold is a named constant with its reason. |
 
 Peers are matched as `review.py` matched the attempts of an export: a
 question by its content without the id, a part by sharing at least half the
 questions of the smaller one.
 
 Tests: `tests.rs` (the numbers on made-up attempts),
-`crates/server/tests/mcp_timeline.rs` (through MCP).
+`screening/tests.rs` (each sign on a made-up attempt, and a clean one),
+`crates/server/tests/mcp_timeline.rs` and `mcp_integrity_flags.rs`
+(through MCP).

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH mine AS (\n               SELECT DISTINCT i.content - 'id' AS content\n               FROM exam_attempts a\n               JOIN exam_sections s ON s.version_id = a.version_id\n               JOIN exam_items i ON i.section_id = s.id\n               WHERE a.assignment_id = $1 AND a.replaced_at IS NULL)\n           SELECT a.id AS \"id!\", a.assignment_id AS \"test!\" FROM exam_attempts a\n           WHERE a.assignment_id = $1 AND a.replaced_at IS NULL\n           UNION\n           SELECT a.id, a.assignment_id FROM exam_attempts a\n           JOIN exam_sections s ON s.version_id = a.version_id\n           JOIN exam_items i ON i.section_id = s.id\n           WHERE i.content - 'id' IN (SELECT content FROM mine) AND a.replaced_at IS NULL\n           ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "test!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "abf791e975e4e428c1a1a52f6d6c8c867f8f48533a0b0fcb5f9eaaa5b4b47c69"
+}

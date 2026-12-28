@@ -9,6 +9,8 @@
 //! - [`away`], [`parts`], [`returns`], [`pace`], [`window`]: the reports
 //!   `away`, `parts`, `returns`, `pace` and `where` of `review.py`;
 //! - [`finished`]: the parts a student finished, for `inbox`;
+//! - [`screening`]: the signs each attempt of a test tripped, for the MCP
+//!   tool `integrity_flags`;
 //! - [`load`]: reading an attempt and its peers from the database.
 //!
 //! Everything but `load` is pure and tested in `tests.rs`. The constants
@@ -22,6 +24,7 @@ pub mod load;
 pub mod pace;
 pub mod parts;
 pub mod returns;
+pub mod screening;
 mod text;
 pub mod window;
 

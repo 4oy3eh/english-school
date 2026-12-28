@@ -27,6 +27,8 @@ pub struct Placed {
     pub item_id: Option<i64>,
     /// Characters of a paste or an insert.
     pub chars: Option<i32>,
+    /// An insert: whether a script made it.
+    pub scripted: Option<bool>,
     /// A refused paste: its text, as the student pasted it (unfenced).
     pub refused_text: Option<String>,
     /// A page load: the device id and the browser; an insert: its input
@@ -74,6 +76,7 @@ pub fn place(events: &[RecordedEvent]) -> Vec<Placed> {
                 kind: event.kind,
                 item_id: event.item_id,
                 chars: event.chars,
+                scripted: event.scripted,
                 refused_text: event.refused_text.clone(),
                 detail: detail(event),
                 page: event.page.clone(),
