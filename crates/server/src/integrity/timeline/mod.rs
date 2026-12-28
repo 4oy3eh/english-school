@@ -6,8 +6,9 @@
 //! - `clock`: each page's events on one clock, the part on screen, the
 //!   stays on a part, the time away within a span;
 //! - `text`: words, paragraphs, question and part names;
-//! - [`away`], [`parts`], [`returns`], [`pace`], [`window`]: the reports
-//!   `away`, `parts`, `returns`, `pace` and `where` of `review.py`;
+//! - [`away`], [`parts`], [`returns`], [`pace`], [`window`],
+//!   [`translated`]: the reports `away`, `parts`, `returns`, `pace`,
+//!   `where` and `translated` of `review.py`;
 //! - [`finished`]: the parts a student finished, for `inbox`;
 //! - [`load`]: reading an attempt and its peers from the database.
 //!
@@ -23,6 +24,7 @@ pub mod pace;
 pub mod parts;
 pub mod returns;
 mod text;
+pub mod translated;
 pub mod window;
 
 #[cfg(test)]

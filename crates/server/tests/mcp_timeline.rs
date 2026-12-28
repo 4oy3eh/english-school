@@ -223,3 +223,49 @@ async fn inbox_lists_a_finished_part_until_it_is_reviewed() -> Result<(), db::Er
     assert_eq!(to_review(&app).await?, Vec::<Value>::new());
     app.stop().await
 }
+
+#[tokio::test]
+async fn answers_while_the_page_was_translated_show_in_the_timeline() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let (sign, tea) = (
+        item_id(&started, "What does the sign say?")?,
+        item_id(&started, "Who likes tea?")?,
+    );
+    let batch = json!({
+        "page": "page-translated",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 0, "device": "device-0001" },
+            { "seq": 1, "kind": "answer", "page_ms": 1000, "item_id": sign },
+            { "seq": 2, "kind": "translated", "page_ms": 2000, "translated_to": "ru",
+              "detected_by": "class" },
+            { "seq": 3, "kind": "answer", "page_ms": 3000, "item_id": tea },
+            { "seq": 4, "kind": "untranslated", "page_ms": 6500 },
+        ],
+    });
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("/api/my/attempts/{}/events", started.attempt))
+        .header(header::COOKIE, &started.student)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(batch.to_string()))?;
+    assert_eq!(app.send(request).await?.status(), StatusCode::NO_CONTENT);
+    let found = timeline(&app, &started, json!({ "reports": ["translated"] })).await?;
+    let translations = found["translated"].as_array().ok_or("no translated")?;
+    assert_eq!(translations.len(), 1);
+    let first = &translations[0];
+    assert_eq!(
+        (first["lasted_s"].clone(), first["ended_by"].clone()),
+        (json!(4.5), json!("untranslated"))
+    );
+    assert_eq!(
+        (first["translated_to"].clone(), first["detected_by"].clone()),
+        (json!("ru"), json!("class"))
+    );
+    assert_eq!(
+        first["answered_while_translated"],
+        json!(["Reading Part 2 q1"])
+    );
+    assert!(found.get("away").is_none());
+    app.stop().await
+}

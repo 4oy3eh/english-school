@@ -60,6 +60,12 @@ pub struct RecordedEvent {
     pub(super) para_from: Option<i16>,
     /// Paragraphs on screen: the last, from 0.
     pub(super) para_to: Option<i16>,
+    /// A translation: the language the page was translated into, when the
+    /// translator told it.
+    pub(super) translated_to: Option<String>,
+    /// A translation: what showed it (`class`, `lang`, `font`,
+    /// `sentinel`, comma separated).
+    pub(super) detected_by: Option<String>,
     /// When the server got it, RFC 3339 in UTC.
     pub(super) received_at: String,
     /// When the server got it, in milliseconds since the epoch: the
@@ -106,6 +112,84 @@ impl Scope {
     }
 }
 
+/// One stored event with its attempt, as read.
+struct EventRow {
+    /// The attempt it belongs to.
+    attempt_id: i64,
+    /// The stored kind.
+    kind: String,
+    /// See [`RecordedEvent`].
+    page: String,
+    /// See [`RecordedEvent`].
+    seq: i32,
+    /// See [`RecordedEvent`].
+    page_ms: i64,
+    /// See [`RecordedEvent`].
+    item_id: Option<i64>,
+    /// See [`RecordedEvent`].
+    chars: Option<i32>,
+    /// See [`RecordedEvent`].
+    refused_text: Option<String>,
+    /// See [`RecordedEvent`].
+    input_type: Option<String>,
+    /// See [`RecordedEvent`].
+    scripted: Option<bool>,
+    /// See [`RecordedEvent`].
+    device: Option<String>,
+    /// See [`RecordedEvent`].
+    user_agent: Option<String>,
+    /// See [`RecordedEvent`].
+    section_id: Option<i64>,
+    /// See [`RecordedEvent`].
+    model: Option<String>,
+    /// See [`RecordedEvent`].
+    screen_w: Option<i32>,
+    /// See [`RecordedEvent`].
+    screen_h: Option<i32>,
+    /// See [`RecordedEvent`].
+    dpr_pct: Option<i16>,
+    /// See [`RecordedEvent`].
+    para_from: Option<i16>,
+    /// See [`RecordedEvent`].
+    para_to: Option<i16>,
+    /// See [`RecordedEvent`].
+    translated_to: Option<String>,
+    /// See [`RecordedEvent`].
+    detected_by: Option<String>,
+    /// See [`RecordedEvent`].
+    received_ms: i64,
+}
+
+impl EventRow {
+    /// The event of the row.
+    fn into_event(self) -> Result<RecordedEvent, serde_json::Error> {
+        Ok(RecordedEvent {
+            kind: from_text(&self.kind)?,
+            page: self.page,
+            seq: self.seq,
+            page_ms: self.page_ms,
+            item_id: self.item_id,
+            chars: self.chars,
+            refused_text: self.refused_text,
+            input_type: self.input_type,
+            scripted: self.scripted,
+            device: self.device,
+            user_agent: self.user_agent,
+            section_id: self.section_id,
+            model: self.model,
+            screen_w: self.screen_w,
+            screen_h: self.screen_h,
+            dpr_pct: self.dpr_pct,
+            para_from: self.para_from,
+            para_to: self.para_to,
+            translated_to: self.translated_to,
+            detected_by: self.detected_by,
+            received_at: rfc3339(self.received_ms),
+            received_ms: self.received_ms,
+        })
+    }
+}
+
 /// The events of `kinds` of the attempts in `scope`, by attempt: page
 /// loads in the order their first event came, each in the page's order.
 ///
@@ -119,10 +203,12 @@ pub(super) async fn events_of(
 ) -> Result<HashMap<i64, Vec<RecordedEvent>>, db::Error> {
     let (attempt, test) = scope.filters();
     let skipped = kinds.skipped()?;
-    let rows = sqlx::query!(
+    let rows = sqlx::query_as!(
+        EventRow,
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
                   e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text,
+                  e.translated_to, e.detected_by,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
@@ -139,29 +225,11 @@ pub(super) async fn events_of(
     .await?;
     let mut by_attempt: HashMap<i64, Vec<RecordedEvent>> = HashMap::new();
     for row in rows {
-        let event = RecordedEvent {
-            kind: from_text(&row.kind)?,
-            page: row.page,
-            seq: row.seq,
-            page_ms: row.page_ms,
-            item_id: row.item_id,
-            chars: row.chars,
-            refused_text: row.refused_text,
-            input_type: row.input_type,
-            scripted: row.scripted,
-            device: row.device,
-            user_agent: row.user_agent,
-            section_id: row.section_id,
-            model: row.model,
-            screen_w: row.screen_w,
-            screen_h: row.screen_h,
-            dpr_pct: row.dpr_pct,
-            para_from: row.para_from,
-            para_to: row.para_to,
-            received_at: rfc3339(row.received_ms),
-            received_ms: row.received_ms,
-        };
-        by_attempt.entry(row.attempt_id).or_default().push(event);
+        let attempt = row.attempt_id;
+        by_attempt
+            .entry(attempt)
+            .or_default()
+            .push(row.into_event()?);
     }
     Ok(by_attempt)
 }

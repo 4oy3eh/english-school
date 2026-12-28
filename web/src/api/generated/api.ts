@@ -784,6 +784,8 @@ export const Kind = {
   open: "open",
   device_info: "device_info",
   para: "para",
+  translated: "translated",
+  untranslated: "untranslated",
 } as const;
 
 /**
@@ -795,6 +797,12 @@ export interface EventInput {
    * @nullable
    */
   chars?: number | null;
+  /**
+   * `translated`: what showed it, comma separated, each once, from
+   * `class`, `lang`, `font` and `sentinel`.
+   * @nullable
+   */
+  detected_by?: string | null;
   /**
    * `page_load`, `device_info`: the browser's id kept in its storage.
    * @nullable
@@ -864,6 +872,12 @@ export interface EventInput {
   section_id?: number | null;
   /** The event's number on its page, from 0. */
   seq: number;
+  /**
+   * `translated`: the language the page was translated into, when the
+   * translator wrote it into `<html lang>`.
+   * @nullable
+   */
+  translated_to?: string | null;
 }
 
 /**
@@ -954,6 +968,12 @@ export interface RecordedEvent {
    */
   chars?: number | null;
   /**
+   * A translation: what showed it (`class`, `lang`, `font`,
+   * `sentinel`, comma separated).
+   * @nullable
+   */
+  detected_by?: string | null;
+  /**
    * A page load or a device's info: the browser's id kept in its
    * storage.
    * @nullable
@@ -1026,6 +1046,12 @@ export interface RecordedEvent {
   section_id?: number | null;
   /** Its number on the page. */
   seq: number;
+  /**
+   * A translation: the language the page was translated into, when the
+   * translator told it.
+   * @nullable
+   */
+  translated_to?: string | null;
   /**
    * A page load: the browser's User-Agent.
    * @nullable
@@ -15772,7 +15798,8 @@ export const getRecordEventsUrl = (id: number) => {
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
 typing, page loads, moves between parts, questions opened, paragraphs
-of a long text on screen and the device's screen. An event sent again
+of a long text on screen, the device's screen, and the page's
+translation by the browser starting and ending. An event sent again
 (same page and number) is kept once. Taken also after the time stopped:
 the page sends what it could not send before. Past 8 000 moves, opens
 and paragraphs, those are skipped and the rest of the batch is kept.
@@ -15839,7 +15866,8 @@ export type RecordEventsMutationVariables = { id: number; data: Batch };
  * @summary Keeps what the runner page recorded during the attempt: leaving the
 tab, losing focus, answer moments, pastes, text that came in without
 typing, page loads, moves between parts, questions opened, paragraphs
-of a long text on screen and the device's screen. An event sent again
+of a long text on screen, the device's screen, and the page's
+translation by the browser starting and ending. An event sent again
 (same page and number) is kept once. Taken also after the time stopped:
 the page sends what it could not send before. Past 8 000 moves, opens
 and paragraphs, those are skipped and the rest of the batch is kept.

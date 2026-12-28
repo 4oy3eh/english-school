@@ -486,3 +486,53 @@ async fn a_refused_paste_keeps_its_text_up_to_four_thousand_code_points() -> Res
     assert!(stored.is_err(), "the database refuses a longer text too");
     app.stop().await
 }
+
+#[tokio::test]
+async fn a_translation_and_its_end_are_kept_with_the_language_and_signs() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let item = first_item(&started)?;
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "translated", "page_ms": 2000, "translated_to": "ru",
+              "detected_by": "class,lang" },
+            { "seq": 2, "kind": "answer", "page_ms": 4000, "item_id": item },
+            { "seq": 3, "kind": "untranslated", "page_ms": 9000 },
+            { "seq": 4, "kind": "translated", "page_ms": 12000, "detected_by": "sentinel" },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let (_, list) = events(&app, &started).await?;
+    let kinds = [
+        "page_load",
+        "translated",
+        "answer",
+        "untranslated",
+        "translated",
+    ];
+    assert_eq!(column(&list, "kind"), kinds.map(Value::from));
+    assert_eq!(
+        [&list[1]["translated_to"], &list[1]["detected_by"]],
+        [&json!("ru"), &json!("class,lang")]
+    );
+    assert_eq!(list[3]["detected_by"], Value::Null);
+    assert_eq!(
+        list[4]["translated_to"],
+        Value::Null,
+        "the language unknown"
+    );
+    let unknown_sign = json!({
+        "page": "page-second",
+        "events": [{ "seq": 0, "kind": "translated", "page_ms": 10, "detected_by": "camera" }],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &unknown_sign).await?,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    app.stop().await
+}
