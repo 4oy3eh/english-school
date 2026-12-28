@@ -9,8 +9,8 @@ The runner records behaviour events (`integrity_events`, migration
 `0017_integrity_events.sql`): page loads with a device id and browser, leaving
 the page (`hidden`, `blur`) and coming back, every change of an answer,
 pastes from inside the test (allowed), pastes and drops from outside
-(`paste_blocked`, refused, only the length kept) and text that came in
-without typing (`insert`). Since step 3.5b (migration
+(`paste_blocked`, refused; its text too since 2026-12-28) and text that came
+in without typing (`insert`). Since step 3.5b (migration
 `0028_behaviour_views.sql`) it also records where the student was: every
 part shown, the review screen too (`part` with `section_id`; empty for the
 review), every question opened (`open`: a focus or a press on one of its
@@ -19,8 +19,8 @@ where the browser tells it (`device_info`; no model on the classroom's plain
 `http`). Since step 3.5c (migration `0029_paragraph_views.sql`) it records
 which paragraphs of a part's long text stayed in the middle of the screen
 (`para` with `section_id`, `para_from` and `para_to`, from 0). Each event has
-the page's monotonic clock, so the gaps between events of one page are exact
-to the millisecond.
+the page's monotonic clock, so the gaps between events of one page are
+exact.
 
 Since step 3.5a the server also keeps every save of every answer
 (`answer_revisions`, migration `0027_answer_revisions.sql`): one splice per
