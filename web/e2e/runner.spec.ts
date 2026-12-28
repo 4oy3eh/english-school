@@ -271,6 +271,7 @@ interface Recorded {
   kind: string;
   page: string;
   chars: number | null;
+  refused_text: string | null;
   device: string | null;
   item_id: number | null;
   section_id: number | null;
@@ -332,7 +333,10 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
   const focus = recorded.filter((event) => event.kind === "focus" || event.kind === "blur");
   expect(focus, "no window focus change").toEqual([]);
   const blocked = recorded.find((event) => event.kind === "paste_blocked");
-  expect(blocked?.chars, "the length of the refused paste, not its text").toBe(outside.length);
+  expect(blocked?.chars, "the length of the refused paste").toBe(outside.length);
+  expect(blocked?.refused_text, "the text of the refused paste, for the review").toBe(outside);
+  const allowed = recorded.find((event) => event.kind === "paste");
+  expect(allowed?.refused_text ?? null, "an allowed paste keeps no text").toBeNull();
 
   // The refused paste of 61 characters is a medium signal for the teacher.
   await page.goto(`/teacher/tests/${testId}/results`);
@@ -347,6 +351,7 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
   await expect(
     flag.getByText(`A paste of ${outside.length} characters from outside was refused`),
   ).toBeVisible();
+  await expect(flag.getByRole("blockquote")).toHaveText(outside);
 });
 
 test("the runner records every part shown, the questions opened and the device once", async ({

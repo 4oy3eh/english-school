@@ -33,7 +33,31 @@ export function EventRow({ event, naming }: { event: RecordedEvent; naming: Nami
       <span>
         <EventText event={event} naming={naming} />
       </span>
+      {event.kind === "paste_blocked" && event.refused_text ? (
+        <RefusedText text={event.refused_text} chars={event.chars ?? 0} />
+      ) : null}
     </li>
+  );
+}
+
+/**
+ * The text of a refused paste as the student tried to paste it (kept since
+ * 2026-12-28). The page sends its first 4000 code points; a cut text says
+ * how much of it is shown. Both count UTF-16 units, as `chars` does.
+ */
+function RefusedText({ text, chars }: { text: string; chars: number }) {
+  const kept = text.length;
+  return (
+    <figure className="flex basis-full flex-col gap-1">
+      {kept < chars ? (
+        <figcaption className="text-muted-foreground">
+          <Trans>Its beginning, {kept} characters:</Trans>
+        </figcaption>
+      ) : null}
+      <blockquote className="max-w-prose border-l-2 pl-3 break-words whitespace-pre-wrap">
+        {text}
+      </blockquote>
+    </figure>
   );
 }
 
