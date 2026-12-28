@@ -120,7 +120,6 @@ pub(super) async fn events_of(
     kinds: Kinds,
 ) -> Result<HashMap<i64, Vec<RecordedEvent>>, db::Error> {
     let (attempt, test) = scope.filters();
-    let skipped = kinds.skipped()?;
     let rows = sqlx::query!(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
@@ -136,7 +135,7 @@ pub(super) async fn events_of(
                     e.page, e.page_ms, e.seq"#,
         attempt,
         test,
-        &skipped
+        &kinds.skipped()?
     )
     .fetch_all(connection)
     .await?;
