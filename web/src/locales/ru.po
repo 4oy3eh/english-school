@@ -292,6 +292,10 @@ msgstr "Из файла можно добавить не больше {MAX_FILE_
 msgid "A file is too large."
 msgstr "Файл слишком большой."
 
+#: src/results/BehaviourEvent.tsx
+msgid "A keyboard's text of {chars} characters (its clipboard or dictation) was refused"
+msgstr "Текст клавиатуры (её буфер или диктовка), символов: {chars}, — не принят"
+
 #: src/bank/ExamDialogs.tsx
 msgid "A lesson on this exam is open. End the lesson first."
 msgstr "По этому экзамену идёт урок. Сначала завершите урок."
@@ -1451,6 +1455,10 @@ msgstr "Выделение"
 #: src/pages/LessonPage.tsx
 msgid "Home"
 msgstr "На главную"
+
+#: src/results/BehaviourEvent.tsx
+msgid "How {question} was written: {typed} characters typed one by one, {words} whole words at once ({wordChars} characters), {phrases} phrases at once ({phraseChars} characters), {replaced} words replaced"
+msgstr "Как написан ответ на {question}: по одному символу — {typed}, целых слов разом — {words} (символов: {wordChars}), фраз разом — {phrases} (символов: {phraseChars}), слов заменено — {replaced}"
 
 #: src/runner/TrackPanel.tsx
 msgid "How far the recording got"
