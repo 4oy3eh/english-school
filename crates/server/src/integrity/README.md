@@ -58,7 +58,14 @@ adds the User-Agent), `hidden` and `visible` (the page left and back),
 `answer` (an item's answer changed), `paste` (text copied inside the test,
 allowed), `paste_blocked` (a paste or drop from outside, refused), `insert`
 (text that came into an item without typing: one input of 12 characters or
-more, or any made by a script). Lengths only, never the text.
+more, or any made by a script). Lengths only, never the text, except a
+refused paste's: since 2026-12-28 (`0037_refused_paste_text.sql`) a
+`paste_blocked` may carry `refused_text`, the text the student tried to
+paste, cut by the page to its first 4000 code points (`MAX_REFUSED_TEXT`;
+`chars` keeps the whole length). The server refuses it on any other kind,
+empty, longer or with a NUL character (`422`), and a check in the table is
+the last guard. Teachers read it in the behaviour list; Claude Code reads it
+fenced (`behaviour_timeline`, the skill's `review.py`).
 
 Where the student was and on which device (step 3.5b), read by no rule,
 only by the teacher's list and the `integrity-review` skill: `part` (a part
@@ -77,7 +84,8 @@ a leave.
 
 How it is stored (`0017_integrity_events.sql`, the view kinds and the
 device's columns in `0028_behaviour_views.sql`, `para` and its columns in
-`0029_paragraph_views.sql`):
+`0029_paragraph_views.sql`, a refused paste's text in
+`0037_refused_paste_text.sql`):
 
 - `integrity_events`: one row per event, unique by attempt, page load and
   the event's number on the page, so a retry or the unsent events of a

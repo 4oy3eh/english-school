@@ -231,15 +231,16 @@ async fn insert(
         "INSERT INTO integrity_events
              (attempt_id, page, seq, kind, page_ms, item_id, chars, input_type, scripted,
               device, user_agent, section_id, model, screen_w, screen_h, dpr_pct, para_from,
-              para_to, received_at)
+              para_to, refused_text, received_at)
          SELECT $1, $2, e.seq, e.kind, e.page_ms, e.item_id, e.chars, e.input_type, e.scripted,
                 e.device, CASE WHEN e.kind = 'page_load' THEN $3 END, e.section_id, e.model,
-                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, now()
+                e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text, now()
          FROM unnest($4::int[], $5::text[], $6::bigint[], $7::bigint[], $8::int[], $9::text[],
                      $10::bool[], $11::text[], $12::bigint[], $13::text[], $14::int[],
-                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[])
+                     $15::int[], $16::smallint[], $17::smallint[], $18::smallint[], $19::text[])
               AS e(seq, kind, page_ms, item_id, chars, input_type, scripted, device,
-                   section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to)
+                   section_id, model, screen_w, screen_h, dpr_pct, para_from, para_to,
+                   refused_text)
          ON CONFLICT (attempt_id, page, seq) DO NOTHING",
         attempt,
         page,
@@ -259,6 +260,7 @@ async fn insert(
         &column(events, |event| event.dpr_pct) as &[Option<i16>],
         &column(events, |event| event.para_from) as &[Option<i16>],
         &column(events, |event| event.para_to) as &[Option<i16>],
+        &column(events, |event| event.refused_text.clone()) as &[Option<String>],
     )
     .execute(connection)
     .await?;

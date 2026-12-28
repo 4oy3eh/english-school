@@ -415,3 +415,74 @@ async fn moves_past_their_budget_are_skipped_and_leaves_still_kept() -> Result<(
     assert_eq!(kept, ["hidden", "visible"]);
     app.stop().await
 }
+
+/// Checks that a text of 4001 code points, or a text on an allowed paste,
+/// is refused with a `422` and nothing of its batch is kept.
+async fn refuses_a_longer_text_or_another_kind(
+    app: &App,
+    started: &Started,
+) -> Result<(), db::Error> {
+    for (kind, text) in [
+        ("paste_blocked", "a".repeat(4001)),
+        ("paste", "B".to_owned()),
+    ] {
+        let over = json!({ "page": "page-first", "events": [
+            { "seq": 4, "kind": kind, "page_ms": 8000, "chars": 4001, "refused_text": text },
+        ] });
+        assert_eq!(
+            post(app, &started.student, started.attempt, &over).await?,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{kind}"
+        );
+    }
+    let (_, list) = events(app, started).await?;
+    assert_eq!(
+        column(&list, "kind").len(),
+        4,
+        "nothing of a refused batch kept"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_refused_paste_keeps_its_text_up_to_four_thousand_code_points() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    let item = first_item(&started)?;
+    // A long text cut by the page: its first 4000 code points, the whole
+    // length in `chars`.
+    let cut = "я".repeat(4000);
+    let batch = json!({
+        "page": "page-first",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 40, "device": "device-0001" },
+            { "seq": 1, "kind": "paste_blocked", "page_ms": 5000, "item_id": item,
+              "chars": 26, "refused_text": "Dear Ann,\nsee you on Tuesday" },
+            { "seq": 2, "kind": "paste_blocked", "page_ms": 6000, "item_id": item,
+              "chars": 5200, "refused_text": cut },
+            { "seq": 3, "kind": "paste_blocked", "page_ms": 7000, "chars": 12 },
+        ],
+    });
+    assert_eq!(
+        post(&app, &started.student, started.attempt, &batch).await?,
+        StatusCode::NO_CONTENT
+    );
+    let (_, list) = events(&app, &started).await?;
+    let texts = column(&list, "refused_text");
+    assert_eq!(texts[0], Value::Null, "only a refused paste has a text");
+    assert_eq!(texts[1], "Dear Ann,\nsee you on Tuesday");
+    assert_eq!(texts[2], json!(cut));
+    assert_eq!(list[2]["chars"], 5200);
+    assert_eq!(texts[3], Value::Null, "a page before the change sends none");
+    refuses_a_longer_text_or_another_kind(&app, &started).await?;
+    let stored = sqlx::query(
+        "INSERT INTO integrity_events (attempt_id, page, seq, kind, page_ms, chars, refused_text,
+                                       received_at)
+         VALUES ($1, 'page-direct', 0, 'paste_blocked', 0, 4001, repeat('a', 4001), now())",
+    )
+    .bind(started.attempt)
+    .execute(app.database.pool())
+    .await;
+    assert!(stored.is_err(), "the database refuses a longer text too");
+    app.stop().await
+}

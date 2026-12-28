@@ -28,6 +28,11 @@ const MAX_INPUT_TYPE: usize = 48;
 /// Most characters counted in one paste or insert (a whole essay fits).
 const MAX_CHARS: i32 = 1_000_000;
 
+/// Most code points of a refused paste's text kept: the page sends its
+/// first ones, `chars` keeps the whole length (`docs/DECISIONS.md`, "The
+/// text of a refused paste").
+pub const MAX_REFUSED_TEXT: usize = 4_000;
+
 /// Longest device model kept, in characters.
 const MAX_MODEL: usize = 64;
 
@@ -110,6 +115,9 @@ pub struct EventInput {
     pub item_id: Option<i64>,
     /// `paste`, `paste_blocked`, `insert`: how many characters.
     pub chars: Option<i32>,
+    /// `paste_blocked`: the refused text, its first 4000 code points; no
+    /// NUL character.
+    pub refused_text: Option<String>,
     /// `insert`: the browser's input type.
     pub input_type: Option<String>,
     /// `insert`: whether a script made the input.
@@ -201,6 +209,8 @@ struct Fields {
     screen: Need,
     /// `para_from` and `para_to`.
     para: Need,
+    /// `refused_text`.
+    text: Need,
 }
 
 /// No optional field.
@@ -212,6 +222,7 @@ const NOTHING: Fields = Fields {
     device: Need::Absent,
     screen: Need::Absent,
     para: Need::Absent,
+    text: Need::Absent,
 };
 
 /// The fields of `kind`.
@@ -227,9 +238,15 @@ const fn fields_of(kind: Kind) -> Fields {
             item: Required,
             ..NOTHING
         },
-        Kind::Paste | Kind::PasteBlocked => Fields {
+        Kind::Paste => Fields {
             item: Optional,
             chars: Required,
+            ..NOTHING
+        },
+        Kind::PasteBlocked => Fields {
+            item: Optional,
+            chars: Required,
+            text: Optional,
             ..NOTHING
         },
         Kind::Insert => Fields {
@@ -294,6 +311,16 @@ fn para_ok(event: &EventInput, need: Need) -> bool {
     }
 }
 
+/// Whether the refused text of `event` meets `need`: 1 to
+/// [`MAX_REFUSED_TEXT`] code points, without NUL (the database's text
+/// cannot hold it).
+fn text_ok(event: &EventInput, need: Need) -> bool {
+    need.met(event.refused_text.is_some())
+        && event.refused_text.as_deref().is_none_or(|text| {
+            (1..=MAX_REFUSED_TEXT).contains(&text.chars().count()) && !text.contains('\0')
+        })
+}
+
 /// Whether `event` carries what its kind needs and nothing else, in range.
 fn is_valid(event: &EventInput) -> bool {
     let fields = fields_of(event.kind);
@@ -312,6 +339,7 @@ fn is_valid(event: &EventInput) -> bool {
         && device_ok
         && screen_ok(event, fields.screen)
         && para_ok(event, fields.para)
+        && text_ok(event, fields.text)
 }
 
 /// The events of a batch to keep when the attempt already holds

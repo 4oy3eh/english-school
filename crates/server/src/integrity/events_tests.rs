@@ -1,7 +1,7 @@
 //! Tests of what an event of each kind may carry.
 
 use super::events::{
-    Batch, EventInput, Invalid, Kind, MAX_BATCH, MAX_VIEWS_PER_ATTEMPT, validate,
+    Batch, EventInput, Invalid, Kind, MAX_BATCH, MAX_REFUSED_TEXT, MAX_VIEWS_PER_ATTEMPT, validate,
     within_view_budget,
 };
 
@@ -13,6 +13,7 @@ fn bare(kind: Kind) -> EventInput {
         page_ms: 1000,
         item_id: None,
         chars: None,
+        refused_text: None,
         input_type: None,
         scripted: None,
         device: None,
@@ -44,6 +45,16 @@ fn device_info() -> EventInput {
         screen_h: Some(915),
         dpr_pct: Some(263),
         ..bare(Kind::DeviceInfo)
+    }
+}
+
+/// A refused paste of `text` into item 7.
+fn refused(text: &str) -> EventInput {
+    EventInput {
+        item_id: Some(7),
+        chars: i32::try_from(text.encode_utf16().count()).ok(),
+        refused_text: Some(text.to_owned()),
+        ..bare(Kind::PasteBlocked)
     }
 }
 
@@ -79,6 +90,7 @@ fn one_of_each() -> Vec<EventInput> {
             chars: Some(300),
             ..bare(Kind::PasteBlocked)
         },
+        refused("The answer is B"),
         EventInput {
             item_id: Some(7),
             chars: Some(120),
@@ -376,4 +388,40 @@ fn a_para_holds_its_part_and_paragraphs_in_order_and_range() {
         ..bare(Kind::Part)
     };
     assert_eq!(validate(&batch(vec![on_part])), Err(Invalid::Event(0)));
+}
+
+#[test]
+fn a_refused_paste_holds_its_text_up_to_the_cap() {
+    // Code points are counted, not bytes: 4000 Cyrillic letters fit.
+    let full = "я".repeat(MAX_REFUSED_TEXT);
+    assert_eq!(validate(&batch(vec![refused(&full)])), Ok(()));
+    let over = "a".repeat(MAX_REFUSED_TEXT + 1);
+    assert_eq!(
+        validate(&batch(vec![refused(&over)])),
+        Err(Invalid::Event(0))
+    );
+    for bad in ["", "an answer\0 with NUL"] {
+        assert_eq!(
+            validate(&batch(vec![refused(bad)])),
+            Err(Invalid::Event(0)),
+            "{bad:?}"
+        );
+    }
+}
+
+#[test]
+fn only_a_refused_paste_carries_a_text() {
+    for kind in [Kind::Paste, Kind::Insert] {
+        let event = EventInput {
+            kind,
+            input_type: (kind == Kind::Insert).then(|| "insertText".to_owned()),
+            scripted: (kind == Kind::Insert).then_some(false),
+            ..refused("copied text")
+        };
+        assert_eq!(
+            validate(&batch(vec![event])),
+            Err(Invalid::Event(0)),
+            "{kind:?}"
+        );
+    }
 }

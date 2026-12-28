@@ -33,6 +33,9 @@ pub struct RecordedEvent {
     pub(super) item_id: Option<i64>,
     /// How many characters were pasted or inserted.
     pub(super) chars: Option<i32>,
+    /// A refused paste: its text, the first 4000 code points; none before
+    /// 2026-12-28, when only the length was kept. Written by a student.
+    pub(super) refused_text: Option<String>,
     /// The browser's input type of an insert.
     pub(super) input_type: Option<String>,
     /// Whether a script made an insert.
@@ -119,7 +122,7 @@ pub(super) async fn events_of(
     let rows = sqlx::query!(
         r#"SELECT e.attempt_id, e.kind, e.page, e.seq, e.page_ms, e.item_id, e.chars,
                   e.input_type, e.scripted, e.device, e.user_agent, e.section_id, e.model,
-                  e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to,
+                  e.screen_w, e.screen_h, e.dpr_pct, e.para_from, e.para_to, e.refused_text,
                   (extract(epoch FROM e.received_at) * 1000)::bigint AS "received_ms!"
            FROM integrity_events e
            JOIN exam_attempts t ON t.id = e.attempt_id
@@ -136,30 +139,29 @@ pub(super) async fn events_of(
     .await?;
     let mut by_attempt: HashMap<i64, Vec<RecordedEvent>> = HashMap::new();
     for row in rows {
-        by_attempt
-            .entry(row.attempt_id)
-            .or_default()
-            .push(RecordedEvent {
-                kind: from_text(&row.kind)?,
-                page: row.page,
-                seq: row.seq,
-                page_ms: row.page_ms,
-                item_id: row.item_id,
-                chars: row.chars,
-                input_type: row.input_type,
-                scripted: row.scripted,
-                device: row.device,
-                user_agent: row.user_agent,
-                section_id: row.section_id,
-                model: row.model,
-                screen_w: row.screen_w,
-                screen_h: row.screen_h,
-                dpr_pct: row.dpr_pct,
-                para_from: row.para_from,
-                para_to: row.para_to,
-                received_at: rfc3339(row.received_ms),
-                received_ms: row.received_ms,
-            });
+        let event = RecordedEvent {
+            kind: from_text(&row.kind)?,
+            page: row.page,
+            seq: row.seq,
+            page_ms: row.page_ms,
+            item_id: row.item_id,
+            chars: row.chars,
+            refused_text: row.refused_text,
+            input_type: row.input_type,
+            scripted: row.scripted,
+            device: row.device,
+            user_agent: row.user_agent,
+            section_id: row.section_id,
+            model: row.model,
+            screen_w: row.screen_w,
+            screen_h: row.screen_h,
+            dpr_pct: row.dpr_pct,
+            para_from: row.para_from,
+            para_to: row.para_to,
+            received_at: rfc3339(row.received_ms),
+            received_ms: row.received_ms,
+        };
+        by_attempt.entry(row.attempt_id).or_default().push(event);
     }
     Ok(by_attempt)
 }

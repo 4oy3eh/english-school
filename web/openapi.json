@@ -5875,6 +5875,10 @@
             "format": "int32",
             "description": "`para`: the last paragraph on screen, from 0."
           },
+          "refused_text": {
+            "type": ["string", "null"],
+            "description": "`paste_blocked`: the refused text, its first 4000 code points; no\nNUL character."
+          },
           "screen_h": {
             "type": ["integer", "null"],
             "format": "int32",
@@ -8268,6 +8272,10 @@
           "received_at": {
             "type": "string",
             "description": "When the server got it, RFC 3339 in UTC."
+          },
+          "refused_text": {
+            "type": ["string", "null"],
+            "description": "A refused paste: its text, the first 4000 code points; none before\n2026-12-28, when only the length was kept. Written by a student."
           },
           "screen_h": {
             "type": ["integer", "null"],

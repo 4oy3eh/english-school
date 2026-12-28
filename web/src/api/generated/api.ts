@@ -836,6 +836,12 @@ export interface EventInput {
    */
   para_to?: number | null;
   /**
+   * `paste_blocked`: the refused text, its first 4000 code points; no
+   * NUL character.
+   * @nullable
+   */
+  refused_text?: string | null;
+  /**
    * `device_info`: the screen's height in CSS pixels.
    * @nullable
    */
@@ -991,6 +997,12 @@ export interface RecordedEvent {
   para_to?: number | null;
   /** When the server got it, RFC 3339 in UTC. */
   received_at: string;
+  /**
+   * A refused paste: its text, the first 4000 code points; none before
+   * 2026-12-28, when only the length was kept. Written by a student.
+   * @nullable
+   */
+  refused_text?: string | null;
   /**
    * A device's info: the screen's height in CSS pixels.
    * @nullable
