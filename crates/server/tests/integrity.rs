@@ -525,6 +525,17 @@ async fn input_stats_are_kept_in_order_and_impossible_ones_refused() -> Result<(
         [300, 2, 18, 1, 40, 1, 4],
         "one array in the server's order"
     );
+    refuses_impossible_counts(&app, &started, item).await?;
+    app.stop().await
+}
+
+/// Checks that impossible counts are refused with a `422`, and counts on
+/// another kind by the database.
+async fn refuses_impossible_counts(
+    app: &App,
+    started: &Started,
+    item: i64,
+) -> Result<(), db::Error> {
     // Two words cannot add 30 characters.
     let wrong = json!({ "page": "page-first", "events": [
         { "seq": 3, "kind": "input_stats", "page_ms": 9900, "item_id": item,
@@ -532,7 +543,7 @@ async fn input_stats_are_kept_in_order_and_impossible_ones_refused() -> Result<(
                            "phrase_chars": 0, "replaced": 0, "replaced_chars": 0 } },
     ] });
     assert_eq!(
-        post(&app, &started.student, started.attempt, &wrong).await?,
+        post(app, &started.student, started.attempt, &wrong).await?,
         StatusCode::UNPROCESSABLE_ENTITY
     );
     let direct = sqlx::query(
@@ -547,5 +558,5 @@ async fn input_stats_are_kept_in_order_and_impossible_ones_refused() -> Result<(
         direct.is_err(),
         "the database keeps counts only on input_stats"
     );
-    app.stop().await
+    Ok(())
 }
