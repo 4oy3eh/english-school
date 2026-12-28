@@ -96,10 +96,20 @@ breaks in a text without any). `part`, `open` and `para` are views: their
 own budget of 8 000 per attempt, so they can never cause a `413` that loses
 a leave.
 
+The browser's translation of the page (2026-12-28), read by no rule, only
+by the teacher's list, `behaviour_timeline` (`translated`) and the skill:
+`translated` when it starts (`detected_by`: `class`, `lang`, `font`,
+`sentinel`, comma separated, each once; `translated_to`, a language tag,
+when the translator wrote one into `<html lang>`) and `untranslated` when
+it ends (the runner's `web/src/runner/translation.ts`). The app asks every
+translator not to translate its pages, so the integrity review annuls the
+answers given in between; `docs/DECISIONS.md`, "Page translation".
+
 How it is stored (`0017_integrity_events.sql`, the view kinds and the
 device's columns in `0028_behaviour_views.sql`, `para` and its columns in
 `0029_paragraph_views.sql`, a refused paste's text in
-`0037_refused_paste_text.sql`, `input_stats` in `0039_input_stats.sql`):
+`0037_refused_paste_text.sql`, the translation kinds and their columns in
+`0038_page_translation.sql`, `input_stats` in `0039_input_stats.sql`):
 
 - `integrity_events`: one row per event, unique by attempt, page load and
   the event's number on the page, so a retry or the unsent events of a

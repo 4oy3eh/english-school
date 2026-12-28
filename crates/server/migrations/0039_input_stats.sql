@@ -29,6 +29,8 @@ ALTER TABLE integrity_events ADD CONSTRAINT integrity_events_kind_check CHECK (k
     'open',           -- the student opened the question `item_id`
     'device_info',    -- this browser's screen and model, once per browser
     'para',           -- paragraphs `para_from`..`para_to` of `section_id`'s text on screen
+    'translated',     -- the browser started translating the page
+    'untranslated',   -- the page is back in its own language
     'input_stats'     -- how the text of `item_id`'s field arrived
 ));
 

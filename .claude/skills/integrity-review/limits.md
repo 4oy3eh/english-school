@@ -3,6 +3,9 @@
 What the recorded events cannot show. Read it before writing the report
 (`SKILL.md`, step 5): a sign that rests on one of these gaps is weaker.
 
+- `review.py parts` uses the current marks: after a teacher annulled a
+  part, its answers show 0. The key's own result is `by_key` in
+  `marks.csv`.
 - A phone photo of the screen leaves nothing in the data. Only the burst
   pattern and the content can hint at it.
 - The text of an allowed paste (copied inside the test) is never stored,
@@ -59,6 +62,9 @@ What the recorded events cannot show. Read it before writing the report
   classroom's `http`, on Safari, iOS and Firefox only the screen and the
   pixel ratio. Two phones of one model and screen look the same; a new
   `device` id with another screen is another device.
+- The text's history is in `revisions.csv`, not `history.csv`: grading
+  writes `history.csv` (`answer_events`) once per answered item at the
+  hand-in, plus a row when the teacher turns an answer right or wrong.
 - Revisions are saves, not keystrokes: a save comes a second after typing
   stops. Saves made offline reach the server as one save, one bigger
   splice: check the events for a lost connection before reading a big
@@ -118,3 +124,22 @@ What the recorded events cannot show. Read it before writing the report
   attempts of the winter 2026 exam, where they singled out one student;
   Movers and other young learners have few peers and long idle pauses.
   Read the index table, not only the verdict line.
+- Page translation (`translated`, since 2026-12-28) is read from what the
+  translators leave: Chrome's class `translated-ltr`/`translated-rtl` on
+  `<html>`, `<html lang>` rewritten (Chrome, Safari, Firefox), the `<font>`
+  wrappers of Edge and of the Google Translate extension, or a hidden
+  English sentence of the page that changed. `class` and `lang` show the
+  translator started, `font` and `sentinel` that text really changed; any
+  of them counts. `translated_to` is known only when the translator wrote
+  `<html lang>` (not Edge, not when the target is the interface language).
+  It ends at `untranslated` or the next page load.
+- Not seen at all: a phone's camera translator (Google Lens) or a second
+  device pointed at the screen, a translator in another window the text is
+  copied into (a `blur` and a `paste_blocked` show that), a dictionary
+  look-up, and an extension that translates without touching the page (a
+  pop-up over a selected word). A translator that ignores `translate="no"`
+  and changes only text outside the hidden sentence leaves only `font`, or
+  nothing.
+- Before 2026-12-28 the pages did not ask browsers not to translate (Edge
+  translated a Reading test into Russian by itself), and no translation was
+  recorded: a student who says the page was in Russian then is believed.

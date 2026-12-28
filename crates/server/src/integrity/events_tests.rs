@@ -25,6 +25,17 @@ fn bare(kind: Kind) -> EventInput {
         para_from: None,
         para_to: None,
         input_stats: None,
+        translated_to: None,
+        detected_by: None,
+    }
+}
+
+/// A `translated` into `lang` seen by `signs`.
+fn translated(lang: Option<&str>, signs: &str) -> EventInput {
+    EventInput {
+        translated_to: lang.map(str::to_owned),
+        detected_by: Some(signs.to_owned()),
+        ..bare(Kind::Translated)
     }
 }
 
@@ -117,6 +128,9 @@ fn one_of_each() -> Vec<EventInput> {
         para(2, 4),
         para(0, 0),
         input_stats(STATS),
+        translated(Some("ru"), "class,lang"),
+        translated(None, "sentinel"),
+        bare(Kind::Untranslated),
     ]
 }
 
@@ -136,6 +150,7 @@ fn a_kind_without_what_it_needs_is_refused() {
         Kind::DeviceInfo,
         Kind::Para,
         Kind::InputStats,
+        Kind::Translated,
     ] {
         assert_eq!(
             validate(&batch(vec![bare(kind)])),
@@ -547,4 +562,44 @@ fn a_refused_keyboard_text_says_its_input_type() {
         ..refused("A ready sentence from the clipboard.")
     };
     assert_eq!(validate(&batch(vec![half])), Err(Invalid::Event(0)));
+}
+
+#[test]
+fn a_translation_names_known_signs_once_and_a_language_tag() {
+    let wrong = [
+        translated(Some("ru"), ""),
+        translated(Some("ru"), "camera"),
+        translated(Some("ru"), "class,class"),
+        translated(Some("ru"), "class,"),
+        translated(Some(""), "class"),
+        translated(Some("ru RU"), "class"),
+        translated(Some(&"a".repeat(36)), "class"),
+        // A language without signs.
+        EventInput {
+            translated_to: Some("ru".to_owned()),
+            ..bare(Kind::Translated)
+        },
+        // Translation fields on another kind.
+        EventInput {
+            detected_by: Some("class".to_owned()),
+            ..bare(Kind::Untranslated)
+        },
+        EventInput {
+            translated_to: Some("ru".to_owned()),
+            ..bare(Kind::Hidden)
+        },
+        EventInput {
+            item_id: Some(7),
+            ..translated(None, "font")
+        },
+    ];
+    for (index, event) in wrong.into_iter().enumerate() {
+        assert_eq!(
+            validate(&batch(vec![event])),
+            Err(Invalid::Event(0)),
+            "case {index}"
+        );
+    }
+    let every = translated(Some("zh-Hant-TW"), "class,lang,font,sentinel");
+    assert_eq!(validate(&batch(vec![every])), Ok(()));
 }

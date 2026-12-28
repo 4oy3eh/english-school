@@ -1,6 +1,6 @@
 //! `behaviour_timeline`: the numbers of a student's behaviour at a test
 //! that the `integrity-review` skill read from its `review.py` (`away`,
-//! `parts`, `returns`, `pace`, `where`), computed by the server
+//! `parts`, `returns`, `pace`, `where`, `translated`), computed by the server
 //! (`integrity::timeline`). The raw events overflow an answer; this shape
 //! is what the review reads (owner, 2026-12-27). The student's own texts
 //! in it (answers, refused pastes) come fenced as data.
@@ -16,7 +16,7 @@ use super::shared::{
 use crate::{
     AppState,
     integrity::timeline::{
-        Data, away, load::load, local_day, local_moment, pace, parts, returns, window,
+        Data, away, load::load, local_day, local_moment, pace, parts, returns, translated, window,
     },
 };
 
@@ -34,10 +34,19 @@ pub enum Report {
     Returns,
     /// Each read part's pace against the peers, and the pace inversion.
     Pace,
+    /// Each time the browser translated the page, and the questions
+    /// answered while it was translated.
+    Translated,
 }
 
 /// The reports given when none are named.
-const ALL: [Report; 4] = [Report::Away, Report::Parts, Report::Returns, Report::Pace];
+const ALL: [Report; 5] = [
+    Report::Away,
+    Report::Parts,
+    Report::Returns,
+    Report::Pace,
+    Report::Translated,
+];
 
 /// The input of `behaviour_timeline`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -49,7 +58,7 @@ pub struct Params {
     /// Only this part: its `part_id` from `student_work`. `pace` lists the
     /// part that holds it and keeps its inversion over every part.
     pub part: Option<i64>,
-    /// The reports wanted; all four when left out.
+    /// The reports wanted; all five when left out.
     pub reports: Option<Vec<Report>>,
     /// With `to`, a window: where the student was between two local times
     /// of the attempt's day, such as `10:41:05`.
@@ -91,6 +100,11 @@ pub struct Answer {
     /// The pace of the read parts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pace: Option<pace::Pace>,
+    /// Each translation of the page by the browser, with the questions
+    /// answered during it: annulled when it came after the app blocked
+    /// translation (2026-12-28), the app's fault before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translated: Option<Vec<translated::Translation>>,
     /// The window asked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<window::Window>,
@@ -199,6 +213,7 @@ fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Answer {
         parts: has(Report::Parts).then(|| parts::report(data, part)),
         returns: has(Report::Returns).then(|| returns::report(data, part)),
         pace: has(Report::Pace).then(|| pace::report(data, part)),
+        translated: has(Report::Translated).then(|| translated::report(data, part)),
         window: None,
         link: String::new(),
     }

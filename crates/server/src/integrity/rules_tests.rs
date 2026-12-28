@@ -50,6 +50,8 @@ impl Page {
             para_from: None,
             para_to: None,
             input_stats: None,
+            translated_to: None,
+            detected_by: None,
             received_at: "2026-12-23T10:00:00Z".to_owned(),
             received_ms: 0,
         };

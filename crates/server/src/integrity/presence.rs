@@ -158,7 +158,9 @@ impl Page {
             | Kind::Open
             | Kind::DeviceInfo
             | Kind::Para
-            | Kind::InputStats => {}
+            | Kind::InputStats
+            | Kind::Translated
+            | Kind::Untranslated => {}
         }
         let away = self.hidden || self.blurred;
         if away && self.open.is_none() {

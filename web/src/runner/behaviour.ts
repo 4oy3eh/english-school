@@ -12,12 +12,14 @@
  * word at once, is counted (`inputStats.ts`).
  * Where the student was (step 3.5b): every part shown (the review too) and
  * every question opened; and which paragraphs of a long text stayed on
- * screen (step 3.5c, measured by `reading.ts`).
+ * screen (step 3.5c, measured by `reading.ts`); and whether the browser
+ * translated the page (`translation.ts`).
  */
 import { useEffect, useRef, useState } from "react";
 import type { ParagraphRange } from "./reading.ts";
 import { InputCounter, PASTE_INPUTS, PHRASE_MIN_CHARS } from "./inputStats.ts";
 import { EventRecorder, type Recorded } from "./recorder.ts";
+import { watchTranslation } from "./translation.ts";
 
 /**
  * Fewest characters of one input that count as text that came in without
@@ -566,10 +568,12 @@ export function useBehaviour(
       note = setTimeout(() => setPasteRefused(false), NOTE_MS);
     };
     const unlisten = listen(recorder, memory, refused);
+    const unwatch = watchTranslation((what, pageMs) => recorder.record(what, pageMs));
     recording.current = { recorder, memory };
     show(recorder, memory, partRef.current);
     return () => {
       unlisten();
+      unwatch();
       clearTimeout(note);
       recording.current = null;
       flushInputs(recorder, memory);

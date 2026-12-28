@@ -9,7 +9,9 @@
 // the page, answers and pastes; a paste from outside the test is refused;
 // and where they were (step 3.5b): every part shown, the review too, every
 // question opened, and the device's screen once per browser; and which
-// paragraphs of a long text stayed on screen (step 3.5c).
+// paragraphs of a long text stayed on screen (step 3.5c). The page asks
+// browsers not to translate it, and a translation that happens anyway is
+// recorded with its end (owner, 2026-12-28).
 import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { type AnonymousPage, createStudent, logInAs, nameOf } from "./accounts.ts";
@@ -285,6 +287,8 @@ interface Recorded {
   para_to: number | null;
   input_type: string | null;
   input_stats: InputStats | null;
+  translated_to: string | null;
+  detected_by: string | null;
 }
 
 /** How a field's text arrived, as an `input_stats` event counts it. */
@@ -404,6 +408,78 @@ test("the runner records leaving, pastes and answers; a refused paste is a signa
     flag.getByText(`A paste of ${outside.length} characters from outside was refused`),
   ).toBeVisible();
   await expect(flag.getByRole("blockquote")).toHaveText(outside);
+});
+
+test("the page asks not to be translated, and a translation and its end are recorded", async ({
+  page,
+  anonymousPage,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const username = nameOf("olena", testInfo);
+  const title = nameOf("Runner translation", testInfo);
+  const studentId = await createStudent(page, username, PASSWORD);
+  const testId = await giveTest(page, title, studentId, 3 * HOUR_MS);
+  const student = await logInStudent(anonymousPage, username);
+  await startTest(student, title);
+  const markers = await student.evaluate(() => ({
+    translate: document.documentElement.translate,
+    notranslate: document.documentElement.classList.contains("notranslate"),
+    google: document.querySelector('meta[name="google"]')?.getAttribute("content"),
+  }));
+  expect(markers).toEqual({ translate: false, notranslate: true, google: "notranslate" });
+
+  // What Chrome does: its class on <html>, then the target language.
+  const appLang = await student.evaluate(() => document.documentElement.lang);
+  await student.evaluate(() => {
+    document.documentElement.classList.add("translated-ltr");
+    document.documentElement.lang = "ru";
+  });
+  await student.getByRole("radio", { name: /Closed/ }).click();
+  await student.evaluate((lang) => {
+    document.documentElement.classList.remove("translated-ltr");
+    document.documentElement.lang = lang;
+  }, appLang);
+  // Another translator that only replaces the text: the hidden sentence.
+  await student.evaluate(() => {
+    const sentinel = document.querySelector("[data-translation-sentinel]");
+    if (sentinel) {
+      sentinel.textContent = "Прочитайте текст и ответьте на вопросы.";
+    }
+  });
+  await student.waitForTimeout(1500);
+  await student.evaluate(() => {
+    const sentinel = document.querySelector("[data-translation-sentinel]");
+    if (sentinel) {
+      sentinel.textContent = "Read the text and answer the questions.";
+    }
+  });
+
+  const translation = async () =>
+    (await recordedEvents(page, testId, studentId)).filter(
+      (event) => event.kind === "translated" || event.kind === "untranslated",
+    );
+  await expect
+    .poll(async () => (await translation()).map((event) => event.kind), { timeout: 30_000 })
+    .toEqual(["translated", "untranslated", "translated", "untranslated"]);
+  const [byClass, , bySentinel] = await translation();
+  expect([byClass?.detected_by, byClass?.translated_to]).toEqual(["class,lang", "ru"]);
+  expect([bySentinel?.detected_by, bySentinel?.translated_to]).toEqual(["sentinel", null]);
+  const all = await recordedEvents(page, testId, studentId);
+  const kinds = all.map((event) => event.kind);
+  expect(kinds.indexOf("answer"), "the answer came while translated").toBeGreaterThan(
+    kinds.indexOf("translated"),
+  );
+  expect(kinds.indexOf("answer")).toBeLessThan(kinds.indexOf("untranslated"));
+
+  await page.goto(`/teacher/tests/${testId}/results`);
+  await page.getByRole("link", { name: username }).click();
+  await page.getByRole("button", { name: /Everything recorded/ }).click();
+  await expect(
+    page.getByText(
+      "The browser translated the page into ru: answers given while it is translated do not count",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("The page is back in English")).toHaveCount(2);
 });
 
 test("the runner records every part shown, the questions opened and the device once", async ({
