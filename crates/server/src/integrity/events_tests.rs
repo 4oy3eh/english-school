@@ -78,6 +78,14 @@ fn batch(events: Vec<EventInput>) -> Batch {
     }
 }
 
+/// A bare event of `kind` on item 7.
+fn on_item(kind: Kind) -> EventInput {
+    EventInput {
+        item_id: Some(7),
+        ..bare(kind)
+    }
+}
+
 /// An event of every kind, each with what its kind needs.
 fn one_of_each() -> Vec<EventInput> {
     vec![
@@ -89,10 +97,7 @@ fn one_of_each() -> Vec<EventInput> {
         bare(Kind::Visible),
         bare(Kind::Blur),
         bare(Kind::Focus),
-        EventInput {
-            item_id: Some(7),
-            ..bare(Kind::Answer)
-        },
+        on_item(Kind::Answer),
         EventInput {
             item_id: Some(7),
             chars: Some(30),
@@ -116,10 +121,7 @@ fn one_of_each() -> Vec<EventInput> {
         },
         // The review screen.
         bare(Kind::Part),
-        EventInput {
-            item_id: Some(7),
-            ..bare(Kind::Open)
-        },
+        on_item(Kind::Open),
         device_info(),
         EventInput {
             model: Some("Pixel 7".to_owned()),

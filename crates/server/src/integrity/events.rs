@@ -362,6 +362,12 @@ const NOTHING: Fields = Fields {
     translation: Need::Absent,
 };
 
+/// The fields of a `translated`: what showed it, the language optional.
+const TRANSLATED: Fields = Fields {
+    translation: Need::Required,
+    ..NOTHING
+};
+
 /// The fields of `kind`.
 const fn fields_of(kind: Kind) -> Fields {
     use Need::{Optional, Required};
@@ -412,10 +418,7 @@ const fn fields_of(kind: Kind) -> Fields {
             stats: Required,
             ..NOTHING
         },
-        Kind::Translated => Fields {
-            translation: Required,
-            ..NOTHING
-        },
+        Kind::Translated => TRANSLATED,
     }
 }
 
