@@ -3,6 +3,20 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — MCP: Writing, saves, devices and every event
+
+- `behaviour_timeline` gains the last reports of the `integrity-review`
+  skill's `review.py`: `writing` (each Writing text from its saves: speed,
+  the largest insert, deletions, the keyboard's counts and every pause
+  placed in the text), `replay` (every save of one answer, or of every
+  answer, with the text at each pause), `devices` (each browser of the
+  attempt: screen, model, page loads, and the other attempts taken on it)
+  and `timeline` (every event with its gap and the part on screen). The
+  default gives all but `replay` and `timeline`, which stop at 300 lines
+  and count the rest. The student's texts in them come fenced.
+- The skill reviews from MCP alone on this app. `export.sh` and
+  `review.py` stay for the exam server, whose build is older.
+
 ## 2026-12-29 — MCP: Listening answers against their clues
 
 - The app stores when each Listening answer is heard (migration 0040),
