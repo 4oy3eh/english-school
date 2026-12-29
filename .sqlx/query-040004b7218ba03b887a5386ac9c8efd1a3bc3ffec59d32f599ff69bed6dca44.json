@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT s.id AS \"id!\",\n                  COALESCE(s.stimulus->>'asset_id', s.stimulus->'audio'->>'asset_id') AS \"recording!\"\n           FROM exam_attempts a JOIN exam_sections s ON s.version_id = a.version_id\n           WHERE a.id = ANY($1) AND s.skill = 'listening'\n             AND s.stimulus->>'kind' IN ('audio_asset', 'matching_pool')\n             AND COALESCE(s.stimulus->>'asset_id', s.stimulus->'audio'->>'asset_id') IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_sections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "recording!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "040004b7218ba03b887a5386ac9c8efd1a3bc3ffec59d32f599ff69bed6dca44"
+}

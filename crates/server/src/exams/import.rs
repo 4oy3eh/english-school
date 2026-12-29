@@ -21,6 +21,7 @@ use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::{
+    clues::{StoredClues, read_clues, store_clues},
     content::{Level, ReportedSkill, Skill, Stimulus, to_text},
     item::Item,
     papers::{MinutesError, Paper, PaperMinutes, initial_minutes, papers_of},
@@ -89,6 +90,9 @@ pub struct Imported {
     pub items: usize,
     /// Number of copied pictures and recordings.
     pub assets: usize,
+    /// Listening items given clue times from the exam folder's
+    /// `assets-src/listening-clues.json` ([`super::clues`]); 0 without one.
+    pub clues: usize,
     /// Uploaded files the exam does not refer to, by name; always empty for
     /// a folder, which may hold the files of several exams.
     pub unused: Vec<String>,
@@ -157,11 +161,14 @@ pub async fn import_exam(
 }
 
 /// [`import_exam`] in `transaction`, for the caller to commit with what
-/// else it writes.
+/// else it writes. The clue file `assets-src/listening-clues.json` next to
+/// `file`, when there is one, gives the Listening items their clue times
+/// ([`super::clues`]).
 ///
 /// # Errors
 ///
-/// Fails when `file` cannot be read, and as [`stage_text`] does.
+/// Fails when `file` cannot be read, as [`stage_text`] does, and when the
+/// clue file is refused ([`super::clues::store_clues`]).
 pub async fn stage_exam(
     transaction: &mut Transaction<'_, Postgres>,
     file: &Path,
@@ -171,7 +178,23 @@ pub async fn stage_exam(
         .await
         .map_err(|error| ImportError::File(file.to_owned(), error))?;
     let folder = file.parent().unwrap_or(Path::new(".")).join("assets");
-    stage_text(transaction, &text, AssetFiles::Folder(&folder), assets_dir).await
+    let mut staged =
+        stage_text(transaction, &text, AssetFiles::Folder(&folder), assets_dir).await?;
+    let stored = match read_clues(file).await {
+        Ok(Some(clues)) => store_clues(transaction, staged.imported.id, &clues).await,
+        Ok(None) => Ok(StoredClues::default()),
+        Err(error) => Err(error),
+    };
+    match stored {
+        Ok(stored) => {
+            staged.imported.clues = stored.items;
+            Ok(staged)
+        }
+        Err(error) => {
+            staged.discard().await;
+            Err(error)
+        }
+    }
 }
 
 /// Imports the exam in `text` as a draft and copies the files it refers to
@@ -262,6 +285,7 @@ pub async fn stage_text(
             sections: exam.sections.len(),
             items,
             assets: copies.len(),
+            clues: 0,
             unused: unused_files(files, &names),
         },
         copies,

@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ci.heard_key, ci.recording, ci.recording_ms, ci.number, ci.choices,\n                  ci.confidence, c.hearing, c.start_ms, c.end_ms\n           FROM listening_clue_items ci JOIN listening_clues c ON c.item_id = ci.item_id\n           WHERE ci.heard_key = ANY($1)\n           ORDER BY ci.item_id, c.start_ms",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "heard_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "heard_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "recording",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "recording"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "recording_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "recording_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "choices",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "choices"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "confidence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listening_clue_items",
+            "name": "confidence"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "hearing",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "listening_clues",
+            "name": "hearing"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "start_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "listening_clues",
+            "name": "start_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "end_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "listening_clues",
+            "name": "end_ms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "520bdddf2562e5475df8bac7f56f75ef4089865cc179d0c37616b073a5275c33"
+}

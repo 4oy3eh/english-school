@@ -120,6 +120,7 @@ fn attempt(items: &[i64], events: Vec<Placed>, seen: &[(i64, i64)], right: &[i64
         events,
         seen: seen.iter().copied().collect(),
         marks: marks(items, right),
+        ..Attempt::default()
     }
 }
 
@@ -135,6 +136,7 @@ fn data(items: HashMap<i64, Item>, attempts: Vec<(i64, Attempt)>) -> Data {
         texts: HashMap::new(),
         attempts: attempts.into_iter().collect::<BTreeMap<_, _>>(),
         answers: HashMap::new(),
+        ..Data::default()
     }
 }
 

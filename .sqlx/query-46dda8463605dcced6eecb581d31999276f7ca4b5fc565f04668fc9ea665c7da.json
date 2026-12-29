@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.attempt_id, r.item_id, r.pos, r.del, r.ins,\n                  (extract(epoch FROM r.at) * 1000)::bigint AS \"at!\"\n           FROM answer_revisions r\n           JOIN exam_items i ON i.id = r.item_id\n           JOIN exam_sections s ON s.id = i.section_id\n           WHERE r.attempt_id = ANY($1) AND s.skill = 'listening'\n           ORDER BY r.attempt_id, r.item_id, r.revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "answer_revisions",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "answer_revisions",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pos",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "answer_revisions",
+            "name": "pos"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "del",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "answer_revisions",
+            "name": "del"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ins",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "answer_revisions",
+            "name": "ins"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "46dda8463605dcced6eecb581d31999276f7ca4b5fc565f04668fc9ea665c7da"
+}

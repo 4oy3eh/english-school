@@ -9,6 +9,8 @@
 //! - [`away`], [`parts`], [`returns`], [`pace`], [`window`],
 //!   [`translated`]: the reports `away`, `parts`, `returns`, `pace`,
 //!   `where` and `translated` of `review.py`;
+//! - [`listening`]: each Listening answer against its clues, the report
+//!   `listening` of `review.py`;
 //! - [`finished`]: the parts a student finished, for `inbox`;
 //! - [`screening`]: the signs each attempt of a test tripped, for the MCP
 //!   tool `integrity_flags`;
@@ -21,6 +23,7 @@
 pub mod away;
 mod clock;
 pub mod finished;
+pub mod listening;
 pub mod load;
 pub mod pace;
 pub mod parts;
@@ -85,6 +88,10 @@ pub struct Attempt {
     pub seen: HashMap<i64, i64>,
     /// Its marks by item.
     pub marks: HashMap<i64, Mark>,
+    /// The players' last states, by recording.
+    pub tracks: listening::Tracks,
+    /// The saves of each Listening answer in order, by item.
+    pub saves: HashMap<i64, Vec<listening::Save>>,
 }
 
 /// The attempt reviewed and its peers.
@@ -102,6 +109,10 @@ pub struct Data {
     pub attempts: BTreeMap<i64, Attempt>,
     /// The saved answers of the attempt reviewed, by item.
     pub answers: HashMap<i64, String>,
+    /// The recording each Listening part starts, by section.
+    pub recordings: HashMap<i64, String>,
+    /// The clues of each Listening item that has them, by item.
+    pub heard: HashMap<i64, listening::Heard>,
 }
 
 /// How many peers got a question right.

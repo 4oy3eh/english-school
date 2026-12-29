@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT attempt_id, section_id, phase, position_ms, plays_started,\n                  (extract(epoch FROM changed_at) * 1000)::bigint AS \"at!\"\n           FROM attempt_tracks WHERE attempt_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_tracks",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "section_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attempt_tracks",
+            "name": "section_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "phase",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "attempt_tracks",
+            "name": "phase"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "position_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "attempt_tracks",
+            "name": "position_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plays_started",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "attempt_tracks",
+            "name": "plays_started"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c31797b70e567a67ff806b1ec2d531460a952de20f276eafbd0c305267cca7f7"
+}

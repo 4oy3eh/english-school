@@ -1,5 +1,7 @@
 //! `import_exam_draft`, `edit_exam_draft` and `compose_exam_draft`: Claude
-//! Code's level 2 writes (`docs/MCP.md`, groups D and E). They make and
+//! Code's level 2 writes (`docs/MCP.md`, groups D and E); and
+//! `import_listening_clues`, an exam's Listening clue times, which only the
+//! integrity review reads (step 12). They make and
 //! change **drafts only**: an exam imported from the content folder or
 //! composed of bank sections is a draft, and an edit goes to the exam's
 //! draft, made from its current version when it has none, as the editor
@@ -10,6 +12,7 @@
 //! is never undone: the teacher edits, discards or deletes a draft in the
 //! app, and Claude Code can edit it again.
 
+mod clues;
 mod compose;
 mod edit;
 mod import;
@@ -26,6 +29,7 @@ use super::changes::{
 };
 use crate::ai::jobs::MAX_MODEL_ID;
 
+pub use clues::run as import_listening_clues;
 pub use compose::run as compose_exam_draft;
 pub use edit::run as edit_exam_draft;
 pub use import::run as import_exam_draft;
@@ -59,11 +63,39 @@ pub struct ImportAnswer {
     pub items: usize,
     /// Pictures and recordings copied.
     pub assets: usize,
+    /// Listening questions given clue times from the folder's
+    /// `assets-src/listening-clues.json`; 0 without one.
+    pub clues: usize,
     /// What stops the draft from being published, with where it is; empty
     /// when the teacher can publish it after the preview.
     pub problems: Vec<ProblemView>,
     /// The teacher's preview, where the draft is checked and published.
     pub preview: String,
+}
+
+/// The input of `import_listening_clues`.
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CluesParams {
+    /// Your exact model id, as your system prompt names it.
+    pub model_id: String,
+    /// The exam's folder in the content folder's `exams`, by its name only,
+    /// never a path; its exam must be in the bank.
+    pub folder: String,
+}
+
+/// The answer of `import_listening_clues`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CluesAnswer {
+    /// The exam in the bank.
+    pub exam_id: i64,
+    /// The journal's change.
+    pub change_id: i64,
+    /// Questions given clues, counted once per version of the exam.
+    pub items: usize,
+    /// Clue moments stored.
+    pub clues: usize,
+    /// Questions whose clues were there before and were replaced.
+    pub replaced: usize,
 }
 
 /// The input of `edit_exam_draft`.

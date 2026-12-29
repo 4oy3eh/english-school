@@ -1,8 +1,9 @@
 //! Reading what the reports need from the database: the attempt reviewed,
 //! its peers (the other attempts of its test and the attempts of other
 //! tests that share questions with it by content), their items, events,
-//! first views and marks; and the parts finished and not reviewed of a
-//! test, for `inbox`. The same tables `export.sh` exported.
+//! first views and marks, their Listening (`listening::load`); and the
+//! parts finished and not reviewed of a test, for `inbox`. The same tables
+//! `export.sh` exported.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -12,6 +13,7 @@ use super::{
     Data, Item, Mark,
     clock::place,
     finished::{Reviewed, finished, unreviewed},
+    listening,
 };
 use crate::{
     attempts::{
@@ -80,6 +82,7 @@ async fn fill(
         data.attempts.entry(id).or_default().events = placed;
     }
     read_marks(connection, &ids, &mut data).await?;
+    listening::load::read(connection, &ids, &mut data).await?;
     Ok(data)
 }
 
