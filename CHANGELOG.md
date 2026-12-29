@@ -3,6 +3,14 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — Skill: the review page knows B2 First
+
+- `student-review` converts B2 First marks too (`"exam": "b2-first"`,
+  also for Schools): Cambridge's 2019 points, 122–190, Grades A, B, C and
+  B1. `scripts/scale.py` keeps per exam its tables, level names, the bar's
+  span, ticks and bands, and the footer note; `build.py` draws from them.
+  `scale.md` adds the B2 table and its sources.
+
 ## 2026-12-29 — Skill: a review page for each student
 
 - The `student-review` skill (`.claude/skills/student-review/`): a

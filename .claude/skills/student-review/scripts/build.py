@@ -2,7 +2,8 @@
 
 Run: python -I build.py <manifest.json> <output dir>
 
-The manifest names the exam, the line above each name and the students:
+The manifest names the exam (a key of `scale.EXAMS`: "c1-advanced" or
+"b2-first"), the line above each name and the students:
 
     {
       "exam": "c1-advanced",
@@ -36,7 +37,7 @@ FONT_DIR = Path(
 )
 sys.path.insert(0, str(HERE))
 
-from scale import average, level, to_scale  # noqa: E402
+from scale import EXAMS, average, level, to_scale  # noqa: E402
 
 try:
     import markdown
@@ -54,8 +55,6 @@ PAPERS = [
     ("writing", "Writing"),
     ("listening", "Listening"),
 ]
-LOW, HIGH = 130.0, 210.0
-TICKS = [(142, "142"), (160, "B2"), (180, "C1"), (193, "B"), (200, "C2")]
 UNICODE_RANGES = {
     "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212",
     "cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116",
@@ -98,33 +97,49 @@ def font_faces() -> str:
     return "\n".join(rules)
 
 
-def position(score: float) -> float:
-    """Place a scale score on the bar as a percentage of its width.
+def position(exam: str, score: float) -> float:
+    """Place a scale score on the exam's bar as a percentage of its width.
 
     Args:
+        exam: The exam's key in `scale.EXAMS`.
         score: A scale score.
 
     Returns:
         The left offset in percent.
     """
-    return max(0.0, min(100.0, (score - LOW) / (HIGH - LOW) * 100))
+    low, high = EXAMS[exam].span
+    return max(0.0, min(100.0, (score - low) / (high - low) * 100))
 
 
-def bar(score: float | None) -> str:
+def below_floor(exam: str) -> str:
+    """Name a paper below the exam's scale.
+
+    Args:
+        exam: The exam's key in `scale.EXAMS`.
+
+    Returns:
+        The label, such as "ниже 142".
+    """
+    return f"ниже {EXAMS[exam].floor:.0f}"
+
+
+def bar(exam: str, score: float | None) -> str:
     """Draw one scale bar with the level ticks and the student's marker.
 
     Args:
-        score: The scale score, or None below the 142 floor.
+        exam: The exam's key in `scale.EXAMS`.
+        score: The scale score, or None below the exam's floor.
 
     Returns:
         HTML text.
     """
     ticks = "".join(
-        f'<span class="tick" style="left:{position(value):.1f}%"><i>{label}</i></span>' for value, label in TICKS
+        f'<span class="tick" style="left:{position(exam, value):.1f}%"><i>{label}</i></span>'
+        for value, label in EXAMS[exam].ticks
     )
-    shown = LOW + 2 if score is None else score
-    label = "ниже 142" if score is None else f"{score:.0f}"
-    marker = f'<span class="mark" style="left:{position(shown):.1f}%"><b>{label}</b></span>'
+    shown = EXAMS[exam].span[0] + 2 if score is None else score
+    label = below_floor(exam) if score is None else f"{score:.0f}"
+    marker = f'<span class="mark" style="left:{position(exam, shown):.1f}%"><b>{label}</b></span>'
     return f'<div class="bar" role="img" aria-label="Шкала Cambridge: {label}">{ticks}{marker}</div>'
 
 
@@ -145,8 +160,10 @@ def score_rows(exam: str, work: dict) -> tuple[str, list[float | None]]:
         awarded, maximum = marks[key]["awarded"], marks[key]["max"]
         scale = to_scale(exam, key, awarded)
         scores.append(scale)
-        text = "ниже 142" if scale is None else f"~{scale:.0f}: {level(scale)}"
-        rows.append(f"<tr><th>{name}</th><td>{awarded:g}/{maximum:g}</td><td>{text}</td><td>{bar(scale)}</td></tr>")
+        text = below_floor(exam) if scale is None else f"~{scale:.0f}: {level(exam, scale)}"
+        rows.append(
+            f"<tr><th>{name}</th><td>{awarded:g}/{maximum:g}</td><td>{text}</td><td>{bar(exam, scale)}</td></tr>"
+        )
     return "".join(rows), scores
 
 
@@ -161,13 +178,20 @@ def score_block(exam: str, work: dict) -> str:
         HTML text.
     """
     rows, scores = score_rows(exam, work)
-    overall = average(scores)
+    overall = average(exam, scores)
     total = (
         f'<tr class="total"><th>Среднее</th><td>{work["total"]["awarded"]:g}/{work["total"]["max"]:g}</td>'
-        f"<td>~{overall:.0f}: {level(overall)}</td><td>{bar(overall)}</td></tr>"
+        f"<td>~{overall:.0f}: {level(exam, overall)}</td><td>{bar(exam, overall)}</td></tr>"
     )
-    head = "<thead><tr><th>Часть</th><th>Баллы</th><th>Шкала Cambridge</th><th>142 — 210</th></tr></thead>"
-    return f'<div class="table scores"><table>{head}<tbody>{rows}{total}</tbody></table></div>'
+    definition = EXAMS[exam]
+    head = (
+        "<thead><tr><th>Часть</th><th>Баллы</th><th>Шкала Cambridge</th>"
+        f"<th>{definition.floor:.0f} — {definition.top:.0f}</th></tr></thead>"
+    )
+    bands = "".join(
+        f"--band{index}:{position(exam, value):.1f}%;" for index, value in enumerate(definition.bands, start=1)
+    )
+    return f'<div class="table scores" style="{bands}"><table>{head}<tbody>{rows}{total}</tbody></table></div>'
 
 
 def normalise(source: str) -> str:
@@ -214,7 +238,9 @@ def render(exam: str, eyebrow: str, entry: dict, base: Path, css: str) -> str:
     body = body.replace("<p>{{scores}}</p>", score_block(exam, work))
     body = body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
     body = body.replace("<del>", '<del aria-label="ошибка">')
-    return TEMPLATE.format(name=html.escape(work["username"]), eyebrow=html.escape(eyebrow), css=css, body=body)
+    return TEMPLATE.format(
+        name=html.escape(work["username"]), eyebrow=html.escape(eyebrow), css=css, body=body, note=EXAMS[exam].note
+    )
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -235,8 +261,8 @@ TEMPLATE = """<!DOCTYPE html>
 {body}
 <footer>
 <p>Перевод баллов в шкалу Cambridge приблизительный. Он сделан по официальной таблице Cambridge
-для пробных тестов (2019), но наш тест не официальный пробник. Speaking мы не сдавали, поэтому
-среднее посчитано по четырём частям. Зона 177–183 у Cambridge считается пограничной.</p>
+для пробных тестов (2019), а сдавали мы тест не в экзаменационном центре. Speaking мы не сдавали,
+поэтому среднее посчитано по четырём частям. {note}</p>
 </footer>
 </main>
 </body>
