@@ -749,7 +749,7 @@ The owner's requests as chains:
 The owner's idea (2026-12-27): Claude studies a student's work, sees what
 the student got wrong and why, and leaves an explanation (and later a
 card), so that in lessons and homework the student gets the answer to
-that mistake. Split in three, each with one job:
+that mistake. Split in four, each with one job:
 
 1. **A skill finds the mistakes** (`mistake-analysis`, written in step 10):
    the method. It reads `student_tests` and `student_work`, groups the
@@ -766,6 +766,26 @@ that mistake. Split in three, each with one job:
    took a test → a draft deck. TODO: cards from tests and from mistakes
    are not built yet, and creating a deck now gives it to the students at
    once, so a draft deck comes first.
+4. **A review page per student** (owner, 2026-12-29): a detailed review
+   of one test addressed to the student (level on the Cambridge scale,
+   time per part, each mistake with its trap and a lifehack, Writing
+   subscale by subscale). The method is the `student-review` skill,
+   written after the first C1 group was reviewed by hand; today it builds
+   the pages in the scratchpad and saves them in the private content
+   repository. Two tools would let an agent do it through MCP alone:
+   - **`review_page_data`** (level 0): test, student → marks per part with
+     the scale score, time per part against the norm and the group median,
+     and per wrong answer its history (every save with its time, right
+     changed to wrong marked), fake answers (`?`, `.`), letters repeated
+     where each option is used once, the Listening answer against its
+     clue, the attempt's start against the assignment's close. Replaces
+     the read-only SQL on `answer_revisions`, `exam_attempts` and
+     `assignments`. Status: planned (TODO).
+   - **`propose_review_page`** (level 2): a student, a test and the page →
+     a draft the teacher reads and approves before the student sees it in
+     the app (rule 1). Journalled; `undo_action` withdraws it while
+     unapproved. Status: planned (TODO); until then the owner hands the
+     page over.
 
 An explanation is per item today. One per topic (a grammar point shown
 wherever it comes up) is a new kind of content: later (owner,
@@ -833,6 +853,10 @@ channel: the lesson room has one, a test page may need one.
 
 - Cards for a student or for everyone who took a test, and other card
   work: after cards from tests and mistakes exist (`propose_cards`).
+- A review page per student through MCP alone (group F, 4):
+  `review_page_data` for the data the `student-review` skill reads by SQL
+  today, `propose_review_page` for a draft page the teacher approves before
+  the student sees it in the app.
 
 ## Ideas from Claude (for the owner to decide)
 
