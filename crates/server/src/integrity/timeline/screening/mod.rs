@@ -19,7 +19,8 @@
 //!   attempt;
 //! - `writing`: a long text with no pause and no revising;
 //! - `listening`: answers against their clues (before them, far after the
-//!   recording, changed late) and a recording never played.
+//!   recording, changed late) and a recording never played;
+//! - `translated`: the page translated by the browser.
 
 mod answers;
 mod chance;
@@ -29,6 +30,7 @@ mod listening;
 pub mod load;
 mod parts;
 mod silence;
+mod translated;
 mod writing;
 
 #[cfg(test)]
@@ -118,6 +120,7 @@ pub fn screen(data: &Data, extra: &Extra) -> Vec<Flag> {
     chance::check(data, extra, &mut flags);
     writing::check(data, extra, &mut flags);
     listening::check(data, &mut flags);
+    translated::check(data, &mut flags);
     flags.sort_by_key(|flag| std::cmp::Reverse(flag.tier));
     flags
 }

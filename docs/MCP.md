@@ -487,12 +487,11 @@ reading the answers and recording the decision go through MCP tools.
   | `faster_than_native` | annul for a text a native reads in a minute or more, else suspicion | a long text read above 238 words a minute (Brysbaert 2019), 80 %+ right |
   | `burst_after_silence` | annul | 120 s with no event, then 5+ first answers each within 10 s, at most one wrong (how many of them most peers got wrong is given) |
   | `shared_rare_wrong` | annul | 3+ wrong answers identical with one other attempt, each given by at most a fifth of the 4+ attempts answering (never a popular distractor), with who answered first |
+  | `page_translated` | annul when a question was answered while the page was translated (those answers named, to annul); else suspicion (owner, 2026-12-29) | any translation of the page by the browser (the events exist only since the app asks translators not to translate, so the student turned it on): how many, the seconds in all, how many never turned back |
 
 - **Not built, and why**: Listening answers before or far from their
   clue (built in step 12); a page
-  translated (not recorded yet; the runner will refuse automatic
-  translation and catch Chrome's and Edge's `translated-ltr` class, a
-  separate change); traps answered right (no item says which option is
+  translated (built as `page_translated`, 2026-12-29); traps answered right (no item says which option is
   a trap); a second device (the rules' `device_changed` already flags it,
   and the devices are checked in the review, step 13); a short insert
   (a phone keyboard's suggestion or dictation replaces a word the same
