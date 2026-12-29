@@ -3,6 +3,19 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — MCP: `behaviour_timeline` fixed after real attempts
+
+- `listening` lists and counts the answers under a recording with no
+  start (`answered_no_start`, `no start N` in the part, `all` and
+  `summary`, with the chance of guessing). They were missing, so two
+  attempts answered with no audio showed it only in `parts`.
+- `replay` without `item` lists the Writing answers and names the others
+  with their item ids; one-letter choices no longer take its lines. With
+  `part`, it lists that part's answers.
+- `replay`, `timeline` and the window list at most 200 lines, not 300,
+  to stay within Claude Code's output limit. The new parameter `skip`
+  reads on.
+
 ## 2026-12-29 — Skill: a review page for each student
 
 - The `student-review` skill (`.claude/skills/student-review/`): a

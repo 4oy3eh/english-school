@@ -102,7 +102,10 @@ After the exam days the owner set this order. One PR each, a session each.
    built (2026-12-28 and 29): `integrity_flags`, the Listening clues, and
    the last reports of `review.py` (`writing`, `replay`, `devices`,
    `timeline`) in `behaviour_timeline`; `page_translated` in
-   `integrity_flags` (2026-12-29).
+   `integrity_flags` (2026-12-29). Checked on real attempts (2026-12-29):
+   `listening` counts answers with no recording start, `replay` lists the
+   Writing by default, the long lists stop at 200 lines and `skip` reads
+   on.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),
