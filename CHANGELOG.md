@@ -3,6 +3,31 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — MCP: Listening answers against their clues
+
+- The app stores when each Listening answer is heard (migration 0040),
+  from the content folder's `assets-src/listening-clues.json`, made with
+  the exam by the content repository's `tools/listening_clues.py`.
+  `import_exam_draft`, the bank's content folder and `server
+  import-exam` store them with a new exam. The new MCP tool
+  `import_listening_clues` stores them for an exam already in the bank,
+  replacing the old ones. It is journalled and never undone. A clue file
+  that names a question or a recording the exam lacks is refused. Only
+  the times are stored, never the words heard.
+- `behaviour_timeline` gains the report `listening`. It places each
+  answer before its clue, in time with it (up to 30 s after its end) or
+  far from it. It counts the answers during, right after, late and far
+  after the recording, with the chance of guessing them, and shows the
+  batches entered after the end with what would make each a sign. A
+  copied test and a key widened later find the clues by what the
+  question asks.
+- `integrity_flags` gains four Listening signs: `before_clue` (annul),
+  `far_right` (annul), `never_played` (annul, unless the recording was
+  played to the class aloud) and `changed_after` (suspicion, never
+  annul, R24 amended).
+- The `integrity-review` skill reads Listening from MCP. `review.py
+  listening` stays for exports from an older app.
+
 ## 2026-12-29 — Integrity: the keyboard's own text is no longer flagged
 
 - A keyboard's text of 12+ characters that is on the page or in a field

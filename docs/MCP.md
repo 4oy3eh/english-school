@@ -489,7 +489,7 @@ reading the answers and recording the decision go through MCP tools.
   | `shared_rare_wrong` | annul | 3+ wrong answers identical with one other attempt, each given by at most a fifth of the 4+ attempts answering (never a popular distractor), with who answered first |
 
 - **Not built, and why**: Listening answers before or far from their
-  clue (the clue times are in the content folder, step 12); a page
+  clue (built in step 12); a page
   translated (not recorded yet; the runner will refuse automatic
   translation and catch Chrome's and Edge's `translated-ltr` class, a
   separate change); traps answered right (no item says which option is
@@ -499,6 +499,54 @@ reading the answers and recording the decision go through MCP tools.
   way); text the student copied inside the test and pasted back is an
   allowed `paste`, never a sign, and so is the test's own text put in by
   the keyboard (a `paste` with `input_type`, since 2026-12-29).
+
+## Step 12: what was found (2026-12-29)
+
+- **Clues found by what the question asks.** A clue file names the exam
+  file's ids, so the import stores the clues with those items, for every
+  version of the exam. The timeline finds an item's clues by its prompt,
+  picture and options without the id or the key (`heard_key`, as
+  `review.py` matched them) under the same recording. Another group's copy
+  of the Listening and a key widened later find them, and none of the
+  places that copy items needed a change. The six clue files of the
+  content folder matched every Listening item of their exams, all
+  recordings included, with no two questions asking the same.
+
+- **Exams in the bank before step 12** (all six with a clue file) get
+  their clues with `import_listening_clues` (owner, 2026-12-29), which is
+  journalled, never undone, and replaces the exam's clues when called
+  again. A CLI command beside the running server would have needed a
+  second embedded Postgres, and an import at start would be hidden work.
+  `import_exam_draft`, the bank's content folder and `server import-exam`
+  store the clues with a new exam. A clue file that names a question or a
+  recording the exam lacks, or a time outside its recording, refuses the
+  import. Only the times are stored, never the words heard.
+
+- **An answer's history comes from its saves.** `answer_events` holds an
+  exam answer once, when it is graded, so "the answer that stood when the
+  recording ended" is replayed from `answer_revisions`. A right final
+  answer counts as changed late when the answer standing at the
+  recording's end was a different one, or when a different one was
+  replaced more than 120 s after the last clue before the change.
+
+- **A play's start** comes from the player's last state
+  (`attempt_tracks`), as in `review.py`: the change minus the position
+  while it plays or is stopped, the end minus the length once it ended. A
+  stop and a resume after a reload shift the earlier answers, and the
+  `before_clue` evidence says so.
+
+- **The signs** (each threshold a named constant in
+  `integrity/timeline/screening/listening.rs`):
+
+  | Code | Tier | Trips when |
+  |---|---|---|
+  | `before_clue` | annul | 3+ right answers before their first clue, a written one among them or a chance of guessing the choices below 1 % (R19, `listening.md`) |
+  | `far_right` | annul | 4+ right answers first given more than 120 s after their recording ended, more than the answers in time with their clue |
+  | `never_played` | annul | 3+ questions answered under a recording the student's player never started; the evidence names the false alarm of a recording played to the class aloud (owner, 2026-12-29) |
+  | `changed_after` | suspicion, never annul | a right answer changed late, as above (R24 amended) |
+
+  A batch entered after the part is not a sign by itself: the report shows
+  each batch with what would make it one, for the close inspection.
 
 ## Levels
 
@@ -636,7 +684,8 @@ the transport: Claude takes the job through group C instead of curl.
 
 | Tool | Lvl | In → out | Replaces | Status |
 |---|---|---|---|---|
-| `import_exam_draft` | 2 | folder name in the content folder → the draft and its preview link | the `class-test` skill's import by hand | built (step 8) |
+| `import_exam_draft` | 2 | folder name in the content folder → the draft and its preview link | the `class-test` skill's import by hand | built (step 8); with the folder's Listening clue times since step 12 |
+| `import_listening_clues` | 2 | folder name of an exam in the bank → its Listening clue times stored again, replacing the old ones | `review.py` reading the clue files beside the export | built (step 12, owner 2026-12-29) |
 | `edit_exam_draft` | 2 | exam, operations (set item, add, remove, reorder) → the draft | the editor's routes one by one | built (step 8): items and sections; an exam without a draft gets one |
 | `student_report_data` | 0 | test, student → what the `student-report` skill (PR #78) needs: marks per part, mistakes, Writing feedback, integrity notes | reading the work and results by hand | built (step 8): one student a call |
 
@@ -710,7 +759,7 @@ before Claude judges.
 | `flag_student` | flags | test, student, expect_name, part (or none: the whole attempt), the signs, each with its confidence (low, medium, high, never "certain") and evidence → the flags; no sign: reviewed and clean; again on the same part replaces its flags, a whole review replaces all | the skill's report as text | built (step 4a) |
 | `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | built (step 4a) |
 | `integrity_flags` | 0 | test, optional student or group → per attempt the signs it tripped, each with its tier (`suspicion`, `annul`), part, numbers and one line of evidence; one line per clean attempt | reading every attempt's events | built (step 11, owner 2026-12-28) |
-| `behaviour_timeline`: `listening` | 0 | test, student → each Listening answer against the moments its answer is heard (hearing, start, end): before the clue, in time, far, right or wrong, per part; and `integrity_flags` signs on it | `review.py listening` over an export | planned (step 12, owner 2026-12-28) |
+| `behaviour_timeline`: `listening` | 0 | test, student → each Listening answer against the moments its answer is heard (hearing, start, end): before the clue, in time, far, right or wrong, per part; and `integrity_flags` signs on it | `review.py listening` over an export | built (step 12, 2026-12-29) |
 | `behaviour_timeline`: `writing`, `devices`, `timeline` | 0 | test, student → the replay of a text's saves (pauses placed in the text, deletions, the largest insert), every browser of the attempt (screen, model, page loads, shared with another attempt), every event with its gap | `export.sh` and `review.py` | planned (step 13, owner 2026-12-28) |
 
 - **Claude's flags are their own rows** (`review_flags` under
@@ -802,12 +851,12 @@ None now. The owner is thinking of more tools; each is added here as
     (level 0, read only); the `integrity-review` skill starts with it and
     inspects closely only the flagged students. What was decided is under
     "Step 11: what was found".
-12. Planned (owner, 2026-12-28): the Listening clue times in the
+12. Built (2026-12-29): the Listening clue times in the
     database: per item its hearing, start and end, a new table imported
     from the content folder's `assets-src/listening-clues.json` with the
     exam (`import_exam_draft`, the importer) and copied with its items;
     `behaviour_timeline` gains a `listening` report (answers before, in
-    time with or far from their clue, against the 10 s window from the
+    time with or far from their clue, against the 30 s window from the
     clue's end, as `listening.md` says), and `integrity_flags` its signs
     (an answer before its clue; many right far from their clue; answers
     replaced after the recording ended a suspicion, never an annul), so

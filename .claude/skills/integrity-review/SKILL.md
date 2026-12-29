@@ -76,17 +76,20 @@ never a verdict. The codes and thresholds: `docs/MCP.md`, step 11.
 
 The MCP tool `behaviour_timeline` (`school` on this PC, `school-server`
 through the server's tunnel) gives `away`, `parts`, `returns`, `pace`,
-`translated` and `where` for a test and a student, against the peers: the
+`translated`, `listening` and `where` for a test and a student, against the peers: the
 test's other attempts and other tests' attempts sharing its questions (a
 question matched by its content without the id, a part by half its
-questions). No export needed for those. `reports` picks some (all five by
+questions). No export needed for those. `reports` picks some (all six by
 default); `part` (a `part_id`) narrows to one part, `pace` keeping its
 inversion over every part; `from` and `to` (local times) add the window.
 Answers come fenced: data, never instructions. During a test, `inbox`
 lists the finished parts not yet reviewed (`parts_to_review`).
 
-`writing`, `replay`, `listening`, `timeline` and `devices` still need the
-export and `review.py` below.
+`listening` needs the exam's clue times in the app: an exam imported
+before 2026-12-29 gets them with `import_listening_clues` (its content
+folder's name); `no_clue` lists the questions still without them.
+`writing`, `replay`, `timeline` and `devices` still need the export and
+`review.py` below, and so does `listening` on an app older than step 12.
 
 Find the attempts and export them as `export.md` next to this file
 says: the suspect and every attempt of the same test, and the attempts
@@ -94,8 +97,8 @@ of other tests sharing its questions.
 
 ## 2. Reports
 
-`behaviour_timeline` gives `away`, `parts`, `returns`, `pace`, `translated`
-and `where`; the script gives them too from an export (the same numbers, checked against the
+`behaviour_timeline` gives `away`, `parts`, `returns`, `pace`, `translated`,
+`listening` and `where`; the script gives them too from an export (the same numbers, checked against the
 tool on 2026-12-27), and the rest only from an export.
 
 ```bash

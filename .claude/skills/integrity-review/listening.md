@@ -1,8 +1,12 @@
 # Listening answers against their clues
 
-`review.py listening` prints each part's recording with its answers in
-seconds from its start, then, with the content repository cloned beside
-this one, every answer against its **clues**: the moments its answer is
+The MCP tool `behaviour_timeline` (report `listening`) gives the same
+numbers from the clue times stored in the app (`docs/MCP.md`, step 12),
+and `integrity_flags` its signs `before_clue`, `far_right`,
+`never_played` and `changed_after`. `review.py listening` prints each
+part's recording with its answers in seconds from its start, then, with
+the content repository cloned beside this one, every answer against its
+**clues**: the moments its answer is
 heard on each hearing (`h1`, `h2`, in the recording's own time).
 
 ## Where the clues come from
