@@ -13,9 +13,10 @@ use super::{
 };
 use crate::integrity::events::Kind;
 
-/// Most events listed, so an answer stays within Claude Code's limit; a
-/// longer window says how many more there were.
-pub const MAX_EVENTS: usize = 300;
+/// Most events listed, so an answer stays well within Claude Code's limit
+/// (300 came to about 20k of its 25k tokens); a longer window says how many
+/// more there were, read with `skip`.
+pub const MAX_EVENTS: usize = 200;
 
 /// The window.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -34,9 +35,12 @@ pub struct Window {
     /// before it was paragraphs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paragraphs_before: Option<Moment>,
-    /// Every event in the window but a device's info, at most 300.
+    /// Every event in the window but a device's info, at most 200.
     pub events: Vec<Moment>,
-    /// Events past the 300 listed.
+    /// Events left out by `skip`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub skipped: usize,
+    /// Events past the 200 listed: read them with `skip`.
     #[serde(skip_serializing_if = "is_zero")]
     pub more_events: usize,
     /// Seconds on screen per part (or `review`) within the window.
@@ -75,11 +79,8 @@ pub struct OnScreen {
 }
 
 /// Whether `count` is zero, to leave it out.
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde's `skip_serializing_if` passes the field by reference"
-)]
-const fn is_zero(count: &usize) -> bool {
+#[must_use]
+pub const fn is_zero(count: &usize) -> bool {
     *count == 0
 }
 
@@ -116,9 +117,10 @@ fn moment(data: &Data, event: &Placed) -> Moment {
     }
 }
 
-/// The window `from`..=`to` of the attempt reviewed.
+/// The window `from`..=`to` of the attempt reviewed, its first `skip`
+/// events left out.
 #[must_use]
-pub fn report(data: &Data, from: i64, to: i64) -> Window {
+pub fn report(data: &Data, (from, to): (i64, i64), skip: usize) -> Window {
     let events = data.events(data.attempt);
     let views_before = (events.iter()).rfind(|event| {
         matches!(event.kind, Kind::Para | Kind::Part | Kind::PageLoad) && event.at < from
@@ -128,7 +130,8 @@ pub fn report(data: &Data, from: i64, to: i64) -> Window {
     let inside: Vec<&Placed> = (events.iter())
         .filter(|event| from <= event.at && event.at <= to && !event.kind.is_summary())
         .collect();
-    let listed = (inside.iter().take(MAX_EVENTS))
+    let skipped = skip.min(inside.len());
+    let listed = (inside.iter().skip(skipped).take(MAX_EVENTS))
         .map(|event| moment(data, event))
         .collect();
     let mut on_screen: Vec<OnScreen> = Vec::new();
@@ -155,7 +158,8 @@ pub fn report(data: &Data, from: i64, to: i64) -> Window {
         part_at_start: data.screen_name(screen_at(events, from)),
         paragraphs_before,
         events: listed,
-        more_events: inside.len().saturating_sub(MAX_EVENTS),
+        skipped,
+        more_events: (inside.len() - skipped).saturating_sub(MAX_EVENTS),
         on_screen,
         away_s: tenth(seconds(away_between(events, from, to))),
     }
