@@ -143,8 +143,8 @@ by the AI), then:
   features of both);
 - **errors** in their own table, typed (grammar, word confusion such as
   *found / fund*, preposition, article, spelling);
-- **C1 upgrades** in a separate table: a plain phrase of the student → a
-  less common one. Leave them out where the student's vocabulary is already
+- **upgrades** to the next level (C1 for a B2 test, C2 for a C1 one) in a
+  separate table: a plain phrase of the student → a less common one. Leave them out where the student's vocabulary is already
   rich and the errors cost the marks: say so;
 - the **structure** of the task (essay, review, proposal, email) when it
   was missing.
@@ -202,8 +202,10 @@ blocked). Copy the pages and `src/` (bodies, manifest) into the content
 repository, add a line to its `students/README.md`, and ask the owner
 before committing there.
 
-Only C1 Advanced has a scale table now (`scale.md`). Another exam needs its
-own Cambridge conversion points in `scripts/scale.py` first.
+`scripts/scale.py` knows C1 Advanced (`c1-advanced`) and B2 First
+(`b2-first`, also for Schools); `scale.md` has their tables. Another exam
+needs its own Cambridge conversion points there first: the tables, the
+level names, the bar's span, ticks and bands, and the footer note.
 
 ## 9. Report to the owner
 
