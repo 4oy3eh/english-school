@@ -84,9 +84,15 @@ const fn is_zero(count: &usize) -> bool {
 }
 
 /// What `event` concerns, in words (`describe` of `review.py`).
-fn describe(data: &Data, event: &Placed) -> String {
+pub(super) fn describe(data: &Data, event: &Placed) -> String {
     match event.kind {
-        Kind::PageLoad => event.detail.clone(),
+        Kind::PageLoad | Kind::DeviceInfo => event.detail.clone(),
+        Kind::InputStats => {
+            let question = event.item_id.map(|item| data.question_name(item));
+            let counts = event.stats.map(|stats| super::writing::stats_text(&stats));
+            let parts: Vec<String> = [question, counts].into_iter().flatten().collect();
+            parts.join(" ")
+        }
         Kind::Part => data.screen_name(event.section_id.map_or(Screen::Review, Screen::Part)),
         Kind::Para => data.para_text(event.section_id, event.paras.unwrap_or_default()),
         Kind::Translated => super::translated::signs_text(event),

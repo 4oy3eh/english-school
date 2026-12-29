@@ -226,3 +226,34 @@ impl Data {
         format!("{part} {span} {starts}").trim_end().to_owned()
     }
 }
+
+/// A text on one line: line breaks as ¶ (`flat` of `review.py`).
+#[must_use]
+pub fn flat(text: &str) -> String {
+    text.replace('\r', "").replace('\n', "¶")
+}
+
+/// A piece of text for one line, line breaks as ¶, cut in the middle with
+/// … when longer than `limit` characters (`shown` of `review.py`).
+#[must_use]
+pub fn shown(text: &str, limit: usize) -> String {
+    let characters: Vec<char> = flat(text).chars().collect();
+    if characters.len() <= limit {
+        return characters.into_iter().collect();
+    }
+    let half = limit / 2;
+    let head: String = characters.iter().take(half).collect();
+    let tail: String = characters.iter().skip(characters.len() - half).collect();
+    format!("{head}…{tail}")
+}
+
+/// Characters `from..to` of `characters`, clamped to its length.
+#[must_use]
+pub fn piece(characters: &[char], from: usize, to: usize) -> String {
+    let to = to.min(characters.len());
+    characters
+        .get(from.min(to)..to)
+        .unwrap_or_default()
+        .iter()
+        .collect()
+}
