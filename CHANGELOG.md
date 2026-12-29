@@ -3,6 +3,15 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — MCP: `integrity_flags` flags a translated page
+
+- `integrity_flags` gains the sign `page_translated`: the browser
+  translated the test page. Questions answered while it was translated
+  make it an annul, with those questions named to annul; a translation
+  with no answer during it is a suspicion (owner). The events exist only
+  since the app asks translators not to translate its pages, so each one
+  was turned on by the student.
+
 ## 2026-12-29 — MCP: Writing, saves, devices and every event
 
 - `behaviour_timeline` gains the last reports of the `integrity-review`
