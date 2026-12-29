@@ -16,6 +16,7 @@ use serde::Serialize;
 use super::{
     Data,
     clock::away_between,
+    median,
     returns::FAST_WPM,
     seconds, tenth,
     text::{item_words, part_title, read_item, words},
@@ -151,18 +152,6 @@ impl Measured {
         (self.long && self.mostly_right())
             .then_some(self.wpm)
             .flatten()
-    }
-}
-
-/// The median of `values`; none when empty.
-fn median(values: &[f64]) -> Option<f64> {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let middle = sorted.len() / 2;
-    match sorted.len() {
-        0 => None,
-        length if length % 2 == 1 => sorted.get(middle).copied(),
-        _ => Some((sorted.get(middle - 1)? + sorted.get(middle)?) / 2.0),
     }
 }
 

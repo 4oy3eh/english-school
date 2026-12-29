@@ -7,7 +7,10 @@ use std::collections::HashMap;
 use serde::Serializer;
 use time::{Date, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset};
 
-use super::super::{events::Kind, read::RecordedEvent};
+use super::super::{
+    events::{InputStats, Kind},
+    read::RecordedEvent,
+};
 
 /// Longest part of a User-Agent kept in a page load's detail, as
 /// `review.py` prints it.
@@ -31,9 +34,12 @@ pub struct Placed {
     pub scripted: Option<bool>,
     /// A refused paste: its text, as the student pasted it (unfenced).
     pub refused_text: Option<String>,
-    /// A page load: the device id and the browser; an insert, or a
-    /// keyboard's paste of the test's own text: its input type; else empty.
+    /// A page load: the device id and the browser; a device's info: the
+    /// device id and its screen; an insert, or a keyboard's paste of the
+    /// test's own text: its input type; else empty.
     pub detail: String,
+    /// How the text of the item's field arrived (`input_stats`).
+    pub stats: Option<InputStats>,
     /// The page load it happened on.
     pub page: String,
     /// A move: the part shown, none for the review; paragraphs: their part.
@@ -84,6 +90,7 @@ pub fn place(events: &[RecordedEvent]) -> Vec<Placed> {
                 scripted: event.scripted,
                 refused_text: event.refused_text.clone(),
                 detail: detail(event),
+                stats: event.input_stats,
                 page: event.page.clone(),
                 section_id: event.section_id,
                 paras: event.para_from.zip(event.para_to),
@@ -96,13 +103,19 @@ pub fn place(events: &[RecordedEvent]) -> Vec<Placed> {
     placed
 }
 
-/// A page load's device and browser, else an insert's or a paste's input
-/// type.
+/// A page load's device and browser, a device's id and screen, else an
+/// insert's or a paste's input type.
 fn detail(event: &RecordedEvent) -> String {
     let device: String = (event.device.as_deref().unwrap_or_default())
         .chars()
         .take(DEVICE_CHARS)
         .collect();
+    if event.kind == Kind::DeviceInfo {
+        let size = (event.screen_w.zip(event.screen_h)).zip(event.dpr_pct);
+        let size = size.map(|((width, height), ratio)| (width, height, ratio));
+        let screen = screen_text(size, event.model.as_deref());
+        return format!("{device} {screen}").trim().to_owned();
+    }
     let agent: String = (event.user_agent.as_deref().unwrap_or_default())
         .chars()
         .take(AGENT_CHARS)
@@ -113,6 +126,21 @@ fn detail(event: &RecordedEvent) -> String {
     } else {
         joined
     }
+}
+
+/// A device's screen in words, `412x915 @2.63 Pixel 7`, or
+/// `no device info` (`device_text` of `review.py`).
+#[must_use]
+pub fn screen_text(screen: Option<(i32, i32, i16)>, model: Option<&str>) -> String {
+    let Some((width, height, ratio)) = screen else {
+        return "no device info".to_owned();
+    };
+    let model = model.filter(|model| !model.is_empty());
+    let ratio = f64::from(ratio) / 100.0;
+    format!(
+        "{width}x{height} @{ratio} {}",
+        model.unwrap_or("(model not told)")
+    )
 }
 
 /// What was on screen at `at`, by the last move or page load before it

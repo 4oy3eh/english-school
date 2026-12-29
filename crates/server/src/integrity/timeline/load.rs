@@ -14,6 +14,7 @@ use super::{
     clock::place,
     finished::{Reviewed, finished, unreviewed},
     listening,
+    saves::Revision,
 };
 use crate::{
     attempts::{
@@ -24,7 +25,8 @@ use crate::{
     integrity::read::{Kinds, Scope, events_of},
 };
 
-/// The attempt `attempt` and its peers, with the attempt's saved answers.
+/// The attempt `attempt` and its peers, with the attempt's saved answers
+/// and their saves.
 ///
 /// Peers are the other attempts of its test and every attempt of another
 /// test whose exam has a question with the same content without the id,
@@ -45,6 +47,17 @@ pub async fn load(connection: &mut PgConnection, attempt: i64) -> Result<Data, d
     data.answers = (answers.into_iter())
         .map(|row| (row.item_id, row.answer))
         .collect();
+    let saves = sqlx::query!(
+        r#"SELECT item_id, pos, del, ins, (extract(epoch FROM at) * 1000)::bigint AS "at!"
+           FROM answer_revisions WHERE attempt_id = $1 ORDER BY item_id, revision"#,
+        attempt
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    for row in saves {
+        let save = Revision::from_row(row.at, row.pos, row.del, row.ins);
+        data.revisions.entry(row.item_id).or_default().push(save);
+    }
     Ok(data)
 }
 

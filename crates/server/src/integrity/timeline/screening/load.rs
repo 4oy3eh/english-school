@@ -5,20 +5,7 @@ use std::collections::HashMap;
 
 use sqlx::PgConnection;
 
-use super::super::Data;
-
-/// One save of an answer: a splice in code points (`answer_revisions`).
-#[derive(Clone, Debug)]
-pub struct Revision {
-    /// When the server stored it, in milliseconds since the epoch.
-    pub at: i64,
-    /// Where the change starts.
-    pub pos: usize,
-    /// Code points removed there.
-    pub del: usize,
-    /// Text put there.
-    pub ins: String,
-}
+use super::super::{Data, saves::Revision};
 
 /// Every attempt's answers, saves and student.
 #[derive(Clone, Debug, Default)]
@@ -88,12 +75,7 @@ pub async fn load_extra(
     .fetch_all(&mut *connection)
     .await?;
     for row in saves {
-        let save = Revision {
-            at: row.at,
-            pos: usize::try_from(row.pos).unwrap_or(0),
-            del: usize::try_from(row.del).unwrap_or(0),
-            ins: row.ins,
-        };
+        let save = Revision::from_row(row.at, row.pos, row.del, row.ins);
         let key = (row.attempt_id, row.item_id);
         extra.revisions.entry(key).or_default().push(save);
     }
@@ -109,18 +91,4 @@ pub async fn load_extra(
         .map(|row| (row.id, (row.student_id, row.username)))
         .collect();
     Ok(extra)
-}
-
-/// The answer after each save of `saves`, replayed from an empty text.
-#[must_use]
-pub fn replay(saves: &[Revision]) -> Vec<String> {
-    let mut text: Vec<char> = Vec::new();
-    let mut after = Vec::with_capacity(saves.len());
-    for save in saves {
-        let start = save.pos.min(text.len());
-        let end = (start + save.del).min(text.len());
-        text.splice(start..end, save.ins.chars());
-        after.push(text.iter().collect());
-    }
-    after
 }

@@ -98,7 +98,10 @@ After the exam days the owner set this order. One PR each, a session each.
    `set_test_times`. Step 10 built (2026-12-27): the `mistake-analysis`
    skill and `propose_explanation`, Claude's explanation of a question as a
    draft in the teacher's explanations review, withdrawn by `undo_action`
-   while unmarked; `propose_cards` waits for a draft deck.
+   while unmarked; `propose_cards` waits for a draft deck. Steps 11 to 13
+   built (2026-12-28 and 29): `integrity_flags`, the Listening clues, and
+   the last reports of `review.py` (`writing`, `replay`, `devices`,
+   `timeline`) in `behaviour_timeline`.
 5. **Backups (step 6.1)**: the database copied to the teacher's PC every
    hour, free of charge. 6.1a done (2026-12-26); 6.1b and 6.1c next.
 6. Later: step 5.2 (together), step 7.1 with 2.2b (IQ tests, all levels),

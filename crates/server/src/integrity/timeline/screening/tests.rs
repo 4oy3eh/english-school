@@ -45,6 +45,7 @@ fn event(at: i64, kind: Kind) -> Placed {
         scripted: None,
         refused_text: None,
         detail: String::new(),
+        stats: None,
         page: "p1".to_owned(),
         section_id: None,
         paras: None,

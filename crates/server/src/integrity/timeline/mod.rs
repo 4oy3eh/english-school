@@ -11,30 +11,40 @@
 //!   `where` and `translated` of `review.py`;
 //! - [`listening`]: each Listening answer against its clues, the report
 //!   `listening` of `review.py`;
+//! - [`writing`], [`replay`], [`devices`], [`every`]: the reports
+//!   `writing`, `replay`, `devices` and `timeline` of `review.py`, from
+//!   the answers' saves ([`saves`]), the browsers' ids and every event;
 //! - [`finished`]: the parts a student finished, for `inbox`;
 //! - [`screening`]: the signs each attempt of a test tripped, for the MCP
 //!   tool `integrity_flags`;
 //! - [`load`]: reading an attempt and its peers from the database.
 //!
-//! Everything but `load` is pure and tested in `tests.rs`. The constants
+//! Everything but `load` (and `devices::load`) is pure and tested in `tests.rs`. The constants
 //! are `review.py`'s, with the same names where it has one, so the numbers
 //! match what the skill printed before.
 
 pub mod away;
 mod clock;
+pub mod devices;
+pub mod every;
 pub mod finished;
 pub mod listening;
 pub mod load;
 pub mod pace;
 pub mod parts;
+pub mod replay;
 pub mod returns;
+pub mod saves;
 pub mod screening;
 mod text;
 pub mod translated;
 pub mod window;
+pub mod writing;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_saves;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -109,6 +119,8 @@ pub struct Data {
     pub attempts: BTreeMap<i64, Attempt>,
     /// The saved answers of the attempt reviewed, by item.
     pub answers: HashMap<i64, String>,
+    /// The saves of the attempt reviewed, in order, by item.
+    pub revisions: HashMap<i64, Vec<saves::Revision>>,
     /// The recording each Listening part starts, by section.
     pub recordings: HashMap<i64, String>,
     /// The clues of each Listening item that has them, by item.
@@ -177,6 +189,22 @@ impl Data {
     /// The content key of item `item`, empty when unknown.
     fn key_of(&self, item: i64) -> &str {
         self.items.get(&item).map_or("", |found| found.key.as_str())
+    }
+}
+
+/// The median of `values`; none when empty.
+#[must_use]
+pub fn median(values: &[f64]) -> Option<f64> {
+    let mut sorted = values.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let middle = sorted.len() / 2;
+    match sorted.len() {
+        0 => None,
+        length if length % 2 == 1 => sorted.get(middle).copied(),
+        _ => Some(f64::midpoint(
+            *sorted.get(middle - 1)?,
+            *sorted.get(middle)?,
+        )),
     }
 }
 

@@ -44,7 +44,7 @@ fn item(section: i64, position: i32, title: &str, skill: &str, content: Value) -
 }
 
 /// An event of `kind` at `at` on page `p1`.
-fn event(at: i64, kind: Kind) -> Placed {
+pub(super) fn event(at: i64, kind: Kind) -> Placed {
     Placed {
         at,
         kind,
@@ -53,6 +53,7 @@ fn event(at: i64, kind: Kind) -> Placed {
         scripted: None,
         refused_text: None,
         detail: String::new(),
+        stats: None,
         page: "p1".to_owned(),
         section_id: None,
         paras: None,
@@ -62,7 +63,7 @@ fn event(at: i64, kind: Kind) -> Placed {
 }
 
 /// An answer to `item` at `at`.
-fn answer(at: i64, item: i64) -> Placed {
+pub(super) fn answer(at: i64, item: i64) -> Placed {
     Placed {
         item_id: Some(item),
         ..event(at, Kind::Answer)
@@ -70,7 +71,7 @@ fn answer(at: i64, item: i64) -> Placed {
 }
 
 /// A move to part `section` at `at`.
-fn shown(at: i64, section: i64) -> Placed {
+pub(super) fn shown(at: i64, section: i64) -> Placed {
     Placed {
         section_id: Some(section),
         ..event(at, Kind::Part)
@@ -198,7 +199,7 @@ fn other_test() -> Attempt {
 }
 
 /// The three attempts, attempt 1 reviewed.
-fn data() -> Data {
+pub(super) fn data() -> Data {
     let text = vec!["word"; 120].join(" ");
     Data {
         attempt: 1,

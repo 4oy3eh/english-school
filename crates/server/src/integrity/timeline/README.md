@@ -18,7 +18,7 @@ the part shown after a return (`SETTLE`).
 
 | Item | Where | What it does |
 |---|---|---|
-| `Data`, `Attempt`, `Item`, `Mark`, `Share`, `right_by_key`, `peer_share` | `mod.rs` | The attempt reviewed and its peers as the reports read them; whether the key accepts an answer; how many peers got a question right, the same question in another test matched by its content without the id. |
+| `Data`, `Attempt`, `Item`, `Mark`, `Share`, `right_by_key`, `peer_share`, `median` | `mod.rs` | The attempt reviewed and its peers as the reports read them, the attempt's saves included; whether the key accepts an answer; how many peers got a question right, the same question in another test matched by its content without the id. |
 | `Placed`, `Screen`, `place`, `screen_at`, `visits`, `away_between`, `local_clock`, `local_day`, `local_moment` | `clock.rs` | Each page's events on one clock (the earliest arrival minus `page_ms`), the part on screen at a moment, the stays on each part, the time away within a span; the PC's local time of day, its day and offset, and a local `HH:MM:SS` read back. |
 | `words`, `paragraphs`, `item_words`, `read_item`, `part_title`, names | `text.rs` | How `review.py` counts words and paragraphs (the runner's `reading.ts` rule), which questions are read on screen, a part's title before its subtitle, a question's and a part's name. |
 | `away::report` | `away.rs` | Each leave: kind, length, the part before and on return, the question last answered, the answers and the pastes of the minute after, a refused paste with its text (fenced by `behaviour_timeline`). |
@@ -29,6 +29,11 @@ the part shown after a return (`SETTLE`).
 | `listening::analyse`, `plays`, `place_answer`, `play_start`, `guess_chance`, `Heard`, `Clue`, `TrackState`, `Save`, `Answered`, `Place`, `Group` | `listening/mod.rs` | Each recording of an attempt's Listening (a part without its own recording continues the one before), its play's start from the player's last state, and each answer placed against its question's clues: `before` the first hearing's, `in time` (to 30 s after a clue's end), `far`; grouped as during, right after (60 s), late (120 s) and far after the recording's end; a right answer that replaced a different one after the end or more than 120 s after its clue (from the answer's saves). |
 | `listening::report::report`, `Listening` | `listening/report.rs` | The `listening` report: each recording with its play and questions, the answers counted per part and over the paper with the chance of guessing the `before` and `far` ones, the batches entered after the end with what makes each a sign, the student's summary line, the questions without clues. |
 | `listening::load::read` | `listening/load.rs` | The recording each part starts, the players' states (`attempt_tracks`), the Listening answers' saves replayed, and each item's clues found by `exams::clues::heard_key` under its own recording. |
+| `writing::report`, `Text`, `Pause`, `Keyboard`, `stats_text` | `writing.rs` | Each Writing text from its saves: span, characters per typing minute, saves, the largest insert, what was deleted, the keyboard's counts and the share that came as whole words, each pause of 8 s or more placed in the text as it stood (`… ▮ …`), the median of the shorter gaps, and a note when the saves stop short of the answer; from the answer events, placed by the share of typing, for an attempt without saves. |
+| `replay::report`, `Replay`, `Save` | `replay.rs` | Every save of one answer, or of every answer with saves: when, the gap, where, what it removed and put in, the text around the change after a pause; at most 300, the rest counted. |
+| `devices::load`, `devices::report`, `Browser`, `Other` | `devices.rs` | Every browser of the attempt by its stored id: its screen and model (recorded once, maybe in another attempt), its page loads, its User-Agents, and the other attempts of any test taken on it. `load` reads them from every attempt. |
+| `every::report`, `Timeline`, `Line` | `every.rs` | Every event with the gap since the one before, the part on screen and what it concerns, an answer given while the page was translated marked; with `part`, those while it was on screen and of its questions; at most 300, the rest counted. |
+| `Revision`, `replay` | `saves.rs` | An answer's saves as splices in code points, replayed from an empty text: one copy for screening, Listening, `writing` and `replay`. |
 | `window::report` | `window.rs` | Between two moments: the part at the start, the paragraphs last on screen before, every event (at most 300, a refused paste with its text, fenced by `behaviour_timeline`), the time on screen per part and the time away. |
 | `finished`, `unreviewed` | `finished.rs` | The parts finished (moved on after an answer, or handed in) and those no review covers (a review of the part, or of the whole attempt after it was finished). |
 | `load`, `load_test`, `unreviewed_parts` | `load.rs` | The attempt and its peers (its test's other attempts and every attempt of another test sharing a question by content) from the database; every attempt of a test with all their peers at once (`load_test`, for screening); the parts of a test finished and not reviewed. |
@@ -40,6 +45,7 @@ questions of the smaller one.
 
 Tests: `tests.rs` (the numbers on made-up attempts), `listening/tests.rs`
 (placement, the report and the Listening signs),
+`tests_saves.rs` (`writing`, `replay`, `devices`, `timeline`),
 `screening/tests.rs` (each sign on a made-up attempt, and a clean one),
 `crates/server/tests/mcp_timeline.rs` and `mcp_integrity_flags.rs`
 (through MCP).

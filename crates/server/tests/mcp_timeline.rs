@@ -346,3 +346,73 @@ async fn listening_answers_are_placed_against_their_clues() -> Result<(), db::Er
     );
     app.stop().await
 }
+
+/// Posts a page with the browser's screen and a second page load on it.
+async fn record_device(app: &App, started: &Started) -> Result<(), db::Error> {
+    let batch = json!({
+        "page": "page-device",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 0, "device": "device-0001" },
+            { "seq": 1, "kind": "device_info", "page_ms": 10, "device": "device-0001",
+              "screen_w": 412, "screen_h": 915, "dpr_pct": 263, "model": "Pixel 7" },
+        ],
+    });
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("/api/my/attempts/{}/events", started.attempt))
+        .header(header::COOKIE, &started.student)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(batch.to_string()))?;
+    assert_eq!(app.send(request).await?.status(), StatusCode::NO_CONTENT);
+    Ok(())
+}
+
+#[tokio::test]
+async fn writing_replay_devices_and_every_event_come_from_the_app() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let started = start(&app).await?;
+    record(&app, &started).await?;
+    record_device(&app, &started).await?;
+    save(&app, &started, "Write 25 words.", "Dear Ann,", 1).await?;
+    save(&app, &started, "Write 25 words.", "Dear Ann, I am fine.", 2).await?;
+    let usual = timeline(&app, &started, json!({})).await?;
+    assert!(usual.get("writing").is_some() && usual.get("devices").is_some());
+    assert!(usual.get("replay").is_none() && usual.get("timeline").is_none());
+
+    let wanted = json!({ "reports": ["writing", "replay", "devices", "timeline"] });
+    let found = timeline(&app, &started, wanted).await?;
+    let fence = found["fence"].as_str().ok_or("no fence")?;
+    let tag = |text: &str| format!("<student-text-{fence}>{text}</student-text-{fence}>");
+    let text = &found["writing"][0];
+    assert_eq!(text["question"], "Writing Part 1 q1");
+    assert_eq!(
+        (text["exact"].clone(), text["saves"].clone()),
+        (json!(true), json!(2))
+    );
+    assert_eq!(text["chars"], 20);
+    assert_eq!(text["largest_insert"]["text"], tag(" I am fine."));
+    let lines = &found["replay"]["answers"][0]["lines"];
+    assert_eq!(
+        lines[1]["inserted"],
+        tag(" I am fine."),
+        "fenced as a child's text"
+    );
+    let phone = &found["devices"][0];
+    assert_eq!(phone["screen"], "412x915 @2.63 Pixel 7");
+    assert_eq!(phone["page_loads"], 2);
+    let events = found["timeline"]["events"]
+        .as_array()
+        .ok_or("no timeline")?;
+    assert_eq!(events.len(), 12, "every event of both pages");
+    let paste = events.iter().find(|line| line["kind"] == "paste_blocked");
+    assert_eq!(
+        paste.map(|line| line["refused_text"].clone()),
+        Some(json!(tag(REFUSED)))
+    );
+
+    let wrong = json!({ "test_id": started.test_id, "student_id": app.student_id,
+                        "item": 0, "reports": ["replay"] });
+    let message = refused(&app, "behaviour_timeline", wrong).await?;
+    assert!(message.contains("item_id"), "{message}");
+    app.stop().await
+}

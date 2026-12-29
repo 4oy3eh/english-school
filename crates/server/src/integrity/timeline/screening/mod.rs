@@ -39,10 +39,11 @@ use std::collections::{BTreeMap, HashMap};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{Data, clock::away_between, seconds, text::read_item};
+use super::{Data, clock::away_between, median, seconds, text::read_item};
 use crate::integrity::events::Kind;
 
-pub use load::{Extra, Revision, load_extra};
+pub use super::saves::Revision;
+pub use load::{Extra, load_extra};
 
 /// Fewest peers a comparison with them needs.
 const MIN_PEERS: usize = 3;
@@ -130,18 +131,6 @@ fn round2(value: f64) -> f64 {
 #[expect(clippy::cast_precision_loss, reason = "counts of an attempt are small")]
 fn count(value: usize) -> f64 {
     value as f64
-}
-
-/// The median of `values`; none when empty.
-fn median(values: &[f64]) -> Option<f64> {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let middle = sorted.len() / 2;
-    match sorted.len() {
-        0 => None,
-        length if length % 2 == 1 => sorted.get(middle).copied(),
-        _ => Some((sorted.get(middle - 1)? + sorted.get(middle)?) / 2.0),
-    }
 }
 
 /// Whether `right` of `of` is nearly all right.
