@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH mine AS (\n               SELECT DISTINCT device FROM integrity_events\n               WHERE attempt_id = $1 AND device IS NOT NULL\n           )\n           SELECT e.attempt_id, a.assignment_id AS test_id, u.username, e.kind,\n                  e.device AS \"device!\", e.user_agent, e.model,\n                  e.screen_w, e.screen_h, e.dpr_pct\n           FROM integrity_events e\n           JOIN mine m ON m.device = e.device\n           JOIN exam_attempts a ON a.id = e.attempt_id\n           JOIN users u ON u.id = a.student_id\n           WHERE e.kind IN ('page_load', 'device_info')\n           ORDER BY e.received_at, e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attempt_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "test_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "exam_attempts",
+            "name": "assignment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "device!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "device"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "user_agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "user_agent"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "model",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "model"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "screen_w",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "screen_w"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "screen_h",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "screen_h"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "dpr_pct",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "integrity_events",
+            "name": "dpr_pct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "3c589ed71ee97df7f2755d7321d86e676943e2db340da8d788f4fcd2c64f8a84"
+}

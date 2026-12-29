@@ -98,3 +98,23 @@ pub fn report(data: &Data, part: Option<i64>) -> Vec<Translation> {
     }
     found
 }
+
+/// Whether each of `events` is an answer given on a page while it was
+/// translated (`translated_answers` of `review.py`).
+#[must_use]
+pub fn answered_while_translated(events: &[Placed]) -> Vec<bool> {
+    let mut marked = vec![false; events.len()];
+    for (index, event) in events.iter().enumerate() {
+        if event.kind != Kind::Translated {
+            continue;
+        }
+        let until = end_of(events, index).map_or(i64::MAX, |end| end.at);
+        for (later, slot) in (events.iter().zip(marked.iter_mut()))
+            .skip(index + 1)
+            .take_while(|(later, _)| later.at < until)
+        {
+            *slot |= later.kind == Kind::Answer && later.page == event.page;
+        }
+    }
+    marked
+}

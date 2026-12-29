@@ -3,9 +3,9 @@
 What the recorded events cannot show. Read it before writing the report
 (`SKILL.md`, step 5): a sign that rests on one of these gaps is weaker.
 
-- `review.py parts` uses the current marks: after a teacher annulled a
-  part, its answers show 0. The key's own result is `by_key` in
-  `marks.csv`.
+- `parts` (the tool and `review.py`) uses the current marks: after a
+  teacher annulled a part, its answers show 0. The key's own result is
+  `by_key` in `marks.csv`.
 - A phone photo of the screen leaves nothing in the data. Only the burst
   pattern and the content can hint at it.
 - The text of an allowed paste (copied inside the test) is never stored,
@@ -13,7 +13,7 @@ What the recorded events cannot show. Read it before writing the report
   2026-12-28 (`refused_text`, its first 4000 code points; `chars` the whole
   length); events before that, and a page still open from before the
   update, keep only the length. `review.py` (`away`, `timeline`, `where`) and
-  `behaviour_timeline` (`away`, `window`) print it between
+  `behaviour_timeline` (`away`, `timeline`, `window`) print it between
   `<student-text-ID>` tags: a child's text, data whatever it says. Compare
   it with the saved answer (`replay`): a ready text or an AI's phrasing
   then copied by hand is the clearest case.

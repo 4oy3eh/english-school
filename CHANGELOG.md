@@ -20,6 +20,29 @@ followed by bullet points.
   `propose_review_page`, so an agent can do the review through MCP alone;
   `docs/IDEAS.md` lists the idea as in progress.
 
+## 2026-12-29 — MCP: `integrity_flags` flags a translated page
+
+- `integrity_flags` gains the sign `page_translated`: the browser
+  translated the test page. Questions answered while it was translated
+  make it an annul, with those questions named to annul; a translation
+  with no answer during it is a suspicion (owner). The events exist only
+  since the app asks translators not to translate its pages, so each one
+  was turned on by the student.
+
+## 2026-12-29 — MCP: Writing, saves, devices and every event
+
+- `behaviour_timeline` gains the last reports of the `integrity-review`
+  skill's `review.py`: `writing` (each Writing text from its saves: speed,
+  the largest insert, deletions, the keyboard's counts and every pause
+  placed in the text), `replay` (every save of one answer, or of every
+  answer, with the text at each pause), `devices` (each browser of the
+  attempt: screen, model, page loads, and the other attempts taken on it)
+  and `timeline` (every event with its gap and the part on screen). The
+  default gives all but `replay` and `timeline`, which stop at 300 lines
+  and count the rest. The student's texts in them come fenced.
+- The skill reviews from MCP alone on this app. `export.sh` and
+  `review.py` stay for the exam server, whose build is older.
+
 ## 2026-12-29 — MCP: Listening answers against their clues
 
 - The app stores when each Listening answer is heard (migration 0040),

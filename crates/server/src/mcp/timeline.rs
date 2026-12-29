@@ -1,7 +1,7 @@
 //! `behaviour_timeline`: the numbers of a student's behaviour at a test
 //! that the `integrity-review` skill read from its `review.py` (`away`,
-//! `parts`, `returns`, `pace`, `where`, `translated`, `listening`), computed
-//! by the server
+//! `parts`, `returns`, `pace`, `where`, `translated`, `listening`,
+//! `writing`, `replay`, `devices`, `timeline`), computed by the server
 //! (`integrity::timeline`). The raw events overflow an answer; this shape
 //! is what the review reads (owner, 2026-12-27). The student's own texts
 //! in it (answers, refused pastes) come fenced as data.
@@ -17,8 +17,8 @@ use super::shared::{
 use crate::{
     AppState,
     integrity::timeline::{
-        Data, away, listening, load::load, local_day, local_moment, pace, parts, returns,
-        translated, window,
+        Data, away, devices, every, listening, load::load, local_day, local_moment, pace, parts,
+        replay, returns, translated, window, writing,
     },
 };
 
@@ -41,16 +41,31 @@ pub enum Report {
     Translated,
     /// Each Listening answer against the moments its answer is heard.
     Listening,
+    /// Each Writing text: speed, saves, the largest insert, deletions,
+    /// the keyboard's counts, the pauses placed in the text.
+    Writing,
+    /// Every save of `item`, else of every answer with saves: what it
+    /// removed and put in, the text at each pause. Only when named.
+    Replay,
+    /// Every browser of the attempt: screen, model, page loads, and the
+    /// other attempts taken on it.
+    Devices,
+    /// Every event with its gap, the part on screen and the question, at
+    /// most 300. Only when named.
+    Timeline,
 }
 
-/// The reports given when none are named.
-const ALL: [Report; 6] = [
+/// The reports given when none are named: all but `replay` and
+/// `timeline`, which can be long (owner, 2026-12-29).
+const DEFAULT: [Report; 8] = [
     Report::Away,
     Report::Parts,
     Report::Returns,
     Report::Pace,
     Report::Translated,
     Report::Listening,
+    Report::Writing,
+    Report::Devices,
 ];
 
 /// The input of `behaviour_timeline`.
@@ -63,7 +78,10 @@ pub struct Params {
     /// Only this part: its `part_id` from `student_work`. `pace` lists the
     /// part that holds it and keeps its inversion over every part.
     pub part: Option<i64>,
-    /// The reports wanted; all six when left out.
+    /// `replay` only: one question's saves, its `item_id` from
+    /// `student_work`; every answer with saves when left out.
+    pub item: Option<i64>,
+    /// The reports wanted; all but `replay` and `timeline` when left out.
     pub reports: Option<Vec<Report>>,
     /// With `to`, a window: where the student was between two local times
     /// of the attempt's day, such as `10:41:05`.
@@ -115,6 +133,18 @@ pub struct Answer {
     /// entered after it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub listening: Option<listening::report::Listening>,
+    /// Each Writing text and how it was typed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub writing: Option<Vec<writing::Text>>,
+    /// The saves of the answers asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replay: Option<replay::Replay>,
+    /// Every browser of the attempt.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub devices: Option<Vec<devices::Browser>>,
+    /// Every event of the attempt.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeline: Option<every::Timeline>,
     /// The window asked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<window::Window>,
@@ -139,6 +169,14 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
     let attempt = attempt_of(&mut connection, params.test_id, params.student_id).await?;
     let data = (load(&mut connection, attempt).await)
         .map_err(|error| failed("read a timeline", &*error))?;
+    let wanted = params.reports.as_deref().unwrap_or(&DEFAULT);
+    let browsers = if wanted.contains(&Report::Devices) {
+        let rows = (devices::load(&mut connection, attempt).await)
+            .map_err(|error| failed("read the devices", &error))?;
+        Some(devices::report(attempt, &rows))
+    } else {
+        None
+    };
     drop(connection);
     let first = data.own().events.first().map(|event| event.at);
     let span = window_span(first, params.from.as_deref(), params.to.as_deref())?;
@@ -150,8 +188,15 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
             "part {part} is not in this test: `student_work` gives each question's part_id"
         ));
     }
-    let wanted = params.reports.as_deref().unwrap_or(&ALL);
-    let mut answer = reports(&data, wanted, params.part);
+    if let Some(item) = params.item
+        && !data.own().items.contains(&item)
+    {
+        return Err(format!(
+            "item {item} is not in this test: `student_work` gives each question's item_id"
+        ));
+    }
+    let mut answer = reports(&data, wanted, params.part, params.item);
+    answer.devices = browsers;
     answer.window = span.map(|(from, to)| window::report(&data, from, to));
     fence_texts(&mut answer)?;
     answer.peers = peers(&data);
@@ -204,9 +249,9 @@ fn window_span(
     Ok(Some((from, to)))
 }
 
-/// The reports `wanted` of `data`, limited to `part`, the student's texts
-/// not fenced yet.
-fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Answer {
+/// The reports `wanted` of `data`, limited to `part` (and `replay` to
+/// `item`), the student's texts not fenced yet, without the devices.
+fn reports(data: &Data, wanted: &[Report], part: Option<i64>, item: Option<i64>) -> Answer {
     let has = |report: Report| wanted.contains(&report);
     Answer {
         test_id: 0,
@@ -225,33 +270,38 @@ fn reports(data: &Data, wanted: &[Report], part: Option<i64>) -> Answer {
         pace: has(Report::Pace).then(|| pace::report(data, part)),
         translated: has(Report::Translated).then(|| translated::report(data, part)),
         listening: has(Report::Listening).then(|| listening::report::report(data, part)),
+        writing: has(Report::Writing).then(|| writing::report(data, part)),
+        replay: has(Report::Replay).then(|| replay::report(data, item, part)),
+        devices: None,
+        timeline: has(Report::Timeline).then(|| every::report(data, part)),
         window: None,
         link: String::new(),
     }
 }
 
-/// Fences every text of the student in `answer`: the answers in `parts`
-/// and the refused pastes in `away` and `window`, one fence id for all,
-/// drawn only when there is a text.
+/// Fences every text of the student in `answer`: the answers in `parts`,
+/// the refused pastes in `away`, `window` and `timeline`, and the texts of
+/// `writing` and `replay`, one fence id for all, drawn only when there is
+/// a text.
 fn fence_texts(answer: &mut Answer) -> Result<(), String> {
-    let answers = (answer.parts.iter_mut())
-        .flat_map(|found| found.parts.iter_mut())
-        .flat_map(|line| line.questions.iter_mut())
-        .map(|question| &mut question.answer);
-    let after_returns = (answer.away.iter_mut())
-        .flatten()
-        .flat_map(|leave| leave.text_next_60s.iter_mut())
-        .map(|text| &mut text.refused_text);
-    let in_window = (answer.window.iter_mut())
-        .flat_map(|found| {
-            found
-                .paragraphs_before
-                .iter_mut()
-                .chain(found.events.iter_mut())
-        })
-        .map(|moment| &mut moment.refused_text);
+    let Answer {
+        parts,
+        away,
+        window,
+        timeline,
+        writing,
+        replay,
+        fence: answer_fence,
+        ..
+    } = answer;
+    let mut slots = texts_of_reads(parts.as_mut(), away.as_mut(), window.as_mut());
+    let in_timeline = (timeline.iter_mut())
+        .flat_map(|found| found.events.iter_mut())
+        .map(|line| &mut line.refused_text);
+    slots.extend(in_timeline);
+    slots.extend(texts_of_writing(writing.as_mut(), replay.as_mut()));
     let mut fence: Option<String> = None;
-    for slot in answers.chain(after_returns).chain(in_window) {
+    for slot in slots {
         if let Some(text) = slot.take() {
             let id = match &fence {
                 Some(id) => id.clone(),
@@ -260,8 +310,61 @@ fn fence_texts(answer: &mut Answer) -> Result<(), String> {
             *slot = Some(fenced(&id, &text));
         }
     }
-    answer.fence = fence;
+    *answer_fence = fence;
     Ok(())
+}
+
+/// The student's texts in `parts`, `away` and `window`.
+fn texts_of_reads<'a>(
+    parts: Option<&'a mut parts::Parts>,
+    away: Option<&'a mut Vec<away::Leave>>,
+    window: Option<&'a mut window::Window>,
+) -> Vec<&'a mut Option<String>> {
+    let answers = (parts.into_iter())
+        .flat_map(|found| found.parts.iter_mut())
+        .flat_map(|line| line.questions.iter_mut())
+        .map(|question| &mut question.answer);
+    let after_returns = (away.into_iter())
+        .flatten()
+        .flat_map(|leave| leave.text_next_60s.iter_mut())
+        .map(|text| &mut text.refused_text);
+    let in_window = (window.into_iter())
+        .flat_map(|found| {
+            found
+                .paragraphs_before
+                .iter_mut()
+                .chain(found.events.iter_mut())
+        })
+        .map(|moment| &mut moment.refused_text);
+    answers.chain(after_returns).chain(in_window).collect()
+}
+
+/// The student's texts in `writing` and `replay`.
+fn texts_of_writing<'a>(
+    writing: Option<&'a mut Vec<writing::Text>>,
+    replay: Option<&'a mut replay::Replay>,
+) -> Vec<&'a mut Option<String>> {
+    let mut slots: Vec<&mut Option<String>> = Vec::new();
+    for text in writing.into_iter().flatten() {
+        slots.extend(
+            text.largest_insert
+                .iter_mut()
+                .map(|insert| &mut insert.text),
+        );
+        for pause in &mut text.pauses {
+            slots.push(&mut pause.context);
+            slots.push(&mut pause.then_deletes);
+        }
+    }
+    let saves = (replay.into_iter())
+        .flat_map(|found| found.answers.iter_mut())
+        .flat_map(|answer| answer.lines.iter_mut());
+    for save in saves {
+        slots.push(&mut save.deleted);
+        slots.push(&mut save.inserted);
+        slots.push(&mut save.text_at_pause);
+    }
+    slots
 }
 
 /// How many peers came from this test and from others.

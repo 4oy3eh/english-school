@@ -45,6 +45,7 @@ fn event(at: i64, kind: Kind) -> Placed {
         scripted: None,
         refused_text: None,
         detail: String::new(),
+        stats: None,
         page: "p1".to_owned(),
         section_id: None,
         paras: None,
@@ -635,4 +636,67 @@ fn a_long_text_with_no_pause_and_no_revising_annuls_at_a_high_mark() {
     );
     assert!(typed(25_000, Some(4.5)).is_empty(), "pauses of 25 s");
     assert!(typed(5_000, Some(2.0)).is_empty(), "a low mark");
+}
+
+/// A `translated` at `at` into Russian.
+fn translation(at: i64) -> Placed {
+    Placed {
+        translated_to: Some("ru".to_owned()),
+        detected_by: Some("class,lang".to_owned()),
+        ..event(at, Kind::Translated)
+    }
+}
+
+#[test]
+fn answers_while_the_page_was_translated_annul_a_translation_alone_is_a_suspicion() {
+    let items = [11, 12, 13];
+    let read_only = vec![
+        event(0, Kind::PageLoad),
+        shown(100, 1),
+        translation(5_000),
+        event(35_000, Kind::Untranslated),
+        answer(50_000, 11),
+        answer(70_000, 12),
+        answer(95_000, 13),
+    ];
+    let own = attempt(&items, read_only, &[(1, 100)], &[11, 12]);
+    let flags = screen(&data(part_one(3), vec![(1, own)]), &Extra::default());
+    let flag = find(&flags, "page_translated").expect("a translation");
+    assert_eq!((flag.tier, flag.part_id), (Tier::Suspicion, None));
+    assert_eq!(
+        (
+            number(flag, "translated_s"),
+            number(flag, "answered_meanwhile")
+        ),
+        (30.0, 0.0)
+    );
+    let answered = vec![
+        event(0, Kind::PageLoad),
+        shown(100, 1),
+        answer(20_000, 11),
+        translation(30_000),
+        answer(45_000, 12),
+        answer(46_000, 12),
+        event(60_000, Kind::Untranslated),
+        translation(70_000),
+        answer(80_000, 13),
+    ];
+    let own = attempt(&items, answered, &[(1, 100)], &[11, 12]);
+    let flags = screen(&data(part_one(3), vec![(1, own)]), &Extra::default());
+    let flag = find(&flags, "page_translated").expect("answers while translated");
+    assert_eq!(flag.tier, Tier::Annul);
+    assert_eq!(
+        (
+            number(flag, "translations"),
+            number(flag, "answered_meanwhile"),
+            number(flag, "never_ended"),
+        ),
+        (2.0, 2.0, 1.0)
+    );
+    assert!(
+        flag.evidence
+            .ends_with("Reading Part 1 q2, Reading Part 1 q3."),
+        "each answered once, q1 before the translation left out: {}",
+        flag.evidence
+    );
 }

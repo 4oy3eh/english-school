@@ -1,8 +1,8 @@
 # Exporting attempts for `review.py`
 
-The reports `behaviour_timeline` does not give yet (`writing`, `replay`,
-`listening`, `timeline`, `devices`) need an export. Steps 12 and 13 of
-`docs/MCP.md` move them into the app; until then:
+`behaviour_timeline` gives every report on an app with step 13 of
+`docs/MCP.md` (2026-12-29). An app older than that, such as the exam
+server's build, needs an export for the reports it lacks:
 
 Find the attempts: the suspect and every other attempt of the same test, since
 the peers are the baseline. Read-only:

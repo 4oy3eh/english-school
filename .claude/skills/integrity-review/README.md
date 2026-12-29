@@ -16,7 +16,7 @@ uses its default signs.
 | File | What it holds |
 |---|---|
 | `SKILL.md` | The steps: read the owner's past verdicts and rules first, screen the test with `integrity_flags` and inspect the flagged students, export, the reports, the signs (strong, medium, honest work), a pointer to `limits.md`, the report with a confidence level, the review recorded in the app (`flag_student`, `withdraw_flag` through MCP), the oral checks, and recording the owner's verdict on a new case. |
-| `export.md` | Finding the attempts and their peers of other tests (read-only SQL), and running `export.sh`, for the reports `behaviour_timeline` does not give yet. |
+| `export.md` | Finding the attempts and their peers of other tests (read-only SQL), and running `export.sh`, on an app older than step 13 whose `behaviour_timeline` lacks some reports (the exam server's build). |
 | `listening.md` | The `listening` report against the clue files of the content repository (before, in time, far; during, right after, late and far after the end; batches after the part; the chance of guessing) and its sign. |
 | `limits.md` | The known limits of the data, read before the report: what the events cannot show (a page translation included). |
 | `scripts/export.sh` | Exports some attempts' events, answers, answer events, answer revisions, marks, parts seen, tracks and time, as CSV. It reads in a read-only transaction, over ssh or on a local `DATABASE_URL`. |

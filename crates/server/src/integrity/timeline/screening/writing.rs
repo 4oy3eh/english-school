@@ -4,9 +4,8 @@
 //! after typing stops.
 
 use super::{
-    super::{Data, seconds, text::words},
+    super::{Data, saves::replay, seconds, text::words},
     Extra, Flag, Revision, Tier, count,
-    load::replay,
 };
 
 /// Words from which a text is long enough for the sign (an A2 Key text is

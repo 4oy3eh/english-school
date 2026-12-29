@@ -487,12 +487,11 @@ reading the answers and recording the decision go through MCP tools.
   | `faster_than_native` | annul for a text a native reads in a minute or more, else suspicion | a long text read above 238 words a minute (Brysbaert 2019), 80 %+ right |
   | `burst_after_silence` | annul | 120 s with no event, then 5+ first answers each within 10 s, at most one wrong (how many of them most peers got wrong is given) |
   | `shared_rare_wrong` | annul | 3+ wrong answers identical with one other attempt, each given by at most a fifth of the 4+ attempts answering (never a popular distractor), with who answered first |
+  | `page_translated` | annul when a question was answered while the page was translated (those answers named, to annul); else suspicion (owner, 2026-12-29) | any translation of the page by the browser (the events exist only since the app asks translators not to translate, so the student turned it on): how many, the seconds in all, how many never turned back |
 
 - **Not built, and why**: Listening answers before or far from their
   clue (built in step 12); a page
-  translated (not recorded yet; the runner will refuse automatic
-  translation and catch Chrome's and Edge's `translated-ltr` class, a
-  separate change); traps answered right (no item says which option is
+  translated (built as `page_translated`, 2026-12-29); traps answered right (no item says which option is
   a trap); a second device (the rules' `device_changed` already flags it,
   and the devices are checked in the review, step 13); a short insert
   (a phone keyboard's suggestion or dictation replaces a word the same
@@ -547,6 +546,39 @@ reading the answers and recording the decision go through MCP tools.
 
   A batch entered after the part is not a sign by itself: the report shows
   each batch with what would make it one, for the close inspection.
+
+## Step 13: what was found (2026-12-29)
+
+- **The last reports of `review.py`**, each a port of its function with
+  its constants: `writing` (`writing_by_revisions`, `report_writing`: a
+  pause is 8 s between saves, the context 30 characters before its place
+  and 20 after), `replay` (`report_replay`), `devices` (`report_devices`,
+  narrowed to the attempt reviewed) and `timeline` (`report_timeline`).
+  With them and `window` (`where`), every report of the script is in the
+  app.
+- **What the default gives** (owner, 2026-12-29): every report but
+  `replay` and `timeline`, which are long. Both stop at 300 lines and
+  count the rest, as the window does: `part` narrows them, and `from`–`to`
+  reads a span of events. `replay` without `item` lists every answer with
+  saves. Before a save that follows a pause it shows 150 characters
+  before the change and 80 after, not the whole text as the script did,
+  so a long text stays within the limit.
+- **An attempt without saves** (before 2026-12-26, step 3.5a) gets its
+  Writing from the answer events, as the script did: `exact` is false
+  and a pause is placed by the share of typing before it.
+- **A browser is followed across attempts**: `devices` reads every page
+  load and device info with the attempt's browser ids from any attempt,
+  so a phone shared by two students, or a second account, shows with
+  their names. It scans `integrity_events` without an index on `device`,
+  which is enough for one school. The device's screen is recorded once
+  per browser, maybe in another attempt, and found by the id.
+- **The student's text is fenced** in the new reports too: the largest
+  insert, the context of each pause and what the save after it deleted,
+  each save's removed and inserted text, and the refused pastes of the
+  timeline.
+- **The scripts stay** (owner, 2026-12-29): the exam server runs a build
+  from before step 11, and its exports are still reviewed with
+  `review.py`. They go once no app without step 13 is left.
 
 ## Levels
 
@@ -780,7 +812,7 @@ before Claude judges.
 | `withdraw_flag` | flags | flag, reason → withdrawn, kept in the journal | nothing (new) | built (step 4a) |
 | `integrity_flags` | 0 | test, optional student or group → per attempt the signs it tripped, each with its tier (`suspicion`, `annul`), part, numbers and one line of evidence; one line per clean attempt | reading every attempt's events | built (step 11, owner 2026-12-28) |
 | `behaviour_timeline`: `listening` | 0 | test, student → each Listening answer against the moments its answer is heard (hearing, start, end): before the clue, in time, far, right or wrong, per part; and `integrity_flags` signs on it | `review.py listening` over an export | built (step 12, 2026-12-29) |
-| `behaviour_timeline`: `writing`, `devices`, `timeline` | 0 | test, student → the replay of a text's saves (pauses placed in the text, deletions, the largest insert), every browser of the attempt (screen, model, page loads, shared with another attempt), every event with its gap | `export.sh` and `review.py` | planned (step 13, owner 2026-12-28) |
+| `behaviour_timeline`: `writing`, `replay`, `devices`, `timeline` | 0 | test, student, `item` for `replay` → each Writing text from its saves (speed, pauses placed in the text, deletions, the largest insert, the keyboard's counts), every save of an answer with the text at each pause, every browser of the attempt (screen, model, page loads, the other attempts on it), every event with its gap and the part on screen | `review.py writing`, `replay`, `devices`, `timeline` over an export | built (step 13, 2026-12-29) |
 
 - **Claude's flags are their own rows** (`review_flags` under
   `integrity_reviews`: part, sign, confidence, evidence, model id, time),
@@ -885,10 +917,13 @@ None now. The owner is thinking of more tools; each is added here as
     (an answer before its clue; many right far from their clue; answers
     replaced after the recording ended a suspicion, never an annul), so
     no export is needed for them. A migration and the import.
-13. Planned (owner, 2026-12-28): `writing` (the replay of a text's saves
-    with its pauses placed in the text, the deletions and the largest
-    insert), `devices` (each browser of the attempt: screen, model, page
-    loads, shared with other attempts) and the full `timeline` (every
-    event with its gap and the part on screen) as reports of
-    `behaviour_timeline`, so the skill no longer needs `export.sh` and
-    `review.py`; then both are removed.
+13. Built (2026-12-29): `writing` (each text from its saves, the pauses
+    placed in the text, the deletions and the largest insert), `replay`
+    (every save of an answer, owner 2026-12-29), `devices` (each browser
+    of the attempt: screen, model, page loads, the other attempts on it)
+    and the full `timeline` (every event with its gap and the part on
+    screen) as reports of `behaviour_timeline`, so the skill needs no
+    export on this app. `export.sh` and `review.py` stay (owner,
+    2026-12-29: reviews still run on them, and the exam server's older
+    build has no `behaviour_timeline`). What was decided is under "Step
+    13: what was found".

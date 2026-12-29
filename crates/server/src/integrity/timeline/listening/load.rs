@@ -16,7 +16,7 @@ use crate::{
     exams::clues::heard_key,
     integrity::timeline::{
         Data,
-        screening::{Revision, load::replay},
+        saves::{Revision, replay},
     },
 };
 
@@ -116,12 +116,7 @@ async fn read_saves(
         revisions
             .entry((row.attempt_id, row.item_id))
             .or_default()
-            .push(Revision {
-                at: row.at,
-                pos: usize::try_from(row.pos).unwrap_or(0),
-                del: usize::try_from(row.del).unwrap_or(0),
-                ins: row.ins,
-            });
+            .push(Revision::from_row(row.at, row.pos, row.del, row.ins));
     }
     for ((attempt, item), saves) in revisions {
         let texts = replay(&saves);
