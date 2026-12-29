@@ -152,6 +152,7 @@ fn own() -> Attempt {
         events,
         seen: HashMap::from([(1, 100), (2, 40_000)]),
         marks: marks(&[11, 12, 13, 21, 22], &[11, 12, 21, 22]),
+        ..Attempt::default()
     }
 }
 
@@ -173,6 +174,7 @@ fn peer() -> Attempt {
         events,
         seen: HashMap::from([(1, 100), (2, 10_000)]),
         marks: marks(&[11, 12, 13, 21, 22], &[11, 12, 13, 21, 22]),
+        ..Attempt::default()
     }
 }
 
@@ -191,6 +193,7 @@ fn other_test() -> Attempt {
         events,
         seen: HashMap::from([(101, 100)]),
         marks: marks(&[111, 112, 113], &[111, 112, 113]),
+        ..Attempt::default()
     }
 }
 
@@ -209,6 +212,7 @@ fn data() -> Data {
         texts: HashMap::from([(2, text), (3, "Write to a friend.".to_owned())]),
         attempts: BTreeMap::from([(1, own()), (2, peer()), (3, other_test())]),
         answers: HashMap::from([(11, "A".to_owned())]),
+        ..Data::default()
     }
 }
 

@@ -2,7 +2,8 @@
 //! `inbox` (`docs/MCP.md`, step 4b): events recorded through the student's
 //! own route, read back as the numbers of the `integrity-review` skill.
 //! The numbers themselves are unit-tested in
-//! `src/integrity/timeline/tests.rs`.
+//! `src/integrity/timeline/tests.rs` and, for Listening, in
+//! `src/integrity/timeline/listening/tests.rs`.
 
 mod assignment_fixture;
 mod attempt_fixture;
@@ -16,6 +17,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use common::App;
+use exam_fixture::write_clues;
 use mcp_client::{refused, tool};
 use serde_json::{Value, json};
 use server::db;
@@ -267,5 +269,80 @@ async fn answers_while_the_page_was_translated_show_in_the_timeline() -> Result<
         json!(["Reading Part 2 q1"])
     );
     assert!(found.get("away").is_none());
+    app.stop().await
+}
+
+/// The part of the attempt holding item `item`.
+fn part_of(started: &Started, item: i64) -> Result<i64, db::Error> {
+    let sections = started.view["sections"].as_array().ok_or("no sections")?;
+    (sections.iter())
+        .find(|section| {
+            (section["items"].as_array().into_iter().flatten()).any(|found| found["id"] == item)
+        })
+        .and_then(|section| section["id"].as_i64())
+        .ok_or_else(|| "no part holds the item".into())
+}
+
+/// The student's player of the recording `part` starts: `event`.
+async fn play(app: &App, started: &Started, part: i64, event: Value) -> Result<(), db::Error> {
+    let status = send(app, started, "POST", &format!("tracks/{part}"), Some(event)).await?;
+    assert_eq!(status, StatusCode::OK);
+    Ok(())
+}
+
+#[tokio::test]
+async fn listening_answers_are_placed_against_their_clues() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    // The exam is imported with its folder's clue file: the gap of Part 1
+    // is heard at 0:05-0:12 and at 0:40-0:42.
+    write_clues(&app.assets_dir.join("source"), "q3")?;
+    let started = start(&app).await?;
+    let gap = item_id(&started, "The shop opens on ___.")?;
+    let part = part_of(&started, gap)?;
+    play(&app, &started, part, json!({ "action": "start" })).await?;
+    let batch = json!({
+        "page": "page-listening",
+        "events": [
+            { "seq": 0, "kind": "page_load", "page_ms": 0, "device": "device-0001" },
+            { "seq": 1, "kind": "part", "page_ms": 50, "section_id": part },
+            { "seq": 2, "kind": "answer", "page_ms": 100, "item_id": gap },
+        ],
+    });
+    let status = send(&app, &started, "POST", "events", Some(batch)).await?;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    // Stopped at 0:11 right after the answer: it came with the first clue.
+    let stop = json!({ "action": "stopped", "position_ms": 11_000 });
+    play(&app, &started, part, stop).await?;
+
+    let found = timeline(&app, &started, json!({ "reports": ["listening"] })).await?;
+    assert!(found.get("away").is_none(), "only the report asked for");
+    let listening = &found["listening"];
+    let recording = &listening["recordings"][0];
+    assert_eq!(
+        (
+            &recording["recording"],
+            &recording["phase"],
+            &recording["plays"]
+        ),
+        (&json!("talk.mp3"), &json!("stopped"), &json!(1))
+    );
+    let question = &recording["questions"][0];
+    assert_eq!(
+        (
+            &question["question"],
+            &question["clues"],
+            &question["place"]
+        ),
+        (&json!("L1"), &json!("h1 0:05 h2 0:40"), &json!("in_time"))
+    );
+    assert_eq!(
+        listening["summary"],
+        "during 1, right after 0, late 0, far after 0 (before 0)"
+    );
+    let no_clue = listening["no_clue"].as_array().ok_or("no list")?;
+    assert!(
+        no_clue.contains(&json!("Listening Part 4 q1")),
+        "{no_clue:?}"
+    );
     app.stop().await
 }

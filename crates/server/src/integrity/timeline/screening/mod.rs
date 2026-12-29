@@ -17,12 +17,15 @@
 //! - `answers`: fixes on a return, an even pace, answers shifted by one;
 //! - `chance`: right beyond chance, rare wrong answers shared with another
 //!   attempt;
-//! - `writing`: a long text with no pause and no revising.
+//! - `writing`: a long text with no pause and no revising;
+//! - `listening`: answers against their clues (before them, far after the
+//!   recording, changed late) and a recording never played.
 
 mod answers;
 mod chance;
 mod inputs;
 mod leaves;
+mod listening;
 pub mod load;
 mod parts;
 mod silence;
@@ -113,6 +116,7 @@ pub fn screen(data: &Data, extra: &Extra) -> Vec<Flag> {
     answers::check(data, extra, &mut flags);
     chance::check(data, extra, &mut flags);
     writing::check(data, extra, &mut flags);
+    listening::check(data, &mut flags);
     flags.sort_by_key(|flag| std::cmp::Reverse(flag.tier));
     flags
 }
