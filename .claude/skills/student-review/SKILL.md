@@ -42,13 +42,24 @@ A page holds a child's name, answers, marks and quotes from a private exam.
 1. **The pipeline is done for the test** (`pipeline_status`): Writing
    graded, the key gaps decided, the integrity verdicts recorded. A page
    written before a verdict has to be rewritten.
-2. **Read the integrity verdicts** in
-   `../english-school-content/students/integrity/cases.md` for each
-   student (search the name). An annulled part is not reviewed; a flag kept
-   without proof is mentioned in one neutral line (section 4).
-3. **Which students**: those who sat the test (`test_results`). A student
-   who already has a page in `students/reports/` gets none again unless the
-   owner asks.
+
+2. **No page for a student with anything annulled** (owner, 2026-12-29).
+   The detailed review is a reward for honest work, and leaving the
+   cheaters without it is the point. Any annulled part of that test, even
+   one question or one Writing text, means no page at all. Before
+   gathering, read for each student:
+   - the verdicts in `../english-school-content/students/integrity/cases.md`
+     (search the name): an annulment of any part;
+   - `student_work`: a mark a teacher set to 0 with an annulment reason in
+     its feedback.
+
+   Drop every such student and list them to the owner as "no page:
+   annulled". A flag that is not proven (nothing annulled) still gets a
+   page, with one neutral line (section 4).
+
+3. **Which students**: those who sat the test (`test_results`), less the
+   annulled ones. A student who already has a page in `students/reports/`
+   gets none again unless the owner asks.
 
 ## 1. Gather
 
@@ -117,10 +128,7 @@ an empty answer.
 
 ## 4. Integrity on the page
 
-- **An annulled part**: the page opens with it. Name the parts, state the
-  evidence plainly (what the log shows, how many times), call it cheating,
-  and say why it does not help. Review only the honest parts; give no
-  overall level (`annulled` in the manifest).
+- **Anything annulled**: no page (section 0.2).
 - **A flag kept without proof**: one neutral line in the result: what was
   seen, "not proven, the work counts in full". No accusation.
 - **Clean**: nothing.
@@ -181,7 +189,7 @@ pip install --target <scratchpad>/pylib markdown
 
 Write a manifest beside the bodies (`scripts/build.py` documents it: the
 exam key, the line above the name, per student the slug, the
-`student_work` file, the body and the annulled papers), then:
+`student_work` file and the body), then:
 
 ```sh
 PYTHONPATH=<scratchpad>/pylib python .claude/skills/student-review/scripts/build.py <manifest.json> <out dir>

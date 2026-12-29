@@ -56,7 +56,6 @@ thead th { font-weight: 600; background: var(--muted-bg); border-bottom: 1px sol
 tbody th { font-weight: 600; white-space: nowrap; }
 .scores td:last-child { min-width: 13rem; width: 40%; }
 .scores .total th, .scores .total td { border-top: 2px solid var(--fg); font-weight: 600; }
-.scores .note { color: var(--muted-fg); }
 .bar {
   position: relative; height: 2.6rem; margin: 0.1rem 0.4rem 0;
   background: linear-gradient(to right,
@@ -98,5 +97,4 @@ header + h2 { border-top: 0; padding-top: 0; margin-top: 1.25rem; }
   .scores td:last-child { grid-column: 1 / -1; min-width: 0; width: auto; padding-top: 0.6rem; }
   .scores .total { border-top: 2px solid var(--fg); }
   .scores .total th, .scores .total td { border-top: 0; }
-  .scores td[colspan] { grid-column: 2 / -1; }
 }

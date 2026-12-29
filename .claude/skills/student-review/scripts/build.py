@@ -8,7 +8,7 @@ The manifest names the exam, the line above each name and the students:
       "exam": "c1-advanced",
       "eyebrow": "Разбор теста C1 Advanced · группа ... · месяц год",
       "students": [
-        {"slug": "first-last", "work": "work_12.json", "body": "first-last.md", "annulled": []}
+        {"slug": "first-last", "work": "work_12.json", "body": "first-last.md"}
       ]
     }
 
@@ -17,9 +17,8 @@ The manifest names the exam, the line above each name and the students:
 page, with `{{scores}}` where the result table goes. Relative paths are read
 from the manifest's folder. The Geist font comes from the repository's
 `web/node_modules` (`mise run setup`); `GEIST_FONT_DIR` points elsewhere, for
-a worktree without them. `annulled` lists the papers whose marks include
-annulled parts ("reading", "use_of_english", ...): they get no scale score and
-the page no overall level.
+a worktree without them. A student with anything annulled gets no page
+(SKILL.md, section 0), so every paper counts.
 """
 
 import base64
@@ -129,28 +128,21 @@ def bar(score: float | None) -> str:
     return f'<div class="bar" role="img" aria-label="Шкала Cambridge: {label}">{ticks}{marker}</div>'
 
 
-def score_rows(exam: str, work: dict, annulled: set[str]) -> tuple[str, list[float | None]]:
+def score_rows(exam: str, work: dict) -> tuple[str, list[float | None]]:
     """Build the result table's rows and collect the scale scores of the papers that count.
 
     Args:
         exam: The exam's key in `scale.EXAMS`.
         work: The student's `student_work` object.
-        annulled: Papers whose marks include annulled parts.
 
     Returns:
-        The rows as HTML and the scale score of each counted paper (None below the scale).
+        The rows as HTML and the scale score of each paper (None below the scale).
     """
     marks = {skill["skill"]: skill for skill in work["skills"]}
     rows: list[str] = []
     scores: list[float | None] = []
     for key, name in PAPERS:
         awarded, maximum = marks[key]["awarded"], marks[key]["max"]
-        if key in annulled:
-            rows.append(
-                f"<tr><th>{name}</th><td>{awarded:g}/{maximum:g}</td>"
-                '<td colspan="2" class="note">часть аннулирована, уровень не считаем</td></tr>'
-            )
-            continue
         scale = to_scale(exam, key, awarded)
         scores.append(scale)
         text = "ниже 142" if scale is None else f"~{scale:.0f}: {level(scale)}"
@@ -158,29 +150,22 @@ def score_rows(exam: str, work: dict, annulled: set[str]) -> tuple[str, list[flo
     return "".join(rows), scores
 
 
-def score_block(exam: str, work: dict, annulled: set[str]) -> str:
+def score_block(exam: str, work: dict) -> str:
     """Render the result table with the overall level.
 
     Args:
         exam: The exam's key in `scale.EXAMS`.
         work: The student's `student_work` object.
-        annulled: Papers whose marks include annulled parts.
 
     Returns:
         HTML text.
     """
-    rows, scores = score_rows(exam, work, annulled)
-    if annulled:
-        total = (
-            '<tr class="total"><th>Итог</th>'
-            '<td colspan="3">общий уровень не считаем: часть работы аннулирована</td></tr>'
-        )
-    else:
-        overall = average(scores)
-        total = (
-            f'<tr class="total"><th>Среднее</th><td>{work["total"]["awarded"]:g}/{work["total"]["max"]:g}</td>'
-            f"<td>~{overall:.0f}: {level(overall)}</td><td>{bar(overall)}</td></tr>"
-        )
+    rows, scores = score_rows(exam, work)
+    overall = average(scores)
+    total = (
+        f'<tr class="total"><th>Среднее</th><td>{work["total"]["awarded"]:g}/{work["total"]["max"]:g}</td>'
+        f"<td>~{overall:.0f}: {level(overall)}</td><td>{bar(overall)}</td></tr>"
+    )
     head = "<thead><tr><th>Часть</th><th>Баллы</th><th>Шкала Cambridge</th><th>142 — 210</th></tr></thead>"
     return f'<div class="table scores"><table>{head}<tbody>{rows}{total}</tbody></table></div>'
 
@@ -225,9 +210,8 @@ def render(exam: str, eyebrow: str, entry: dict, base: Path, css: str) -> str:
     """
     work = load_work(base / entry["work"])
     source = (base / entry["body"]).read_text(encoding="utf-8")
-    annulled = set(entry.get("annulled", []))
     body = markdown.markdown(normalise(source), extensions=["tables", "sane_lists"])
-    body = body.replace("<p>{{scores}}</p>", score_block(exam, work, annulled))
+    body = body.replace("<p>{{scores}}</p>", score_block(exam, work))
     body = body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
     body = body.replace("<del>", '<del aria-label="ошибка">')
     return TEMPLATE.format(name=html.escape(work["username"]), eyebrow=html.escape(eyebrow), css=css, body=body)

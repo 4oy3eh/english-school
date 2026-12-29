@@ -10,9 +10,8 @@ followed by bullet points.
   self-contained Russian HTML page. It gives the level on the Cambridge
   scale and what was missing, where the time went, each mistake with its
   trap and a one-line lifehack, Writing errors apart from C1 upgrades with
-  what each subscale needs for +1 and +2, and three main tips. Annulled
-  parts are named and left out; a flag without proof gets one neutral
-  line. The pages go only to the private content repository.
+  what each subscale needs for +1 and +2, and three main tips. A student with anything annulled
+  in the test gets no page; a flag without proof gets one neutral line. The pages go only to the private content repository.
 - `scripts/build.py` builds the pages from a manifest, with a scale bar
   per paper and the Geist font embedded; `scripts/scale.py` converts raw
   marks as Cambridge does; `scale.md` holds the scale's history and the
