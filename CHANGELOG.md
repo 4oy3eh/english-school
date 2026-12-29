@@ -3,6 +3,24 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-29 — Skill: a review page for each student
+
+- The `student-review` skill (`.claude/skills/student-review/`): a
+  detailed review of one test, addressed to the student, as one
+  self-contained Russian HTML page. It gives the level on the Cambridge
+  scale and what was missing, where the time went, each mistake with its
+  trap and a one-line lifehack, Writing errors apart from C1 upgrades with
+  what each subscale needs for +1 and +2, and three main tips. Annulled
+  parts are named and left out; a flag without proof gets one neutral
+  line. The pages go only to the private content repository.
+- `scripts/build.py` builds the pages from a manifest, with a scale bar
+  per paper and the Geist font embedded; `scripts/scale.py` converts raw
+  marks as Cambridge does; `scale.md` holds the scale's history and the
+  C1 Advanced conversion points with sources.
+- `docs/MCP.md`, group F, plans `review_page_data` and
+  `propose_review_page`, so an agent can do the review through MCP alone;
+  `docs/IDEAS.md` lists the idea as in progress.
+
 ## 2026-12-29 — MCP: Listening answers against their clues
 
 - The app stores when each Listening answer is heard (migration 0040),
