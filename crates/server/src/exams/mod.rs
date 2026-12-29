@@ -10,6 +10,8 @@
 //!   and what stops it from being published.
 //! - [`import`]: `server import-exam`, the file check and the transaction;
 //!   `upload`: the same import from the browser, with its size limits.
+//! - [`clues`]: the Listening clue times stored with an exam's items from
+//!   its folder's `listening-clues.json`.
 //! - `export`: an exam as a `.zip` the import takes back.
 //! - [`papers`]: the paper of a section and the minutes of each paper.
 //! - `teacher`: the `/api/exams` routes that read;
@@ -20,6 +22,7 @@
 //! - `folder`: the content folder, its exams listed and imported by name.
 //! - [`compose`]: a new exam's draft made of copies of bank sections.
 
+pub mod clues;
 pub mod compose;
 pub mod content;
 pub mod draft;
