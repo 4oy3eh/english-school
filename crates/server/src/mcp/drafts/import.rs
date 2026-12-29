@@ -67,6 +67,7 @@ pub async fn run(state: &AppState, params: ImportParams) -> ToolResult<ImportAns
         sections: imported.sections,
         items: imported.items,
         assets: imported.assets,
+        clues: imported.clues,
         problems: problems(&exam),
         preview: link,
     }))

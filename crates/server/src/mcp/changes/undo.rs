@@ -8,6 +8,7 @@
 //! draft (`propose_explanation`) by `mcp::explain::undo`. The drafts' writes
 //! (`import_exam_draft`, `edit_exam_draft`, `compose_exam_draft`) are never
 //! undone: a draft reaches no student, and it is edited again or discarded.
+//! Nor is `import_listening_clues`: calling it again replaces the clues.
 //! Nor are `open_lesson` (the teacher ends the room) and a `set_test_times`
 //! that stopped a test.
 
@@ -198,6 +199,11 @@ fn kept_why(action: &Action) -> Option<&'static str> {
         Some(
             "made or changed a draft, which undo leaves as it is: edit the draft again, or the \
              teacher discards it in the app",
+        )
+    } else if action.kind == "import_listening_clues" {
+        Some(
+            "stored an exam's Listening clue times, which undo leaves as they are: call \
+             `import_listening_clues` again to replace them",
         )
     } else if action.kind == "open_lesson" {
         Some(

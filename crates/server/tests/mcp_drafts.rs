@@ -1,6 +1,7 @@
 //! Integration tests of group D of the MCP server (`docs/MCP.md`, step 8):
 //! `import_exam_draft` and `edit_exam_draft`, which make and change exam
-//! drafts only, and `student_report_data`.
+//! drafts only, and `student_report_data`; and `import_listening_clues`
+//! (step 12).
 //!
 //! The content folder is a temporary one with the made-up exam: the
 //! private content repository is never read by the tests.
@@ -13,7 +14,7 @@ mod mcp_client;
 
 use axum::http::StatusCode;
 use common::App;
-use exam_fixture::{exam_file, write_exam};
+use exam_fixture::{exam_file, write_clues, write_exam};
 use mcp_client::{handed_in, marks, refused, tool};
 use serde_json::{Value, json};
 use server::db;
@@ -116,6 +117,61 @@ async fn an_exam_of_the_content_folder_becomes_a_draft() -> Result<(), db::Error
     let undo = json!({ "change_id": answer["change_id"], "reason": "test", "model_id": MODEL });
     let kept = refused(&app, "undo_action", undo).await?;
     assert!(kept.contains("draft"), "{kept}");
+    app.stop().await
+}
+
+/// How many Listening items have clues, and how many clues there are.
+async fn clue_counts(app: &App) -> Result<(i64, i64), db::Error> {
+    let items: i64 = sqlx::query_scalar("SELECT count(*) FROM listening_clue_items")
+        .fetch_one(app.database.pool())
+        .await?;
+    let clues: i64 = sqlx::query_scalar("SELECT count(*) FROM listening_clues")
+        .fetch_one(app.database.pool())
+        .await?;
+    Ok((items, clues))
+}
+
+#[tokio::test]
+async fn the_listening_clues_come_with_the_exam_and_are_imported_again() -> Result<(), db::Error> {
+    let app = App::start().await?;
+    let ask = json!({ "model_id": MODEL, "folder": "made-up-a2" });
+    content_folder(&app).await?;
+    let folder = app
+        .assets_dir
+        .join("content")
+        .join("exams")
+        .join("made-up-a2");
+    let message = refused(&app, "import_listening_clues", ask.clone()).await?;
+    assert!(
+        message.contains("no assets-src/listening-clues.json"),
+        "{message}"
+    );
+
+    write_clues(&folder, "q3")?;
+    let message = refused(&app, "import_listening_clues", ask.clone()).await?;
+    assert!(message.contains("not in the bank"), "{message}");
+    let answer = tool(&app, "import_exam_draft", ask.clone()).await?;
+    assert_eq!(answer["clues"], 1, "the gap of Listening Part 1");
+    assert_eq!(clue_counts(&app).await?, (1, 2));
+
+    let again = tool(&app, "import_listening_clues", ask.clone()).await?;
+    assert_eq!(
+        (&again["items"], &again["clues"], &again["replaced"]),
+        (&json!(1), &json!(2), &json!(1))
+    );
+    assert_eq!(again["exam_id"], answer["exam_id"]);
+    let undo = json!({ "change_id": again["change_id"], "reason": "test", "model_id": MODEL });
+    let kept = refused(&app, "undo_action", undo).await?;
+    assert!(kept.contains("import_listening_clues"), "{kept}");
+
+    write_clues(&folder, "q99")?;
+    let message = refused(&app, "import_listening_clues", ask).await?;
+    assert!(message.contains("question q99"), "{message}");
+    assert_eq!(
+        clue_counts(&app).await?,
+        (1, 2),
+        "a refused file changes nothing"
+    );
     app.stop().await
 }
 

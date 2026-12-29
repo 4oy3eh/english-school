@@ -1,7 +1,7 @@
 //! The made-up exam of the exam and lesson tests, written at run time: the
 //! Cambridge papers are never committed to the public repository.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use server::{db, exams::import_exam};
@@ -100,6 +100,28 @@ pub fn write_exam(app: &App, exam: &Value, with_recording: bool) -> Result<PathB
     let file = dir.join("exam.json");
     std::fs::write(&file, exam.to_string())?;
     Ok(file)
+}
+
+/// Writes a made-up clue file into the exam folder `folder`'s
+/// `assets-src`: question `q3` of `talk.mp3` (60 s) heard at 5-12 s and at
+/// 40-42 s.
+#[allow(
+    dead_code,
+    reason = "only the tests of the Listening clues write a clue file"
+)]
+pub fn write_clues(folder: &Path, question: &str) -> Result<(), db::Error> {
+    let clues = json!({
+        "note": "made up for the tests",
+        "files": { "talk.mp3": { "duration": 60.0 } },
+        "questions": [{ "item_id": question, "number": 1, "file": "talk.mp3", "choices": 0,
+                        "confidence": "high",
+                        "clues": [{ "hearing": 1, "start": 5.0, "end": 12.0 },
+                                  { "hearing": 2, "start": 40.0, "end": 42.0 }] }],
+    });
+    let dir = folder.join("assets-src");
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join("listening-clues.json"), clues.to_string())?;
+    Ok(())
 }
 
 /// Imports the made-up exam; returns its id.
