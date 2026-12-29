@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use super::{
     Analysis, Answered, Group, LATE_AFTER_MS, Place, Play, analyse, guess_chance, signed_clock,
+    unplayed::{self, Unplayed},
 };
 use crate::integrity::timeline::{
     Data,
@@ -42,7 +43,9 @@ pub struct Listening {
     /// Per part, the answers counted: `before` (with the chance of the
     /// right choices by guessing), `during` (in time and far while it
     /// played), `right after` (60 s at most), `late` (61-120 s), `far
-    /// after`; and the chance of the right `far` choices by guessing.
+    /// after`; and the chance of the right `far` choices by guessing. Then
+    /// `no start` (right, the chance of the right choices by guessing): the
+    /// answers under a recording with no start, never placed.
     pub parts: Vec<String>,
     /// The same over the whole Listening paper.
     pub all: String,
@@ -51,7 +54,7 @@ pub struct Listening {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub batches: Vec<Batch>,
     /// The student's line: `during N, right after N, late N, far after N
-    /// (before N)`.
+    /// (before N)`, and `, no start N` when there are such answers.
     pub summary: String,
     /// Listening questions without clues: import them with
     /// `import_listening_clues`.
@@ -78,6 +81,10 @@ pub struct Recording {
     pub phase: Option<String>,
     /// Each question with clues, answered.
     pub questions: Vec<Question>,
+    /// With no start (`how`), the questions answered under it anyway,
+    /// `L8 right`: answered without hearing it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub answered_no_start: Vec<String>,
 }
 
 /// A question's final answer against its clues.
@@ -137,31 +144,37 @@ pub fn report(data: &Data, part: Option<i64>) -> Listening {
     let answered: Vec<&Answered> = (analysis.answered.iter())
         .filter(|one| plays.iter().any(|play| play.items.contains(&one.item)))
         .collect();
+    let no_start = unplayed::answered(data, &plays);
+    let no_start: Vec<&Unplayed> = (no_start.iter())
+        .filter(|one| part.is_none_or(|part| part == one.section))
+        .collect();
     let mut sections: Vec<i64> = Vec::new();
-    for one in &answered {
-        if !sections.contains(&one.section) && part.is_none_or(|part| part == one.section) {
-            sections.push(one.section);
+    let all_sections =
+        (answered.iter().map(|one| one.section)).chain(no_start.iter().map(|one| one.section));
+    for section in all_sections {
+        if !sections.contains(&section) && part.is_none_or(|part| part == section) {
+            sections.push(section);
         }
     }
     let parts = (sections.iter())
         .map(|section| {
-            let own: Vec<&Answered> = answered
-                .iter()
-                .copied()
+            let own: Vec<&Answered> = (answered.iter().copied())
                 .filter(|one| one.section == *section)
                 .collect();
-            format!("{}: {}", data.part_name(*section), tally(&own))
+            let unheard: Vec<&Unplayed> = (no_start.iter().copied())
+                .filter(|one| one.section == *section)
+                .collect();
+            format!("{}: {}", data.part_name(*section), tally(&own, &unheard))
         })
         .collect();
     Listening {
-        recordings: plays
-            .iter()
-            .map(|play| recording(data, play, &analysis))
+        recordings: (plays.iter())
+            .map(|play| recording(data, play, &analysis, &no_start))
             .collect(),
         parts,
-        all: tally(&answered),
+        all: tally(&answered, &no_start),
         batches: batches_of(data, &answered),
-        summary: summary(&answered),
+        summary: summary(&answered, no_start.len()),
         no_clue: (analysis.no_clue.iter())
             .filter(|item| plays.iter().any(|play| play.items.contains(item)))
             .map(|item| data.question_name(*item))
@@ -169,8 +182,9 @@ pub fn report(data: &Data, part: Option<i64>) -> Listening {
     }
 }
 
-/// The view of `play` with its answered questions.
-fn recording(data: &Data, play: &Play, analysis: &Analysis) -> Recording {
+/// The view of `play` with its answered questions, those with no start
+/// among `no_start`.
+fn recording(data: &Data, play: &Play, analysis: &Analysis, no_start: &[&Unplayed]) -> Recording {
     let questions = (analysis.answered.iter())
         .filter(|one| play.items.contains(&one.item))
         .map(|one| question(one, analysis))
@@ -184,6 +198,10 @@ fn recording(data: &Data, play: &Play, analysis: &Analysis) -> Recording {
         plays: play.state.as_ref().map(|state| state.plays),
         phase: play.state.as_ref().map(|state| state.phase.clone()),
         questions,
+        answered_no_start: (no_start.iter())
+            .filter(|one| play.items.contains(&one.item))
+            .map(|one| one.line())
+            .collect(),
     }
 }
 
@@ -278,8 +296,9 @@ const GROUPS: [(Group, &str); 4] = [
 ];
 
 /// The answers counted by where they fall, with the chance of guessing the
-/// `before` ones and the `far` ones (`tally` of `review.py`).
-fn tally(answers: &[&Answered]) -> String {
+/// `before` ones and the `far` ones (`tally` of `review.py`), then those
+/// with no start.
+fn tally(answers: &[&Answered], no_start: &[&Unplayed]) -> String {
     let before: Vec<&Answered> = answers
         .iter()
         .copied()
@@ -314,16 +333,24 @@ fn tally(answers: &[&Answered]) -> String {
     if let Some(chance) = guessed(&far) {
         let _ = write!(text, "; far: {chance}");
     }
+    if let Some(unheard) = unplayed::tally(no_start) {
+        let _ = write!(text, "; {unheard}");
+    }
     text
 }
 
-/// The student's line of the four groups and `before`.
-fn summary(answers: &[&Answered]) -> String {
+/// The student's line of the four groups and `before`, and the answers
+/// with no start when there are any.
+fn summary(answers: &[&Answered], no_start: usize) -> String {
     let count = |group: Group| answers.iter().filter(|one| one.group() == group).count();
     let groups: Vec<String> = (GROUPS.iter())
         .map(|(group, name)| format!("{name} {}", count(*group)))
         .collect();
-    format!("{} (before {})", groups.join(", "), count(Group::Before))
+    let mut line = format!("{} (before {})", groups.join(", "), count(Group::Before));
+    if no_start > 0 {
+        let _ = write!(line, ", no start {no_start}");
+    }
+    line
 }
 
 /// Every batch of `answers`, recording by recording, with its signs.
