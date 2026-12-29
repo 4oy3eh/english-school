@@ -27,7 +27,7 @@ use server::{
 };
 
 /// Every tool, by name.
-const TOOLS: [&str; 29] = [
+const TOOLS: [&str; 30] = [
     "ai_job_picture",
     "apply_changes",
     "behaviour_timeline",
@@ -40,6 +40,7 @@ const TOOLS: [&str; 29] = [
     "finish_ai_job",
     "flag_student",
     "import_exam_draft",
+    "import_listening_clues",
     "inbox",
     "integrity_flags",
     "key_mismatches",
@@ -132,6 +133,7 @@ async fn lists_the_tools_read_only_but_the_ai_jobs_changes_flags_and_drafts()
                 "withdraw_flag",
                 "propose_key_answer",
                 "import_exam_draft",
+                "import_listening_clues",
                 "edit_exam_draft",
                 "compose_exam_draft",
                 "propose_explanation",
