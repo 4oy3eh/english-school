@@ -9,12 +9,9 @@
 //! downloads it on first use to `~/.theseus/postgresql/`; the exe (feature
 //! `bundle`) carries the archive and unpacks it next to its data.
 
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{path::Path, time::Duration};
 
-use postgresql_embedded::{PostgreSQL, Settings, SettingsBuilder, VersionReq};
+use postgresql_embedded::{PostgreSQL, Settings, VersionReq};
 use sqlx::{PgPool, migrate::Migrator};
 use tower_sessions_sqlx_store::PostgresStore;
 
@@ -88,8 +85,7 @@ impl Database {
     /// Fails when the server cannot be installed or started, or the
     /// connection fails.
     pub async fn temporary() -> Result<Self, Error> {
-        let settings = base_settings(&Settings::default().installation_dir)?.build();
-        Self::embedded(settings).await
+        Self::embedded(base_settings(None)?).await
     }
 
     /// Installs (on first use), starts and connects to an embedded server,
@@ -185,44 +181,63 @@ async fn stop_leftover(server: &PostgreSQL) {
 }
 
 /// Settings shared by every embedded server: [`POSTGRES_VERSION`], installed
-/// in its own folder under `installations`, and [`COMMAND_TIMEOUT`].
+/// in its own folder under `installations` (the crate's download folder when
+/// `None`), and [`COMMAND_TIMEOUT`]. The data are in a new folder in the temp
+/// folder, deleted when the server stops, unless the caller sets its own.
 ///
 /// The folder is set here, not left to the crate: with an exact version, and
 /// always with the `bundled` feature, the crate installs into the folder it
 /// is given without a version subfolder, and skips the install when that
 /// folder exists already (as `~/.theseus/postgresql/` does).
-fn base_settings(installations: &Path) -> Result<SettingsBuilder, Error> {
+fn base_settings(installations: Option<&Path>) -> Result<Settings, Error> {
+    let mut settings = crate_defaults()?;
     let release = POSTGRES_VERSION.trim_start_matches('=');
-    Ok(SettingsBuilder::new()
-        .version(VersionReq::parse(POSTGRES_VERSION)?)
-        .installation_dir(installations.join(release))
-        .timeout(Some(COMMAND_TIMEOUT)))
+    settings.installation_dir = installations
+        .unwrap_or(&settings.installation_dir)
+        .join(release);
+    settings.version = VersionReq::parse(POSTGRES_VERSION)?;
+    settings.timeout = Some(COMMAND_TIMEOUT);
+    Ok(settings)
 }
 
-/// Where the Postgres releases are installed for a server with its data in
-/// `data_dir`: next to the data for the exe, which carries the archive; the
-/// crate's download folder for a development build, shared with the tests.
-fn installations(data_dir: &Path) -> PathBuf {
-    if cfg!(feature = "bundle") {
-        data_dir.join("postgresql")
-    } else {
-        Settings::default().installation_dir
+/// The crate's default settings without the folders they leave behind.
+///
+/// `Settings::new` creates two folders in the temp folder and keeps them: a
+/// data folder and a folder for the password file. The crate deletes the
+/// data folder and the password file when a temporary server stops, never
+/// the password file's folder, and neither when the caller sets its own
+/// paths: test runs left thousands of empty `.tmp*` folders. So both are
+/// deleted here (`initdb` creates the data folder again), and the password
+/// file goes next to the data folder.
+fn crate_defaults() -> Result<Settings, Error> {
+    let mut settings = Settings::default();
+    let temp = std::env::temp_dir();
+    let kept = [settings.password_file.parent(), Some(&settings.data_dir)];
+    for folder in kept.into_iter().flatten() {
+        if folder.starts_with(&temp) && folder.exists() {
+            std::fs::remove_dir(folder)?;
+        }
     }
+    settings.password_file = settings.data_dir.with_extension("pgpass");
+    Ok(settings)
 }
 
-/// Settings of an embedded server that keeps its data in `dir`.
+/// Settings of an embedded server that keeps its data in `dir`, with the
+/// Postgres releases next to the data for the exe, which carries the
+/// archive, and in the crate's download folder, shared with the tests, for a
+/// development build.
 ///
 /// The password is generated on the first run and written to `dir`; later
 /// runs read it back, because the data directory only accepts that password.
 fn persistent_settings(dir: &Path) -> Result<Settings, Error> {
     std::fs::create_dir_all(dir)?;
-    let password_file = dir.join("pgpass");
-    let mut builder = base_settings(&installations(dir))?
-        .data_dir(dir.join("postgres"))
-        .password_file(&password_file)
-        .temporary(false);
-    if password_file.exists() {
-        builder = builder.password(std::fs::read_to_string(&password_file)?);
+    let installations = cfg!(feature = "bundle").then(|| dir.join("postgresql"));
+    let mut settings = base_settings(installations.as_deref())?;
+    settings.data_dir = dir.join("postgres");
+    settings.password_file = dir.join("pgpass");
+    settings.temporary = false;
+    if settings.password_file.exists() {
+        settings.password = std::fs::read_to_string(&settings.password_file)?;
     }
-    Ok(builder.build())
+    Ok(settings)
 }
