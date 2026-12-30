@@ -3,6 +3,16 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-30 — README: the AI-written version moved aside
+
+- `README.md` is being rewritten by hand; until then it is a short stub that
+  links to `README-AI.md`.
+- `README-AI.md`: the AI-written README, updated for the MCP server (30
+  tools), the checking pipeline of skills, the harness, the winter exam's
+  cheating results by level and token savings measured on the exam's data
+  (34× for the cheating screen, 56–73× on the B2 and C1 tests).
+- `docs/CHEATING-CASES.md`: the most inventive cheating cases of the winter
+  exam and the false alarms, without names, groups, dates or devices.
 ## 2026-12-30 — Docs: the Claude Code harness
 
 - `docs/HARNESS.md`: a map of what is set up around Claude Code (CLAUDE.md
