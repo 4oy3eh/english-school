@@ -11,17 +11,20 @@ use super::{
     clock::clock_field,
     seconds, tenth,
     translated::answered_while_translated,
-    window::{MAX_EVENTS, describe},
+    window::{MAX_EVENTS, describe, is_zero},
 };
 use crate::integrity::events::Kind;
 
 /// The events.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Timeline {
-    /// Each event, at most 300: narrow with `part`, or read a span with
-    /// the window `from`–`to`.
+    /// Each event, at most 200: narrow with `part`, read on with `skip`,
+    /// or read a span with the window `from`–`to`.
     pub events: Vec<Line>,
-    /// Events past the 300 listed.
+    /// Events left out by `skip`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub skipped: usize,
+    /// Events past the 200 listed: read them with `skip`.
     pub more_events: usize,
 }
 
@@ -55,9 +58,9 @@ pub struct Line {
 }
 
 /// Every event of the attempt reviewed; with `part`, those while it was on
-/// screen and those of its questions.
+/// screen and those of its questions; the first `skip` left out.
 #[must_use]
-pub fn report(data: &Data, part: Option<i64>) -> Timeline {
+pub fn report(data: &Data, part: Option<i64>, skip: usize) -> Timeline {
     let events = data.events(data.attempt);
     let marked = answered_while_translated(events);
     let in_part = |item: Option<i64>| {
@@ -68,6 +71,7 @@ pub fn report(data: &Data, part: Option<i64>) -> Timeline {
     let mut shown = Screen::Unknown;
     let mut before: Option<i64> = None;
     let mut lines = Vec::new();
+    let mut skipped = 0;
     let mut more_events = 0;
     for (event, translated) in events.iter().zip(marked) {
         let gap = before.map_or(0.0, |before| seconds(event.at - before));
@@ -79,6 +83,10 @@ pub fn report(data: &Data, part: Option<i64>) -> Timeline {
         }
         let wanted = part.is_none_or(|part| shown == Screen::Part(part) || in_part(event.item_id));
         if !wanted {
+            continue;
+        }
+        if skipped < skip {
+            skipped += 1;
             continue;
         }
         if lines.len() == MAX_EVENTS {
@@ -97,6 +105,7 @@ pub fn report(data: &Data, part: Option<i64>) -> Timeline {
     }
     Timeline {
         events: lines,
+        skipped,
         more_events,
     }
 }

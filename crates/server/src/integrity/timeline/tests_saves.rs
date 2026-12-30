@@ -139,7 +139,7 @@ fn writing_without_saves_places_pauses_by_the_share_of_typing() {
 #[test]
 fn replay_lists_each_save_and_the_text_at_a_pause() {
     let data = written();
-    let found = replay::report(&data, Some(31), None);
+    let found = replay::report(&data, Some(31), None, 0);
     assert_eq!(found.more_saves, 0);
     let answer = &found.answers[0];
     assert_eq!((answer.saves, answer.chars), (4, 22));
@@ -154,9 +154,9 @@ fn replay_lists_each_save_and_the_text_at_a_pause() {
     );
     assert_eq!(lines[3].deleted.as_deref(), Some("Dear"));
     assert_eq!(lines[3].inserted.as_deref(), Some("Hi"));
-    let every = replay::report(&data, None, None);
+    let every = replay::report(&data, None, None, 0);
     assert_eq!(every.answers.len(), 1, "only item 31 has saves");
-    assert!(replay::report(&data, None, Some(1)).answers.is_empty());
+    assert!(replay::report(&data, None, Some(1), 0).answers.is_empty());
 }
 
 #[test]
@@ -169,9 +169,28 @@ fn replay_stops_at_its_limit_and_counts_the_rest() {
         })
         .collect();
     data.revisions.insert(31, many);
-    let found = replay::report(&data, None, None);
+    let found = replay::report(&data, None, None, 0);
     assert_eq!(found.answers[0].lines.len(), MAX_SAVES);
     assert_eq!(found.more_saves, 1);
+    let rest = replay::report(&data, None, None, MAX_SAVES);
+    assert_eq!((rest.skipped, rest.more_saves), (MAX_SAVES, 0));
+    let lines = &rest.answers[0].lines;
+    assert_eq!(lines.len(), 1);
+    assert_eq!((lines[0].save, lines[0].gap_s), (MAX_SAVES + 1, 1.0));
+}
+
+#[test]
+fn replay_without_item_lists_the_writing_and_names_the_rest() {
+    let mut data = written();
+    data.revisions.insert(21, vec![save(5_000, 0, 0, "B")]);
+    let found = replay::report(&data, None, None, 0);
+    let listed: Vec<i64> = found.answers.iter().map(|one| one.item_id).collect();
+    assert_eq!(listed, [31], "a choice spends no lines");
+    assert_eq!(found.not_listed, ["Reading Part 5 q1 (item 21, 1 saves)"]);
+    let part = replay::report(&data, None, Some(2), 0);
+    let listed: Vec<i64> = part.answers.iter().map(|one| one.item_id).collect();
+    assert_eq!(listed, [21], "a part named lists its answers");
+    assert_eq!(part.not_listed, Vec::<String>::new());
 }
 
 /// A row of a browser's event.
@@ -234,7 +253,7 @@ fn the_timeline_lists_every_event_with_its_gap_and_screen() {
         attempt.events.push(translated);
         attempt.events.sort_by_key(|event| event.at);
     }
-    let found = every::report(&data, None);
+    let found = every::report(&data, None, 0);
     assert_eq!(found.events.len(), data.own().events.len());
     assert_eq!(found.more_events, 0);
     let first = &found.events[0];
@@ -256,7 +275,7 @@ fn the_timeline_lists_every_event_with_its_gap_and_screen() {
         [50_000, 60_000],
         "the answers after the translation"
     );
-    let part = every::report(&data, Some(2));
+    let part = every::report(&data, Some(2), 0);
     let kinds: Vec<Kind> = part.events.iter().map(|line| line.kind).collect();
     assert_eq!(
         kinds,
@@ -272,7 +291,14 @@ fn the_timeline_stops_at_its_limit_and_counts_the_rest() {
             .map(|index| shown(i64::try_from(index).unwrap_or_default() * 10, 1))
             .collect();
     }
-    let found = every::report(&data, None);
+    let found = every::report(&data, None, 0);
     assert_eq!(found.events.len(), MAX_EVENTS);
     assert_eq!(found.more_events, 1);
+    let rest = every::report(&data, None, MAX_EVENTS);
+    assert_eq!(
+        (rest.skipped, rest.events.len(), rest.more_events),
+        (MAX_EVENTS, 1, 0)
+    );
+    let last = i64::try_from(MAX_EVENTS).unwrap_or_default() * 10;
+    assert_eq!(rest.events[0].at, last, "the event after those skipped");
 }

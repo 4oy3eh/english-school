@@ -369,7 +369,7 @@ fn without_peers_the_inversion_is_not_measurable() {
 
 #[test]
 fn a_window_lists_its_events_and_the_time_on_each_part() {
-    let found = window::report(&data(), 10_500, 22_500);
+    let found = window::report(&data(), (10_500, 22_500), 0);
     assert_eq!(found.part_at_start, "Reading Part 1");
     let kinds: Vec<Kind> = found.events.iter().map(|moment| moment.kind).collect();
     let expected = [

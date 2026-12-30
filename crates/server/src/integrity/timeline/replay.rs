@@ -12,12 +12,14 @@ use super::{
     saves::replay,
     seconds, tenth,
     text::{piece, shown},
+    window::is_zero,
     writing::{PAUSE_S, truncation},
 };
 
-/// Most saves listed over all the answers, so an answer stays within
-/// Claude Code's limit; the rest are counted.
-pub const MAX_SAVES: usize = 300;
+/// Most saves listed over all the answers, so an answer stays well within
+/// Claude Code's limit (300 came to about 22k of its 25k tokens); the rest
+/// are counted and read with `skip`.
+pub const MAX_SAVES: usize = 200;
 
 /// Characters shown of what a save removed or put in.
 const CHANGE_CHARS: usize = 60;
@@ -33,8 +35,16 @@ const AFTER_CHARS: usize = 80;
 pub struct Replay {
     /// Each answer with saves.
     pub answers: Vec<Answer>,
-    /// Saves past the 300 listed.
+    /// Saves left out by `skip`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub skipped: usize,
+    /// Saves past the 200 listed: read them with `skip`.
     pub more_saves: usize,
+    /// Without `item` and `part`, the other answers with saves, not listed
+    /// (choices, words): `Reading Part 5 q2 (item 812, 3 saves)`; name one
+    /// as `item`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_listed: Vec<String>,
 }
 
 /// One answer's saves.
@@ -78,39 +88,58 @@ pub struct Save {
     pub text_at_pause: Option<String>,
 }
 
-/// The saves of `item`, else of every answer of the attempt reviewed with
-/// saves (of `part` only, when given).
+/// The saves of `item`; else of every answer of `part` with saves; else of
+/// every Writing answer, the others named in `not_listed`. The first
+/// `skip` saves over all the answers are left out.
 #[must_use]
-pub fn report(data: &Data, item: Option<i64>, part: Option<i64>) -> Replay {
-    let in_part = |item: &i64| {
-        part.is_none_or(|part| data.items.get(item).is_some_and(|i| i.section_id == part))
-    };
-    let items: Vec<i64> = item.map_or_else(
-        || {
-            (data.own().items.iter())
-                .filter(|item| data.revisions.contains_key(item) && in_part(item))
-                .copied()
-                .collect()
-        },
-        |item| vec![item],
-    );
+pub fn report(data: &Data, item: Option<i64>, part: Option<i64>, skip: usize) -> Replay {
+    let (items, not_listed) =
+        item.map_or_else(|| chosen(data, part), |item| (vec![item], Vec::new()));
+    let mut to_skip = skip;
     let mut room = MAX_SAVES;
     let mut more_saves = 0;
     let mut answers = Vec::new();
     for item in items {
-        let found = answer(data, item, room);
+        let found = answer(data, item, to_skip, room);
+        let skipped_here = to_skip.min(found.saves);
+        to_skip -= skipped_here;
         room -= found.lines.len();
-        more_saves += found.saves - found.lines.len();
+        more_saves += found.saves - skipped_here - found.lines.len();
         answers.push(found);
     }
     Replay {
         answers,
+        skipped: skip - to_skip,
         more_saves,
+        not_listed,
     }
 }
 
-/// The saves of `item`, at most `room` listed.
-fn answer(data: &Data, item: i64, room: usize) -> Answer {
+/// The answers with saves to list without `item`: of `part` when given,
+/// else the Writing ones; and the others, named.
+fn chosen(data: &Data, part: Option<i64>) -> (Vec<i64>, Vec<String>) {
+    let mut listed = Vec::new();
+    let mut not_listed = Vec::new();
+    for &item in &data.own().items {
+        let Some(found) = data.items.get(&item) else {
+            continue;
+        };
+        let saves = data.revisions.get(&item).map_or(0, Vec::len);
+        if saves == 0 || part.is_some_and(|part| found.section_id != part) {
+            continue;
+        }
+        if part.is_some() || found.skill == "writing" {
+            listed.push(item);
+        } else {
+            let name = data.question_name(item);
+            not_listed.push(format!("{name} (item {item}, {saves} saves)"));
+        }
+    }
+    (listed, not_listed)
+}
+
+/// The saves of `item` past its first `skip`, at most `room` listed.
+fn answer(data: &Data, item: i64, skip: usize, room: usize) -> Answer {
     let saves = data.revisions.get(&item).map_or(&[][..], Vec::as_slice);
     let texts = replay(saves);
     let mut lines = Vec::new();
@@ -119,6 +148,11 @@ fn answer(data: &Data, item: i64, room: usize) -> Answer {
     for (index, (save, after)) in saves.iter().zip(&texts).enumerate() {
         if lines.len() == room {
             break;
+        }
+        if index < skip {
+            before = after.chars().collect();
+            last_at = Some(save.at);
+            continue;
         }
         let gap = last_at.map_or(0.0, |last| seconds(save.at - last));
         let start = save.pos.min(before.len());

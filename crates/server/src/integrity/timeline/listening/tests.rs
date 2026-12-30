@@ -252,6 +252,34 @@ fn answers_under_a_recording_never_started_annul() {
 }
 
 #[test]
+fn the_report_lists_and_counts_answers_under_a_recording_never_started() {
+    let found = report(&data(attempt(&honest(), &[51, 52, 53], true)), None);
+    let recording = &found.recordings[0];
+    assert!(recording.questions.is_empty(), "no start: nothing placed");
+    assert_eq!(
+        recording.answered_no_start,
+        [
+            "L1 right", "L2 right", "L3 right", "L4 wrong", "L5 wrong", "L6 wrong"
+        ]
+    );
+    assert!(
+        found
+            .all
+            .contains("; no start 6 (right 3; 3 of 6 choices right: ")
+    );
+    assert_eq!(
+        found.parts.len(),
+        1,
+        "the part is counted though nothing is placed"
+    );
+    assert!(found.parts[0].starts_with("Listening Part 1: before 0"));
+    assert!(found.summary.ends_with(", no start 6"));
+    let played = report(&data(attempt(&honest(), &[51], false)), None);
+    assert_eq!(played.recordings[0].answered_no_start, Vec::<String>::new());
+    assert!(!played.all.contains("no start") && !played.summary.contains("no start"));
+}
+
+#[test]
 fn a_right_answer_replacing_another_after_the_end_is_a_suspicion() {
     let mut answers = honest();
     answers.push((LENGTH + 10_000, 51));

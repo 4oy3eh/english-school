@@ -44,14 +44,15 @@ pub enum Report {
     /// Each Writing text: speed, saves, the largest insert, deletions,
     /// the keyboard's counts, the pauses placed in the text.
     Writing,
-    /// Every save of `item`, else of every answer with saves: what it
-    /// removed and put in, the text at each pause. Only when named.
+    /// Every save of `item`, else of every answer of `part` with saves,
+    /// else of every Writing answer: what it removed and put in, the text
+    /// at each pause; at most 200. Only when named.
     Replay,
     /// Every browser of the attempt: screen, model, page loads, and the
     /// other attempts taken on it.
     Devices,
     /// Every event with its gap, the part on screen and the question, at
-    /// most 300. Only when named.
+    /// most 200. Only when named.
     Timeline,
 }
 
@@ -79,8 +80,12 @@ pub struct Params {
     /// part that holds it and keeps its inversion over every part.
     pub part: Option<i64>,
     /// `replay` only: one question's saves, its `item_id` from
-    /// `student_work`; every answer with saves when left out.
+    /// `student_work`; when left out, every answer of `part` with saves,
+    /// else every Writing answer (the others are named).
     pub item: Option<i64>,
+    /// `replay`, `timeline` and the window list at most 200 lines: the
+    /// lines to leave out, to read on past them (200, 400, ...).
+    pub skip: Option<usize>,
     /// The reports wanted; all but `replay` and `timeline` when left out.
     pub reports: Option<Vec<Report>>,
     /// With `to`, a window: where the student was between two local times
@@ -195,9 +200,9 @@ pub async fn run(state: &AppState, params: Params) -> ToolResult<Answer> {
             "item {item} is not in this test: `student_work` gives each question's item_id"
         ));
     }
-    let mut answer = reports(&data, wanted, params.part, params.item);
+    let mut answer = reports(&data, wanted, &params);
     answer.devices = browsers;
-    answer.window = span.map(|(from, to)| window::report(&data, from, to));
+    answer.window = span.map(|span| window::report(&data, span, params.skip.unwrap_or(0)));
     fence_texts(&mut answer)?;
     answer.peers = peers(&data);
     answer.day = first.map_or_else(String::new, local_day);
@@ -249,10 +254,12 @@ fn window_span(
     Ok(Some((from, to)))
 }
 
-/// The reports `wanted` of `data`, limited to `part` (and `replay` to
-/// `item`), the student's texts not fenced yet, without the devices.
-fn reports(data: &Data, wanted: &[Report], part: Option<i64>, item: Option<i64>) -> Answer {
+/// The reports `wanted` of `data`, limited to `params.part` (and `replay`
+/// to `params.item`, the long ones past `params.skip`), the student's
+/// texts not fenced yet, without the devices.
+fn reports(data: &Data, wanted: &[Report], params: &Params) -> Answer {
     let has = |report: Report| wanted.contains(&report);
+    let (part, item, skip) = (params.part, params.item, params.skip.unwrap_or(0));
     Answer {
         test_id: 0,
         student_id: 0,
@@ -271,9 +278,9 @@ fn reports(data: &Data, wanted: &[Report], part: Option<i64>, item: Option<i64>)
         translated: has(Report::Translated).then(|| translated::report(data, part)),
         listening: has(Report::Listening).then(|| listening::report::report(data, part)),
         writing: has(Report::Writing).then(|| writing::report(data, part)),
-        replay: has(Report::Replay).then(|| replay::report(data, item, part)),
+        replay: has(Report::Replay).then(|| replay::report(data, item, part, skip)),
         devices: None,
-        timeline: has(Report::Timeline).then(|| every::report(data, part)),
+        timeline: has(Report::Timeline).then(|| every::report(data, part, skip)),
         window: None,
         link: String::new(),
     }

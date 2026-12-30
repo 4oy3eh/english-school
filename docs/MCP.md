@@ -216,7 +216,8 @@ reading the answers and recording the decision go through MCP tools.
   pace inversion stays over every read part (it compares parts).
 - **Compact answers**: `reports` picks some of the four (all by default);
   times are the local time of day with the day and offset once; a window
-  lists at most 300 events and says how many more; an answer shows at
+  lists at most 200 events (300 until the real-data check of step 13),
+  says how many more and reads on with `skip`; an answer shows at
   most its first 40 characters, fenced.
 - **A part is finished** when the student moved to another part or the
   review screen after answering in it, or handed in; it is reviewed by a
@@ -557,10 +558,10 @@ reading the answers and recording the decision go through MCP tools.
   With them and `window` (`where`), every report of the script is in the
   app.
 - **What the default gives** (owner, 2026-12-29): every report but
-  `replay` and `timeline`, which are long. Both stop at 300 lines and
-  count the rest, as the window does: `part` narrows them, and `from`–`to`
-  reads a span of events. `replay` without `item` lists every answer with
-  saves. Before a save that follows a pause it shows 150 characters
+  `replay` and `timeline`, which are long. Both stop at 200 lines and
+  count the rest, as the window does: `part` narrows them, `skip` reads
+  on, and `from`–`to` reads a span of events. `replay` without `item`
+  lists the Writing answers (see below). Before a save that follows a pause it shows 150 characters
   before the change and 80 after, not the whole text as the script did,
   so a long text stays within the limit.
 - **An attempt without saves** (before 2026-12-26, step 3.5a) gets its
@@ -579,6 +580,31 @@ reading the answers and recording the decision go through MCP tools.
 - **The scripts stay** (owner, 2026-12-29): the exam server runs a build
   from before step 11, and its exports are still reviewed with
   `review.py`. They go once no app without step 13 is left.
+
+## Step 13 on real data: what was found (2026-12-29)
+
+`behaviour_timeline` on the winter exam's attempts, restored on the PC,
+answered in 0.2-0.6 s. Three gaps were fixed:
+
+- **Answers under a recording with no start were missing** from
+  `listening`. Their recording got `questions: []`, and `all` and
+  `summary` left them out. Two attempts answered Parts 2-4 with no audio,
+  and that showed only in `parts`. Now the recording lists them in
+  `answered_no_start` (`L8 right`). The part, `all` and `summary` count
+  them as `no start N`, with the chance of the right choices by guessing.
+  `integrity_flags` already flagged them (`never_played`).
+- **`replay` without `item` spent its lines on choices.** An attempt's
+  one-letter answers took the whole cap, and Writing Part 2 (247 saves)
+  got 0 lines. Now, without `item`, it lists every Writing answer and
+  names the others in `not_listed`, with their item ids. With `part`, it
+  lists every answer of that part.
+- **`replay`, `timeline` and the window came near Claude Code's limit.**
+  300 lines came to 64-72k characters, about 20-22k of its 25k tokens.
+  The cap is now 200 lines, and `skip` reads past them (200, 400, ...).
+- **Not fixed, by choice:** in attempts from before step 3.5, `away`
+  shows `part_before`/`part_after` as `loading`. The app of that time
+  did not record which part a reloaded page opened on. Guessing it from
+  the next answer would invent data. New attempts record it.
 
 ## Levels
 

@@ -15,6 +15,7 @@
 
 pub mod load;
 pub mod report;
+pub mod unplayed;
 
 #[cfg(test)]
 mod tests;
