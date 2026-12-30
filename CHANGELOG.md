@@ -3,6 +3,14 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-30 — web: two npm advisories fixed
+
+- `minimatch` 11.0.18 → 11.0.31 (GHSA-p9q2-3w37-w9wr), within the ranges
+  of its dependents.
+- `js-yaml` 4.3.2 → 4.3.3 (GHSA-2xrw-5p2q-h55j) through an override in
+  `web/pnpm-workspace.yaml`: `orval`, even its latest 8.57.0, pins 4.3.2
+  exactly. The gate's osv scan failed on both.
+
 ## 2026-12-30 — Flaky tests: e2e, dev-db timeout, leaked Postgres clusters
 
 - `web/e2e/runner-layout.spec.ts`: "the form under the picture" measures

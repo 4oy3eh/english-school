@@ -9,3 +9,8 @@ permissions:
     # Agent skills shipped in the package: agent instructions live in this
     # repo's own .claude/, not in files a dependency installs.
     skills: false
+overrides:
+  # orval (8.57.0, the latest on 2026-12-30) pins js-yaml to exactly 4.3.2;
+  # 4.3.3 fixes GHSA-2xrw-5p2q-h55j, which fails the gate's osv scan. Only
+  # that version is replaced: drop this once orval moves past it.
+  "js-yaml@4.3.2": 4.3.3
