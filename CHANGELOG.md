@@ -3,6 +3,33 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-30 — Flaky tests: e2e, dev-db timeout, leaked Postgres clusters
+
+- `web/e2e/runner-layout.spec.ts`: "the form under the picture" measures
+  the picture first, as `pictureBoxes` waits for it to load; the form
+  measured before sat where the picture still had no height, and the test
+  failed once in the gate.
+- `web/e2e/editor.spec.ts`: the scan of the editor with a problem on show
+  (sideways scroll, axe, Impeccable) is a test of its own. Together with
+  the key check it took 28 s of the 30 s a test has in the gate.
+- `web/e2e/impeccable.ts`: the worker's `browser` fixture has no timeout,
+  as Playwright's own fixture it replaces: with the default 30 s, closing
+  the browsers under the gate's load failed the run.
+- `dev-db`: one `initdb`/`pg_ctl` call may take 3 minutes, as in the
+  server; 1 minute failed `db-prepare` and the gate on a loaded PC
+  ("deadline has elapsed"). `initdb` is the slow call (6.5 s quiet, 0.4 s
+  for a start).
+- `dev-db`: each run keeps its database in `english-school-dev-db/run-<pid>`
+  in the temp folder, locked while it runs; the next run stops the Postgres
+  of a killed run and deletes its folder. Killed runs (mise stopping a task
+  when a sibling fails, time limits) had left whole clusters in `.tmp*`
+  folders (196 on 2026-12-26, about ten thousand files each).
+- `dev-db` and `server::db`: no empty `.tmp*` folders left behind.
+  `postgresql_embedded`'s default settings create two temporary folders and
+  keep them; they are deleted now, and a throwaway server's password file
+  sits next to its data folder. A clean `mise run rust-test` left 9 empty
+  folders before, none now.
+
 ## 2026-12-29 — MCP: `behaviour_timeline` fixed after real attempts
 
 - `listening` lists and counts the answers under a recording with no

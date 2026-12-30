@@ -2311,6 +2311,11 @@ Sub-step 6.1a: dumps, retention, the `restore` command and its test. 6.1b
   `initdb` passed the 1-minute limit of one `initdb`/`pg_ctl` call twice in
   a row; the limit is now 3 minutes (`COMMAND_TIMEOUT` in `db.rs`). It
   only bounds a hang; the exe's first start on a slow PC gains from it too.
+  `dev-db` (the database of the gate's tests, end-to-end tests and
+  `db-prepare`) had its own 1-minute limit and failed the same way
+  ("deadline has elapsed"); it now uses 3 minutes too, for the same reason.
+  `initdb` is the slow call: about 6.5 s on a quiet Windows PC against
+  0.4 s for a start, measured on 2026-12-26.
 - **With `DATABASE_URL`**, backups are off unless `PG_BIN_DIR` points at
   the tools; their password then comes from libpq's own `PGPASSWORD` or
   pgpass file, since the URL's password is not readable back from sqlx's
