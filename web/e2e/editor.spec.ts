@@ -1,11 +1,12 @@
 // The exam editor: a published exam is edited into a new draft version and
 // published; a question without a key holds publishing back until it is
-// fixed; a change the server refuses keeps the teacher in the editor until
-// it is saved; a picture is uploaded under a free name; every item type has
+// fixed, and the editor with it on show passes axe and Impeccable; a change
+// the server refuses keeps the teacher in the editor until it is saved; a
+// picture is uploaded under a free name; every item type has
 // its form, and new ones are filled until they publish. Each test edits its
 // own copy of the seeded exam (`POST /api/exams/{id}/copy`), so the seeded
 // one and the lesson on it stay as they are.
-import { type Page, expect } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import { axeViolations } from "./axe.ts";
 import { readSeed, storageStateOf } from "./env.ts";
 import { impeccableFindings, test } from "./impeccable.ts";
@@ -67,33 +68,48 @@ test("a published exam is edited into version 2 and published", async ({ page, v
   expect([exam.version, exam.sections[2].items[0].item.accepted]).toEqual([2, ["Wednesday"]]);
 });
 
-test("a question without a key holds publishing back", async ({ page, cdpPort }) => {
-  const id = await copyExam(page);
-  await openEditor(page, id);
-  const publish = page.getByRole("button", { name: "Publish" });
-  await expect(publish).toBeEnabled();
-
+/**
+ * Opens a copy of the seeded exam in the editor and adds a question without
+ * a key to its first section; the new question's region.
+ */
+async function openWithKeylessQuestion(page: Page): Promise<Locator> {
+  await openEditor(page, await copyExam(page));
+  await expect(page.getByRole("button", { name: "Publish" })).toBeEnabled();
   await page.getByRole("button", { name: "Add a question" }).click();
   const added = page.getByRole("region", { name: "Question 2" });
   await expect(added.getByText("To fix before publishing:")).toBeVisible();
+  return added;
+}
+
+test("a question without a key holds publishing back", async ({ page }) => {
+  const added = await openWithKeylessQuestion(page);
+  const publish = page.getByRole("button", { name: "Publish" });
   await expect(page.getByText("1 problem to fix before publishing.")).toBeVisible();
   await expect(publish).toBeDisabled();
   const sections = page.getByRole("navigation", { name: "Sections" });
   await expect(sections.getByRole("button", { name: /Reading Part 1.*to fix/u })).toBeVisible();
-
-  // The editor at this width, with a problem and its forms on show.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, "pixels of sideways scroll").toBe(0);
-  expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
-  expect(await impeccableFindings(page, cdpPort), "Impeccable findings").toEqual([]);
 
   await added.getByRole("combobox", { name: "Correct option" }).click();
   await page.getByRole("option", { name: "A", exact: true }).click();
   await expect(added.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await expect(added.getByText("To fix before publishing:")).toBeHidden();
   await expect(publish).toBeEnabled();
+});
+
+// Apart from the test above: the scan is most of the work, and together the
+// two took 28 s of the 30 s a test has in the gate.
+test("the editor with a problem on show fits the width, passes axe and Impeccable", async ({
+  page,
+  cdpPort,
+}) => {
+  await openWithKeylessQuestion(page);
+  await expect(page.getByText("1 problem to fix before publishing.")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, "pixels of sideways scroll").toBe(0);
+  expect(await axeViolations(page), "axe violations (rule: elements)").toEqual([]);
+  expect(await impeccableFindings(page, cdpPort), "Impeccable findings").toEqual([]);
 });
 
 test("a change the server refuses keeps the teacher in the editor", async ({ page, viewport }) => {

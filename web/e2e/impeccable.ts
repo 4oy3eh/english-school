@@ -66,7 +66,12 @@ export const test = base.extend<object, { cdpPort: number }>({
       await use(browser);
       await browser.close();
     },
-    { scope: "worker" },
+    // As Playwright's own `browser` fixture (playwright/lib/index.js): launch
+    // and close are not a test's work, so the 30 s test timeout does not
+    // bound them (the launch has its own). With it, closing every worker's
+    // browser at once under the gate's load failed the run ("Fixture
+    // browser timeout of 30000ms exceeded during teardown", 2026-12-26).
+    { scope: "worker", timeout: 0 },
   ],
 });
 

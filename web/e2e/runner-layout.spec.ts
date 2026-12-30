@@ -121,11 +121,13 @@ test("the strip of parts, a picture beside the questions and a gap in its line",
   await student.getByRole("button", { name: "Next part" }).click();
   const field = student.getByRole("textbox", { name: "Name of farm: Sunny ___" });
   const label = student.getByText("Name of farm: Sunny");
+  // A picture that only illustrates the form: once on top, the part's whole
+  // width. Measured first, as `pictureBoxes` waits for the picture to load:
+  // the form measured before sat where the picture still had no height.
+  const banner = await pictureBoxes(student);
   const [fieldBox, labelBox] = [await field.boundingBox(), await label.boundingBox()];
   // The field sits on the label's line, not under it.
   expect(fieldBox && labelBox && fieldBox.y < labelBox.y + labelBox.height).toBe(true);
-  // A picture that only illustrates the form: once on top, the part's whole width.
-  const banner = await pictureBoxes(student);
   const [farm] = banner.pictures;
   expect(farm?.width ?? 0, "the picture spans the part").toBeGreaterThan(banner.article.width - 2);
   expect(fieldBox?.y ?? 0, "the form under the picture").toBeGreaterThan(
