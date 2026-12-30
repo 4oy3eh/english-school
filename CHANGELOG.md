@@ -3,6 +3,13 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2026-12-30 — Docs: the Claude Code harness
+
+- `docs/HARNESS.md`: a map of what is set up around Claude Code (CLAUDE.md
+  and docs, the format hook, linters and tests, `mise run check`, MCP
+  servers, skills, agnix, memory, git hooks, CI), how much each part helps
+  Claude, and the rules Claude follows.
+
 ## 2026-12-29 — MCP: `behaviour_timeline` fixed after real attempts
 
 - `listening` lists and counts the answers under a recording with no
