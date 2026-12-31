@@ -13,6 +13,7 @@ followed by bullet points.
   (34× for the cheating screen, 56–73× on the B2 and C1 tests).
 - `docs/CHEATING-CASES.md`: the most inventive cheating cases of the winter
   exam and the false alarms, without names, groups, dates or devices.
+
 ## 2026-12-30 — Docs: the Claude Code harness
 
 - `docs/HARNESS.md`: a map of what is set up around Claude Code (CLAUDE.md
