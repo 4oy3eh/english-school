@@ -2369,6 +2369,31 @@ order. Decisions move here as each PR builds them.
   missing tool of `mise.toml` first (the exe job's log shows it fetching
   rumdl, betterleaks and osv-scanner it never uses).
 
+## Worktree cleanup (2027-01-02)
+
+- A worktree is removed once its pull request is merged. On 2027-01-02 the
+  PC held 14 worktrees of merged PRs, about 137 GB of `target/` between them
+  (5 to 11 GB each), because nothing removed them.
+- The trigger is an event, not a schedule: merged worktrees are removed
+  before a new one is added, which is when the disk fills up. Once a week is
+  the backstop. Rejected: a daily scheduled task, one more thing to maintain
+  on the teacher's PC for the same result.
+- Safe to remove means all of these: the PR is `MERGED`
+  (`gh pr list --state merged --head <branch>`), `git status --porcelain` is
+  empty, every commit is pushed, and no other session works there. GitHub's state decides, because a
+  squash merge leaves the branch looking unmerged to git.
+- `git worktree remove` without `--force` refuses a worktree with modified or
+  untracked files (<https://git-scm.com/docs/git-worktree>). It does not look
+  at ignored files: nothing worth keeping may live only there. The branch
+  stays.
+- Claude Code's own sweep is not enough: it removes worktrees that Claude
+  created for subagents and background sessions, clean and pushed, only after
+  `cleanupPeriodDays` (<https://code.claude.com/docs/en/worktrees>), 30 days
+  by default. A week of parallel work fills the disk sooner.
+- One shared `CARGO_TARGET_DIR` for all worktrees was not adopted: cargo locks
+  the whole build directory, so parallel sessions would wait for each other's
+  builds (<https://goals.rust-lang.org/2025h2/cargo-build-dir-layout.html>).
+
 ## Domain rules
 
 - The old rule "correct answers never reach the client" is dropped for
