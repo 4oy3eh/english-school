@@ -3,6 +3,12 @@
 All notable changes to this project. Format: `## YYYY-MM-DD — summary`,
 followed by bullet points.
 
+## 2027-01-02 — Docs: remove the worktrees of merged PRs
+
+- `CLAUDE.md`, `docs/DECISIONS.md` ("Worktree cleanup"): a worktree is removed
+  once its PR is merged, checked before adding a new one and at least once a
+  week. 14 forgotten worktrees held about 137 GB of build output.
+
 ## 2026-12-30 — README: the AI-written version moved aside
 
 - `README.md` is being rewritten by hand; until then it is a short stub that

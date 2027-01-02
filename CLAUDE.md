@@ -127,6 +127,11 @@ repository: CI cannot read the private one.
 - `main` is protected by the gate; every change is a branch + **draft** PR.
 - Conventional commits: `type(scope): summary` (`feat`, `fix`, `test`, `docs`,
   `chore`, `refactor`, `ci`). One tool or one topic per commit.
+- A worktree goes once its PR is merged: each keeps about 10 GB of `target/`.
+  Before adding a worktree, and at least once a week, go through
+  `git worktree list` and run `git worktree remove <path>` for every merged
+  one. Never `--force`: if git refuses, or the PR is open or missing, keep the
+  worktree and tell the owner (`docs/DECISIONS.md`, "Worktree cleanup").
 
 ## Agent workflow
 
